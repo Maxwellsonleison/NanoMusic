@@ -1,0 +1,1300 @@
+{
+  "scope": "Post-natural anchors only. RSS read before heap/vmmap. Allocation and zone residency overlap, not additive; GPU-service RSS not VRAM; no host malloc/allocator captured.",
+  "arms": {
+    "A": {
+      "anchors": [
+        {
+          "label": "before-inspector",
+          "at": 1792290101667,
+          "endedAt": 1792290102954,
+          "offsetAfterNaturalEndMs": 7163,
+          "mallocBytes": 55450884,
+          "mallocNodes": 189846,
+          "sixteenKiBBlocks": 1129,
+          "allocatorAllocatedBytes": 49912217.6,
+          "allocatorResidentBytes": 156447539.2,
+          "allocatorFragmentBytes": 16986931.2,
+          "rss": {
+            "host": {
+              "stat": "S",
+              "rssKiB": 200832,
+              "cpu": "0:11.86"
+            },
+            "renderer": {
+              "stat": "Ss",
+              "rssKiB": 199584,
+              "cpu": "0:25.35"
+            },
+            "gpu": {
+              "stat": "Ss",
+              "rssKiB": 79808,
+              "cpu": "0:40.95"
+            }
+          },
+          "boundPage": "19071:1792289401:505171",
+          "ownedDuringProbe": [
+            {
+              "birthKey": "19047:1792289400:918426",
+              "executable": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm ar1792289345154.app/Contents/MacOS/nanomusic",
+              "ls": [
+                {
+                  "pid": 19047,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154",
+                  "CFBundleIdentifier": "com.nanomusic.p4warm.ar1792289345154",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa46a46:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19047,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154",
+                  "CFBundleIdentifier": "com.nanomusic.p4warm.ar1792289345154",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa46a46:",
+                  "LSCheckInTime*": "1 seconds ago, 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19047,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154",
+                  "CFBundleIdentifier": "com.nanomusic.p4warm.ar1792289345154",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa46a46:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:10:01"
+                }
+              ]
+            },
+            {
+              "birthKey": "19070:1792289401:496658",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU",
+              "ls": [
+                {
+                  "pid": 19070,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Graphics and Media",
+                  "CFBundleIdentifier": "com.apple.WebKit.GPU",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa48a48:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19070,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Graphics and Media",
+                  "CFBundleIdentifier": "com.apple.WebKit.GPU",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa48a48:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19070,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Graphics and Media",
+                  "CFBundleIdentifier": "com.apple.WebKit.GPU",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa48a48:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:10:01"
+                }
+              ]
+            },
+            {
+              "birthKey": "19071:1792289401:505171",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+              "ls": [
+                {
+                  "pid": 19071,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Content",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa49a49:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19071,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Content",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa49a49:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19071,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Content",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa49a49:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:10:01"
+                }
+              ]
+            },
+            {
+              "birthKey": "19073:1792289401:534881",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking",
+              "ls": [
+                {
+                  "pid": 19073,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa47a47:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19073,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa47a47:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19073,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa47a47:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19073,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa47a47:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:10:01"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "detached-before-snapshot",
+          "at": 1792290310134,
+          "endedAt": 1792290311888,
+          "offsetAfterNaturalEndMs": 215630,
+          "mallocBytes": 135071816,
+          "mallocNodes": 421957,
+          "sixteenKiBBlocks": 3114,
+          "allocatorAllocatedBytes": 129394278.4,
+          "allocatorResidentBytes": 279445504,
+          "allocatorFragmentBytes": 19503513.6,
+          "rss": {
+            "host": {
+              "stat": "S",
+              "rssKiB": 205056,
+              "cpu": "0:17.51"
+            },
+            "renderer": {
+              "stat": "Ss",
+              "rssKiB": 328784,
+              "cpu": "0:35.91"
+            },
+            "gpu": {
+              "stat": "Ss",
+              "rssKiB": 82480,
+              "cpu": "0:54.06"
+            }
+          },
+          "boundPage": "19071:1792289401:505171",
+          "ownedDuringProbe": [
+            {
+              "birthKey": "19047:1792289400:918426",
+              "executable": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm ar1792289345154.app/Contents/MacOS/nanomusic",
+              "ls": [
+                {
+                  "pid": 19047,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154",
+                  "CFBundleIdentifier": "com.nanomusic.p4warm.ar1792289345154",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa46a46:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19047,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154",
+                  "CFBundleIdentifier": "com.nanomusic.p4warm.ar1792289345154",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa46a46:",
+                  "LSCheckInTime*": "1 seconds ago, 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19047,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154",
+                  "CFBundleIdentifier": "com.nanomusic.p4warm.ar1792289345154",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa46a46:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:10:01"
+                }
+              ]
+            },
+            {
+              "birthKey": "19070:1792289401:496658",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU",
+              "ls": [
+                {
+                  "pid": 19070,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Graphics and Media",
+                  "CFBundleIdentifier": "com.apple.WebKit.GPU",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa48a48:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19070,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Graphics and Media",
+                  "CFBundleIdentifier": "com.apple.WebKit.GPU",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa48a48:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19070,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Graphics and Media",
+                  "CFBundleIdentifier": "com.apple.WebKit.GPU",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa48a48:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:10:01"
+                }
+              ]
+            },
+            {
+              "birthKey": "19071:1792289401:505171",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+              "ls": [
+                {
+                  "pid": 19071,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Content",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa49a49:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19071,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Content",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa49a49:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19071,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Content",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa49a49:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:10:01"
+                }
+              ]
+            },
+            {
+              "birthKey": "19073:1792289401:534881",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking",
+              "ls": [
+                {
+                  "pid": 19073,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa47a47:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19073,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa47a47:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19073,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa47a47:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19073,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa47a47:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:10:01"
+                }
+              ]
+            },
+            {
+              "birthKey": "28348:1792290117:253494",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+              "ls": [
+                {
+                  "pid": 28348,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa4ca4c:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:21:57"
+                },
+                {
+                  "pid": 28348,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa4ca4c:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:21:57"
+                },
+                {
+                  "pid": 28348,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa4ca4c:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:21:57"
+                },
+                {
+                  "pid": 28348,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa4ca4c:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:21:57"
+                }
+              ]
+            },
+            {
+              "birthKey": "29633:1792290285:575630",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+              "ls": [
+                {
+                  "pid": 29633,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa4da4d:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:24:45"
+                },
+                {
+                  "pid": 29633,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa4da4d:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:24:45"
+                },
+                {
+                  "pid": 29633,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa4da4d:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:24:45"
+                },
+                {
+                  "pid": 29633,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa4da4d:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:24:45"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "after-snapshot",
+          "at": 1792290323475,
+          "endedAt": 1792290325072,
+          "offsetAfterNaturalEndMs": 228971,
+          "mallocBytes": 58517880,
+          "mallocNodes": 178357,
+          "sixteenKiBBlocks": 859,
+          "allocatorAllocatedBytes": 52638515.2,
+          "allocatorResidentBytes": 295908147.2,
+          "allocatorFragmentBytes": 33554432,
+          "rss": {
+            "host": {
+              "stat": "S",
+              "rssKiB": 213824,
+              "cpu": "0:17.79"
+            },
+            "renderer": {
+              "stat": "Ss",
+              "rssKiB": 348944,
+              "cpu": "0:36.69"
+            },
+            "gpu": {
+              "stat": "Ss",
+              "rssKiB": 82672,
+              "cpu": "0:54.80"
+            }
+          },
+          "boundPage": "19071:1792289401:505171",
+          "ownedDuringProbe": [
+            {
+              "birthKey": "19047:1792289400:918426",
+              "executable": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm ar1792289345154.app/Contents/MacOS/nanomusic",
+              "ls": [
+                {
+                  "pid": 19047,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154",
+                  "CFBundleIdentifier": "com.nanomusic.p4warm.ar1792289345154",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa46a46:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19047,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154",
+                  "CFBundleIdentifier": "com.nanomusic.p4warm.ar1792289345154",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa46a46:",
+                  "LSCheckInTime*": "1 seconds ago, 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19047,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154",
+                  "CFBundleIdentifier": "com.nanomusic.p4warm.ar1792289345154",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa46a46:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:10:01"
+                }
+              ]
+            },
+            {
+              "birthKey": "19070:1792289401:496658",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU",
+              "ls": [
+                {
+                  "pid": 19070,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Graphics and Media",
+                  "CFBundleIdentifier": "com.apple.WebKit.GPU",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa48a48:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19070,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Graphics and Media",
+                  "CFBundleIdentifier": "com.apple.WebKit.GPU",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa48a48:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19070,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Graphics and Media",
+                  "CFBundleIdentifier": "com.apple.WebKit.GPU",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa48a48:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:10:01"
+                }
+              ]
+            },
+            {
+              "birthKey": "19071:1792289401:505171",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+              "ls": [
+                {
+                  "pid": 19071,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Content",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa49a49:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19071,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Content",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa49a49:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19071,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Content",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa49a49:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:10:01"
+                }
+              ]
+            },
+            {
+              "birthKey": "19073:1792289401:534881",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking",
+              "ls": [
+                {
+                  "pid": 19073,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa47a47:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19073,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa47a47:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19073,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa47a47:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:10:01"
+                },
+                {
+                  "pid": 19073,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa47a47:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:10:01"
+                }
+              ]
+            },
+            {
+              "birthKey": "28348:1792290117:253494",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+              "ls": [
+                {
+                  "pid": 28348,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa4ca4c:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:21:57"
+                },
+                {
+                  "pid": 28348,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa4ca4c:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:21:57"
+                },
+                {
+                  "pid": 28348,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa4ca4c:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:21:57"
+                },
+                {
+                  "pid": 28348,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa4ca4c:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:21:57"
+                }
+              ]
+            },
+            {
+              "birthKey": "29633:1792290285:575630",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+              "ls": [
+                {
+                  "pid": 29633,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa4da4d:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:24:45"
+                },
+                {
+                  "pid": 29633,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa4da4d:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:24:45"
+                },
+                {
+                  "pid": 29633,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa4da4d:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:24:45"
+                },
+                {
+                  "pid": 29633,
+                  "LSDisplayName": "NanoMusic P4 Warm ar1792289345154 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa4da4d:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:24:45"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "snapshotDiagnosticDelta": {
+        "mallocBytes": -76553936,
+        "mallocNodes": -243600,
+        "sixteenKiBBlocks": -2255,
+        "allocatorAllocatedBytes": -76755763.2,
+        "allocatorResidentBytes": 16462643.199999988,
+        "allocatorFragmentBytes": 14050918.399999999,
+        "hostRssBytes": 8978432,
+        "rendererRssBytes": 20643840,
+        "gpuRssBytes": 196608
+      }
+    },
+    "B": {
+      "anchors": [
+        {
+          "label": "before-inspector",
+          "at": 1792291147012,
+          "endedAt": 1792291148289,
+          "offsetAfterNaturalEndMs": 10273,
+          "mallocBytes": 64373156,
+          "mallocNodes": 195079,
+          "sixteenKiBBlocks": 1495,
+          "allocatorAllocatedBytes": 57986252.8,
+          "allocatorResidentBytes": 142396620.8,
+          "allocatorFragmentBytes": 22754099.2,
+          "rss": {
+            "host": {
+              "stat": "S",
+              "rssKiB": 209296,
+              "cpu": "0:11.55"
+            },
+            "renderer": {
+              "stat": "Ss",
+              "rssKiB": 189248,
+              "cpu": "0:26.51"
+            },
+            "gpu": {
+              "stat": "Ss",
+              "rssKiB": 79760,
+              "cpu": "0:44.28"
+            }
+          },
+          "boundPage": "30770:1792290443:688806",
+          "ownedDuringProbe": [
+            {
+              "birthKey": "30745:1792290443:62861",
+              "executable": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm br1792289371131.app/Contents/MacOS/nanomusic",
+              "ls": [
+                {
+                  "pid": 30745,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131",
+                  "CFBundleIdentifier": "com.nanomusic.p4warm.br1792289371131",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa51a51:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30745,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131",
+                  "CFBundleIdentifier": "com.nanomusic.p4warm.br1792289371131",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa51a51:",
+                  "LSCheckInTime*": "1 seconds ago, 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30745,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131",
+                  "CFBundleIdentifier": "com.nanomusic.p4warm.br1792289371131",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa51a51:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:27:23"
+                }
+              ]
+            },
+            {
+              "birthKey": "30769:1792290443:675407",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU",
+              "ls": [
+                {
+                  "pid": 30769,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Graphics and Media",
+                  "CFBundleIdentifier": "com.apple.WebKit.GPU",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa53a53:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30769,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Graphics and Media",
+                  "CFBundleIdentifier": "com.apple.WebKit.GPU",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa53a53:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30769,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Graphics and Media",
+                  "CFBundleIdentifier": "com.apple.WebKit.GPU",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa53a53:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:27:23"
+                }
+              ]
+            },
+            {
+              "birthKey": "30770:1792290443:688806",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+              "ls": [
+                {
+                  "pid": 30770,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Content",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa54a54:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30770,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Content",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa54a54:",
+                  "LSCheckInTime*": "1 seconds ago, 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30770,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Content",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa54a54:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:27:23"
+                }
+              ]
+            },
+            {
+              "birthKey": "30771:1792290443:707260",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking",
+              "ls": [
+                {
+                  "pid": 30771,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa52a52:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30771,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa52a52:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30771,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa52a52:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30771,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa52a52:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:27:23"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "detached-before-snapshot",
+          "at": 1792291360310,
+          "endedAt": 1792291361907,
+          "offsetAfterNaturalEndMs": 223571,
+          "mallocBytes": 115155724,
+          "mallocNodes": 323951,
+          "sixteenKiBBlocks": 2717,
+          "allocatorAllocatedBytes": 108737331.2,
+          "allocatorResidentBytes": 251448524.8,
+          "allocatorFragmentBytes": 27577548.8,
+          "rss": {
+            "host": {
+              "stat": "S",
+              "rssKiB": 206272,
+              "cpu": "0:16.15"
+            },
+            "renderer": {
+              "stat": "Ss",
+              "rssKiB": 304240,
+              "cpu": "0:36.22"
+            },
+            "gpu": {
+              "stat": "Ss",
+              "rssKiB": 81568,
+              "cpu": "0:57.91"
+            }
+          },
+          "boundPage": "30770:1792290443:688806",
+          "ownedDuringProbe": [
+            {
+              "birthKey": "30745:1792290443:62861",
+              "executable": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm br1792289371131.app/Contents/MacOS/nanomusic",
+              "ls": [
+                {
+                  "pid": 30745,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131",
+                  "CFBundleIdentifier": "com.nanomusic.p4warm.br1792289371131",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa51a51:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30745,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131",
+                  "CFBundleIdentifier": "com.nanomusic.p4warm.br1792289371131",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa51a51:",
+                  "LSCheckInTime*": "1 seconds ago, 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30745,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131",
+                  "CFBundleIdentifier": "com.nanomusic.p4warm.br1792289371131",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa51a51:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:27:23"
+                }
+              ]
+            },
+            {
+              "birthKey": "30769:1792290443:675407",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU",
+              "ls": [
+                {
+                  "pid": 30769,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Graphics and Media",
+                  "CFBundleIdentifier": "com.apple.WebKit.GPU",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa53a53:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30769,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Graphics and Media",
+                  "CFBundleIdentifier": "com.apple.WebKit.GPU",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa53a53:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30769,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Graphics and Media",
+                  "CFBundleIdentifier": "com.apple.WebKit.GPU",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa53a53:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:27:23"
+                }
+              ]
+            },
+            {
+              "birthKey": "30770:1792290443:688806",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+              "ls": [
+                {
+                  "pid": 30770,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Content",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa54a54:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30770,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Content",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa54a54:",
+                  "LSCheckInTime*": "1 seconds ago, 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30770,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Content",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa54a54:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:27:23"
+                }
+              ]
+            },
+            {
+              "birthKey": "30771:1792290443:707260",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking",
+              "ls": [
+                {
+                  "pid": 30771,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa52a52:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30771,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa52a52:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30771,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa52a52:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30771,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa52a52:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:27:23"
+                }
+              ]
+            },
+            {
+              "birthKey": "40125:1792291160:255658",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+              "ls": [
+                {
+                  "pid": 40125,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa56a56:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:39:20"
+                },
+                {
+                  "pid": 40125,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa56a56:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:39:20"
+                },
+                {
+                  "pid": 40125,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa56a56:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:39:20"
+                },
+                {
+                  "pid": 40125,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa56a56:",
+                  "LSCheckInTime*": "6 seconds ago, 2026/10/18 10:39:20"
+                }
+              ]
+            },
+            {
+              "birthKey": "41429:1792291332:603238",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+              "ls": [
+                {
+                  "pid": 41429,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa57a57:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:42:12"
+                },
+                {
+                  "pid": 41429,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa57a57:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:42:12"
+                },
+                {
+                  "pid": 41429,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa57a57:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:42:12"
+                },
+                {
+                  "pid": 41429,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa57a57:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:42:12"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "after-snapshot",
+          "at": 1792291373761,
+          "endedAt": 1792291375257,
+          "offsetAfterNaturalEndMs": 237022,
+          "mallocBytes": 64455368,
+          "mallocNodes": 198138,
+          "sixteenKiBBlocks": 981,
+          "allocatorAllocatedBytes": 56518246.4,
+          "allocatorResidentBytes": 274307481.6,
+          "allocatorFragmentBytes": 37539020.8,
+          "rss": {
+            "host": {
+              "stat": "S",
+              "rssKiB": 215344,
+              "cpu": "0:16.45"
+            },
+            "renderer": {
+              "stat": "Ss",
+              "rssKiB": 330768,
+              "cpu": "0:37.05"
+            },
+            "gpu": {
+              "stat": "Ss",
+              "rssKiB": 82144,
+              "cpu": "0:58.67"
+            }
+          },
+          "boundPage": "30770:1792290443:688806",
+          "ownedDuringProbe": [
+            {
+              "birthKey": "30745:1792290443:62861",
+              "executable": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm br1792289371131.app/Contents/MacOS/nanomusic",
+              "ls": [
+                {
+                  "pid": 30745,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131",
+                  "CFBundleIdentifier": "com.nanomusic.p4warm.br1792289371131",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa51a51:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30745,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131",
+                  "CFBundleIdentifier": "com.nanomusic.p4warm.br1792289371131",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa51a51:",
+                  "LSCheckInTime*": "1 seconds ago, 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30745,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131",
+                  "CFBundleIdentifier": "com.nanomusic.p4warm.br1792289371131",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa51a51:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:27:23"
+                }
+              ]
+            },
+            {
+              "birthKey": "30769:1792290443:675407",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU",
+              "ls": [
+                {
+                  "pid": 30769,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Graphics and Media",
+                  "CFBundleIdentifier": "com.apple.WebKit.GPU",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa53a53:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30769,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Graphics and Media",
+                  "CFBundleIdentifier": "com.apple.WebKit.GPU",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa53a53:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30769,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Graphics and Media",
+                  "CFBundleIdentifier": "com.apple.WebKit.GPU",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa53a53:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:27:23"
+                }
+              ]
+            },
+            {
+              "birthKey": "30770:1792290443:688806",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+              "ls": [
+                {
+                  "pid": 30770,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Content",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa54a54:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30770,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Content",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa54a54:",
+                  "LSCheckInTime*": "1 seconds ago, 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30770,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Content",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa54a54:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:27:23"
+                }
+              ]
+            },
+            {
+              "birthKey": "30771:1792290443:707260",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking",
+              "ls": [
+                {
+                  "pid": 30771,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa52a52:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30771,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa52a52:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30771,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa52a52:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:27:23"
+                },
+                {
+                  "pid": 30771,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Networking",
+                  "CFBundleIdentifier": "com.apple.WebKit.Networking",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa52a52:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:27:23"
+                }
+              ]
+            },
+            {
+              "birthKey": "40125:1792291160:255658",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+              "ls": [
+                {
+                  "pid": 40125,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa56a56:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:39:20"
+                },
+                {
+                  "pid": 40125,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa56a56:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:39:20"
+                },
+                {
+                  "pid": 40125,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa56a56:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:39:20"
+                },
+                {
+                  "pid": 40125,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa56a56:",
+                  "LSCheckInTime*": "6 seconds ago, 2026/10/18 10:39:20"
+                }
+              ]
+            },
+            {
+              "birthKey": "41429:1792291332:603238",
+              "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+              "ls": [
+                {
+                  "pid": 41429,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa57a57:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:42:12"
+                },
+                {
+                  "pid": 41429,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa57a57:",
+                  "LSCheckInTime*": "now-ish 2026/10/18 10:42:12"
+                },
+                {
+                  "pid": 41429,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa57a57:",
+                  "LSCheckInTime*": "2 seconds ago, 2026/10/18 10:42:12"
+                },
+                {
+                  "pid": 41429,
+                  "LSDisplayName": "NanoMusic P4 Warm br1792289371131 Web Inspector",
+                  "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+                  "LSApplicationMemberCoalitionIDKey": 10200,
+                  "LSASN": "ASN:0x0-0xa57a57:",
+                  "LSCheckInTime*": "5 seconds ago, 2026/10/18 10:42:12"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "snapshotDiagnosticDelta": {
+        "mallocBytes": -50700356,
+        "mallocNodes": -125813,
+        "sixteenKiBBlocks": -1736,
+        "allocatorAllocatedBytes": -52219084.800000004,
+        "allocatorResidentBytes": 22858956.800000012,
+        "allocatorFragmentBytes": 9961471.999999996,
+        "hostRssBytes": 9289728,
+        "rendererRssBytes": 27164672,
+        "gpuRssBytes": 589824
+      }
+    }
+  },
+  "thresholdsChanged": false
+}

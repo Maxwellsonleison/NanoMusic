@@ -1,0 +1,10 @@
+{
+  "productFilesChecked": 28,
+  "changed": [],
+  "additionalSourcesChecked": 8,
+  "ordinaryDistQaMarkers": [],
+  "ordinaryFrontendBuild": "passed",
+  "contractCheck": "passed",
+  "targetTests": 7,
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+}

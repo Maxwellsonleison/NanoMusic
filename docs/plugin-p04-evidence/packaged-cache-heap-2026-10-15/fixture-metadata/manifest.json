@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "themeFormatVersion": 1,
+  "id": "dev.nanomusic.p4.cache-images",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "P4 自有缓存图片"
+  },
+  "description": {
+    "zh-CN": "仅用于隔离 QA 应用的固定图片负载诊断"
+  },
+  "author": {
+    "name": "NanoMusic contributors"
+  },
+  "license": "CC0-1.0",
+  "licenseFile": "LICENSE.txt",
+  "platforms": [
+    "macos",
+    "windows"
+  ],
+  "hostApi": {
+    "major": 1,
+    "minMinor": 0
+  },
+  "capabilities": {
+    "required": [
+      "assets.read-own"
+    ],
+    "optional": []
+  },
+  "settings": {
+    "version": 1,
+    "fields": []
+  },
+  "contributions": {
+    "visuals": [
+      {
+        "id": "image-01",
+        "name": {
+          "zh-CN": "缓存图片 01"
+        },
+        "file": "visual-01.json",
+        "poster": "assets/image-01.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "image-02",
+        "name": {
+          "zh-CN": "缓存图片 02"
+        },
+        "file": "visual-02.json",
+        "poster": "assets/image-02.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "image-03",
+        "name": {
+          "zh-CN": "缓存图片 03"
+        },
+        "file": "visual-03.json",
+        "poster": "assets/image-03.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "image-04",
+        "name": {
+          "zh-CN": "缓存图片 04"
+        },
+        "file": "visual-04.json",
+        "poster": "assets/image-04.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "image-05",
+        "name": {
+          "zh-CN": "缓存图片 05"
+        },
+        "file": "visual-05.json",
+        "poster": "assets/image-05.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "image-06",
+        "name": {
+          "zh-CN": "缓存图片 06"
+        },
+        "file": "visual-06.json",
+        "poster": "assets/image-06.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "image-07",
+        "name": {
+          "zh-CN": "缓存图片 07"
+        },
+        "file": "visual-07.json",
+        "poster": "assets/image-07.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "image-08",
+        "name": {
+          "zh-CN": "缓存图片 08"
+        },
+        "file": "visual-08.json",
+        "poster": "assets/image-08.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      }
+    ]
+  }
+}

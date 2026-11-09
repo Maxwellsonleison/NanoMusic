@@ -1,0 +1,455 @@
+{
+  "scope": "current implementation and tooling; prior attempts have their own recorded outcomes, not this exact source revision",
+  "files": [
+    {
+      "path": "docs/Plugin_Architecture_Design.md",
+      "bytes": 7628,
+      "sha256": "ef0be4e18b26d69a258305b46dd8982b098f13bea6d0156d57764578f5f688e1"
+    },
+    {
+      "path": "docs/Plugin_Coexistence_Revision.md",
+      "bytes": 6056,
+      "sha256": "56e0126894a1b8414f56aadb1dd81e61a80e57ba156e5a4b30e42789ea2b6c80"
+    },
+    {
+      "path": "docs/Plugin_Implementation_Plan.md",
+      "bytes": 5213,
+      "sha256": "1a4e935d698fde917163cc6d22651c15e259fdb213fca085873d8bb836f748ee"
+    },
+    {
+      "path": "docs/Plugin_P0_P1_Baseline.md",
+      "bytes": 13058,
+      "sha256": "7f8d26650a17c5fbe389a71097e8e31a1de6aa07105d2c9bfd4b2c6aea949b6f"
+    },
+    {
+      "path": "docs/Plugin_P2_Theme_Development.md",
+      "bytes": 8620,
+      "sha256": "4c589bf5767d079e458078fb66958efb8a702267d3cb159abd3cf6cbf9400620"
+    },
+    {
+      "path": "docs/Plugin_P2_Validation.md",
+      "bytes": 8260,
+      "sha256": "beaeccc4b3cafbadb83b13110b2a70ea80ef6fdea14ed6890a778b58b1294588"
+    },
+    {
+      "path": "docs/Plugin_P3_Local_Themes.md",
+      "bytes": 10519,
+      "sha256": "3daf1420f6e01653e72175570aea6a4786fa00c40f2b0be464f6be5363436ce2"
+    },
+    {
+      "path": "docs/Plugin_P3_Validation.md",
+      "bytes": 6310,
+      "sha256": "fc0f62c2ab16b9bad43aad6baccfb852d193974c0814365f6247902c255c7188"
+    },
+    {
+      "path": "docs/Plugin_P4_Acceptance.md",
+      "bytes": 17713,
+      "sha256": "d3ea2b041d31c608c151e39dc4fade3213870923ddd4f26ce995c2bbb90fbfb9"
+    },
+    {
+      "path": "docs/Plugin_P4_Coexistence_Validation.md",
+      "bytes": 12892,
+      "sha256": "41564c16e09aaa7f754cf300e6f233ead775e3e251782c785e05207fe53a0e89"
+    },
+    {
+      "path": "docs/Plugin_P4_Followup.md",
+      "bytes": 12652,
+      "sha256": "fc8e7ffa156932921d0f1eeb1ae04b00f25b9fa5cc6b9a97cf2eb123618a8a3c"
+    },
+    {
+      "path": "docs/Plugin_P4_Memory_Validation.md",
+      "bytes": 11794,
+      "sha256": "8015d8b382c78cc71f8a1cf0d05d0816ecc5e47d0d5110023cb08b8bec520bcf"
+    },
+    {
+      "path": "docs/Plugin_P4_Packaged_Cache_Heap_Validation.md",
+      "bytes": 12986,
+      "sha256": "ef1b977707801db73fe6627414ef2bbb143e1915154b64ce9f3d21ba4beb761c"
+    },
+    {
+      "path": "docs/Plugin_P4_Packaged_MacOS_Validation.md",
+      "bytes": 9456,
+      "sha256": "b3d802cd4e29e774646af4aefba69aa74343e4d6f94cd786c0f02c78ecd7fbf7"
+    },
+    {
+      "path": "docs/Plugin_P4_Production_Memory_Validation.md",
+      "bytes": 13704,
+      "sha256": "dddf1ef88913b01d0cb6e4dacae4894b32c85a5b2f7417e1d26bd028f21e5435"
+    },
+    {
+      "path": "examples/themes/coexistence-minimal/LICENSE.txt",
+      "bytes": 92,
+      "sha256": "366b8f804b6a251ae0b4e0e74042fac4b6d80f4d4f577e5fadd382e3c37878f9"
+    },
+    {
+      "path": "examples/themes/coexistence-minimal/README.txt",
+      "bytes": 238,
+      "sha256": "fbe9cc5b65fa21b795fa934b62472c6d5bb2ebaaaec0d449cfb58547f80c87bc"
+    },
+    {
+      "path": "examples/themes/coexistence-minimal/effect.json",
+      "bytes": 367,
+      "sha256": "958617a20656aefc23224e5da5c351ef5240a61beaaa51e3ea41e3b765e1e1a6"
+    },
+    {
+      "path": "examples/themes/coexistence-minimal/lyrics.json",
+      "bytes": 193,
+      "sha256": "856c531d4ae11d088661ada3a34f85654518e9500291d44284d72a4de7022dc6"
+    },
+    {
+      "path": "examples/themes/coexistence-minimal/manifest.json",
+      "bytes": 1437,
+      "sha256": "47f73b3d5091122e09100391c2592415ecb54f9ee8062892263f96a64eae2488"
+    },
+    {
+      "path": "examples/themes/coexistence-minimal/skin.json",
+      "bytes": 622,
+      "sha256": "e04e2f33518ffc28eb58717bb981435c25985e52fe5387729237e7965ba576fa"
+    },
+    {
+      "path": "package.json",
+      "bytes": 3392,
+      "sha256": "0ace8c9d19858414b6cf4d120d3ef810359e2d80b387f3df8ae254c6776d2f44"
+    },
+    {
+      "path": "scripts/extensions/coexistence-app.html",
+      "bytes": 198,
+      "sha256": "42725ed4ed00b9b21fff9ba73f440c7f29efb20835cc838d6913dd614f8ea2b3"
+    },
+    {
+      "path": "scripts/extensions/coexistence-external.html",
+      "bytes": 212,
+      "sha256": "a122780ef554468ce2c04d6bb136dfcd395a4efc7d7a1822d6e4c1c93ec407d2"
+    },
+    {
+      "path": "scripts/extensions/generate-cache-boundary-fixtures.py",
+      "bytes": 6896,
+      "sha256": "6f7af87e3194ce74ef8239a918a1f147596386f642c6ba8476e4351d33ec28f1"
+    },
+    {
+      "path": "scripts/extensions/generate-contracts.mjs",
+      "bytes": 13556,
+      "sha256": "85a83de92d2ca735dcd054b63ef96ecab1eba83af89b41bd1eb8710d50a3cdbb"
+    },
+    {
+      "path": "scripts/extensions/theme-coexistence-preview-regression.mjs",
+      "bytes": 4647,
+      "sha256": "3bd1e9977bad26b662686bb88e980b199d9c93648b5af07912bbeaf01cc60745"
+    },
+    {
+      "path": "scripts/extensions/theme-coexistence-regression.mjs",
+      "bytes": 29799,
+      "sha256": "678bb8910808816758bbf1803bf9d497450491f71829dc8405ab8a99d0308032"
+    },
+    {
+      "path": "scripts/extensions/theme-tool.mjs",
+      "bytes": 8444,
+      "sha256": "7dab1e1062647972f02714a7fa85c17f84f5fa4c62addf1484d483e764773b46"
+    },
+    {
+      "path": "scripts/extensions/theme-transaction-acceptance.mjs",
+      "bytes": 7014,
+      "sha256": "3a9eeeadf958b394a65f137a55704562b46d2f62929b5bbace8977311ffe355a"
+    },
+    {
+      "path": "src/App.tsx",
+      "bytes": 121435,
+      "sha256": "87be032305a389d01ae0c89d56d48b8c66959b8390b683ddbb7cdce6930bac50"
+    },
+    {
+      "path": "src/dev/CoexistenceAppTest.ts",
+      "bytes": 1019,
+      "sha256": "6a0dd04e16c3e0ba529f7203d9f3121279ecd0868485f80065167352725fd16c"
+    },
+    {
+      "path": "src/dev/CoexistenceExternalTest.tsx",
+      "bytes": 4976,
+      "sha256": "e43429a08bf0707b32d54f6132ee72c4617d7e57b5ecaf86e44455ded548d2eb"
+    },
+    {
+      "path": "src/dev/CoexistencePreview.tsx",
+      "bytes": 6265,
+      "sha256": "cb91e61886ef00393a87353d0b121e6b1bcb59e40b2f7449212b170e4b0d2ccd"
+    },
+    {
+      "path": "src/dev/DeclarativeThemePreview.tsx",
+      "bytes": 2502,
+      "sha256": "39767c27e069febedcfaefa914d9856a5cc605db370e47f81f467849c2c9698a"
+    },
+    {
+      "path": "src/extensions/adapters/AdditiveEffect.tsx",
+      "bytes": 4311,
+      "sha256": "19ea9a081b8a1f3c114aace859541fe873a7ac8a847bb4f1230ca7736af2d26d"
+    },
+    {
+      "path": "src/extensions/adapters/BuiltInVisualAdapter.tsx",
+      "bytes": 1786,
+      "sha256": "478febdbb98ec8cce68f2c4503121281ca2a3a4f21ee063bfb186aca8574b4e7"
+    },
+    {
+      "path": "src/extensions/adapters/DeclarativeTheme.tsx",
+      "bytes": 17775,
+      "sha256": "44d8448e11e79c5f73189c70a1f90121067d9f0668f974bb6d0705f1ca4b0533"
+    },
+    {
+      "path": "src/extensions/adapters/ExternalVisualAdapter.tsx",
+      "bytes": 365,
+      "sha256": "6228f37182a9fbdd23c729be04eedff44957c8c4ad96a4bbb0b6ff8bfcb3a4a4"
+    },
+    {
+      "path": "src/extensions/adapters/controlAppearance.ts",
+      "bytes": 1213,
+      "sha256": "7379768d40673511a517b552e5399d225bbd98e8d65f87de5440bea063176f96"
+    },
+    {
+      "path": "src/extensions/contracts/effect2.generated.ts",
+      "bytes": 610,
+      "sha256": "c29fbd4df7413a05d37087e7ed6876dad09393290d1338b24b21a795ae180265"
+    },
+    {
+      "path": "src/extensions/contracts/errors.ts",
+      "bytes": 726,
+      "sha256": "da304488c4ca8fc7a51a568ae1afd5434f1ad4f3e8910839aa35ed1753180809"
+    },
+    {
+      "path": "src/extensions/contracts/limits.json",
+      "bytes": 661,
+      "sha256": "5f78a2994a3eab701b5fa531afa24d9cbbbf3125d202aec745643fa0da87a194"
+    },
+    {
+      "path": "src/extensions/contracts/lyrics.generated.ts",
+      "bytes": 598,
+      "sha256": "15a945bf909049e67608f5757bb3eba5b7a6d99133aac6922ce94db2a0b4a3aa"
+    },
+    {
+      "path": "src/extensions/contracts/lyrics2.generated.ts",
+      "bytes": 555,
+      "sha256": "43f1de78f8229a27bc55b719a35f58b427b1c2cd37e3e862b4e5eec7c6c0af0a"
+    },
+    {
+      "path": "src/extensions/contracts/manifest.generated.ts",
+      "bytes": 2708,
+      "sha256": "a13b93a482993696258a7beb6d1a95097d0f372fa50a8efbbc93f16e870b7e52"
+    },
+    {
+      "path": "src/extensions/contracts/manifest2.generated.ts",
+      "bytes": 2606,
+      "sha256": "39f9987fd686fe567ae3b6ee649abd3a123db18340b411072b0517db43126ad0"
+    },
+    {
+      "path": "src/extensions/contracts/migration.generated.ts",
+      "bytes": 452,
+      "sha256": "5647385e1004c6309cc08c8ed436ca38fad66061235d324ccea7a0e604d9e7e3"
+    },
+    {
+      "path": "src/extensions/contracts/schemas/effect2.schema.json",
+      "bytes": 9508,
+      "sha256": "64ff52f2c1378d5481ec8173404b18542499678ffe4f63a2390db33a4a8c0618"
+    },
+    {
+      "path": "src/extensions/contracts/schemas/lyrics.schema.json",
+      "bytes": 6960,
+      "sha256": "5f234e29ded60369d5cd6b500a8973802c59e493ce3c87f92cc9071f17ba4887"
+    },
+    {
+      "path": "src/extensions/contracts/schemas/lyrics2.schema.json",
+      "bytes": 6689,
+      "sha256": "55076847ca5bea535a493e7e5aa2371d45f71f5c865c457d6e642178185194a3"
+    },
+    {
+      "path": "src/extensions/contracts/schemas/manifest.schema.json",
+      "bytes": 15003,
+      "sha256": "b3c50f19074d2330fe6bcf139cfcfe0d76ef7bed81ef7d615194a842dc117022"
+    },
+    {
+      "path": "src/extensions/contracts/schemas/manifest2.schema.json",
+      "bytes": 14569,
+      "sha256": "8b3e7ff49aeed7beb74db7425cc518bebb747e67346ede812796d19bd19efc79"
+    },
+    {
+      "path": "src/extensions/contracts/schemas/migration.schema.json",
+      "bytes": 9094,
+      "sha256": "e1f5c2300d751db0c073ecbca0a3810a5a5837f817ec84063a13a4c4717cf796"
+    },
+    {
+      "path": "src/extensions/contracts/schemas/skin.schema.json",
+      "bytes": 9090,
+      "sha256": "db29d4bd89a52a1790cbb1aa20be72f8cd7690085a004ee3397c3ae28e020a52"
+    },
+    {
+      "path": "src/extensions/contracts/schemas/skin2.schema.json",
+      "bytes": 15214,
+      "sha256": "e80a3e3b7e20f563ae3c30b0ae67b01d934f1a76e6f4389aaaf24698ba879b39"
+    },
+    {
+      "path": "src/extensions/contracts/schemas/visual.schema.json",
+      "bytes": 15841,
+      "sha256": "85f70df1b4f90448b34638e75906e0b484662a8fc77fb4d796a43c573a099871"
+    },
+    {
+      "path": "src/extensions/contracts/skin.generated.ts",
+      "bytes": 630,
+      "sha256": "fe425b0f9a63595c8c9dede55daa40ebac422f903c6f4221344a9fcbafe0f7ee"
+    },
+    {
+      "path": "src/extensions/contracts/skin2.generated.ts",
+      "bytes": 1320,
+      "sha256": "4c3e91ea53cbdb20775ee99dd67b6dd8582cee1ac2f4fedc280d03416bce5d32"
+    },
+    {
+      "path": "src/extensions/contracts/skinDefaults.ts",
+      "bytes": 330,
+      "sha256": "5c69bae58aeee022a879c3d3b6d1d085908dc51d9756a5aff2c4bfeb40cee7b4"
+    },
+    {
+      "path": "src/extensions/contracts/theme.generated.ts",
+      "bytes": 629,
+      "sha256": "450a44e8cabcd4e99fcce4660f4ff5b4a88efe31c8a313de82fc6e6de821d9b1"
+    },
+    {
+      "path": "src/extensions/contracts/theme.ts",
+      "bytes": 2592,
+      "sha256": "0fb75143c529db9ca0aaad97d12e2b39a49b751b1909603838c0f38b6e39703a"
+    },
+    {
+      "path": "src/extensions/contracts/validators.generated.ts",
+      "bytes": 571951,
+      "sha256": "cfe32af7934c2f6a96aebc48d4982e850cc8f5c46e8bd4441620ff837d9347ed"
+    },
+    {
+      "path": "src/extensions/contracts/visual.generated.ts",
+      "bytes": 2181,
+      "sha256": "b1c78c3b6b6e113148c2f128436bbc8d1bd5a6c8eb6cb3ed3d3f96c4344520fb"
+    },
+    {
+      "path": "src/extensions/contracts/visuals.ts",
+      "bytes": 2093,
+      "sha256": "b50ec6f37a2d5a6958a61830038dba686ba50de771ebcdb7314d4097cfaead44"
+    },
+    {
+      "path": "src/extensions/host/InstalledThemeHost.tsx",
+      "bytes": 6185,
+      "sha256": "9015900307f75e980487c5e9a56be825607cced513df36f6c0ed671c56c3c494"
+    },
+    {
+      "path": "src/extensions/host/VisualThemeHost.tsx",
+      "bytes": 2618,
+      "sha256": "79ebe913111b46de5f1b0f7a042e21e186e1aeb381c1a5bc7d29102a361854f0"
+    },
+    {
+      "path": "src/extensions/host/visualScheduling.ts",
+      "bytes": 319,
+      "sha256": "dc97079cadb6d52f76a2b45af5e2872d47105e83fd930916f142e218a45bcaaa"
+    },
+    {
+      "path": "src/extensions/manager/ThemeManagerPanel.tsx",
+      "bytes": 25910,
+      "sha256": "3b2dba4dfedb1d2deb8acd9c10f41ea93a84f269cec256db4cb92378ad44bdae"
+    },
+    {
+      "path": "src/extensions/manager/selection.ts",
+      "bytes": 3834,
+      "sha256": "34f2e7c3505fcd26e84c849fc264b8f9a07a545ded66faa3d6bdcd5ff51d27c5"
+    },
+    {
+      "path": "src/extensions/manager/themeManager.ts",
+      "bytes": 13560,
+      "sha256": "6b113fc69659a8d17ed5be7d11b79392c989f1d2200bee365e9b87e36d475ebc"
+    },
+    {
+      "path": "src/extensions/package/validate.ts",
+      "bytes": 27167,
+      "sha256": "3ee8a35e33a7a1317d6df6cc8307fd4d66f76222e2421918b7dd5b45a7f5bab4"
+    },
+    {
+      "path": "src/extensions/registry/builtInThemes.ts",
+      "bytes": 1492,
+      "sha256": "b979a8eb465b17f023b082d60565f9072bf0d3ce6d8e72b6239011df10e7df97"
+    },
+    {
+      "path": "src/extensions/registry/visualRegistry.ts",
+      "bytes": 2865,
+      "sha256": "ca665beae2a51a4dd1978512825112580aff712fd1b8c838735827cc47dbf091"
+    },
+    {
+      "path": "src/extensions/registry/visualSelection.ts",
+      "bytes": 2822,
+      "sha256": "85e627dbed7a70468fd66bcb43472b082f722859c71c07300f04f20150d4a3d2"
+    },
+    {
+      "path": "src/extensions/runtime/legacyWebBridge.js",
+      "bytes": 2754,
+      "sha256": "564fb68533723254fe61d60d2c64c4490ddc5fbeffd91f6137137c8bbf7ceb0c"
+    },
+    {
+      "path": "src/extensions/runtime/legacyWebChannel.ts",
+      "bytes": 1475,
+      "sha256": "4bbfb7584622109058d1fdb287f477f03609dae3a8b042c7d53aa8cd9cade20e"
+    },
+    {
+      "path": "src/extensions/runtime/prepareMedia.ts",
+      "bytes": 1977,
+      "sha256": "9f0df67fb22ad4988e6e9d6844163544d8dfaa11f882fff4f95f88928a5a6cad"
+    },
+    {
+      "path": "src/extensions/runtime/themeSession.ts",
+      "bytes": 12867,
+      "sha256": "3ffc365579bd2083d424bb2dabda79c4eb5b0e3ed9be6186704bf8257f29f554"
+    },
+    {
+      "path": "src/styles.css",
+      "bytes": 124138,
+      "sha256": "e5e8876f3f02514dc37e8de84bff11638ba5cda8cefa97fffdd60ec6dcc13207"
+    },
+    {
+      "path": "src-tauri/src/extensions/authority.rs",
+      "bytes": 14377,
+      "sha256": "4a0aedbb31a534d58ad4c7590a5f1f6175d3ac1782027a17a3aba7f5dbd539a8"
+    },
+    {
+      "path": "src-tauri/src/extensions/coexistence.rs",
+      "bytes": 4912,
+      "sha256": "88385e65c4f0087e7edbdeb60b47a55bfc204de9dad22f1b6fce970223b93aa3"
+    },
+    {
+      "path": "src-tauri/src/extensions/commands.rs",
+      "bytes": 5941,
+      "sha256": "548bfb3db8fc0bac08509d4aa5c5119d2288284a7bbb719a28a0de93f2a2077c"
+    },
+    {
+      "path": "src-tauri/src/extensions/mod.rs",
+      "bytes": 173,
+      "sha256": "1cdc357e8e11016f292f5f90e53d6c6ba72df7bf6dd7747eedc3bfa4a70fd38e"
+    },
+    {
+      "path": "src-tauri/src/extensions/package.rs",
+      "bytes": 25175,
+      "sha256": "82f69f7d0c27f796a417dae65ff7d52904b6f974274a646c8510cd0c552dfdf6"
+    },
+    {
+      "path": "src-tauri/src/extensions/repository.rs",
+      "bytes": 32819,
+      "sha256": "705b7f3e930c6b23c1aecf6932f0e27cab9a060ee449a97da07658d85f700e1a"
+    },
+    {
+      "path": "src-tauri/src/extensions/test_hooks.rs",
+      "bytes": 533,
+      "sha256": "ecbd9276197e56860f591105153e995cce2f8cd445d370c66883bf45dbb48e79"
+    },
+    {
+      "path": "src-tauri/src/extensions/tests.rs",
+      "bytes": 26380,
+      "sha256": "274c2f13d10713caef833c6b24425e4d3f0547366b0f47245b415fcdaf29cc6d"
+    },
+    {
+      "path": "tests/extensions/coexistence.test.ts",
+      "bytes": 10329,
+      "sha256": "52e82be5b4c749fd81834137b843b4a4b5791f3dd4ccf68f1a468a33f4816d58"
+    },
+    {
+      "path": "tests/extensions/themeManager.test.ts",
+      "bytes": 8599,
+      "sha256": "017c3c5cb7d807812a2337d59f84a801489b77e7b0bbcb5da50ecf5eb174d9d0"
+    }
+  ]
+}

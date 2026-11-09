@@ -1,0 +1,61 @@
+{
+  "verified": [
+    {
+      "folder": "native-coexistence-2026-10-16",
+      "files": 217,
+      "inventorySha256": "7448bb7f9c1bce51a96a4736e34ce3df25fe838e9bf209f636935f9e2b51d5ae"
+    },
+    {
+      "folder": "coexistence-30min-2026-10-16",
+      "files": 229,
+      "inventorySha256": "5de4c516b3420eacb7346f72a45a17808bf30e4289f84851f22f18ceeec86df8"
+    },
+    {
+      "folder": "coexistence-fixed30-2026-10-16",
+      "files": 208,
+      "inventorySha256": "339c973b20779184379d69803e4e99e5602ac84429ce52d96e6c72016fc50584"
+    },
+    {
+      "folder": "native-background-controls-2026-10-16",
+      "files": 434,
+      "inventorySha256": "a603e0da258292e1d42e45efbd1bf97e1cc44ea61dc85dc4f19b6ecca97d1023"
+    },
+    {
+      "folder": "numeric-mixed30-2026-10-17",
+      "files": 127,
+      "inventorySha256": "86f5807b5dd239a9728f3d26916b0430c198c0f53eacdd89e73f7689b2a79f0c"
+    },
+    {
+      "folder": "legal-boundary-2026-10-17",
+      "files": 64,
+      "inventorySha256": "1778aa7d1e49f9310c4ec966a860e8688f321841138ae7eb522f44e1de3406bd"
+    },
+    {
+      "folder": "ordinary-product-2026-10-17",
+      "files": 13,
+      "inventorySha256": "fca6ce8cf9722b02ece6196b7c6dbece0913e235a7a8cec40e08dcd1bac94c03"
+    },
+    {
+      "folder": "legal-boundary-followup-2026-10-17",
+      "files": 138,
+      "inventorySha256": "56f153dcd8437c7e51324432afd4289762965fd917f3a19b0a93b2304fbe4656"
+    },
+    {
+      "folder": "user-paths-followup-2026-10-17",
+      "files": 131,
+      "inventorySha256": "968d96c13582f1a8e6f1bfd63839b3d892c98931c6e246e567646cb3d53ee130"
+    },
+    {
+      "folder": "ordinary-product-followup-2026-10-17",
+      "files": 33,
+      "inventorySha256": "796e511c1e2857a51d9a5427579e36adc11574fd4aa0c2e931d5c30d370a3d32"
+    },
+    {
+      "folder": "ordinary-matrix-2026-10-17",
+      "files": 241,
+      "inventorySha256": "fb2766347c53b3bac27e1a08d76bdc8613279c123316d00b14d142b2e52ee1c2"
+    }
+  ],
+  "files": 1835,
+  "scope": "Every inventoried historical file byte verified; previous success/failure/abort records not overwritten"
+}

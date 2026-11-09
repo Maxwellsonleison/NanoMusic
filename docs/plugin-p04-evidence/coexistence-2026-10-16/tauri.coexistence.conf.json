@@ -1,0 +1,35 @@
+{
+  "productName": "NanoMusic P4 Coexistence",
+  "identifier": "com.nanomusic.p4coexistence",
+  "build": {
+    "beforeBuildCommand": ""
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app"
+    ],
+    "fileAssociations": []
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "NanoMusic P4 Coexistence",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 960,
+        "minHeight": 640,
+        "resizable": true,
+        "decorations": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": {
+          "x": 18,
+          "y": 24
+        },
+        "theme": "Dark"
+      }
+    ]
+  }
+}

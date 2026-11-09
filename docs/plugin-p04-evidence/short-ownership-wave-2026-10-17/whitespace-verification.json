@@ -1,0 +1,1393 @@
+{
+  "authoredScopeExitCode": 0,
+  "rawEvidenceWhitespacePreserved": true,
+  "rawCheckExitCode": 2,
+  "warnings": [
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation-between-snapshots-viewport-ax.txt",
+      "line": 23,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation-detached-viewport-ax.txt",
+      "line": 23,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation-driver-console.txt",
+      "line": 41,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/heap.txt",
+      "line": 18,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/heap.txt",
+      "line": 28,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/heap.txt",
+      "line": 1342,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/native-leaks.txt",
+      "line": 8,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 19,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 20,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 21,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 22,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 23,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 24,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 25,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 26,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 27,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 28,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 29,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 30,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 40,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 41,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 43,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 44,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 45,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 46,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 47,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 48,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 49,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 50,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 51,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 52,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 53,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 54,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 55,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 56,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 57,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 58,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 59,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 60,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 61,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 62,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 63,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 64,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 65,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 66,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 67,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-natural/vmmap.txt",
+      "line": 81,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/heap.txt",
+      "line": 18,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/heap.txt",
+      "line": 28,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/heap.txt",
+      "line": 1402,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/native-leaks.txt",
+      "line": 8,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 19,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 20,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 21,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 22,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 23,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 24,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 25,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 26,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 27,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 28,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 29,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 30,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 40,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 41,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 43,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 44,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 45,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 46,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 47,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 48,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 49,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 50,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 51,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 52,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 53,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 54,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 55,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 56,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 57,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 58,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 59,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 60,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 61,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 62,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 63,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 64,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 65,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 66,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 67,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot1/vmmap.txt",
+      "line": 81,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/heap.txt",
+      "line": 18,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/heap.txt",
+      "line": 28,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/heap.txt",
+      "line": 1405,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/native-leaks.txt",
+      "line": 8,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 19,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 20,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 21,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 22,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 23,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 24,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 25,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 26,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 27,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 28,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 29,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 30,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 40,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 41,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 42,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 43,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 44,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 45,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 46,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 47,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 48,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 49,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 50,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 51,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 52,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 53,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 54,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 55,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 56,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 57,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 58,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 59,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 60,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 61,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 62,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 63,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 64,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 65,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 66,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-after-snapshot2/vmmap.txt",
+      "line": 80,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/heap.txt",
+      "line": 18,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/heap.txt",
+      "line": 28,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/heap.txt",
+      "line": 1340,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/native-leaks.txt",
+      "line": 8,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 19,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 20,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 21,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 22,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 23,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 24,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 25,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 26,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 27,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 28,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 29,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 30,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 40,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 41,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 42,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 43,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 44,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 45,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 46,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 47,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 48,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 49,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 50,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 51,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 52,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 53,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 54,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 55,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 56,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 57,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 58,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 59,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 60,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 61,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 62,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 63,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 64,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 65,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 66,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-anchor/vmmap.txt",
+      "line": 80,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/heap.txt",
+      "line": 18,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/heap.txt",
+      "line": 28,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/heap.txt",
+      "line": 1407,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/native-leaks.txt",
+      "line": 8,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 19,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 20,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 21,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 22,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 23,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 24,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 25,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 26,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 27,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 28,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 29,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 30,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 40,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 41,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 43,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 44,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 45,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 46,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 47,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 48,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 49,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 50,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 51,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 52,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 53,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 54,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 55,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 56,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 57,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 58,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 59,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 60,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 61,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 62,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 63,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 64,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 65,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 66,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 67,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-before-snapshot2/vmmap.txt",
+      "line": 81,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/heap.txt",
+      "line": 18,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/heap.txt",
+      "line": 28,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/heap.txt",
+      "line": 1400,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/native-leaks.txt",
+      "line": 8,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 19,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 20,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 21,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 22,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 23,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 24,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 25,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 26,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 27,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 28,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 29,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 30,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 40,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 41,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 42,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 43,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 44,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 45,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 46,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 47,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 48,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 49,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 50,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 51,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 52,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 53,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 54,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 55,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 56,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 57,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 58,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 59,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 60,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 61,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 62,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 63,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 64,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 65,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 66,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/allocation-detached-baseline/vmmap.txt",
+      "line": 80,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/allocation/run/native-build.txt",
+      "line": 63,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/ownership-driver-console.txt",
+      "line": 41,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/ownership/run/footprint-pulse-console.txt",
+      "line": 8,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/ownership/run/heap-pulse.txt",
+      "line": 3,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/ownership/run/heap-pulse.txt",
+      "line": 13,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/ownership/run/native-build.txt",
+      "line": 63,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/paired-after-snapshot1-console.txt",
+      "line": 1,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/paired-after-snapshot2-console.txt",
+      "line": 1,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/paired-before-snapshot2-console.txt",
+      "line": 1,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/paired-detached-baseline-console.txt",
+      "line": 1,
+      "kind": "trailing whitespace."
+    }
+  ],
+  "reason": "Native heap/AX/build/console text retains original spacing and EOF; do not normalize raw evidence or change its hashes to satisfy a style check."
+}

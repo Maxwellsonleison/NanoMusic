@@ -1,0 +1,124 @@
+{
+  "date": "2026-10-15",
+  "baselineCommit": "998d5c6",
+  "status": "reproduced, corrected transport, native multi-loop regression passed, universal app installed and opened",
+  "scope": "macOS standalone external video wallpapers; native video element/loop and Windows path preserved",
+  "resource": {
+    "id": "we-ef6e59c25fac9d1f",
+    "title": "南宫婉月夜循环壁纸-落雨无声-凡人修仙传",
+    "sha256": "d0bc5d736943688d09440548e9b236859ee2d7d215fe1bf0fff3345bf5f84426",
+    "bytes": 65908154,
+    "durationSeconds": 12,
+    "resolution": "3840x2160",
+    "fps": 60,
+    "codec": "H.264 Main / level 5.2",
+    "sourceUnmodified": true
+  },
+  "diagnosis": {
+    "originalLoopBoundaryMs": "16–50",
+    "actualRepeatedFrameGapMs": 2517,
+    "gapMediaTimeSeconds": [
+      2.483,
+      5.0
+    ],
+    "duringGap": {
+      "readyState": 4,
+      "seeking": false,
+      "waitingEvent": false
+    },
+    "previousMiss": "Only measured wrapping frames and readiness events; missed the internal GOP gap on each cycle. Prior reported ~2.5s maximum was not a harmless one-off startup gap.",
+    "avfoundationDecode": "720 decoded frames from 0 to 11.983s, no >100ms media timestamp gaps",
+    "memoryBlobControl": "Same original bytes: 5619 presented callbacks; worst gap 83ms; eight native loops without long gaps. Diagnostic comparison only, no blob copy in product.",
+    "transportInference": "Asset protocol presentation path consistently stalls; ordinary exact HTTP range delivery of the same bytes avoids it. Asset protocol source caps range replies at 1000 KiB; no claim of an independently isolated upstream WebKit/asset chunk bug."
+  },
+  "implementation": {
+    "reader": "per-app private 127.0.0.1 endpoint with random per-launch opaque routes",
+    "transferBufferBytesPerRequest": 65536,
+    "maximumConcurrentRequests": 4,
+    "boundedRegisteredPaths": 32,
+    "access": "existing asset scope checked at registration and each request; canonical-path substitution denied",
+    "ranges": [
+      "exact closed",
+      "open-ended",
+      "suffix",
+      "HEAD",
+      "416 unsatisfiable"
+    ],
+    "sourceChanges": "none; no conversion; no full-file JS/Rust buffering; no per-loop source reload",
+    "player": "one muted native looping video; prior dual-video recovery implementation removed",
+    "windows": "original video rendering and URL path retained; new Rust module/command and CSP are Mac-only"
+  },
+  "nativeValidation": {
+    "app": "independent native WKWebView full-app QA with copied resource metadata and silent audio fixture; actual user DB untouched during QA",
+    "window": {
+      "loopsObservedAtEvidence": 7,
+      "presentedFrames": 4866,
+      "worstGapMs": 83,
+      "size": "1280x820"
+    },
+    "fullscreen": {
+      "additionalLoopsObservedAtEvidence": 6,
+      "presentedFramesTotal": 9648,
+      "size": "1920x1080",
+      "lastFiveLoopGapsMs": [
+        66,
+        67,
+        67,
+        66,
+        84
+      ],
+      "allSteadyGapOver100Ms": [
+        {
+          "gapMs": 101,
+          "at": "native loop boundary"
+        }
+      ],
+      "intentionalFullscreenTransitionMs": 643
+    },
+    "musicPaused": "wallpaper continues; audio remains at 50.01492s through window/fullscreen tests",
+    "home": "video pauses, src removed, readyState=0; restore loads and plays, four further normal loops observed",
+    "intentionalHomeAbsenceMs": 33884,
+    "noLongGapInContinuousPlayback": true,
+    "QAInstrumentationInProduct": false,
+    "evidence": [
+      "/tmp/nanomusic-loop-real-gap-before.txt",
+      "/tmp/nanomusic-loop-memory-control.txt",
+      "/tmp/nanomusic-loop-stream-single-window.txt",
+      "/tmp/nanomusic-loop-stream-single-fullscreen.txt",
+      "/tmp/nanomusic-loop-stream-single-fullscreen.png",
+      "/tmp/nanomusic-loop-stream-restore.txt"
+    ]
+  },
+  "automatedValidation": {
+    "rustLibraryPassed": 75,
+    "rustIgnored": 5,
+    "macFrontendTestsPassed": 37,
+    "sceneVideoTestsPassed": 6,
+    "typescriptVite": "passed",
+    "universalBuild": "passed",
+    "strictCodesign": "passed",
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "windowsNative": "not rerun in this turn; Windows playback implementation unchanged"
+  },
+  "installation": {
+    "path": "/Applications/NanoMusic.app",
+    "sha256": "74a01a196845b23d141ccfbff6c75861e1b4479139426145ddc62f049f7d1454",
+    "backup": "/tmp/NanoMusic-before-stream-fix-697489fbf80645d89b2d418bddf0e544.app",
+    "dataCountsBeforeLaunch": {
+      "library_tracks": 474,
+      "library_playlists": 1,
+      "library_playlist_tracks": 2,
+      "play_history": 723,
+      "listening_segments": 96,
+      "visual_resources": 149
+    },
+    "process": "42786 Thu Oct 15 00:43:36 2026     /Applications/NanoMusic.app/Contents/MacOS/nanomusic"
+  },
+  "limitations": [
+    "This validates the supplied 12-second video, not every imported video/codec.",
+    "Native fullscreen transition and deliberate Home suspension are excluded from steady playback stall measurements."
+  ]
+}

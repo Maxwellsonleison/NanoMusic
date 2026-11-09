@@ -1,0 +1,8 @@
+A reference tree is a top-down tree attempting to show the primary ownership chain
+of every malloc allocation and dynamically-allocated VM region of the process.
+This output has been filtered to only show the branch containing the allocation
+at the specified address.
+
+    24 (18.0K) <WebKit Owned>
+      23 (18.0K) WebCore::CachedImage
+

@@ -1,0 +1,110 @@
+[
+  {
+    "from": "Window",
+    "property": "__nanomusicDownloadGraphSceneTrace",
+    "to": "Function",
+    "target": 53806
+  },
+  {
+    "from": "Window",
+    "property": "__nanomusicDownloadGraphCompositeEvidence",
+    "to": "Function",
+    "target": 53792
+  },
+  {
+    "from": "Window",
+    "property": "__nanomusicDownloadGraphPassEvidence",
+    "to": "Function",
+    "target": 53787
+  },
+  {
+    "from": "Window",
+    "property": "__nanomusicSetGraphPassProbes",
+    "to": "Function",
+    "target": 53774
+  },
+  {
+    "from": "Window",
+    "property": "__nanomusicSetGraphPassProfiling",
+    "to": "Function",
+    "target": 53773
+  },
+  {
+    "from": "Window",
+    "property": "__nanomusicSetScenePointerForTest",
+    "to": "Function",
+    "target": 53764
+  },
+  {
+    "from": "Window",
+    "property": "__nanomusicSceneTrace",
+    "to": "Function",
+    "target": 53762
+  },
+  {
+    "from": "Window",
+    "property": "__nanomusicSceneFrameSnapshot",
+    "to": "Function",
+    "target": 53752
+  },
+  {
+    "from": "Window",
+    "property": "__nanomusicGraphBackendStatus",
+    "to": "Function",
+    "target": 45192
+  },
+  {
+    "from": "Window",
+    "property": "__nanomusicSetPuppetPlaybackMode",
+    "to": "Function",
+    "target": 45176
+  },
+  {
+    "from": "Window",
+    "property": "__nanomusicSetRenderBackend",
+    "to": "Function",
+    "target": 45175
+  },
+  {
+    "from": "Window",
+    "property": "__nanomusicRunLightingV1Probe",
+    "to": "Function",
+    "target": 44243
+  },
+  {
+    "from": "Window",
+    "property": "__nanomusicRunSentinel",
+    "to": "Function",
+    "target": 44143
+  },
+  {
+    "from": "Window",
+    "property": "__nanomusicRunB3cSentinel",
+    "to": "Function",
+    "target": 44140
+  },
+  {
+    "from": "Window",
+    "property": "__nanomusicClearNativeMaterialWitnesses",
+    "to": "Function",
+    "target": 25617
+  },
+  {
+    "from": "Window",
+    "property": "__nanomusicRegisterNativeMaterialWitness",
+    "to": "Function",
+    "target": 25575
+  },
+  {
+    "from": "Window",
+    "property": "__nanomusicListNativeMaterialWitnesses",
+    "to": "Function",
+    "target": 25517
+  },
+  {
+    "from": "Window",
+    "property": "__nanomusicRunAcceptance",
+    "to": "Function",
+    "target": 25516
+  }
+]

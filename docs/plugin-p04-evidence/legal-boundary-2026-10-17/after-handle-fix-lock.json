@@ -1,0 +1,22 @@
+{
+  "sourceCommit": "94096bca1b12d0c2f6accd40663ccec8b0a33f26",
+  "tag": "codex/p4-candidate-20261017-handles-fixed",
+  "productChanges": [
+    "src-tauri/src/extensions/authority.rs",
+    "src-tauri/src/extensions/repository.rs",
+    "src-tauri/src/extensions/commands.rs",
+    "src/extensions/manager/themeManager.ts",
+    "src/extensions/runtime/readNativeAsset.ts"
+  ],
+  "acceptance": "same legal workload not yet rerun: console locked at preflight; no timed samples",
+  "frontend": {
+    "passed": 762,
+    "failed": 0
+  },
+  "rust": {
+    "passed": 106,
+    "failed": 0,
+    "preexistingIgnored": 5
+  },
+  "thresholdsChanged": false
+}

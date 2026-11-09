@@ -1,0 +1,12 @@
+{
+  "at": 1792111051.0685172,
+  "pids": [
+    51863,
+    51900,
+    51908
+  ],
+  "psExitCode": 1,
+  "stdout": "",
+  "stderr": "",
+  "note": "read-only check after runner cleanup; no shared processes killed"
+}

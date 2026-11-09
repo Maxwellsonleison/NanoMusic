@@ -1,6 +1,13 @@
+pub mod extensions;
+#[cfg(target_os = "android")]
+mod android;
 mod playback_stats;
+#[cfg(any(target_os = "android", test))]
+mod native_listening;
 #[cfg(target_os = "macos")]
 mod macos_media;
+#[cfg(target_os = "macos")]
+mod macos_ipc_guard;
 #[cfg(target_os = "macos")]
 mod macos_settings;
 #[cfg(target_os = "macos")]
@@ -9,18 +16,26 @@ mod macos_visual;
 mod macos_audio;
 #[cfg(target_os = "macos")]
 mod macos_video;
+#[cfg(target_os = "macos")]
+mod macos_video_stream;
 mod bilibili;
 mod desktop;
 mod library;
 mod scene_pkg;
 mod scene_tex;
 mod visuals;
+mod web_visual;
 
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = tauri::Builder::default();
+    // persisted-scope reads fs scope during plugin setup; keep fs registered first.
+    let builder = tauri::Builder::default().plugin(tauri_plugin_fs::init());
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(android::init());
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_persisted_scope::init());
     // AppKit can deliver Opened before setup/Ready. Manage the inbox at builder
     // creation so a cold document launch never loses or panics on its event.
     #[cfg(target_os = "macos")]
@@ -29,37 +44,48 @@ pub fn run() {
         .register_uri_scheme_protocol("nanovisual", |context, request| {
             visuals::serve_visual_resource(context.app_handle(), request)
         })
-        .plugin(tauri_plugin_fs::init())
-        .plugin(tauri_plugin_persisted_scope::init())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let window = match app.get_webview_window("main") {
                 Some(window) => window,
                 None => {
-                    WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                    let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()));
+                    #[cfg(desktop)]
+                    let builder = builder
                         .title("NanoMusic")
                         .inner_size(1280.0, 820.0)
                         .min_inner_size(960.0, 640.0)
                         .resizable(true)
-                        .decorations(cfg!(target_os = "macos"))
-                        .build()?
+                        .decorations(cfg!(target_os = "macos"));
+                    builder.build()?
                 }
             };
+            #[cfg(desktop)]
             desktop::setup_windows_desktop(app, &window)?;
             #[cfg(target_os = "macos")]
             {
+                macos_ipc_guard::install();
                 app.manage(macos_settings::SettingsLanguage(std::sync::Mutex::new("zh-CN".into())));
+                app.manage(macos_video_stream::VideoStreams::default());
                 desktop::setup_macos_desktop(app, &window)?;
                 let paths = std::env::args().skip(1).filter(|arg| !arg.starts_with("-psn_") && arg != "--").collect();
                 library::macos_external::enqueue(app.handle(), paths);
                 macos_media::setup(app.handle());
                 macos_visual::setup(app.handle())?;
             }
-            window.show()?;
-            window.set_focus()?;
+            #[cfg(desktop)]
+            {
+                window.show()?;
+                window.set_focus()?;
+            }
+            #[cfg(mobile)]
+            let _ = window;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            #[cfg(target_os = "android")]
+            android::android_media,
+            extensions::commands::theme_repository,
             desktop::desktop_platform,
             #[cfg(target_os = "macos")]
             macos_settings::open_macos_settings,
@@ -69,6 +95,8 @@ pub fn run() {
             macos_visual::macos_visual_system_state,
             #[cfg(target_os = "macos")]
             macos_video::prepare_macos_visual_video,
+            #[cfg(target_os = "macos")]
+            macos_video_stream::open_macos_visual_video,
             #[cfg(target_os = "macos")]
             macos_video::inspect_macos_visual_videos,
             #[cfg(target_os = "macos")]
@@ -114,6 +142,9 @@ pub fn run() {
             library::delete_playlist,
             library::get_playlist_tracks,
             library::get_daily_recommendations,
+            web_visual::open_web_visual_session,
+            web_visual::renew_web_visual_session,
+            web_visual::close_web_visual_session,
             visuals::list_visual_libraries,
             visuals::list_visual_resources,
             visuals::scan_visual_directory,
@@ -137,8 +168,10 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building NanoMusic")
         .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit) { extensions::commands::shutdown(); }
             #[cfg(target_os = "macos")]
             match event {
+
                 tauri::RunEvent::Opened { urls } => {
                     let paths = urls.into_iter().filter_map(|url| url.to_file_path().ok()).map(|path| path.to_string_lossy().into_owned()).collect();
                     library::macos_external::enqueue(app, paths);

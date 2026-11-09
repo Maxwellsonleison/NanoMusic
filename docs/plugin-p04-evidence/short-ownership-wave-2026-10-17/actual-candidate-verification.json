@@ -1,0 +1,111 @@
+{
+  "at": 1792216853655,
+  "runs": [
+    {
+      "mode": "ownership",
+      "actualSourceCommit": "611097bb775956871b27932f1b02404415250c06",
+      "actualBinarySha256": "1904661ce09075a8e50a1dc4ad5f2c31f4171203be81498d2e068387e06cfa0a",
+      "productMatches0472182": true,
+      "changedProductFiles": [],
+      "sourceChecks": [
+        {
+          "path": "src/App.tsx",
+          "commitSha256": "87be032305a389d01ae0c89d56d48b8c66959b8390b683ddbb7cdce6930bac50",
+          "savedSha256": null,
+          "savedEqualsCommit": null
+        },
+        {
+          "path": "src/dev/NativeBackgroundControl.ts",
+          "commitSha256": "be876260aa5cfc86af1aeed2eb66aad114ae3e1b67ff031a02d1988406804c80",
+          "savedSha256": "be876260aa5cfc86af1aeed2eb66aad114ae3e1b67ff031a02d1988406804c80",
+          "savedEqualsCommit": true
+        },
+        {
+          "path": "scripts/extensions/theme-native-background-control.mjs",
+          "commitSha256": "af575e11008e81a4b6f044d6ec078f225516e0f1434a51e2ad30307172c5cb31",
+          "savedSha256": "af575e11008e81a4b6f044d6ec078f225516e0f1434a51e2ad30307172c5cb31",
+          "savedEqualsCommit": true
+        },
+        {
+          "path": "bun.lock",
+          "commitSha256": "87de61b2f58f8de3fd3b7be585685038e5f7a5fa203e9d56c4cc9eabc7ddb75d",
+          "savedSha256": null,
+          "savedEqualsCommit": null
+        },
+        {
+          "path": "src-tauri/Cargo.lock",
+          "commitSha256": "86fb111d37da9abafeb5fa18455292e295e85f0366a9ffdc0b177d5e020234c7",
+          "savedSha256": null,
+          "savedEqualsCommit": null
+        }
+      ],
+      "runtimeManifest": {
+        "identifier": "com.nanomusic.p4control.waver1792215616898",
+        "app": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix waver1792215616898.app",
+        "binarySha256": "1904661ce09075a8e50a1dc4ad5f2c31f4171203be81498d2e068387e06cfa0a",
+        "frontend": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-mguskp/frontend",
+        "root": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-mguskp",
+        "productionBuild": true,
+        "embeddedAssets": true,
+        "backendFeatures": "--no-default-features --features tauri/devtools; Inspector closed during natural run",
+        "probeScope": "explicit bundled full-App QA entry, no API response/state mocks",
+        "temporaryWindowAlwaysOnTop": true,
+        "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+      },
+      "sourceIdentityScope": "candidate-lock manifests were prepared before their final binding commits; actual built source is candidate-run-binding sourceCommit, verified against saved QA sources. Q2 QA v2 differs from Q1, product rendering/playback unchanged."
+    },
+    {
+      "mode": "allocation",
+      "actualSourceCommit": "98d2b297e2b0202f230bd9351340feda1bd51f9a",
+      "actualBinarySha256": "b2443847b8ae247d0f6f2d3addf79b94abfa147e9d82cd3b446fa6152d9067bb",
+      "productMatches0472182": true,
+      "changedProductFiles": [],
+      "sourceChecks": [
+        {
+          "path": "src/App.tsx",
+          "commitSha256": "87be032305a389d01ae0c89d56d48b8c66959b8390b683ddbb7cdce6930bac50",
+          "savedSha256": null,
+          "savedEqualsCommit": null
+        },
+        {
+          "path": "src/dev/NativeBackgroundControl.ts",
+          "commitSha256": "cd3a4ddeb4cee77d44ec17d0f250792892b4766243dc4ac8a97d0f83a4bfcd3c",
+          "savedSha256": "cd3a4ddeb4cee77d44ec17d0f250792892b4766243dc4ac8a97d0f83a4bfcd3c",
+          "savedEqualsCommit": true
+        },
+        {
+          "path": "scripts/extensions/theme-native-background-control.mjs",
+          "commitSha256": "a847d500d72b4dc5a28b0352d810e9b140af7a9053e89909864a67f1441bb4cb",
+          "savedSha256": "a847d500d72b4dc5a28b0352d810e9b140af7a9053e89909864a67f1441bb4cb",
+          "savedEqualsCommit": true
+        },
+        {
+          "path": "bun.lock",
+          "commitSha256": "87de61b2f58f8de3fd3b7be585685038e5f7a5fa203e9d56c4cc9eabc7ddb75d",
+          "savedSha256": null,
+          "savedEqualsCommit": null
+        },
+        {
+          "path": "src-tauri/Cargo.lock",
+          "commitSha256": "86fb111d37da9abafeb5fa18455292e295e85f0366a9ffdc0b177d5e020234c7",
+          "savedSha256": null,
+          "savedEqualsCommit": null
+        }
+      ],
+      "runtimeManifest": {
+        "identifier": "com.nanomusic.p4control.waver1792216101887",
+        "app": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix waver1792216101887.app",
+        "binarySha256": "b2443847b8ae247d0f6f2d3addf79b94abfa147e9d82cd3b446fa6152d9067bb",
+        "frontend": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-IRRjRB/frontend",
+        "root": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-IRRjRB",
+        "productionBuild": true,
+        "embeddedAssets": true,
+        "backendFeatures": "--no-default-features --features tauri/devtools; Inspector closed during natural run",
+        "probeScope": "explicit bundled full-App QA entry, no API response/state mocks",
+        "temporaryWindowAlwaysOnTop": true,
+        "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+      },
+      "sourceIdentityScope": "candidate-lock manifests were prepared before their final binding commits; actual built source is candidate-run-binding sourceCommit, verified against saved QA sources. Q2 QA v2 differs from Q1, product rendering/playback unchanged."
+    }
+  ]
+}

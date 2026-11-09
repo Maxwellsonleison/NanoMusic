@@ -1,0 +1,32 @@
+{
+  "at": "2026-10-15T11:06:08.019965+00:00",
+  "reactDomVersion": "19.2.7",
+  "sha256": {
+    "node_modules/react-dom/cjs/react-dom-client.development.js": "638fcb800207eaf4c5b2427f13fb82362b8e06df51e65d92fa350fbfeaa8fd89",
+    "node_modules/react-dom/cjs/react-dom-client.production.js": "9d2de2ee4a588c5d0b8580ff3467f796b8d9bbc45bdc35b257f7d1380e686c56",
+    "src/extensions/adapters/DeclarativeTheme.tsx": "c99897bb61df5ddccf82c08d6513d1ccf8cfc0b3d327fb13dd68bc5475403260",
+    "src/extensions/runtime/themeSession.ts": "3ffc365579bd2083d424bb2dabda79c4eb5b0e3ed9be6186704bf8257f29f554",
+    "src/lib/macVisualPolicy.ts": "4ef8c365fbf772a9586718e044632172ee75b3339176f8eddb716e9dca62320c"
+  },
+  "reactDevelopmentMeasureCallSites": [
+    4085,
+    4091,
+    4153,
+    4159,
+    4230,
+    4232,
+    4271,
+    4277,
+    4435,
+    4437,
+    4518,
+    4520,
+    17108,
+    17114,
+    17245,
+    17251
+  ],
+  "reactDevelopmentClearMeasuresCalls": 0,
+  "reactProductionMeasureCalls": 0,
+  "scope": "Local installed vendor inspection only; hypothesis requires separate native control. No vendor source modified."
+}

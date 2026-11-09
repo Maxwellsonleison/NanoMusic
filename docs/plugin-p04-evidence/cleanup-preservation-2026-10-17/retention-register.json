@@ -1,0 +1,52 @@
+{
+  "at": 1792221797.677078,
+  "mode": "in-place retention; user requested no migration",
+  "notGitOrOffDeviceBackup": true,
+  "canonicalRaw": [
+    {
+      "root": "/Users/cevil/develop/NanoMusic/.p4-ordinary-evidence.local/20261017-run1",
+      "filesVerified": 7112,
+      "bytesVerified": 4742362442,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/ordinary-matrix-2026-10-17/local-raw-inventory.json",
+      "inventorySha256": "64fff8b8d70f44b1c1f3097703ea3ecf8b927ed2d042dcb7d2abf387e2c44706",
+      "disposition": "retain in place; not Git/off-device backup"
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/.p4-handle30-evidence.local/20261017-run2",
+      "filesVerified": 188,
+      "bytesVerified": 57021470,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/handle-fixed-mixed30-2026-10-17/local-raw-inventory.json",
+      "inventorySha256": "15608c5f78a18f6cb64bce00ec6a24a569cf156cf6f0365fa673f6faaa4dbeb6",
+      "disposition": "retain in place; not Git/off-device backup"
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/.p4-short-wave-evidence.local/20261017-run1",
+      "filesVerified": 198,
+      "bytesVerified": 118667802,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/short-ownership-wave-2026-10-17/local-raw-inventory.json",
+      "inventorySha256": "035611c2ca2f8104abf4f19b60ef9d3b08910a4fe9dc10f0c94153f192c92421",
+      "disposition": "retain in place; not Git/off-device backup"
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/.p4-stack16-evidence.local/20261017-run1",
+      "filesVerified": 163,
+      "bytesVerified": 2678611458,
+      "allHashesMatch": true,
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/stack16-wave-2026-10-17/local-raw-inventory.json",
+      "inventorySha256": "3c774c863a065b6d242eb0b5fa03dcaebd4270ec2b0ebe062de3ae0e0d22798e",
+      "disposition": "retain in place; not Git/off-device backup"
+    }
+  ],
+  "appCatalog": "retained-apps.json",
+  "candidateBinding": "candidate-and-dependencies.json",
+  "originalAndCopyMappings": "verified-duplicates.json",
+  "otherTemporaryRoots": "directory-inventory.json",
+  "frozenProcedure": "../stack16-wave-2026-10-17/next-control-design.json",
+  "cleanupScope": "cleanup-plan.json",
+  "cleanupResult": "cleanup-result.json",
+  "rawTraceAccess": "trace-readability.json",
+  "deferred": "No raw-original or duplicate deletion; no new two-arm run this cleanup round"
+}

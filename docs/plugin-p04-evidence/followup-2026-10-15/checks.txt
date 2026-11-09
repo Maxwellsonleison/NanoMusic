@@ -1,0 +1,46 @@
+nanomusic-p4-followup-final-checks.log
+✔ visual health accepts a deliberately dark but materially populated frame (0.914417ms)
+✔ visual health rejects a nearly uniform non-black framebuffer (0.797667ms)
+✔ visual health rejects a missing framebuffer sample (0.042875ms)
+✔ compatibility summary distinguishes clean, degraded, and unsupported captures (0.305042ms)
+✔ known fallback and isolation diagnostics require Native verification (0.110292ms)
+✔ a visible particle overlay cannot pass when the required primary layer is unavailable (0.040458ms)
+✔ missing resources and approximated operators remain compatibility debt (0.0505ms)
+✔ visual resource filters default to every supported kind (0.441833ms)
+✔ visual resource filters reject unknown values and preserve canonical order (0.0555ms)
+ℹ tests 717
+ℹ suites 0
+ℹ pass 717
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1233.573292
+
+
+nanomusic-p4-followup-final-build.log
+dist/assets/dist-js-B5XyVyC9.js                  1.28 kB │ gzip:   0.49 kB
+dist/assets/core-4szGmq9_.js                     3.47 kB │ gzip:   1.43 kB
+dist/assets/sentinelGraphCheck-6m3g9Gfc.js       6.02 kB │ gzip:   2.73 kB
+dist/assets/b3cSentinel-CMZ9TpRu.js              6.91 kB │ gzip:   2.34 kB
+dist/assets/acceptanceCapture-dtUoUyC0.js       35.20 kB │ gzip:  12.17 kB
+dist/assets/sceneRenderExecutor-DR8RGLLM.js    347.29 kB │ gzip:  84.79 kB
+dist/assets/sceneGraphBackend-CEtXkz_S.js      572.53 kB │ gzip: 164.23 kB
+dist/assets/index-CLqa_XqQ.js                1,236.25 kB │ gzip: 308.99 kB
+
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/lib/scene/sceneNativeMaterialWitness.ts is dynamically imported by src/main.tsx but also statically imported by src/lib/scene/acceptanceCapture.ts, src/lib/scene/sceneRuntime.ts, src/themes/StaticSceneCanvas.tsx, dynamic import will not move module into another chunk.
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 145ms
+
+
+nanomusic-p4-followup-contracts.log
+
+> nanomusic@0.1.0 theme:contracts:check
+> node scripts/extensions/generate-contracts.mjs --check
+
+Theme schemas and generated types are current.

@@ -1,0 +1,7 @@
+{
+  "at": 1792291154130,
+  "action": "First CUA/AX access only after frozen result and native before-Inspector anchor",
+  "snapshotTargetOffsetMs": 223749,
+  "timingScope": "Aim to match A snapshot offset; actual UI timings and Inspector process lifecycle may differ; no formal performance pairing",
+  "noExplicitGcOrConsoleEvaluation": true
+}

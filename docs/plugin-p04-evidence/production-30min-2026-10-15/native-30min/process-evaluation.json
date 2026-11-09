@@ -1,0 +1,219 @@
+{
+  "status": "measured, release gates pending",
+  "scope": "OS LaunchServices coalition matched to separately ancestry-verified acceptance host; RSS is process residency, GPU service RSS is not total VRAM",
+  "roles": {
+    "host": {
+      "status": "measured, diagnostic only",
+      "pid": 4265,
+      "coalitionId": 35763,
+      "growthMiB": 0.5,
+      "slopeMiBPerCheckpoint": -2.7625,
+      "averageCpuPercent": 2.842194659572009,
+      "tails": [
+        {
+          "pid": 4265,
+          "rssKiB": 196256,
+          "cpuTime": "0:02.75",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792064215170,
+          "at": 1792064219298,
+          "ambiguous": false,
+          "distanceMs": 961,
+          "attributionVerified": true
+        },
+        {
+          "pid": 4265,
+          "rssKiB": 196768,
+          "cpuTime": "0:14.27",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792064555644,
+          "at": 1792064578153,
+          "ambiguous": false,
+          "distanceMs": 184,
+          "attributionVerified": true
+        },
+        {
+          "pid": 4265,
+          "rssKiB": 189840,
+          "cpuTime": "0:25.03",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792064925542,
+          "at": 1792064937916,
+          "ambiguous": false,
+          "distanceMs": 421,
+          "attributionVerified": true
+        },
+        {
+          "pid": 4265,
+          "rssKiB": 190112,
+          "cpuTime": "0:35.55",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792065295561,
+          "at": 1792065297669,
+          "ambiguous": false,
+          "distanceMs": 668,
+          "attributionVerified": true
+        },
+        {
+          "pid": 4265,
+          "rssKiB": 185440,
+          "cpuTime": "0:52.18",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792065941995,
+          "at": 1792065958447,
+          "ambiguous": false,
+          "distanceMs": 110,
+          "attributionVerified": true
+        }
+      ]
+    },
+    "renderer": {
+      "status": "measured, diagnostic only",
+      "pid": 8613,
+      "coalitionId": 35763,
+      "growthMiB": 48.6875,
+      "slopeMiBPerCheckpoint": 10.3765625,
+      "averageCpuPercent": 5.29224350530058,
+      "tails": [
+        {
+          "pid": 8613,
+          "rssKiB": 161584,
+          "cpuTime": "0:04.90",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792064215170,
+          "at": 1792064219298,
+          "ambiguous": false,
+          "distanceMs": 961,
+          "attributionVerified": true
+        },
+        {
+          "pid": 8613,
+          "rssKiB": 197216,
+          "cpuTime": "0:27.02",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792064555644,
+          "at": 1792064578153,
+          "ambiguous": false,
+          "distanceMs": 184,
+          "attributionVerified": true
+        },
+        {
+          "pid": 8613,
+          "rssKiB": 201872,
+          "cpuTime": "0:46.94",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792064925542,
+          "at": 1792064937916,
+          "ambiguous": false,
+          "distanceMs": 421,
+          "attributionVerified": true
+        },
+        {
+          "pid": 8613,
+          "rssKiB": 203760,
+          "cpuTime": "1:05.80",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792065295561,
+          "at": 1792065297669,
+          "ambiguous": false,
+          "distanceMs": 668,
+          "attributionVerified": true
+        },
+        {
+          "pid": 8613,
+          "rssKiB": 211440,
+          "cpuTime": "1:36.94",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792065941995,
+          "at": 1792065958447,
+          "ambiguous": false,
+          "distanceMs": 110,
+          "attributionVerified": true
+        }
+      ]
+    },
+    "gpu": {
+      "status": "measured, diagnostic only",
+      "pid": 8612,
+      "coalitionId": 35763,
+      "growthMiB": 1.0625,
+      "slopeMiBPerCheckpoint": -3.1734375,
+      "averageCpuPercent": 5.660814570804457,
+      "tails": [
+        {
+          "pid": 8612,
+          "rssKiB": 89600,
+          "cpuTime": "0:04.97",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792064215170,
+          "at": 1792064219298,
+          "ambiguous": false,
+          "distanceMs": 961,
+          "attributionVerified": true
+        },
+        {
+          "pid": 8612,
+          "rssKiB": 90688,
+          "cpuTime": "0:27.53",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792064555644,
+          "at": 1792064578153,
+          "ambiguous": false,
+          "distanceMs": 184,
+          "attributionVerified": true
+        },
+        {
+          "pid": 8612,
+          "rssKiB": 80896,
+          "cpuTime": "0:48.94",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792064925542,
+          "at": 1792064937916,
+          "ambiguous": false,
+          "distanceMs": 421,
+          "attributionVerified": true
+        },
+        {
+          "pid": 8612,
+          "rssKiB": 81104,
+          "cpuTime": "1:09.44",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792065295561,
+          "at": 1792065297669,
+          "ambiguous": false,
+          "distanceMs": 668,
+          "attributionVerified": true
+        },
+        {
+          "pid": 8612,
+          "rssKiB": 78144,
+          "cpuTime": "1:43.42",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792065941995,
+          "at": 1792065958447,
+          "ambiguous": false,
+          "distanceMs": 110,
+          "attributionVerified": true
+        }
+      ]
+    }
+  },
+  "thresholdsAdded": false,
+  "gpuMemoryMeaning": "GPU service process RSS only; not total VRAM",
+  "cpuMeaning": "CPU time per process; GPU service CPU is not GPU utilization"
+}

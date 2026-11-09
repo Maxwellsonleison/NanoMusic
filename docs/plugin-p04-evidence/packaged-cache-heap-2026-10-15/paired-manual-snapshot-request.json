@@ -1,0 +1,7 @@
+{
+  "at": 1792074360816.864,
+  "nativePreSnapshotComplete": 1792074346380,
+  "action": "UI Take snapshot once; automatic recording stays off; snapshot triggers full GC",
+  "inspectorWindow": "detached, product main viewport1280x820",
+  "beforeNativeCase": "paired-reopened-before-snapshot"
+}

@@ -1,0 +1,3273 @@
+{
+  "version": 1,
+  "arm": "scene",
+  "validity": {
+    "status": "valid bounded diagnostic control",
+    "issues": [],
+    "arm": "scene",
+    "phases": 8,
+    "stableHostSamples": 577,
+    "thresholdsChanged": false,
+    "memoryAcceptance": "pending; diagnostics are not a new RSS/WebGL pass gate",
+    "releaseAcceptance": "pending",
+    "windows": "pending",
+    "p5Started": false
+  },
+  "naturalStartedAt": 1792157888556,
+  "naturalEndedAt": 1792158432420,
+  "production": {
+    "production": true,
+    "development": false,
+    "reactVersion": "19.2.7",
+    "width": 1280,
+    "height": 820,
+    "dpr": 2,
+    "probe": "weak references only; context/play forwarding; no timer/RAF/ThemeSession instrumentation or API mocks"
+  },
+  "diagnosticsOnly": true,
+  "thresholdsChanged": false,
+  "phases": [
+    {
+      "name": "control-baseline",
+      "at": 1792157828547,
+      "endedAt": 1792157888556,
+      "elapsedMs": 60008,
+      "rss": {
+        "host": {
+          "count": 57,
+          "firstAt": 1792157829386,
+          "lastAt": 1792157887898,
+          "firstMiB": 183.015625,
+          "lastMiB": 178.21875,
+          "minMiB": 178,
+          "maxMiB": 183.140625,
+          "growthMiB": -4.796875
+        },
+        "renderer": {
+          "count": 29,
+          "firstAt": 1792157830539,
+          "lastAt": 1792157887911,
+          "firstMiB": 109.171875,
+          "lastMiB": 132.234375,
+          "minMiB": 109.171875,
+          "maxMiB": 132.234375,
+          "growthMiB": 23.0625
+        },
+        "gpu": {
+          "count": 29,
+          "firstAt": 1792157830539,
+          "lastAt": 1792157887911,
+          "firstMiB": 82.96875,
+          "lastMiB": 83.8125,
+          "minMiB": 82.40625,
+          "maxMiB": 83.8125,
+          "growthMiB": 0.84375
+        }
+      },
+      "native": {
+        "at": 1792157858670,
+        "endedAt": 1792157860686,
+        "attributionBefore": {
+          "at": 1792157858716,
+          "host": {
+            "pid": 15425,
+            "coalitionId": 736,
+            "identifier": "com.nanomusic.p4control.scener1792157803008"
+          },
+          "renderer": {
+            "pid": 15446,
+            "coalitionId": 736,
+            "identifier": "com.apple.WebKit.WebContent"
+          }
+        },
+        "attributionAfter": {
+          "at": 1792157860686,
+          "host": {
+            "pid": 15425,
+            "coalitionId": 736,
+            "identifier": "com.nanomusic.p4control.scener1792157803008"
+          },
+          "renderer": {
+            "pid": 15446,
+            "coalitionId": 736,
+            "identifier": "com.apple.WebKit.WebContent"
+          }
+        },
+        "heap": {
+          "mallocNodes": 175053,
+          "mallocBytes": 41230660,
+          "performanceMeasureObjects": 0,
+          "performanceMeasureObjectBytes": 0,
+          "selectedClasses": {
+            "WebCore::PerformanceMeasure": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::PerformanceResourceTiming": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::MessageEvent": {
+              "count": 57,
+              "bytes": 13680
+            },
+            "WebCore::HTMLDocument": {
+              "count": 1,
+              "bytes": 4096
+            },
+            "WebCore::CachedImage": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::CachedScript": {
+              "count": 16,
+              "bytes": 12800
+            },
+            "WebCore::CachedRawResource": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebCore::CachedCSSStyleSheet": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebKit::RemoteImageBufferSetProxy": {
+              "count": 33,
+              "bytes": 135168
+            },
+            "WebKit::MediaPlayerPrivateRemote": {
+              "count": 1,
+              "bytes": 1024
+            },
+            "JSC::BaselineJITCode": {
+              "count": 331,
+              "bytes": 52960
+            },
+            "JSC::DFG::JITCode": {
+              "count": 174,
+              "bytes": 72384
+            },
+            "JSC::FTL::JITCode": {
+              "count": 33,
+              "bytes": 13728
+            }
+          },
+          "topClasses": [
+            {
+              "name": "NSCTFont",
+              "count": 237,
+              "bytes": 151680
+            },
+            {
+              "name": "WebKit::RemoteImageBufferSetProxy",
+              "count": 33,
+              "bytes": 135168
+            },
+            {
+              "name": "NSDictionary",
+              "count": 2050,
+              "bytes": 134544
+            },
+            {
+              "name": "TFPFont",
+              "count": 176,
+              "bytes": 112640
+            },
+            {
+              "name": "CFString",
+              "count": 1287,
+              "bytes": 74976
+            },
+            {
+              "name": "JSC::NativeJITCode",
+              "count": 2306,
+              "bytes": 73792
+            },
+            {
+              "name": "NSMutableDictionary",
+              "count": 2277,
+              "bytes": 72864
+            },
+            {
+              "name": "JSC::DFG::JITCode",
+              "count": 174,
+              "bytes": 72384
+            },
+            {
+              "name": "TTenuousComponentFont",
+              "count": 84,
+              "bytes": 64512
+            },
+            {
+              "name": "WebKit::PlatformCALayerRemote",
+              "count": 60,
+              "bytes": 64320
+            },
+            {
+              "name": "JSC::BaselineJITCode",
+              "count": 331,
+              "bytes": 52960
+            },
+            {
+              "name": "TInstanceFont",
+              "count": 69,
+              "bytes": 44160
+            },
+            {
+              "name": "WebKit::GraphicsLayerCARemote",
+              "count": 40,
+              "bytes": 42880
+            },
+            {
+              "name": "CFData",
+              "count": 258,
+              "bytes": 40048
+            },
+            {
+              "name": "NSMutableArray",
+              "count": 756,
+              "bytes": 36288
+            },
+            {
+              "name": "JSC::StringSourceProvider",
+              "count": 206,
+              "bytes": 32960
+            },
+            {
+              "name": "APComponent_FromBundle_Loadable",
+              "count": 128,
+              "bytes": 28672
+            },
+            {
+              "name": "WebCore::RenderBlockFlow",
+              "count": 103,
+              "bytes": 28016
+            },
+            {
+              "name": "TBaseFont",
+              "count": 43,
+              "bytes": 27520
+            },
+            {
+              "name": "JSC::IsoSubspace",
+              "count": 104,
+              "bytes": 26896
+            }
+          ],
+          "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement"
+        },
+        "webKitAllocator": {
+          "residentBytes": 73085747.2,
+          "dirtyBytes": 48339353.6,
+          "allocationCount": 144948,
+          "allocatedBytes": 35546726.4,
+          "fragmentBytes": 12792627.2,
+          "precision": "rounded vmmap display, diagnostic only"
+        },
+        "webGL2Contexts": 0,
+        "nativeLeaks": {
+          "blocks": 4,
+          "bytes": 1664
+        }
+      },
+      "checkpoints": 5,
+      "connectedCanvasIds": [
+        [
+          4
+        ],
+        [
+          4
+        ],
+        [
+          4
+        ],
+        [
+          4
+        ],
+        [
+          4
+        ]
+      ],
+      "backgroundCanvasContinuous": true,
+      "lastWeak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "name": "control-active-1",
+      "at": 1792157889478,
+      "endedAt": 1792157949484,
+      "elapsedMs": 60004,
+      "rss": {
+        "host": {
+          "count": 57,
+          "firstAt": 1792157889908,
+          "lastAt": 1792157948712,
+          "firstMiB": 179.875,
+          "lastMiB": 179.3125,
+          "minMiB": 178.828125,
+          "maxMiB": 179.875,
+          "growthMiB": -0.5625
+        },
+        "renderer": {
+          "count": 30,
+          "firstAt": 1792157889950,
+          "lastAt": 1792157949410,
+          "firstMiB": 143.625,
+          "lastMiB": 185.359375,
+          "minMiB": 143.625,
+          "maxMiB": 185.359375,
+          "growthMiB": 41.734375
+        },
+        "gpu": {
+          "count": 30,
+          "firstAt": 1792157889950,
+          "lastAt": 1792157949410,
+          "firstMiB": 88.703125,
+          "lastMiB": 91.125,
+          "minMiB": 88.703125,
+          "maxMiB": 91.125,
+          "growthMiB": 2.421875
+        }
+      },
+      "native": {
+        "at": 1792157920224,
+        "endedAt": 1792157922486,
+        "attributionBefore": {
+          "at": 1792157920270,
+          "host": {
+            "pid": 15425,
+            "coalitionId": 736,
+            "identifier": "com.nanomusic.p4control.scener1792157803008"
+          },
+          "renderer": {
+            "pid": 15446,
+            "coalitionId": 736,
+            "identifier": "com.apple.WebKit.WebContent"
+          }
+        },
+        "attributionAfter": {
+          "at": 1792157922486,
+          "host": {
+            "pid": 15425,
+            "coalitionId": 736,
+            "identifier": "com.nanomusic.p4control.scener1792157803008"
+          },
+          "renderer": {
+            "pid": 15446,
+            "coalitionId": 736,
+            "identifier": "com.apple.WebKit.WebContent"
+          }
+        },
+        "heap": {
+          "mallocNodes": 251131,
+          "mallocBytes": 65229576,
+          "performanceMeasureObjects": 0,
+          "performanceMeasureObjectBytes": 0,
+          "selectedClasses": {
+            "WebCore::PerformanceMeasure": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::PerformanceResourceTiming": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::MessageEvent": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::HTMLDocument": {
+              "count": 1,
+              "bytes": 4096
+            },
+            "WebCore::CachedImage": {
+              "count": 2,
+              "bytes": 1600
+            },
+            "WebCore::CachedScript": {
+              "count": 16,
+              "bytes": 12800
+            },
+            "WebCore::CachedRawResource": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebCore::CachedCSSStyleSheet": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebKit::RemoteImageBufferSetProxy": {
+              "count": 20,
+              "bytes": 81920
+            },
+            "WebKit::MediaPlayerPrivateRemote": {
+              "count": 1,
+              "bytes": 1024
+            },
+            "JSC::BaselineJITCode": {
+              "count": 718,
+              "bytes": 114880
+            },
+            "JSC::DFG::JITCode": {
+              "count": 415,
+              "bytes": 172640
+            },
+            "JSC::FTL::JITCode": {
+              "count": 90,
+              "bytes": 37440
+            }
+          },
+          "topClasses": [
+            {
+              "name": "JSC::DFG::JITCode",
+              "count": 415,
+              "bytes": 172640
+            },
+            {
+              "name": "NSCTFont",
+              "count": 246,
+              "bytes": 157440
+            },
+            {
+              "name": "NSDictionary",
+              "count": 2117,
+              "bytes": 139248
+            },
+            {
+              "name": "TFPFont",
+              "count": 183,
+              "bytes": 117120
+            },
+            {
+              "name": "JSC::BaselineJITCode",
+              "count": 718,
+              "bytes": 114880
+            },
+            {
+              "name": "WebKit::RemoteImageBufferSetProxy",
+              "count": 20,
+              "bytes": 81920
+            },
+            {
+              "name": "JSC::NativeJITCode",
+              "count": 2419,
+              "bytes": 77408
+            },
+            {
+              "name": "CFString",
+              "count": 1312,
+              "bytes": 76864
+            },
+            {
+              "name": "NSMutableDictionary",
+              "count": 2397,
+              "bytes": 76704
+            },
+            {
+              "name": "TTenuousComponentFont",
+              "count": 88,
+              "bytes": 67584
+            },
+            {
+              "name": "WebKit::PlatformCALayerRemote",
+              "count": 51,
+              "bytes": 54672
+            },
+            {
+              "name": "TInstanceFont",
+              "count": 74,
+              "bytes": 47360
+            },
+            {
+              "name": "WebCore::RenderBlockFlow",
+              "count": 160,
+              "bytes": 43520
+            },
+            {
+              "name": "CFData",
+              "count": 263,
+              "bytes": 40384
+            },
+            {
+              "name": "NSMutableArray",
+              "count": 788,
+              "bytes": 37824
+            },
+            {
+              "name": "JSC::FTL::JITCode",
+              "count": 90,
+              "bytes": 37440
+            },
+            {
+              "name": "JSC::IsoSubspace",
+              "count": 129,
+              "bytes": 33296
+            },
+            {
+              "name": "JSC::StringSourceProvider",
+              "count": 207,
+              "bytes": 33120
+            },
+            {
+              "name": "WebKit::GraphicsLayerCARemote",
+              "count": 30,
+              "bytes": 32160
+            },
+            {
+              "name": "APComponent_FromBundle_Loadable",
+              "count": 128,
+              "bytes": 28672
+            }
+          ],
+          "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement"
+        },
+        "webKitAllocator": {
+          "residentBytes": 139146035.2,
+          "dirtyBytes": 77594624,
+          "allocationCount": 220845,
+          "allocatedBytes": 59768832,
+          "fragmentBytes": 17825792,
+          "precision": "rounded vmmap display, diagnostic only"
+        },
+        "webGL2Contexts": 1,
+        "nativeLeaks": {
+          "blocks": 4,
+          "bytes": 1664
+        }
+      },
+      "checkpoints": 5,
+      "connectedCanvasIds": [
+        [
+          6
+        ],
+        [
+          6
+        ],
+        [
+          6
+        ],
+        [
+          6
+        ],
+        [
+          6
+        ]
+      ],
+      "backgroundCanvasContinuous": true,
+      "lastWeak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 6,
+          "type": "canvas",
+          "createdPhase": "transition-external",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 7,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 6,
+          "createdPhase": "transition-external",
+          "alive": true,
+          "lost": false
+        }
+      ],
+      "hooks": [
+        [
+          "__nanomusicSetRenderBackend",
+          "__nanomusicSetPuppetPlaybackMode",
+          "__nanomusicGraphBackendStatus",
+          "__nanomusicSceneFrameSnapshot",
+          "__nanomusicSceneTrace",
+          "__nanomusicSetScenePointerForTest",
+          "__nanomusicSetGraphPassProfiling",
+          "__nanomusicSetGraphPassProbes",
+          "__nanomusicDownloadGraphPassEvidence",
+          "__nanomusicDownloadGraphCompositeEvidence",
+          "__nanomusicDownloadGraphSceneTrace"
+        ],
+        [
+          "__nanomusicSetRenderBackend",
+          "__nanomusicSetPuppetPlaybackMode",
+          "__nanomusicGraphBackendStatus",
+          "__nanomusicSceneFrameSnapshot",
+          "__nanomusicSceneTrace",
+          "__nanomusicSetScenePointerForTest",
+          "__nanomusicSetGraphPassProfiling",
+          "__nanomusicSetGraphPassProbes",
+          "__nanomusicDownloadGraphPassEvidence",
+          "__nanomusicDownloadGraphCompositeEvidence",
+          "__nanomusicDownloadGraphSceneTrace"
+        ],
+        [
+          "__nanomusicSetRenderBackend",
+          "__nanomusicSetPuppetPlaybackMode",
+          "__nanomusicGraphBackendStatus",
+          "__nanomusicSceneFrameSnapshot",
+          "__nanomusicSceneTrace",
+          "__nanomusicSetScenePointerForTest",
+          "__nanomusicSetGraphPassProfiling",
+          "__nanomusicSetGraphPassProbes",
+          "__nanomusicDownloadGraphPassEvidence",
+          "__nanomusicDownloadGraphCompositeEvidence",
+          "__nanomusicDownloadGraphSceneTrace"
+        ],
+        [
+          "__nanomusicSetRenderBackend",
+          "__nanomusicSetPuppetPlaybackMode",
+          "__nanomusicGraphBackendStatus",
+          "__nanomusicSceneFrameSnapshot",
+          "__nanomusicSceneTrace",
+          "__nanomusicSetScenePointerForTest",
+          "__nanomusicSetGraphPassProfiling",
+          "__nanomusicSetGraphPassProbes",
+          "__nanomusicDownloadGraphPassEvidence",
+          "__nanomusicDownloadGraphCompositeEvidence",
+          "__nanomusicDownloadGraphSceneTrace"
+        ],
+        [
+          "__nanomusicSetRenderBackend",
+          "__nanomusicSetPuppetPlaybackMode",
+          "__nanomusicGraphBackendStatus",
+          "__nanomusicSceneFrameSnapshot",
+          "__nanomusicSceneTrace",
+          "__nanomusicSetScenePointerForTest",
+          "__nanomusicSetGraphPassProfiling",
+          "__nanomusicSetGraphPassProbes",
+          "__nanomusicDownloadGraphPassEvidence",
+          "__nanomusicDownloadGraphCompositeEvidence",
+          "__nanomusicDownloadGraphSceneTrace"
+        ]
+      ]
+    },
+    {
+      "name": "control-recovery-1",
+      "at": 1792157950021,
+      "endedAt": 1792158010034,
+      "elapsedMs": 60010,
+      "rss": {
+        "host": {
+          "count": 57,
+          "firstAt": 1792157950727,
+          "lastAt": 1792158009343,
+          "firstMiB": 179.53125,
+          "lastMiB": 179.859375,
+          "minMiB": 179.515625,
+          "maxMiB": 179.859375,
+          "growthMiB": 0.328125
+        },
+        "renderer": {
+          "count": 29,
+          "firstAt": 1792157951464,
+          "lastAt": 1792158008873,
+          "firstMiB": 185.859375,
+          "lastMiB": 184.71875,
+          "minMiB": 184.109375,
+          "maxMiB": 186.078125,
+          "growthMiB": -1.140625
+        },
+        "gpu": {
+          "count": 29,
+          "firstAt": 1792157951464,
+          "lastAt": 1792158008873,
+          "firstMiB": 90.53125,
+          "lastMiB": 89.375,
+          "minMiB": 88.40625,
+          "maxMiB": 90.546875,
+          "growthMiB": -1.15625
+        }
+      },
+      "native": {
+        "at": 1792157981014,
+        "endedAt": 1792157983119,
+        "attributionBefore": {
+          "at": 1792157981057,
+          "host": {
+            "pid": 15425,
+            "coalitionId": 736,
+            "identifier": "com.nanomusic.p4control.scener1792157803008"
+          },
+          "renderer": {
+            "pid": 15446,
+            "coalitionId": 736,
+            "identifier": "com.apple.WebKit.WebContent"
+          }
+        },
+        "attributionAfter": {
+          "at": 1792157983119,
+          "host": {
+            "pid": 15425,
+            "coalitionId": 736,
+            "identifier": "com.nanomusic.p4control.scener1792157803008"
+          },
+          "renderer": {
+            "pid": 15446,
+            "coalitionId": 736,
+            "identifier": "com.apple.WebKit.WebContent"
+          }
+        },
+        "heap": {
+          "mallocNodes": 243925,
+          "mallocBytes": 57635624,
+          "performanceMeasureObjects": 0,
+          "performanceMeasureObjectBytes": 0,
+          "selectedClasses": {
+            "WebCore::PerformanceMeasure": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::PerformanceResourceTiming": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::MessageEvent": {
+              "count": 3,
+              "bytes": 720
+            },
+            "WebCore::HTMLDocument": {
+              "count": 1,
+              "bytes": 4096
+            },
+            "WebCore::CachedImage": {
+              "count": 2,
+              "bytes": 1600
+            },
+            "WebCore::CachedScript": {
+              "count": 16,
+              "bytes": 12800
+            },
+            "WebCore::CachedRawResource": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebCore::CachedCSSStyleSheet": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebKit::RemoteImageBufferSetProxy": {
+              "count": 15,
+              "bytes": 61440
+            },
+            "WebKit::MediaPlayerPrivateRemote": {
+              "count": 1,
+              "bytes": 1024
+            },
+            "JSC::BaselineJITCode": {
+              "count": 722,
+              "bytes": 115520
+            },
+            "JSC::DFG::JITCode": {
+              "count": 260,
+              "bytes": 108160
+            },
+            "JSC::FTL::JITCode": {
+              "count": 112,
+              "bytes": 46592
+            }
+          },
+          "topClasses": [
+            {
+              "name": "NSCTFont",
+              "count": 246,
+              "bytes": 157440
+            },
+            {
+              "name": "NSDictionary",
+              "count": 2117,
+              "bytes": 139248
+            },
+            {
+              "name": "TFPFont",
+              "count": 183,
+              "bytes": 117120
+            },
+            {
+              "name": "JSC::BaselineJITCode",
+              "count": 722,
+              "bytes": 115520
+            },
+            {
+              "name": "JSC::DFG::JITCode",
+              "count": 260,
+              "bytes": 108160
+            },
+            {
+              "name": "JSC::NativeJITCode",
+              "count": 2423,
+              "bytes": 77536
+            },
+            {
+              "name": "CFString",
+              "count": 1312,
+              "bytes": 76864
+            },
+            {
+              "name": "NSMutableDictionary",
+              "count": 2397,
+              "bytes": 76704
+            },
+            {
+              "name": "WebCore::RenderBlockFlow",
+              "count": 260,
+              "bytes": 70720
+            },
+            {
+              "name": "TTenuousComponentFont",
+              "count": 88,
+              "bytes": 67584
+            },
+            {
+              "name": "WebKit::RemoteImageBufferSetProxy",
+              "count": 15,
+              "bytes": 61440
+            },
+            {
+              "name": "TInstanceFont",
+              "count": 74,
+              "bytes": 47360
+            },
+            {
+              "name": "JSC::FTL::JITCode",
+              "count": 112,
+              "bytes": 46592
+            },
+            {
+              "name": "WebKit::PlatformCALayerRemote",
+              "count": 41,
+              "bytes": 43952
+            },
+            {
+              "name": "CFData",
+              "count": 263,
+              "bytes": 40384
+            },
+            {
+              "name": "NSMutableArray",
+              "count": 788,
+              "bytes": 37824
+            },
+            {
+              "name": "JSC::IsoSubspace",
+              "count": 130,
+              "bytes": 33552
+            },
+            {
+              "name": "JSC::StringSourceProvider",
+              "count": 208,
+              "bytes": 33280
+            },
+            {
+              "name": "WebCore::RenderText",
+              "count": 258,
+              "bytes": 28896
+            },
+            {
+              "name": "APComponent_FromBundle_Loadable",
+              "count": 128,
+              "bytes": 28672
+            }
+          ],
+          "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement"
+        },
+        "webKitAllocator": {
+          "residentBytes": 145647206.4,
+          "dirtyBytes": 70149734.4,
+          "allocationCount": 213860,
+          "allocatedBytes": 52009369.6,
+          "fragmentBytes": 18140364.8,
+          "precision": "rounded vmmap display, diagnostic only"
+        },
+        "webGL2Contexts": 0,
+        "nativeLeaks": {
+          "blocks": 4,
+          "bytes": 1664
+        }
+      },
+      "checkpoints": 5,
+      "connectedCanvasIds": [
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ]
+      ],
+      "backgroundCanvasContinuous": true,
+      "lastWeak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 6,
+          "type": "canvas",
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 7,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 6,
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 8,
+          "type": "canvas",
+          "createdPhase": "transition-wave",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 9,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 8,
+          "createdPhase": "transition-wave",
+          "alive": true
+        }
+      ],
+      "hooks": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "name": "control-active-2",
+      "at": 1792158010623,
+      "endedAt": 1792158070643,
+      "elapsedMs": 60015,
+      "rss": {
+        "host": {
+          "count": 57,
+          "firstAt": 1792158011360,
+          "lastAt": 1792158070167,
+          "firstMiB": 181.125,
+          "lastMiB": 180.46875,
+          "minMiB": 180.078125,
+          "maxMiB": 181.125,
+          "growthMiB": -0.65625
+        },
+        "renderer": {
+          "count": 30,
+          "firstAt": 1792158010925,
+          "lastAt": 1792158070378,
+          "firstMiB": 189.546875,
+          "lastMiB": 198.234375,
+          "minMiB": 189.546875,
+          "maxMiB": 198.234375,
+          "growthMiB": 8.6875
+        },
+        "gpu": {
+          "count": 30,
+          "firstAt": 1792158010925,
+          "lastAt": 1792158070378,
+          "firstMiB": 90.859375,
+          "lastMiB": 93.09375,
+          "minMiB": 90.859375,
+          "maxMiB": 93.1875,
+          "growthMiB": 2.234375
+        }
+      },
+      "native": {
+        "at": 1792158041637,
+        "endedAt": 1792158043959,
+        "attributionBefore": {
+          "at": 1792158041685,
+          "host": {
+            "pid": 15425,
+            "coalitionId": 736,
+            "identifier": "com.nanomusic.p4control.scener1792157803008"
+          },
+          "renderer": {
+            "pid": 15446,
+            "coalitionId": 736,
+            "identifier": "com.apple.WebKit.WebContent"
+          }
+        },
+        "attributionAfter": {
+          "at": 1792158043959,
+          "host": {
+            "pid": 15425,
+            "coalitionId": 736,
+            "identifier": "com.nanomusic.p4control.scener1792157803008"
+          },
+          "renderer": {
+            "pid": 15446,
+            "coalitionId": 736,
+            "identifier": "com.apple.WebKit.WebContent"
+          }
+        },
+        "heap": {
+          "mallocNodes": 290292,
+          "mallocBytes": 95246868,
+          "performanceMeasureObjects": 0,
+          "performanceMeasureObjectBytes": 0,
+          "selectedClasses": {
+            "WebCore::PerformanceMeasure": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::PerformanceResourceTiming": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::MessageEvent": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::HTMLDocument": {
+              "count": 1,
+              "bytes": 4096
+            },
+            "WebCore::CachedImage": {
+              "count": 2,
+              "bytes": 1600
+            },
+            "WebCore::CachedScript": {
+              "count": 16,
+              "bytes": 12800
+            },
+            "WebCore::CachedRawResource": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebCore::CachedCSSStyleSheet": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebKit::RemoteImageBufferSetProxy": {
+              "count": 20,
+              "bytes": 81920
+            },
+            "WebKit::MediaPlayerPrivateRemote": {
+              "count": 1,
+              "bytes": 1024
+            },
+            "JSC::BaselineJITCode": {
+              "count": 757,
+              "bytes": 121120
+            },
+            "JSC::DFG::JITCode": {
+              "count": 358,
+              "bytes": 148928
+            },
+            "JSC::FTL::JITCode": {
+              "count": 160,
+              "bytes": 66560
+            }
+          },
+          "topClasses": [
+            {
+              "name": "NSCTFont",
+              "count": 246,
+              "bytes": 157440
+            },
+            {
+              "name": "JSC::DFG::JITCode",
+              "count": 358,
+              "bytes": 148928
+            },
+            {
+              "name": "NSDictionary",
+              "count": 2117,
+              "bytes": 139248
+            },
+            {
+              "name": "JSC::BaselineJITCode",
+              "count": 757,
+              "bytes": 121120
+            },
+            {
+              "name": "TFPFont",
+              "count": 183,
+              "bytes": 117120
+            },
+            {
+              "name": "WebCore::RenderBlockFlow",
+              "count": 342,
+              "bytes": 93024
+            },
+            {
+              "name": "WebKit::RemoteImageBufferSetProxy",
+              "count": 20,
+              "bytes": 81920
+            },
+            {
+              "name": "JSC::NativeJITCode",
+              "count": 2423,
+              "bytes": 77536
+            },
+            {
+              "name": "CFString",
+              "count": 1312,
+              "bytes": 76864
+            },
+            {
+              "name": "NSMutableDictionary",
+              "count": 2397,
+              "bytes": 76704
+            },
+            {
+              "name": "TTenuousComponentFont",
+              "count": 88,
+              "bytes": 67584
+            },
+            {
+              "name": "JSC::FTL::JITCode",
+              "count": 160,
+              "bytes": 66560
+            },
+            {
+              "name": "WebKit::PlatformCALayerRemote",
+              "count": 51,
+              "bytes": 54672
+            },
+            {
+              "name": "TInstanceFont",
+              "count": 74,
+              "bytes": 47360
+            },
+            {
+              "name": "CFData",
+              "count": 263,
+              "bytes": 40384
+            },
+            {
+              "name": "WebCore::RenderText",
+              "count": 341,
+              "bytes": 38192
+            },
+            {
+              "name": "NSMutableArray",
+              "count": 788,
+              "bytes": 37824
+            },
+            {
+              "name": "JSC::IsoSubspace",
+              "count": 130,
+              "bytes": 33552
+            },
+            {
+              "name": "JSC::StringSourceProvider",
+              "count": 208,
+              "bytes": 33280
+            },
+            {
+              "name": "WebKit::GraphicsLayerCARemote",
+              "count": 30,
+              "bytes": 32160
+            }
+          ],
+          "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement"
+        },
+        "webKitAllocator": {
+          "residentBytes": 155713536,
+          "dirtyBytes": 114085068.8,
+          "allocationCount": 260021,
+          "allocatedBytes": 89758105.6,
+          "fragmentBytes": 24222105.6,
+          "precision": "rounded vmmap display, diagnostic only"
+        },
+        "webGL2Contexts": 1,
+        "nativeLeaks": {
+          "blocks": 4,
+          "bytes": 1664
+        }
+      },
+      "checkpoints": 5,
+      "connectedCanvasIds": [
+        [
+          10
+        ],
+        [
+          10
+        ],
+        [
+          10
+        ],
+        [
+          10
+        ],
+        [
+          10
+        ]
+      ],
+      "backgroundCanvasContinuous": true,
+      "lastWeak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 6,
+          "type": "canvas",
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 7,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 6,
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 8,
+          "type": "canvas",
+          "createdPhase": "transition-wave",
+          "alive": false
+        },
+        {
+          "id": 9,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 8,
+          "createdPhase": "transition-wave",
+          "alive": false
+        },
+        {
+          "id": 10,
+          "type": "canvas",
+          "createdPhase": "transition-external",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 11,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 10,
+          "createdPhase": "transition-external",
+          "alive": true,
+          "lost": false
+        }
+      ],
+      "hooks": [
+        [
+          "__nanomusicSetRenderBackend",
+          "__nanomusicSetPuppetPlaybackMode",
+          "__nanomusicGraphBackendStatus",
+          "__nanomusicSceneFrameSnapshot",
+          "__nanomusicSceneTrace",
+          "__nanomusicSetScenePointerForTest",
+          "__nanomusicSetGraphPassProfiling",
+          "__nanomusicSetGraphPassProbes",
+          "__nanomusicDownloadGraphPassEvidence",
+          "__nanomusicDownloadGraphCompositeEvidence",
+          "__nanomusicDownloadGraphSceneTrace"
+        ],
+        [
+          "__nanomusicSetRenderBackend",
+          "__nanomusicSetPuppetPlaybackMode",
+          "__nanomusicGraphBackendStatus",
+          "__nanomusicSceneFrameSnapshot",
+          "__nanomusicSceneTrace",
+          "__nanomusicSetScenePointerForTest",
+          "__nanomusicSetGraphPassProfiling",
+          "__nanomusicSetGraphPassProbes",
+          "__nanomusicDownloadGraphPassEvidence",
+          "__nanomusicDownloadGraphCompositeEvidence",
+          "__nanomusicDownloadGraphSceneTrace"
+        ],
+        [
+          "__nanomusicSetRenderBackend",
+          "__nanomusicSetPuppetPlaybackMode",
+          "__nanomusicGraphBackendStatus",
+          "__nanomusicSceneFrameSnapshot",
+          "__nanomusicSceneTrace",
+          "__nanomusicSetScenePointerForTest",
+          "__nanomusicSetGraphPassProfiling",
+          "__nanomusicSetGraphPassProbes",
+          "__nanomusicDownloadGraphPassEvidence",
+          "__nanomusicDownloadGraphCompositeEvidence",
+          "__nanomusicDownloadGraphSceneTrace"
+        ],
+        [
+          "__nanomusicSetRenderBackend",
+          "__nanomusicSetPuppetPlaybackMode",
+          "__nanomusicGraphBackendStatus",
+          "__nanomusicSceneFrameSnapshot",
+          "__nanomusicSceneTrace",
+          "__nanomusicSetScenePointerForTest",
+          "__nanomusicSetGraphPassProfiling",
+          "__nanomusicSetGraphPassProbes",
+          "__nanomusicDownloadGraphPassEvidence",
+          "__nanomusicDownloadGraphCompositeEvidence",
+          "__nanomusicDownloadGraphSceneTrace"
+        ],
+        [
+          "__nanomusicSetRenderBackend",
+          "__nanomusicSetPuppetPlaybackMode",
+          "__nanomusicGraphBackendStatus",
+          "__nanomusicSceneFrameSnapshot",
+          "__nanomusicSceneTrace",
+          "__nanomusicSetScenePointerForTest",
+          "__nanomusicSetGraphPassProfiling",
+          "__nanomusicSetGraphPassProbes",
+          "__nanomusicDownloadGraphPassEvidence",
+          "__nanomusicDownloadGraphCompositeEvidence",
+          "__nanomusicDownloadGraphSceneTrace"
+        ]
+      ]
+    },
+    {
+      "name": "control-recovery-2",
+      "at": 1792158071183,
+      "endedAt": 1792158131207,
+      "elapsedMs": 60022,
+      "rss": {
+        "host": {
+          "count": 57,
+          "firstAt": 1792158072183,
+          "lastAt": 1792158130855,
+          "firstMiB": 180.953125,
+          "lastMiB": 181.296875,
+          "minMiB": 180.859375,
+          "maxMiB": 181.296875,
+          "growthMiB": 0.34375
+        },
+        "renderer": {
+          "count": 29,
+          "firstAt": 1792158072425,
+          "lastAt": 1792158129851,
+          "firstMiB": 198.609375,
+          "lastMiB": 198,
+          "minMiB": 196.78125,
+          "maxMiB": 198.734375,
+          "growthMiB": -0.609375
+        },
+        "gpu": {
+          "count": 29,
+          "firstAt": 1792158072425,
+          "lastAt": 1792158129851,
+          "firstMiB": 93.078125,
+          "lastMiB": 85.984375,
+          "minMiB": 85.5625,
+          "maxMiB": 93.078125,
+          "growthMiB": -7.09375
+        }
+      },
+      "native": {
+        "at": 1792158101473,
+        "endedAt": 1792158103641,
+        "attributionBefore": {
+          "at": 1792158101517,
+          "host": {
+            "pid": 15425,
+            "coalitionId": 736,
+            "identifier": "com.nanomusic.p4control.scener1792157803008"
+          },
+          "renderer": {
+            "pid": 15446,
+            "coalitionId": 736,
+            "identifier": "com.apple.WebKit.WebContent"
+          }
+        },
+        "attributionAfter": {
+          "at": 1792158103641,
+          "host": {
+            "pid": 15425,
+            "coalitionId": 736,
+            "identifier": "com.nanomusic.p4control.scener1792157803008"
+          },
+          "renderer": {
+            "pid": 15446,
+            "coalitionId": 736,
+            "identifier": "com.apple.WebKit.WebContent"
+          }
+        },
+        "heap": {
+          "mallocNodes": 322973,
+          "mallocBytes": 64351900,
+          "performanceMeasureObjects": 0,
+          "performanceMeasureObjectBytes": 0,
+          "selectedClasses": {
+            "WebCore::PerformanceMeasure": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::PerformanceResourceTiming": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::MessageEvent": {
+              "count": 16,
+              "bytes": 3840
+            },
+            "WebCore::HTMLDocument": {
+              "count": 1,
+              "bytes": 4096
+            },
+            "WebCore::CachedImage": {
+              "count": 2,
+              "bytes": 1600
+            },
+            "WebCore::CachedScript": {
+              "count": 16,
+              "bytes": 12800
+            },
+            "WebCore::CachedRawResource": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebCore::CachedCSSStyleSheet": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebKit::RemoteImageBufferSetProxy": {
+              "count": 15,
+              "bytes": 61440
+            },
+            "WebKit::MediaPlayerPrivateRemote": {
+              "count": 1,
+              "bytes": 1024
+            },
+            "JSC::BaselineJITCode": {
+              "count": 762,
+              "bytes": 121920
+            },
+            "JSC::DFG::JITCode": {
+              "count": 239,
+              "bytes": 99424
+            },
+            "JSC::FTL::JITCode": {
+              "count": 143,
+              "bytes": 59488
+            }
+          },
+          "topClasses": [
+            {
+              "name": "NSCTFont",
+              "count": 246,
+              "bytes": 157440
+            },
+            {
+              "name": "NSDictionary",
+              "count": 2117,
+              "bytes": 139248
+            },
+            {
+              "name": "JSC::BaselineJITCode",
+              "count": 762,
+              "bytes": 121920
+            },
+            {
+              "name": "WebCore::RenderBlockFlow",
+              "count": 442,
+              "bytes": 120224
+            },
+            {
+              "name": "TFPFont",
+              "count": 183,
+              "bytes": 117120
+            },
+            {
+              "name": "JSC::DFG::JITCode",
+              "count": 239,
+              "bytes": 99424
+            },
+            {
+              "name": "JSC::NativeJITCode",
+              "count": 2423,
+              "bytes": 77536
+            },
+            {
+              "name": "CFString",
+              "count": 1312,
+              "bytes": 76864
+            },
+            {
+              "name": "NSMutableDictionary",
+              "count": 2397,
+              "bytes": 76704
+            },
+            {
+              "name": "TTenuousComponentFont",
+              "count": 88,
+              "bytes": 67584
+            },
+            {
+              "name": "WebKit::RemoteImageBufferSetProxy",
+              "count": 15,
+              "bytes": 61440
+            },
+            {
+              "name": "JSC::FTL::JITCode",
+              "count": 143,
+              "bytes": 59488
+            },
+            {
+              "name": "WebCore::RenderText",
+              "count": 448,
+              "bytes": 50176
+            },
+            {
+              "name": "TInstanceFont",
+              "count": 74,
+              "bytes": 47360
+            },
+            {
+              "name": "WebKit::PlatformCALayerRemote",
+              "count": 41,
+              "bytes": 43952
+            },
+            {
+              "name": "CFData",
+              "count": 263,
+              "bytes": 40384
+            },
+            {
+              "name": "NSMutableArray",
+              "count": 788,
+              "bytes": 37824
+            },
+            {
+              "name": "JSC::IsoSubspace",
+              "count": 130,
+              "bytes": 33552
+            },
+            {
+              "name": "JSC::StringSourceProvider",
+              "count": 208,
+              "bytes": 33280
+            },
+            {
+              "name": "APComponent_FromBundle_Loadable",
+              "count": 128,
+              "bytes": 28672
+            }
+          ],
+          "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement"
+        },
+        "webKitAllocator": {
+          "residentBytes": 158754406.4,
+          "dirtyBytes": 77175193.6,
+          "allocationCount": 292905,
+          "allocatedBytes": 58720256,
+          "fragmentBytes": 18454937.6,
+          "precision": "rounded vmmap display, diagnostic only"
+        },
+        "webGL2Contexts": 0,
+        "nativeLeaks": {
+          "blocks": 4,
+          "bytes": 1664
+        }
+      },
+      "checkpoints": 5,
+      "connectedCanvasIds": [
+        [
+          12
+        ],
+        [
+          12
+        ],
+        [
+          12
+        ],
+        [
+          12
+        ],
+        [
+          12
+        ]
+      ],
+      "backgroundCanvasContinuous": true,
+      "lastWeak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 6,
+          "type": "canvas",
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 7,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 6,
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 8,
+          "type": "canvas",
+          "createdPhase": "transition-wave",
+          "alive": false
+        },
+        {
+          "id": 9,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 8,
+          "createdPhase": "transition-wave",
+          "alive": false
+        },
+        {
+          "id": 10,
+          "type": "canvas",
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 11,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 10,
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 12,
+          "type": "canvas",
+          "createdPhase": "transition-wave",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 13,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 12,
+          "createdPhase": "transition-wave",
+          "alive": true
+        }
+      ],
+      "hooks": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "name": "control-active-3",
+      "at": 1792158131798,
+      "endedAt": 1792158191819,
+      "elapsedMs": 60018,
+      "rss": {
+        "host": {
+          "count": 58,
+          "firstAt": 1792158131860,
+          "lastAt": 1792158191746,
+          "firstMiB": 184.609375,
+          "lastMiB": 184.078125,
+          "minMiB": 183.5625,
+          "maxMiB": 184.609375,
+          "growthMiB": -0.53125
+        },
+        "renderer": {
+          "count": 30,
+          "firstAt": 1792158131884,
+          "lastAt": 1792158191363,
+          "firstMiB": 199.421875,
+          "lastMiB": 203.09375,
+          "minMiB": 199.421875,
+          "maxMiB": 203.109375,
+          "growthMiB": 3.671875
+        },
+        "gpu": {
+          "count": 30,
+          "firstAt": 1792158131884,
+          "lastAt": 1792158191363,
+          "firstMiB": 86.21875,
+          "lastMiB": 88.640625,
+          "minMiB": 86.21875,
+          "maxMiB": 88.65625,
+          "growthMiB": 2.421875
+        }
+      },
+      "native": {
+        "at": 1792158162157,
+        "endedAt": 1792158164502,
+        "attributionBefore": {
+          "at": 1792158162201,
+          "host": {
+            "pid": 15425,
+            "coalitionId": 736,
+            "identifier": "com.nanomusic.p4control.scener1792157803008"
+          },
+          "renderer": {
+            "pid": 15446,
+            "coalitionId": 736,
+            "identifier": "com.apple.WebKit.WebContent"
+          }
+        },
+        "attributionAfter": {
+          "at": 1792158164501,
+          "host": {
+            "pid": 15425,
+            "coalitionId": 736,
+            "identifier": "com.nanomusic.p4control.scener1792157803008"
+          },
+          "renderer": {
+            "pid": 15446,
+            "coalitionId": 736,
+            "identifier": "com.apple.WebKit.WebContent"
+          }
+        },
+        "heap": {
+          "mallocNodes": 291135,
+          "mallocBytes": 79299616,
+          "performanceMeasureObjects": 0,
+          "performanceMeasureObjectBytes": 0,
+          "selectedClasses": {
+            "WebCore::PerformanceMeasure": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::PerformanceResourceTiming": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::MessageEvent": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::HTMLDocument": {
+              "count": 1,
+              "bytes": 4096
+            },
+            "WebCore::CachedImage": {
+              "count": 2,
+              "bytes": 1600
+            },
+            "WebCore::CachedScript": {
+              "count": 16,
+              "bytes": 12800
+            },
+            "WebCore::CachedRawResource": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebCore::CachedCSSStyleSheet": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebKit::RemoteImageBufferSetProxy": {
+              "count": 20,
+              "bytes": 81920
+            },
+            "WebKit::MediaPlayerPrivateRemote": {
+              "count": 1,
+              "bytes": 1024
+            },
+            "JSC::BaselineJITCode": {
+              "count": 780,
+              "bytes": 124800
+            },
+            "JSC::DFG::JITCode": {
+              "count": 342,
+              "bytes": 142272
+            },
+            "JSC::FTL::JITCode": {
+              "count": 179,
+              "bytes": 74464
+            }
+          },
+          "topClasses": [
+            {
+              "name": "NSCTFont",
+              "count": 246,
+              "bytes": 157440
+            },
+            {
+              "name": "WebCore::RenderBlockFlow",
+              "count": 524,
+              "bytes": 142528
+            },
+            {
+              "name": "JSC::DFG::JITCode",
+              "count": 342,
+              "bytes": 142272
+            },
+            {
+              "name": "NSDictionary",
+              "count": 2117,
+              "bytes": 139248
+            },
+            {
+              "name": "JSC::BaselineJITCode",
+              "count": 780,
+              "bytes": 124800
+            },
+            {
+              "name": "TFPFont",
+              "count": 183,
+              "bytes": 117120
+            },
+            {
+              "name": "WebKit::RemoteImageBufferSetProxy",
+              "count": 20,
+              "bytes": 81920
+            },
+            {
+              "name": "JSC::NativeJITCode",
+              "count": 2423,
+              "bytes": 77536
+            },
+            {
+              "name": "CFString",
+              "count": 1312,
+              "bytes": 76864
+            },
+            {
+              "name": "NSMutableDictionary",
+              "count": 2397,
+              "bytes": 76704
+            },
+            {
+              "name": "JSC::FTL::JITCode",
+              "count": 179,
+              "bytes": 74464
+            },
+            {
+              "name": "TTenuousComponentFont",
+              "count": 88,
+              "bytes": 67584
+            },
+            {
+              "name": "WebCore::RenderText",
+              "count": 531,
+              "bytes": 59472
+            },
+            {
+              "name": "WebKit::PlatformCALayerRemote",
+              "count": 51,
+              "bytes": 54672
+            },
+            {
+              "name": "TInstanceFont",
+              "count": 74,
+              "bytes": 47360
+            },
+            {
+              "name": "CFData",
+              "count": 263,
+              "bytes": 40384
+            },
+            {
+              "name": "NSMutableArray",
+              "count": 788,
+              "bytes": 37824
+            },
+            {
+              "name": "JSC::IsoSubspace",
+              "count": 130,
+              "bytes": 33552
+            },
+            {
+              "name": "JSC::StringSourceProvider",
+              "count": 208,
+              "bytes": 33280
+            },
+            {
+              "name": "WebKit::GraphicsLayerCARemote",
+              "count": 30,
+              "bytes": 32160
+            }
+          ],
+          "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement"
+        },
+        "webKitAllocator": {
+          "residentBytes": 161270988.8,
+          "dirtyBytes": 94162124.8,
+          "allocationCount": 260853,
+          "allocatedBytes": 73714892.8,
+          "fragmentBytes": 20447232,
+          "precision": "rounded vmmap display, diagnostic only"
+        },
+        "webGL2Contexts": 1,
+        "nativeLeaks": {
+          "blocks": 4,
+          "bytes": 1664
+        }
+      },
+      "checkpoints": 5,
+      "connectedCanvasIds": [
+        [
+          14
+        ],
+        [
+          14
+        ],
+        [
+          14
+        ],
+        [
+          14
+        ],
+        [
+          14
+        ]
+      ],
+      "backgroundCanvasContinuous": true,
+      "lastWeak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 6,
+          "type": "canvas",
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 7,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 6,
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 8,
+          "type": "canvas",
+          "createdPhase": "transition-wave",
+          "alive": false
+        },
+        {
+          "id": 9,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 8,
+          "createdPhase": "transition-wave",
+          "alive": false
+        },
+        {
+          "id": 10,
+          "type": "canvas",
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 11,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 10,
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 12,
+          "type": "canvas",
+          "createdPhase": "transition-wave",
+          "alive": false
+        },
+        {
+          "id": 13,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 12,
+          "createdPhase": "transition-wave",
+          "alive": false
+        },
+        {
+          "id": 14,
+          "type": "canvas",
+          "createdPhase": "transition-external",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 15,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 14,
+          "createdPhase": "transition-external",
+          "alive": true,
+          "lost": false
+        }
+      ],
+      "hooks": [
+        [
+          "__nanomusicSetRenderBackend",
+          "__nanomusicSetPuppetPlaybackMode",
+          "__nanomusicGraphBackendStatus",
+          "__nanomusicSceneFrameSnapshot",
+          "__nanomusicSceneTrace",
+          "__nanomusicSetScenePointerForTest",
+          "__nanomusicSetGraphPassProfiling",
+          "__nanomusicSetGraphPassProbes",
+          "__nanomusicDownloadGraphPassEvidence",
+          "__nanomusicDownloadGraphCompositeEvidence",
+          "__nanomusicDownloadGraphSceneTrace"
+        ],
+        [
+          "__nanomusicSetRenderBackend",
+          "__nanomusicSetPuppetPlaybackMode",
+          "__nanomusicGraphBackendStatus",
+          "__nanomusicSceneFrameSnapshot",
+          "__nanomusicSceneTrace",
+          "__nanomusicSetScenePointerForTest",
+          "__nanomusicSetGraphPassProfiling",
+          "__nanomusicSetGraphPassProbes",
+          "__nanomusicDownloadGraphPassEvidence",
+          "__nanomusicDownloadGraphCompositeEvidence",
+          "__nanomusicDownloadGraphSceneTrace"
+        ],
+        [
+          "__nanomusicSetRenderBackend",
+          "__nanomusicSetPuppetPlaybackMode",
+          "__nanomusicGraphBackendStatus",
+          "__nanomusicSceneFrameSnapshot",
+          "__nanomusicSceneTrace",
+          "__nanomusicSetScenePointerForTest",
+          "__nanomusicSetGraphPassProfiling",
+          "__nanomusicSetGraphPassProbes",
+          "__nanomusicDownloadGraphPassEvidence",
+          "__nanomusicDownloadGraphCompositeEvidence",
+          "__nanomusicDownloadGraphSceneTrace"
+        ],
+        [
+          "__nanomusicSetRenderBackend",
+          "__nanomusicSetPuppetPlaybackMode",
+          "__nanomusicGraphBackendStatus",
+          "__nanomusicSceneFrameSnapshot",
+          "__nanomusicSceneTrace",
+          "__nanomusicSetScenePointerForTest",
+          "__nanomusicSetGraphPassProfiling",
+          "__nanomusicSetGraphPassProbes",
+          "__nanomusicDownloadGraphPassEvidence",
+          "__nanomusicDownloadGraphCompositeEvidence",
+          "__nanomusicDownloadGraphSceneTrace"
+        ],
+        [
+          "__nanomusicSetRenderBackend",
+          "__nanomusicSetPuppetPlaybackMode",
+          "__nanomusicGraphBackendStatus",
+          "__nanomusicSceneFrameSnapshot",
+          "__nanomusicSceneTrace",
+          "__nanomusicSetScenePointerForTest",
+          "__nanomusicSetGraphPassProfiling",
+          "__nanomusicSetGraphPassProbes",
+          "__nanomusicDownloadGraphPassEvidence",
+          "__nanomusicDownloadGraphCompositeEvidence",
+          "__nanomusicDownloadGraphSceneTrace"
+        ]
+      ]
+    },
+    {
+      "name": "control-recovery-3",
+      "at": 1792158192355,
+      "endedAt": 1792158252383,
+      "elapsedMs": 60027,
+      "rss": {
+        "host": {
+          "count": 57,
+          "firstAt": 1792158192753,
+          "lastAt": 1792158251430,
+          "firstMiB": 184.46875,
+          "lastMiB": 184.9375,
+          "minMiB": 184.453125,
+          "maxMiB": 184.9375,
+          "growthMiB": 0.46875
+        },
+        "renderer": {
+          "count": 29,
+          "firstAt": 1792158193417,
+          "lastAt": 1792158250788,
+          "firstMiB": 203.40625,
+          "lastMiB": 202.203125,
+          "minMiB": 201.40625,
+          "maxMiB": 203.40625,
+          "growthMiB": -1.203125
+        },
+        "gpu": {
+          "count": 29,
+          "firstAt": 1792158193417,
+          "lastAt": 1792158250788,
+          "firstMiB": 88.40625,
+          "lastMiB": 87.46875,
+          "minMiB": 86.015625,
+          "maxMiB": 88.40625,
+          "growthMiB": -0.9375
+        }
+      },
+      "native": {
+        "at": 1792158223038,
+        "endedAt": 1792158225211,
+        "attributionBefore": {
+          "at": 1792158223083,
+          "host": {
+            "pid": 15425,
+            "coalitionId": 736,
+            "identifier": "com.nanomusic.p4control.scener1792157803008"
+          },
+          "renderer": {
+            "pid": 15446,
+            "coalitionId": 736,
+            "identifier": "com.apple.WebKit.WebContent"
+          }
+        },
+        "attributionAfter": {
+          "at": 1792158225211,
+          "host": {
+            "pid": 15425,
+            "coalitionId": 736,
+            "identifier": "com.nanomusic.p4control.scener1792157803008"
+          },
+          "renderer": {
+            "pid": 15446,
+            "coalitionId": 736,
+            "identifier": "com.apple.WebKit.WebContent"
+          }
+        },
+        "heap": {
+          "mallocNodes": 358908,
+          "mallocBytes": 67072188,
+          "performanceMeasureObjects": 0,
+          "performanceMeasureObjectBytes": 0,
+          "selectedClasses": {
+            "WebCore::PerformanceMeasure": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::PerformanceResourceTiming": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::MessageEvent": {
+              "count": 30,
+              "bytes": 7200
+            },
+            "WebCore::HTMLDocument": {
+              "count": 1,
+              "bytes": 4096
+            },
+            "WebCore::CachedImage": {
+              "count": 2,
+              "bytes": 1600
+            },
+            "WebCore::CachedScript": {
+              "count": 16,
+              "bytes": 12800
+            },
+            "WebCore::CachedRawResource": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebCore::CachedCSSStyleSheet": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebKit::RemoteImageBufferSetProxy": {
+              "count": 15,
+              "bytes": 61440
+            },
+            "WebKit::MediaPlayerPrivateRemote": {
+              "count": 1,
+              "bytes": 1024
+            },
+            "JSC::BaselineJITCode": {
+              "count": 784,
+              "bytes": 125440
+            },
+            "JSC::DFG::JITCode": {
+              "count": 225,
+              "bytes": 93600
+            },
+            "JSC::FTL::JITCode": {
+              "count": 153,
+              "bytes": 63648
+            }
+          },
+          "topClasses": [
+            {
+              "name": "WebCore::RenderBlockFlow",
+              "count": 624,
+              "bytes": 169728
+            },
+            {
+              "name": "NSCTFont",
+              "count": 246,
+              "bytes": 157440
+            },
+            {
+              "name": "NSDictionary",
+              "count": 2117,
+              "bytes": 139248
+            },
+            {
+              "name": "JSC::BaselineJITCode",
+              "count": 784,
+              "bytes": 125440
+            },
+            {
+              "name": "TFPFont",
+              "count": 183,
+              "bytes": 117120
+            },
+            {
+              "name": "JSC::DFG::JITCode",
+              "count": 225,
+              "bytes": 93600
+            },
+            {
+              "name": "JSC::NativeJITCode",
+              "count": 2423,
+              "bytes": 77536
+            },
+            {
+              "name": "CFString",
+              "count": 1312,
+              "bytes": 76864
+            },
+            {
+              "name": "NSMutableDictionary",
+              "count": 2397,
+              "bytes": 76704
+            },
+            {
+              "name": "WebCore::RenderText",
+              "count": 638,
+              "bytes": 71456
+            },
+            {
+              "name": "TTenuousComponentFont",
+              "count": 88,
+              "bytes": 67584
+            },
+            {
+              "name": "JSC::FTL::JITCode",
+              "count": 153,
+              "bytes": 63648
+            },
+            {
+              "name": "WebKit::RemoteImageBufferSetProxy",
+              "count": 15,
+              "bytes": 61440
+            },
+            {
+              "name": "TInstanceFont",
+              "count": 74,
+              "bytes": 47360
+            },
+            {
+              "name": "WebKit::PlatformCALayerRemote",
+              "count": 41,
+              "bytes": 43952
+            },
+            {
+              "name": "CFData",
+              "count": 263,
+              "bytes": 40384
+            },
+            {
+              "name": "NSMutableArray",
+              "count": 788,
+              "bytes": 37824
+            },
+            {
+              "name": "WebCore::CubicBezierTimingFunction",
+              "count": 583,
+              "bytes": 37312
+            },
+            {
+              "name": "JSC::IsoSubspace",
+              "count": 130,
+              "bytes": 33552
+            },
+            {
+              "name": "JSC::StringSourceProvider",
+              "count": 208,
+              "bytes": 33280
+            }
+          ],
+          "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement"
+        },
+        "webKitAllocator": {
+          "residentBytes": 162214707.2,
+          "dirtyBytes": 80425779.2,
+          "allocationCount": 328812,
+          "allocatedBytes": 61446553.6,
+          "fragmentBytes": 18979225.6,
+          "precision": "rounded vmmap display, diagnostic only"
+        },
+        "webGL2Contexts": 0,
+        "nativeLeaks": {
+          "blocks": 4,
+          "bytes": 1664
+        }
+      },
+      "checkpoints": 5,
+      "connectedCanvasIds": [
+        [
+          16
+        ],
+        [
+          16
+        ],
+        [
+          16
+        ],
+        [
+          16
+        ],
+        [
+          16
+        ]
+      ],
+      "backgroundCanvasContinuous": true,
+      "lastWeak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 6,
+          "type": "canvas",
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 7,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 6,
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 8,
+          "type": "canvas",
+          "createdPhase": "transition-wave",
+          "alive": false
+        },
+        {
+          "id": 9,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 8,
+          "createdPhase": "transition-wave",
+          "alive": false
+        },
+        {
+          "id": 10,
+          "type": "canvas",
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 11,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 10,
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 12,
+          "type": "canvas",
+          "createdPhase": "transition-wave",
+          "alive": false
+        },
+        {
+          "id": 13,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 12,
+          "createdPhase": "transition-wave",
+          "alive": false
+        },
+        {
+          "id": 14,
+          "type": "canvas",
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 15,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 14,
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 16,
+          "type": "canvas",
+          "createdPhase": "transition-wave",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 17,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 16,
+          "createdPhase": "transition-wave",
+          "alive": true
+        }
+      ],
+      "hooks": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "name": "control-final-recovery",
+      "at": 1792158252384,
+      "endedAt": 1792158432420,
+      "elapsedMs": 180034,
+      "rss": {
+        "host": {
+          "count": 177,
+          "firstAt": 1792158252436,
+          "lastAt": 1792158432037,
+          "firstMiB": 185.203125,
+          "lastMiB": 187.609375,
+          "minMiB": 183.078125,
+          "maxMiB": 191.578125,
+          "growthMiB": 2.40625
+        },
+        "renderer": {
+          "count": 88,
+          "firstAt": 1792158252836,
+          "lastAt": 1792158431222,
+          "firstMiB": 202.484375,
+          "lastMiB": 208.03125,
+          "minMiB": 202.484375,
+          "maxMiB": 208.03125,
+          "growthMiB": 5.546875
+        },
+        "gpu": {
+          "count": 88,
+          "firstAt": 1792158252836,
+          "lastAt": 1792158431222,
+          "firstMiB": 87.453125,
+          "lastMiB": 88.484375,
+          "minMiB": 87.40625,
+          "maxMiB": 88.484375,
+          "growthMiB": 1.03125
+        }
+      },
+      "native": {
+        "at": 1792158422847,
+        "endedAt": 1792158424972,
+        "attributionBefore": {
+          "at": 1792158422889,
+          "host": {
+            "pid": 15425,
+            "coalitionId": 736,
+            "identifier": "com.nanomusic.p4control.scener1792157803008"
+          },
+          "renderer": {
+            "pid": 15446,
+            "coalitionId": 736,
+            "identifier": "com.apple.WebKit.WebContent"
+          }
+        },
+        "attributionAfter": {
+          "at": 1792158424972,
+          "host": {
+            "pid": 15425,
+            "coalitionId": 736,
+            "identifier": "com.nanomusic.p4control.scener1792157803008"
+          },
+          "renderer": {
+            "pid": 15446,
+            "coalitionId": 736,
+            "identifier": "com.apple.WebKit.WebContent"
+          }
+        },
+        "heap": {
+          "mallocNodes": 287429,
+          "mallocBytes": 63680652,
+          "performanceMeasureObjects": 0,
+          "performanceMeasureObjectBytes": 0,
+          "selectedClasses": {
+            "WebCore::PerformanceMeasure": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::PerformanceResourceTiming": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::MessageEvent": {
+              "count": 17,
+              "bytes": 4080
+            },
+            "WebCore::HTMLDocument": {
+              "count": 1,
+              "bytes": 4096
+            },
+            "WebCore::CachedImage": {
+              "count": 2,
+              "bytes": 1600
+            },
+            "WebCore::CachedScript": {
+              "count": 16,
+              "bytes": 12800
+            },
+            "WebCore::CachedRawResource": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebCore::CachedCSSStyleSheet": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebKit::RemoteImageBufferSetProxy": {
+              "count": 15,
+              "bytes": 61440
+            },
+            "WebKit::MediaPlayerPrivateRemote": {
+              "count": 1,
+              "bytes": 1024
+            },
+            "JSC::BaselineJITCode": {
+              "count": 788,
+              "bytes": 126080
+            },
+            "JSC::DFG::JITCode": {
+              "count": 196,
+              "bytes": 81536
+            },
+            "JSC::FTL::JITCode": {
+              "count": 165,
+              "bytes": 68640
+            }
+          },
+          "topClasses": [
+            {
+              "name": "WebCore::RenderBlockFlow",
+              "count": 1104,
+              "bytes": 300288
+            },
+            {
+              "name": "NSCTFont",
+              "count": 246,
+              "bytes": 157440
+            },
+            {
+              "name": "NSDictionary",
+              "count": 2117,
+              "bytes": 139248
+            },
+            {
+              "name": "WebCore::RenderText",
+              "count": 1158,
+              "bytes": 129696
+            },
+            {
+              "name": "JSC::BaselineJITCode",
+              "count": 788,
+              "bytes": 126080
+            },
+            {
+              "name": "TFPFont",
+              "count": 183,
+              "bytes": 117120
+            },
+            {
+              "name": "JSC::DFG::JITCode",
+              "count": 196,
+              "bytes": 81536
+            },
+            {
+              "name": "JSC::NativeJITCode",
+              "count": 2423,
+              "bytes": 77536
+            },
+            {
+              "name": "CFString",
+              "count": 1312,
+              "bytes": 76864
+            },
+            {
+              "name": "NSMutableDictionary",
+              "count": 2397,
+              "bytes": 76704
+            },
+            {
+              "name": "JSC::FTL::JITCode",
+              "count": 165,
+              "bytes": 68640
+            },
+            {
+              "name": "TTenuousComponentFont",
+              "count": 88,
+              "bytes": 67584
+            },
+            {
+              "name": "WebCore::CubicBezierTimingFunction",
+              "count": 1043,
+              "bytes": 66752
+            },
+            {
+              "name": "WebKit::RemoteImageBufferSetProxy",
+              "count": 15,
+              "bytes": 61440
+            },
+            {
+              "name": "WebCore::Style::TranslateTransformFunction",
+              "count": 1081,
+              "bytes": 51888
+            },
+            {
+              "name": "WebCore::Style::ScaleTransformFunction",
+              "count": 1074,
+              "bytes": 51552
+            },
+            {
+              "name": "WebCore::Style::RotateTransformFunction",
+              "count": 1051,
+              "bytes": 50448
+            },
+            {
+              "name": "TInstanceFont",
+              "count": 74,
+              "bytes": 47360
+            },
+            {
+              "name": "WebKit::PlatformCALayerRemote",
+              "count": 41,
+              "bytes": 43952
+            },
+            {
+              "name": "CFData",
+              "count": 263,
+              "bytes": 40384
+            }
+          ],
+          "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement"
+        },
+        "webKitAllocator": {
+          "residentBytes": 167562444.8,
+          "dirtyBytes": 78538342.4,
+          "allocationCount": 257643,
+          "allocatedBytes": 58091110.4,
+          "fragmentBytes": 20447232,
+          "precision": "rounded vmmap display, diagnostic only"
+        },
+        "webGL2Contexts": 0,
+        "nativeLeaks": {
+          "blocks": 4,
+          "bytes": 1664
+        }
+      },
+      "checkpoints": 13,
+      "connectedCanvasIds": [
+        [
+          16
+        ],
+        [
+          16
+        ],
+        [
+          16
+        ],
+        [
+          16
+        ],
+        [
+          16
+        ],
+        [
+          16
+        ],
+        [
+          16
+        ],
+        [
+          16
+        ],
+        [
+          16
+        ],
+        [
+          16
+        ],
+        [
+          16
+        ],
+        [
+          16
+        ],
+        [
+          16
+        ]
+      ],
+      "backgroundCanvasContinuous": true,
+      "lastWeak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 6,
+          "type": "canvas",
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 7,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 6,
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 8,
+          "type": "canvas",
+          "createdPhase": "transition-wave",
+          "alive": false
+        },
+        {
+          "id": 9,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 8,
+          "createdPhase": "transition-wave",
+          "alive": false
+        },
+        {
+          "id": 10,
+          "type": "canvas",
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 11,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 10,
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 12,
+          "type": "canvas",
+          "createdPhase": "transition-wave",
+          "alive": false
+        },
+        {
+          "id": 13,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 12,
+          "createdPhase": "transition-wave",
+          "alive": false
+        },
+        {
+          "id": 14,
+          "type": "canvas",
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 15,
+          "type": "context",
+          "kind": "webgl2",
+          "canvasId": 14,
+          "createdPhase": "transition-external",
+          "alive": false
+        },
+        {
+          "id": 16,
+          "type": "canvas",
+          "createdPhase": "transition-wave",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 17,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 16,
+          "createdPhase": "transition-wave",
+          "alive": true
+        }
+      ],
+      "hooks": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    }
+  ],
+  "snapshots": [
+    {
+      "filename": "scene-recovered.json",
+      "sha256": "4dffa80bdaf4b5726bc11e4fba2b7a1ac78f43df9a02c743e3611695d4af3762",
+      "analysis": {
+        "nodes": 42754,
+        "edges": 140575,
+        "snapshotAccountedBytes": 22918707,
+        "selectedClasses": {
+          "HTMLImageElement": {
+            "count": 2,
+            "selfBytes": 96
+          },
+          "HTMLMediaElement": {
+            "count": 2,
+            "selfBytes": 137
+          },
+          "WebGL2RenderingContext": {
+            "count": 2,
+            "selfBytes": 1415
+          },
+          "CanvasRenderingContext2D": {
+            "count": 2,
+            "selfBytes": 16793729
+          },
+          "Uint8Array": {
+            "count": 2,
+            "selfBytes": 96
+          },
+          "ArrayBuffer": {
+            "count": 2,
+            "selfBytes": 158
+          },
+          "Blob": {
+            "count": 0,
+            "selfBytes": 0
+          }
+        },
+        "largestClasses": [
+          {
+            "name": "CanvasRenderingContext2D",
+            "count": 2,
+            "selfBytes": 16793729
+          },
+          {
+            "name": "FunctionCodeBlock",
+            "count": 289,
+            "selfBytes": 2494510
+          },
+          {
+            "name": "Structure",
+            "count": 5922,
+            "selfBytes": 663440
+          },
+          {
+            "name": "FunctionExecutable",
+            "count": 4269,
+            "selfBytes": 546432
+          },
+          {
+            "name": "UnlinkedFunctionExecutable",
+            "count": 4373,
+            "selfBytes": 419808
+          },
+          {
+            "name": "UnlinkedFunctionCodeBlock",
+            "count": 304,
+            "selfBytes": 385769
+          },
+          {
+            "name": "string",
+            "count": 5944,
+            "selfBytes": 348823
+          },
+          {
+            "name": "Object",
+            "count": 4850,
+            "selfBytes": 259807
+          },
+          {
+            "name": "Function",
+            "count": 5803,
+            "selfBytes": 202833
+          },
+          {
+            "name": "DOMAttributeGetterSetter",
+            "count": 2518,
+            "selfBytes": 120864
+          },
+          {
+            "name": "StructureRareData",
+            "count": 1023,
+            "selfBytes": 114576
+          },
+          {
+            "name": "NativeExecutable",
+            "count": 1253,
+            "selfBytes": 100240
+          },
+          {
+            "name": "Cell Butterfly",
+            "count": 83,
+            "selfBytes": 80240
+          },
+          {
+            "name": "SymbolTable",
+            "count": 1050,
+            "selfBytes": 67200
+          },
+          {
+            "name": "Yr",
+            "count": 274,
+            "selfBytes": 61376
+          }
+        ],
+        "sessionClass": null,
+        "retainingPaths": [],
+        "scope": "Post-snapshot live nodes, including reported native/external backing; not pure JS bytes, RSS, GPU VRAM, or a leak pass gate",
+        "pathScope": "Shortest reported path including internal/Inspector roots; does not establish sole ownership"
+      },
+      "productClasses": {
+        "yt": {
+          "count": 0,
+          "selfBytes": 0
+        },
+        "Ri": {
+          "count": 0,
+          "selfBytes": 0
+        },
+        "Kr": {
+          "count": 0,
+          "selfBytes": 0
+        }
+      },
+      "largeWebGLNodes": []
+    }
+  ],
+  "windows": "pending",
+  "p5Started": false,
+  "limitations": [
+    "Three bounded one-minute active/recovery cycles and three-minute final recovery; not a new 30-minute coexistence run or worst legal load test",
+    "Native leaks/heap/vmmap pause and touch the process; identical schedule across arms, not uninstrumented performance",
+    "RSS residency, native allocator bytes, cache object counts and Inspector accounted bytes are different measurements",
+    "Absent native context type rows are reported as zero only with a complete parsed heap; type roots do not prove a sole JS owner"
+  ],
+  "overallNaturalRSS": {
+    "host": {
+      "count": 577,
+      "firstAt": 1792157829386,
+      "lastAt": 1792158432037,
+      "firstMiB": 183.015625,
+      "lastMiB": 187.609375,
+      "minMiB": 178,
+      "maxMiB": 191.578125,
+      "growthMiB": 4.59375
+    },
+    "renderer": {
+      "count": 294,
+      "firstAt": 1792157830539,
+      "lastAt": 1792158431222,
+      "firstMiB": 109.171875,
+      "lastMiB": 208.03125,
+      "minMiB": 109.171875,
+      "maxMiB": 208.03125,
+      "growthMiB": 98.859375
+    },
+    "gpu": {
+      "count": 294,
+      "firstAt": 1792157830539,
+      "lastAt": 1792158431222,
+      "firstMiB": 82.96875,
+      "lastMiB": 88.484375,
+      "minMiB": 82.40625,
+      "maxMiB": 93.1875,
+      "growthMiB": 5.515625
+    }
+  }
+}

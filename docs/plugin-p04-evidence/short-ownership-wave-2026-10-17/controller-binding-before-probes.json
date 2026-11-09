@@ -1,0 +1,6 @@
+{
+  "at": 1792215730410,
+  "path": "controller-source.py.txt",
+  "sha256": "8feaca0568e9584249d5da8d91cb6e40de273bf75c0d9201bcfedb6afd9fcf52",
+  "scope": "Controller captured before scheduled150s/240s probes; product binary already bound to611097b, later docs/tests do not change it"
+}

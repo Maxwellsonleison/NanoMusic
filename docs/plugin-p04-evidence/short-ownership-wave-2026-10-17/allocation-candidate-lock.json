@@ -1,0 +1,239 @@
+{
+  "sourceCommit": "b4cbd4ca4606981f01fb3132601ae209fcbc1fe2",
+  "longRunSource": "04721827c8bcba4312af8fe685666bc3307ba1a5",
+  "productDiffFromLongRun": [],
+  "files": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "87be032305a389d01ae0c89d56d48b8c66959b8390b683ddbb7cdce6930bac50"
+    },
+    {
+      "path": "src/dev/NativeBackgroundControl.ts",
+      "sha256": "cd3a4ddeb4cee77d44ec17d0f250792892b4766243dc4ac8a97d0f83a4bfcd3c"
+    },
+    {
+      "path": "src/dev/nativeControlWitness.ts",
+      "sha256": "1330bbeaa74535e6620bcbc3ce5c250d7421a1dc2da39881f81fb9a9207abe62"
+    },
+    {
+      "path": "scripts/extensions/theme-native-background-control.mjs",
+      "sha256": "a847d500d72b4dc5a28b0352d810e9b140af7a9053e89909864a67f1441bb4cb"
+    },
+    {
+      "path": "scripts/extensions/theme-process-births.py",
+      "sha256": "814f5c6bc6024d3609fb1593882af650600b679bb4ce94d65094585c03e20a2b"
+    },
+    {
+      "path": "scripts/extensions/native-fixed-wave-short-plan.v2.json",
+      "sha256": "0c5be2e7f58135c075eebe3822736967b8d4439f54e6d82d218d8118d4850882"
+    },
+    {
+      "path": "scripts/extensions/acceptance-policy.v1.json",
+      "sha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+    },
+    {
+      "path": "bun.lock",
+      "sha256": "87de61b2f58f8de3fd3b7be585685038e5f7a5fa203e9d56c4cc9eabc7ddb75d"
+    },
+    {
+      "path": "src-tauri/Cargo.lock",
+      "sha256": "86fb111d37da9abafeb5fa18455292e295e85f0366a9ffdc0b177d5e020234c7"
+    }
+  ],
+  "toolchain": {
+    "node": "v24.19.0",
+    "npm": "11.17.0",
+    "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
+    "xcode": "Xcode 27.1\nBuild version 27A9275",
+    "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.0.1\nBuildVersion:\t\t26A434"
+  },
+  "installedDependencies": {
+    "version": "0.1.0",
+    "name": "nanomusic",
+    "problems": [
+      "invalid: @tauri-apps/api@2.11.1 /Users/cevil/develop/NanoMusic/node_modules/@tauri-apps/api",
+      "invalid: @tauri-apps/cli@2.11.4 /Users/cevil/develop/NanoMusic/node_modules/@tauri-apps/cli",
+      "invalid: @tauri-apps/plugin-dialog@2.7.1 /Users/cevil/develop/NanoMusic/node_modules/@tauri-apps/plugin-dialog",
+      "invalid: @types/react-dom@19.2.3 /Users/cevil/develop/NanoMusic/node_modules/@types/react-dom",
+      "invalid: @types/react@19.2.17 /Users/cevil/develop/NanoMusic/node_modules/@types/react",
+      "invalid: @types/three@0.185.1 /Users/cevil/develop/NanoMusic/node_modules/@types/three",
+      "invalid: @vitejs/plugin-react@6.0.3 /Users/cevil/develop/NanoMusic/node_modules/@vitejs/plugin-react",
+      "invalid: react-dom@19.2.7 /Users/cevil/develop/NanoMusic/node_modules/react-dom",
+      "invalid: react@19.2.7 /Users/cevil/develop/NanoMusic/node_modules/react",
+      "invalid: three@0.185.1 /Users/cevil/develop/NanoMusic/node_modules/three",
+      "invalid: typescript@7.0.2 /Users/cevil/develop/NanoMusic/node_modules/typescript",
+      "invalid: vite@8.1.5 /Users/cevil/develop/NanoMusic/node_modules/vite"
+    ],
+    "dependencies": {
+      "@tauri-apps/api": {
+        "version": "2.11.1",
+        "overridden": false,
+        "invalid": "\"latest\" from the root project",
+        "problems": [
+          "invalid: @tauri-apps/api@2.11.1 /Users/cevil/develop/NanoMusic/node_modules/@tauri-apps/api"
+        ]
+      },
+      "@tauri-apps/cli": {
+        "version": "2.11.4",
+        "overridden": false,
+        "invalid": "\"latest\" from the root project",
+        "problems": [
+          "invalid: @tauri-apps/cli@2.11.4 /Users/cevil/develop/NanoMusic/node_modules/@tauri-apps/cli"
+        ]
+      },
+      "@tauri-apps/plugin-dialog": {
+        "version": "2.7.1",
+        "overridden": false,
+        "invalid": "\"latest\" from the root project",
+        "problems": [
+          "invalid: @tauri-apps/plugin-dialog@2.7.1 /Users/cevil/develop/NanoMusic/node_modules/@tauri-apps/plugin-dialog"
+        ]
+      },
+      "@types/node": {
+        "version": "24.19.2",
+        "overridden": false
+      },
+      "@types/react-dom": {
+        "version": "19.2.3",
+        "overridden": false,
+        "invalid": "\"latest\" from the root project",
+        "problems": [
+          "invalid: @types/react-dom@19.2.3 /Users/cevil/develop/NanoMusic/node_modules/@types/react-dom"
+        ]
+      },
+      "@types/react": {
+        "version": "19.2.17",
+        "overridden": false,
+        "invalid": "\"latest\" from the root project",
+        "problems": [
+          "invalid: @types/react@19.2.17 /Users/cevil/develop/NanoMusic/node_modules/@types/react"
+        ]
+      },
+      "@types/three": {
+        "version": "0.185.1",
+        "overridden": false,
+        "invalid": "\"latest\" from the root project",
+        "problems": [
+          "invalid: @types/three@0.185.1 /Users/cevil/develop/NanoMusic/node_modules/@types/three"
+        ]
+      },
+      "@vitejs/plugin-react": {
+        "version": "6.0.3",
+        "overridden": false,
+        "invalid": "\"latest\" from the root project",
+        "problems": [
+          "invalid: @vitejs/plugin-react@6.0.3 /Users/cevil/develop/NanoMusic/node_modules/@vitejs/plugin-react"
+        ]
+      },
+      "acorn": {
+        "version": "8.17.0",
+        "overridden": false
+      },
+      "ajv": {
+        "version": "8.17.1",
+        "overridden": false
+      },
+      "json-schema-to-typescript": {
+        "version": "15.0.4",
+        "overridden": false
+      },
+      "react-dom": {
+        "version": "19.2.7",
+        "overridden": false,
+        "invalid": "\"latest\" from the root project",
+        "problems": [
+          "invalid: react-dom@19.2.7 /Users/cevil/develop/NanoMusic/node_modules/react-dom"
+        ]
+      },
+      "react": {
+        "version": "19.2.7",
+        "overridden": false,
+        "invalid": "\"latest\" from the root project",
+        "problems": [
+          "invalid: react@19.2.7 /Users/cevil/develop/NanoMusic/node_modules/react"
+        ]
+      },
+      "three": {
+        "version": "0.185.1",
+        "overridden": false,
+        "invalid": "\"latest\" from the root project",
+        "problems": [
+          "invalid: three@0.185.1 /Users/cevil/develop/NanoMusic/node_modules/three"
+        ]
+      },
+      "typescript": {
+        "version": "7.0.2",
+        "overridden": false,
+        "invalid": "\"latest\" from the root project",
+        "problems": [
+          "invalid: typescript@7.0.2 /Users/cevil/develop/NanoMusic/node_modules/typescript"
+        ]
+      },
+      "vite": {
+        "version": "8.1.5",
+        "overridden": false,
+        "invalid": "\"latest\" from the root project",
+        "problems": [
+          "invalid: vite@8.1.5 /Users/cevil/develop/NanoMusic/node_modules/vite"
+        ]
+      }
+    },
+    "error": {
+      "code": "ELSPROBLEMS",
+      "summary": "invalid: @tauri-apps/api@2.11.1 /Users/cevil/develop/NanoMusic/node_modules/@tauri-apps/api\ninvalid: @tauri-apps/cli@2.11.4 /Users/cevil/develop/NanoMusic/node_modules/@tauri-apps/cli\ninvalid: @tauri-apps/plugin-dialog@2.7.1 /Users/cevil/develop/NanoMusic/node_modules/@tauri-apps/plugin-dialog\ninvalid: @types/react-dom@19.2.3 /Users/cevil/develop/NanoMusic/node_modules/@types/react-dom\ninvalid: @types/react@19.2.17 /Users/cevil/develop/NanoMusic/node_modules/@types/react\ninvalid: @types/three@0.185.1 /Users/cevil/develop/NanoMusic/node_modules/@types/three\ninvalid: @vitejs/plugin-react@6.0.3 /Users/cevil/develop/NanoMusic/node_modules/@vitejs/plugin-react\ninvalid: react-dom@19.2.7 /Users/cevil/develop/NanoMusic/node_modules/react-dom\ninvalid: react@19.2.7 /Users/cevil/develop/NanoMusic/node_modules/react\ninvalid: three@0.185.1 /Users/cevil/develop/NanoMusic/node_modules/three\ninvalid: typescript@7.0.2 /Users/cevil/develop/NanoMusic/node_modules/typescript\ninvalid: vite@8.1.5 /Users/cevil/develop/NanoMusic/node_modules/vite",
+      "detail": ""
+    }
+  },
+  "coreDependencyComparison": {
+    "react": {
+      "version": "19.2.7",
+      "packageJsonSha256": "51966ae9c8c377ff592b5d69c980966992101bc6791bf83a1e5c7ad9bcefa7f4",
+      "matchesOriginalFrozen": true
+    },
+    "react-dom": {
+      "version": "19.2.7",
+      "packageJsonSha256": "447acd72cdb6a966d9db967729e286e7cbb4a09ea61fddd45e12c2a97fd4cfb6",
+      "matchesOriginalFrozen": true
+    },
+    "three": {
+      "version": "0.185.1",
+      "packageJsonSha256": "1d5c438acdc1fe5a52fb8ede2e417afd91fec91d22275c40f7b739591b24e4df",
+      "matchesOriginalFrozen": true
+    },
+    "vite": {
+      "version": "8.1.5",
+      "packageJsonSha256": "2f482c846a1c5b9e5883b458b3e54a171a320c2e8d9b924c7383c4baef607b09",
+      "matchesOriginalFrozen": true
+    },
+    "typescript": {
+      "version": "7.0.2",
+      "packageJsonSha256": "3722b30210616a13a3213ded11575ba6b2dbab10c32a5ef67afca8513e27017e",
+      "matchesOriginalFrozen": true
+    },
+    "ajv": {
+      "version": "8.17.1",
+      "packageJsonSha256": "ce1539e6f4e0f345ed402c47137d2679497b2035d4a4f420ee11acdde03dea92",
+      "matchesOriginalFrozen": true
+    },
+    "@tauri-apps/api": {
+      "version": "2.11.1",
+      "packageJsonSha256": "e418ff5cf898e23ee7c7fd4f8f994c6cf24e0cc5c3987440c56d180dda3638d6",
+      "matchesOriginalFrozen": true
+    },
+    "@tauri-apps/cli": {
+      "version": "2.11.4",
+      "packageJsonSha256": "2211ba5e468d2ac8c70d9d5f0b2f017a98e9d2b2932ad47fc3588fc14e103a33",
+      "matchesOriginalFrozen": true
+    }
+  },
+  "fixturesRoot": "/tmp/nanomusic-p4-materialized-fixtures-20261017",
+  "fixtureInventorySha256": "d1af9bb6c07f2cc0c54a32c28fc41b3105b4300309692e89b133b1da86d0e340",
+  "fixturesVerified": 23,
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "planSha256": "0c5be2e7f58135c075eebe3822736967b8d4439f54e6d82d218d8118d4850882",
+  "limits": "same product source, new short-QA application identities; not byte-identical to prior mixed30 binary",
+  "windows": "待验证",
+  "p5Started": false,
+  "qaDifference": "Q2 v2 adds per-check fixed viewport/visibility/policy/wave assertions; no product code change"
+}

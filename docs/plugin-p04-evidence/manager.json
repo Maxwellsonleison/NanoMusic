@@ -1,0 +1,15 @@
+{
+  "results": [
+    "local UI import → grants → trial → select → native assets → decoded video",
+    "revocation retains desired choice and removes running visual",
+    "manual update and successful trial commit; previous version rollback",
+    "skin-only approval, atomic preset and scoped skin tokens",
+    "SIGKILL during active skin → safe startup, desired selection retained",
+    "100 selections release native authorities and clear activation recovery on core",
+    "5 fresh IndexedDB migration cases: fixed, auto, missing external, damaged types; idempotent transaction and old keys retained",
+    "safe mode preserves selection and restores core",
+    "uninstall removes managed copy; source remains available"
+  ],
+  "errors": [],
+  "scope": "Chromium + actual Rust Repository; native ACL/WebView remains separately tested"
+}

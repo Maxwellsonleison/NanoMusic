@@ -1,0 +1,22 @@
+{
+  "scripts/extensions/acceptance-policy.v1.json": {
+    "before": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+    "after": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+  },
+  "src/themes/MatrixEarthTheme.tsx": {
+    "before": "2966ea09ec45f87f1e5a1a65ed332a0511befaeb4082546358bae2fad6072c17",
+    "after": "2966ea09ec45f87f1e5a1a65ed332a0511befaeb4082546358bae2fad6072c17"
+  },
+  "src/themes/matrixEarth/EarthBallisticSystem.ts": {
+    "before": "30d33b9f5732e49c045e1db6b27d9efa13187784b6dcb405ef65c76047b0b7fe",
+    "after": "30d33b9f5732e49c045e1db6b27d9efa13187784b6dcb405ef65c76047b0b7fe"
+  },
+  "src/extensions/runtime/themeSession.ts": {
+    "before": "3ffc365579bd2083d424bb2dabda79c4eb5b0e3ed9be6186704bf8257f29f554",
+    "after": "3ffc365579bd2083d424bb2dabda79c4eb5b0e3ed9be6186704bf8257f29f554"
+  },
+  "src/lib/macVisualPolicy.ts": {
+    "before": "4ef8c365fbf772a9586718e044632172ee75b3339176f8eddb716e9dca62320c",
+    "after": "4ef8c365fbf772a9586718e044632172ee75b3339176f8eddb716e9dca62320c"
+  }
+}

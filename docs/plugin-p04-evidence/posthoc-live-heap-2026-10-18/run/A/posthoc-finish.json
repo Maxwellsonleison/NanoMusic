@@ -1,0 +1,7 @@
+{
+  "at": 1792290440237,
+  "scope": "A snapshot exported and checked; natural/result immutable; controlled termination requested",
+  "snapshotSha256": "af8b9d45d5adba415bc9ba116a19f098808a36743102fe1256cf7809d8d434b4",
+  "invariantRecords": 3,
+  "guiInterruptionPreserved": true
+}

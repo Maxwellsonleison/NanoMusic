@@ -1,0 +1,9 @@
+[
+  {
+    "path": "scene/scene-recovered.json.gz",
+    "rawSha256": "4dffa80bdaf4b5726bc11e4fba2b7a1ac78f43df9a02c743e3611695d4af3762",
+    "gzipSha256": "94bfecc336731d02d795023fb54414ffb141630ec1fb17db3840cf48e3d21e3f",
+    "rawBytes": 2871305,
+    "gzipBytes": 667744
+  }
+]

@@ -1,0 +1,17 @@
+
+> nanomusic@0.1.0 theme:check
+> node --experimental-strip-types scripts/extensions/theme-tool.mjs check /tmp/nanomusic-p4-cache-boundary-20261015/encoded-fixture/encoded64
+
+{
+  "id": "dev.nanomusic.p4.encoded64",
+  "version": "1.0.0",
+  "digest": "d8387209283a1346eb09a775a6bdb0b648ff3a7cc24531277318d426a32016aa",
+  "files": 130,
+  "estimatedRenderBytes": 4194304,
+  "capabilities": {
+    "required": [
+      "assets.read-own"
+    ],
+    "optional": []
+  }
+}

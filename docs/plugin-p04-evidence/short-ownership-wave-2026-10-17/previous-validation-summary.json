@@ -1,0 +1,1763 @@
+{
+  "schemaVersion": 2,
+  "date": "2026-10-17",
+  "scope": "Current format2 coexistence; historical replacement metrics are separately retained below",
+  "releaseAcceptance": "pending",
+  "p5Started": false,
+  "onlineStore": false,
+  "automaticUpdates": false,
+  "thresholdsChanged": false,
+  "performancePolicySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "frontend": {
+    "passed": 763,
+    "extensions": 132,
+    "failed": 0,
+    "skipped": 0,
+    "latestEvidence": "legal-boundary-followup-2026-10-17/frontend-tests.txt",
+    "previousCheck": {
+      "passed": 762,
+      "extensions": 131,
+      "failed": 0,
+      "skipped": 0,
+      "latestEvidence": "legal-boundary-2026-10-17/after-fix-all-frontend.txt",
+      "previousCheck": {
+        "passed": 759,
+        "extensions": 128,
+        "failed": 0,
+        "skipped": 0,
+        "latestEvidence": "native-background-controls-2026-10-16/frontend-final.txt",
+        "previousCheck": {
+          "passed": 752,
+          "extensions": 121,
+          "failed": 0,
+          "latestEvidence": "coexistence-30min-2026-10-16/frontend-final.txt",
+          "latestTargetedCheck": {
+            "evidence": "coexistence-fixed30-2026-10-16/target-tests-final.txt",
+            "passed": 8,
+            "fullSuiteRerun": false
+          }
+        },
+        "latestTargetedCheck": {
+          "passed": 6,
+          "evidence": [
+            "native-background-controls-2026-10-16/target-tests-identity-witness-control.txt",
+            "native-background-controls-2026-10-16/target-tests-context-parser.txt"
+          ],
+          "fullSuiteRerun": true
+        }
+      }
+    }
+  },
+  "rust": {
+    "passed": 106,
+    "failed": 0,
+    "preexistingIgnored": 5,
+    "evidence": "legal-boundary-2026-10-17/after-fix-all-rust.txt",
+    "scope": "Rebuilt all library tests after explicit native owned-handle release fix; native byte/release IPC additionally passed128 assets, not WebView decode",
+    "previousCheck": {
+      "passed": 105,
+      "failed": 0,
+      "preexistingIgnored": 5,
+      "evidence": "coexistence-2026-10-16/rust-tests.txt",
+      "scope": "Prior105 pass/5 preexisting ignored; library/commands/repository unchanged by source hash; real native matrix additionally runs same backend"
+    }
+  },
+  "currentCoexistence": {
+    "browserGroups": 129,
+    "browserPageErrors": [],
+    "externalScope": "video actual HTMLMediaElement; native web session and Scene preview responses simulated; full native Scene pending",
+    "legacyPixelCases": 19,
+    "legacyPixelDifferences": 0,
+    "macosPackaged": "complete production QA matrix12x22 + fixed30min/3min recovery passed within fixture scope; uninstrumented performance/worstcase remain pending",
+    "windows": "pending",
+    "newLongRun": "资源句柄修复后完整包1800040ms自然+180007ms恢复已独立完成；限定功能／释放通过，主页面RSS仍增长、额外WebKit进程及完整GPU归属未闭环；P4发布待完成",
+    "newWorstLoad": "After handle-release fix, frozen legal boundary full .app:600042ms natural/31points/3rotations plus3min recovery/4points,3200 image preflight successes. Natural shared graphics640MiB/160regions->absent after web unload->640MiB/160regions revisit. Scoped eviction proven; global hard ceiling and remaining RSS attribution pending.",
+    "evidence": "coexistence-2026-10-16/README.md",
+    "format2TransactionPhases": 8,
+    "developerPreview": {
+      "normalNavigationRevocations": 10,
+      "instancesAfterEach": 0,
+      "forcedCloseGuarantee": false,
+      "scope": "developer CLI only; failed attempts retained"
+    },
+    "nativeFullApp": {
+      "evidence": "native-coexistence-2026-10-16/README.md",
+      "runtime": "complete packaged production full App with explicit QA observer and fault entry; real native backend, no API response mocks",
+      "successfulAttempt": 7,
+      "nativePaths": 12,
+      "operationGroups": 264,
+      "effectFaults": 12,
+      "faultCanvasCleanup": {
+        "null": 11,
+        "throw": 1,
+        "widthAndHeightAfterFailure": 0
+      },
+      "resourceSelections": 100,
+      "resourceRounds": 4,
+      "finalNative": {
+        "instances": 0,
+        "staging": 0
+      },
+      "pageErrors": [],
+      "scope": "8 builtins + native external video/web session and iframe/real owned PKG Scene + actual song-video; all22 lifecycle operations per path",
+      "webPositiveDocumentAndPortProof": {
+        "status": "passed",
+        "frameLoads": 1,
+        "frameReady": 1,
+        "initialActualPageReceipt": {
+          "id": 460,
+          "audio": 25,
+          "media": 4,
+          "position": 85.84430750067712,
+          "validAudio": true,
+          "playing": true,
+          "properties": true
+        },
+        "finalHostPortSendCounts": [
+          {
+            "id": 461,
+            "audio": 240,
+            "media": 38,
+            "closed": true,
+            "alive": false
+          }
+        ],
+        "scope": "actual owned-page listener callbacks with bounded QA receipts; final host send totals are not final page receive totals; lease-cycle still pending"
+      },
+      "revisedVideoResourceIdentitySampling": "passed in attempts6 and7; old failed weak-video-count evidence preserved",
+      "strictHostRss": {
+        "status": "passed",
+        "scope": "native Rust/UI host only; not WebContent/GPU",
+        "growthMiB": -18.4375,
+        "slopeMiBPerRound": -9.575,
+        "samples": [
+          {
+            "at": 1792111115205,
+            "phase": "resource-warmup",
+            "phaseAt": 1792111114709,
+            "phaseAfterAt": 1792111114709,
+            "phaseStable": true,
+            "pid": 58214,
+            "rssKiB": 241488,
+            "cpuTime": "0:12.46"
+          },
+          {
+            "at": 1792111123855,
+            "phase": "resource-round-1",
+            "phaseAt": 1792111123353,
+            "phaseAfterAt": 1792111123353,
+            "phaseStable": true,
+            "pid": 58214,
+            "rssKiB": 222608,
+            "cpuTime": "0:13.06"
+          },
+          {
+            "at": 1792111132490,
+            "phase": "resource-round-2",
+            "phaseAt": 1792111131983,
+            "phaseAfterAt": 1792111131983,
+            "phaseStable": true,
+            "pid": 58214,
+            "rssKiB": 198864,
+            "cpuTime": "0:13.63"
+          },
+          {
+            "at": 1792111141116,
+            "phase": "resource-round-3",
+            "phaseAt": 1792111140623,
+            "phaseAfterAt": 1792111140623,
+            "phaseStable": true,
+            "pid": 58214,
+            "rssKiB": 201744,
+            "cpuTime": "0:14.17"
+          },
+          {
+            "at": 1792111149757,
+            "phase": "resource-round-4",
+            "phaseAt": 1792111149284,
+            "phaseAfterAt": 1792111149284,
+            "phaseStable": true,
+            "pid": 58214,
+            "rssKiB": 202896,
+            "cpuTime": "0:14.80"
+          }
+        ],
+        "thresholds": {
+          "growthMiB": 32,
+          "slopeMiBPerRound": 4
+        }
+      },
+      "uninstrumentedPerformance": "pending",
+      "longRun": "pending",
+      "worstLegalLoad": "pending",
+      "fullSceneCorpus": "pending",
+      "windows": "pending",
+      "ordinaryRelease": {
+        "rebuilt": true,
+        "adHocCodesignVerified": true,
+        "newQaEntryAbsentFromDist": true,
+        "newUiExecution": false
+      },
+      "productChange": "AdditiveEffect null/throw context-acquisition failure explicitly clears width/height before single-instance failure; successful render/playback unchanged",
+      "thresholdsChanged": false,
+      "releaseAcceptance": "pending",
+      "p5Started": false,
+      "onlineStore": false,
+      "automaticUpdates": false,
+      "earlierSuccessfulAttempts": [
+        3,
+        6
+      ],
+      "latestEvaluation": "attempt-7/evaluation.json",
+      "runtimeDetails": {
+        "production": true,
+        "development": false,
+        "reactVersion": "19.2.7",
+        "viewport": {
+          "width": 1280,
+          "height": 820,
+          "dpr": 2
+        },
+        "measureEntries": 0
+      },
+      "lastFollowupProductChanges": [],
+      "sourceComparison": "before-followup/product-invariants.json",
+      "functional": "passed within owned native fixture matrix",
+      "resourceCycles": "passed",
+      "processExitObserved": true,
+      "newOrdinaryReleaseBuild": "followup-build.txt; no new QA entry/probe in ordinary dist",
+      "webContentResidency": {
+        "status": "diagnostic growth observed; live-heap/cache/allocator attribution pending",
+        "latestWholeRunFirstMiB": 121.109375,
+        "latestWholeRunLastMiB": 317.453125,
+        "scope": "2s OS samples across startup/multiple backgrounds/active plugins, not quiet tail; not subject to host RSS gate",
+        "evidence": "followup-process-residency-diagnostic.json"
+      }
+    },
+    "nativeThirtyMinute": {
+      "date": "2026-10-16",
+      "scope": "format2 coexistence; complete packaged production QA App with devtools compiled but closed during natural/recovery; not uninstrumented performance",
+      "naturalRun": {
+        "status": "passed within packaged native coexistence soak",
+        "issues": [],
+        "durationMs": 1800037,
+        "wallDurationMs": 1800045,
+        "samples": 31,
+        "rotations": 3,
+        "recovery": 4,
+        "thresholdsChanged": false,
+        "scope": "functional/resource/production-measure gates only; VM diagnostics do not prove GC/cache/leak attribution",
+        "webContentRss": "diagnostic; no new threshold",
+        "jsLiveHeap": "separate post-natural Inspector investigation",
+        "performance": "not run; instrumented functional soak",
+        "windows": "pending",
+        "releaseAcceptance": "pending",
+        "p5Started": false
+      },
+      "runtimeManifest": "natural-and-diagnostic-run/runtime-manifest.json",
+      "inspectorNatural": "closed; no forcedGC or cache relief",
+      "nativeObservations": {
+        "planned": 18,
+        "completed": 18,
+        "errors": [],
+        "passiveGcEvents": 0,
+        "scope": "No emitted GC events does not mean no GC"
+      },
+      "rendererRssMiB": {
+        "first": 293.046875,
+        "last": 322.453125,
+        "growth": 29.40625,
+        "verdict": "diagnostic growth; no new gate; not fully attributed"
+      },
+      "retention": {
+        "confirmed": "11 expired window diagnostic functions retain an unmounted SceneRuntime; explicit property/closure graph and samePID removal + snapshot confirmation",
+        "themeSessionsInBothSnapshots": 0,
+        "sceneRuntimeBefore": 1,
+        "sceneRuntimeAfterControlledRemoval": 0,
+        "snapshotAccountedBytesBefore": 292917722,
+        "snapshotAccountedBytesAfter": 158588051,
+        "warning": "Includes rough WebGL/native estimates; not equivalent RSS/VRAM bytes freed",
+        "remainingWebGLReportedNodes": 2,
+        "remainingCause": "not fully established"
+      },
+      "nativeLeaks": {
+        "scans": 7,
+        "blocksEach": 4,
+        "bytesEach": 1664,
+        "commandExitEach": 1,
+        "status": "retained nonzero finding; no new allocation-stack origin proof"
+      },
+      "productFix": {
+        "files": [
+          "src/themes/StaticSceneCanvas.tsx",
+          "src/lib/scene/sceneDiagnosticHooks.ts"
+        ],
+        "behavior": "Only remove matching instance diagnostic closures on Scene unmount; newer functions survive old cleanup",
+        "schemaAndApiChanged": false,
+        "postFixShortNative": {
+          "attempt": 2,
+          "groups": 264,
+          "paths": 12,
+          "faults": 12,
+          "selections": 100,
+          "resourceRounds": 4,
+          "sceneHooksMounted": 11,
+          "sceneHooksAfterUnmount": 0,
+          "evaluation": {
+            "functional": "passed within owned native fixture matrix",
+            "missing": [],
+            "faultCleanup": "passed",
+            "nativeWebDocumentAndBridge": "passed",
+            "resourceCycles": "passed",
+            "hostRss": {
+              "status": "passed",
+              "scope": "native Rust/UI host only; not WebContent/GPU",
+              "growthMiB": -27.65625,
+              "slopeMiBPerRound": -14.4765625,
+              "samples": [
+                {
+                  "at": 1792115967503,
+                  "phase": "resource-warmup",
+                  "phaseAt": 1792115967111,
+                  "phaseAfterAt": 1792115967111,
+                  "phaseStable": true,
+                  "pid": 9186,
+                  "rssKiB": 268736,
+                  "cpuTime": "0:12.92"
+                },
+                {
+                  "at": 1792115976140,
+                  "phase": "resource-round-1",
+                  "phaseAt": 1792115975768,
+                  "phaseAfterAt": 1792115975768,
+                  "phaseStable": true,
+                  "pid": 9186,
+                  "rssKiB": 240416,
+                  "cpuTime": "0:13.54"
+                },
+                {
+                  "at": 1792115984777,
+                  "phase": "resource-round-2",
+                  "phaseAt": 1792115984421,
+                  "phaseAfterAt": 1792115984421,
+                  "phaseStable": true,
+                  "pid": 9186,
+                  "rssKiB": 206336,
+                  "cpuTime": "0:14.15"
+                },
+                {
+                  "at": 1792115993422,
+                  "phase": "resource-round-3",
+                  "phaseAt": 1792115993086,
+                  "phaseAfterAt": 1792115993086,
+                  "phaseStable": true,
+                  "pid": 9186,
+                  "rssKiB": 209200,
+                  "cpuTime": "0:14.75"
+                },
+                {
+                  "at": 1792116002258,
+                  "phase": "resource-round-4",
+                  "phaseAt": 1792116001737,
+                  "phaseAfterAt": 1792116001737,
+                  "phaseStable": true,
+                  "pid": 9186,
+                  "rssKiB": 210224,
+                  "cpuTime": "0:15.31"
+                }
+              ],
+              "thresholds": {
+                "growthMiB": 32,
+                "slopeMiBPerRound": 4
+              }
+            },
+            "production": true,
+            "windows": "pending",
+            "sceneCorpus": "pending beyond owned native fixture",
+            "longRun": "not run",
+            "performance": "not run; instrumented functional run",
+            "releaseAcceptance": "pending",
+            "thresholdsChanged": false
+          }
+        },
+        "firstShortFailure": {
+          "groupsCompleted": 241,
+          "case": "external-scene release while still mounted",
+          "onlyFailedCheck": "instant global RAF1to2; other release checks passed",
+          "retained": true,
+          "cause": "not established, no gate relaxed"
+        },
+        "postFixThirtyMinutes": "pending"
+      },
+      "frontend": {
+        "passed": 752,
+        "extensions": 121,
+        "failed": 0
+      },
+      "performancePolicySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+      "thresholdsChanged": false,
+      "windows": "pending",
+      "releaseAcceptance": "pending",
+      "p5Started": false,
+      "onlineStore": false,
+      "automaticUpdates": false
+    },
+    "latestEvidence": "handle-fixed-mixed30-2026-10-17/summary.json",
+    "nativeFixedThirtyMinute": {
+      "evidence": "coexistence-fixed30-2026-10-16/summary.json",
+      "naturalRun": {
+        "status": "passed within packaged native coexistence soak",
+        "issues": [],
+        "durationMs": 1800040,
+        "wallDurationMs": 1800056,
+        "samples": 31,
+        "rotations": 3,
+        "recovery": 4,
+        "thresholdsChanged": false,
+        "scope": "functional/resource/production-measure gates only; VM diagnostics do not prove GC/cache/leak attribution",
+        "webContentRss": "diagnostic; no new threshold",
+        "jsLiveHeap": "separate post-natural Inspector investigation",
+        "performance": "not run; instrumented functional soak",
+        "windows": "pending",
+        "releaseAcceptance": "pending",
+        "p5Started": false
+      },
+      "sceneHooksMounted": 11,
+      "sceneHooksAfterUnmount": 0,
+      "liveHeapSceneRuntime": [
+        0,
+        0
+      ],
+      "liveHeapThreeRenderer": [
+        0,
+        0
+      ],
+      "liveHeapThemeSession": [
+        0,
+        0
+      ],
+      "remainingLargeWebGLContexts": [
+        1,
+        1
+      ],
+      "nativeWebGLCompleteSummaryCountSequence": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "nativeWebGLAbsenceScope": "0 means not reported in complete heap-s summary",
+      "nativeGlSameAddressBeforeInspectorAndAfterClose": true,
+      "rendererRssMiB": {
+        "first": 274.78125,
+        "last": 355.125,
+        "maximum": 355.21875,
+        "growth": 80.34375
+      },
+      "recoveryRendererRssMiB": {
+        "first": 355.171875,
+        "last": 291.765625,
+        "minimum": 284.859375,
+        "maximum": 355.171875
+      },
+      "inspectorPair": "two separate connections; not uninterrupted GC-only pair",
+      "nativeLeakScans": 6,
+      "nativeLeakBlocksEach": 4,
+      "nativeLeakBytesEach": 1664,
+      "productChangesThisFollowup": [],
+      "targetedTests": 8,
+      "thresholdsChanged": false,
+      "remainingRssFullyAttributed": false,
+      "releaseAcceptance": "pending",
+      "windows": "pending",
+      "p5Started": false,
+      "onlineStore": false,
+      "automaticUpdates": false,
+      "qaSamplingBoundaryCorrection": "Original long raw quiet tag briefly crossed soak start; strict original-data replay rejects at/after start and still passes unchanged gates. New marker+test and separate264group short regression passed; not another30min.",
+      "qaOnlyChanges": [
+        "src/dev/NativeCoexistenceBootstrap.ts",
+        "scripts/extensions/native-coexistence-evaluate.mjs",
+        "tests/extensions/nativeCoexistence.test.ts"
+      ]
+    },
+    "nativeBackgroundControls": {
+      "evidence": "native-background-controls-2026-10-16/summary.json",
+      "controls": {
+        "earth": {
+          "status": "valid bounded diagnostic control",
+          "stableSeconds": 600.134,
+          "naturalCheckpoints": 48,
+          "nativeObservations": 8,
+          "connectedCanvasContinuous": true,
+          "nativeWebGLCounts": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "finalRetiredContexts": [
+            {
+              "id": 7,
+              "type": "context",
+              "kind": "webgl2",
+              "canvasId": 6,
+              "createdPhase": "transition-earth",
+              "alive": false
+            },
+            {
+              "id": 13,
+              "type": "context",
+              "kind": "webgl2",
+              "canvasId": 12,
+              "createdPhase": "transition-earth",
+              "alive": false
+            },
+            {
+              "id": 19,
+              "type": "context",
+              "kind": "webgl2",
+              "canvasId": 18,
+              "createdPhase": "transition-earth",
+              "alive": false
+            }
+          ],
+          "rss": {
+            "host": {
+              "count": 575,
+              "firstAt": 1792156675023,
+              "lastAt": 1792157277657,
+              "firstMiB": 183,
+              "lastMiB": 184.671875,
+              "minMiB": 178.1875,
+              "maxMiB": 194.40625,
+              "growthMiB": 1.671875
+            },
+            "renderer": {
+              "count": 294,
+              "firstAt": 1792156676153,
+              "lastAt": 1792157277151,
+              "firstMiB": 109.234375,
+              "lastMiB": 201.484375,
+              "minMiB": 109.234375,
+              "maxMiB": 201.484375,
+              "growthMiB": 92.25
+            },
+            "gpu": {
+              "count": 294,
+              "firstAt": 1792156676153,
+              "lastAt": 1792157277151,
+              "firstMiB": 82.359375,
+              "lastMiB": 88.046875,
+              "minMiB": 82.359375,
+              "maxMiB": 93.859375,
+              "growthMiB": 5.6875
+            }
+          },
+          "snapshots": [
+            {
+              "file": "earth-recovered-baseline.json.gz",
+              "accountedBytes": 23023840,
+              "largeGL": 0,
+              "productClasses": {
+                "yt": {
+                  "count": 0,
+                  "selfBytes": 0
+                },
+                "Ri": {
+                  "count": 0,
+                  "selfBytes": 0
+                },
+                "Kr": {
+                  "count": 0,
+                  "selfBytes": 0
+                }
+              }
+            },
+            {
+              "file": "earth-held-canvas.json.gz",
+              "accountedBytes": 161370900,
+              "largeGL": 1,
+              "productClasses": {
+                "yt": {
+                  "count": 0,
+                  "selfBytes": 0
+                },
+                "Ri": {
+                  "count": 0,
+                  "selfBytes": 0
+                },
+                "Kr": {
+                  "count": 0,
+                  "selfBytes": 0
+                }
+              }
+            },
+            {
+              "file": "earth-released-canvas.json.gz",
+              "accountedBytes": 27049113,
+              "largeGL": 0,
+              "productClasses": {
+                "yt": {
+                  "count": 0,
+                  "selfBytes": 0
+                },
+                "Ri": {
+                  "count": 0,
+                  "selfBytes": 0
+                },
+                "Kr": {
+                  "count": 0,
+                  "selfBytes": 0
+                }
+              }
+            }
+          ]
+        },
+        "scene": {
+          "status": "valid bounded diagnostic control",
+          "stableSeconds": 600.138,
+          "naturalCheckpoints": 48,
+          "nativeObservations": 8,
+          "connectedCanvasContinuous": true,
+          "nativeWebGLCounts": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "finalRetiredContexts": [
+            {
+              "id": 7,
+              "type": "context",
+              "kind": "webgl2",
+              "canvasId": 6,
+              "createdPhase": "transition-external",
+              "alive": false
+            },
+            {
+              "id": 11,
+              "type": "context",
+              "kind": "webgl2",
+              "canvasId": 10,
+              "createdPhase": "transition-external",
+              "alive": false
+            },
+            {
+              "id": 15,
+              "type": "context",
+              "kind": "webgl2",
+              "canvasId": 14,
+              "createdPhase": "transition-external",
+              "alive": false
+            }
+          ],
+          "rss": {
+            "host": {
+              "count": 577,
+              "firstAt": 1792157829386,
+              "lastAt": 1792158432037,
+              "firstMiB": 183.015625,
+              "lastMiB": 187.609375,
+              "minMiB": 178,
+              "maxMiB": 191.578125,
+              "growthMiB": 4.59375
+            },
+            "renderer": {
+              "count": 294,
+              "firstAt": 1792157830539,
+              "lastAt": 1792158431222,
+              "firstMiB": 109.171875,
+              "lastMiB": 208.03125,
+              "minMiB": 109.171875,
+              "maxMiB": 208.03125,
+              "growthMiB": 98.859375
+            },
+            "gpu": {
+              "count": 294,
+              "firstAt": 1792157830539,
+              "lastAt": 1792158431222,
+              "firstMiB": 82.96875,
+              "lastMiB": 88.484375,
+              "minMiB": 82.40625,
+              "maxMiB": 93.1875,
+              "growthMiB": 5.515625
+            }
+          },
+          "snapshots": [
+            {
+              "file": "scene-recovered.json",
+              "accountedBytes": 22918707,
+              "largeGL": 0,
+              "productClasses": {
+                "yt": {
+                  "count": 0,
+                  "selfBytes": 0
+                },
+                "Ri": {
+                  "count": 0,
+                  "selfBytes": 0
+                },
+                "Kr": {
+                  "count": 0,
+                  "selfBytes": 0
+                }
+              }
+            }
+          ]
+        },
+        "wave": {
+          "status": "valid bounded diagnostic control",
+          "stableSeconds": 600.097,
+          "naturalCheckpoints": 48,
+          "nativeObservations": 8,
+          "connectedCanvasContinuous": true,
+          "nativeWebGLCounts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "finalRetiredContexts": [],
+          "rss": {
+            "host": {
+              "count": 579,
+              "firstAt": 1792158568867,
+              "lastAt": 1792159170409,
+              "firstMiB": 182.796875,
+              "lastMiB": 183.53125,
+              "minMiB": 177.984375,
+              "maxMiB": 183.53125,
+              "growthMiB": 0.734375
+            },
+            "renderer": {
+              "count": 291,
+              "firstAt": 1792158570018,
+              "lastAt": 1792159170599,
+              "firstMiB": 109,
+              "lastMiB": 190.0625,
+              "minMiB": 109,
+              "maxMiB": 190.0625,
+              "growthMiB": 81.0625
+            },
+            "gpu": {
+              "count": 291,
+              "firstAt": 1792158570018,
+              "lastAt": 1792159170599,
+              "firstMiB": 82.8125,
+              "lastMiB": 80.28125,
+              "minMiB": 78.421875,
+              "maxMiB": 84.890625,
+              "growthMiB": -2.53125
+            }
+          },
+          "snapshots": [
+            {
+              "file": "wave-recovered.json",
+              "accountedBytes": 22688271,
+              "largeGL": 0,
+              "productClasses": {
+                "yt": {
+                  "count": 0,
+                  "selfBytes": 0
+                },
+                "Ri": {
+                  "count": 0,
+                  "selfBytes": 0
+                },
+                "Kr": {
+                  "count": 0,
+                  "selfBytes": 0
+                }
+              }
+            }
+          ]
+        }
+      },
+      "ownership": {
+        "historicalQaStrongCanvasPath": "confirmed; exact historical native GL pointer not mapped to that canvas",
+        "positiveControlNativeContexts": [
+          0,
+          1,
+          0
+        ],
+        "positiveControlLargeWebGLNodes": [
+          0,
+          1,
+          0
+        ],
+        "controlledLargeContextAccountedBytes": 134348832,
+        "sameInspectorConnection": true,
+        "oldNativeContextSoleOwnerProven": false,
+        "qaBaselineFix": "Only non-reused WeakMap numeric IDs persisted; DOM capture after last await; strict identity/media/lifecycle assertions retained"
+      },
+      "nativeLeaks": {
+        "completeScans": 28,
+        "blocksEach": 4,
+        "bytesEach": 1664,
+        "exitCodeEach": 1,
+        "suppressed": false,
+        "allocationStacksReRecorded": false
+      },
+      "qaIdentityFixedShortNative": {
+        "paths": 12,
+        "groups": 264,
+        "faults": 12,
+        "selections": 100,
+        "resourceRounds": 4,
+        "evaluation": {
+          "functional": "passed within owned native fixture matrix",
+          "missing": [],
+          "faultCleanup": "passed",
+          "nativeWebDocumentAndBridge": "passed",
+          "resourceCycles": "passed",
+          "hostRss": {
+            "status": "passed",
+            "scope": "native Rust/UI host only; not WebContent/GPU",
+            "growthMiB": -15.15625,
+            "slopeMiBPerRound": -8.603125,
+            "samples": [
+              {
+                "at": 1792159434812,
+                "phase": "resource-warmup",
+                "phaseAt": 1792159434350,
+                "phaseAfterAt": 1792159434350,
+                "phaseStable": true,
+                "pid": 31897,
+                "rssKiB": 243568,
+                "cpuTime": "0:13.23"
+              },
+              {
+                "at": 1792159443466,
+                "phase": "resource-round-1",
+                "phaseAt": 1792159443013,
+                "phaseAfterAt": 1792159443013,
+                "phaseStable": true,
+                "pid": 31897,
+                "rssKiB": 228048,
+                "cpuTime": "0:13.87"
+              },
+              {
+                "at": 1792159452107,
+                "phase": "resource-round-2",
+                "phaseAt": 1792159451670,
+                "phaseAfterAt": 1792159451670,
+                "phaseStable": true,
+                "pid": 31897,
+                "rssKiB": 205504,
+                "cpuTime": "0:14.50"
+              },
+              {
+                "at": 1792159460759,
+                "phase": "resource-round-3",
+                "phaseAt": 1792159460331,
+                "phaseAfterAt": 1792159460331,
+                "phaseStable": true,
+                "pid": 31897,
+                "rssKiB": 208336,
+                "cpuTime": "0:15.12"
+              },
+              {
+                "at": 1792159469425,
+                "phase": "resource-round-4",
+                "phaseAt": 1792159469023,
+                "phaseAfterAt": 1792159469023,
+                "phaseStable": true,
+                "pid": 31897,
+                "rssKiB": 209376,
+                "cpuTime": "0:15.76"
+              }
+            ],
+            "thresholds": {
+              "growthMiB": 32,
+              "slopeMiBPerRound": 4
+            }
+          },
+          "production": true,
+          "windows": "pending",
+          "sceneCorpus": "pending beyond owned native fixture",
+          "longRun": "not run",
+          "performance": "not run; instrumented functional run",
+          "releaseAcceptance": "pending",
+          "thresholdsChanged": false
+        },
+        "evidence": "identity-fixed-short-native/evaluation.json"
+      },
+      "thresholdsChanged": false,
+      "remainingRssFullyAttributed": false,
+      "releaseAcceptance": "pending",
+      "windows": "pending",
+      "p5Started": false,
+      "onlineStore": false,
+      "automaticUpdates": false
+    },
+    "numericMixedThirtyMinute": {
+      "evidence": "numeric-mixed30-2026-10-17/README.md",
+      "sourceCommit": "8f87ba77d10ca594f0b37d9ddb85c8b0073a2fcb",
+      "durationMs": 1800039,
+      "naturalPoints": 31,
+      "rotations": 3,
+      "recoveryMs": 180011,
+      "recoveryPoints": 4,
+      "functional": "passed within original minimal fixture scope",
+      "nativeObservations": 18,
+      "observerErrors": [],
+      "naturalRendererRssMiB": {
+        "first": 271.8125,
+        "last": 303.375,
+        "recoveryLast": 304.125
+      },
+      "postRecoveryLiveObjects": {
+        "SceneRuntime": 0,
+        "renderer": 0,
+        "ThemeSession": 0,
+        "smallWebGLJsNode": 1,
+        "smallWebGLJsNodeBytes": 805,
+        "nativeActiveWebGLContext": 0
+      },
+      "nativeUnreachableMalloc": {
+        "blocks": 4,
+        "bytes": 1664,
+        "scope": "prior independent full-stack evidence pointed at HIServices initialization; current run lacks allocation histories so equal totals alone do not establish same source"
+      },
+      "attribution": "remaining RSS/malloc growth not fully explained; cache payload ceiling/eviction not established",
+      "inspector": "separate post-natural diagnostic; not formal performance",
+      "thresholdsChanged": false,
+      "windows": "pending"
+    },
+    "legalBoundaryFollowup": {
+      "evidence": "legal-boundary-followup-2026-10-17/README.md",
+      "beforeFix": "resource handle limit before natural phase; failure retained",
+      "productFixTag": "codex/p4-candidate-20261017-handles-fixed",
+      "budgets": "64 simultaneous native handles and256 read-related requests/sec unchanged; cleanup only frees owned handle and does not spend data quota;5sec prepare unchanged",
+      "nativeByteLifecycle": {
+        "passed": 128,
+        "hashesMatchFixture": true,
+        "instancesAfter": 0,
+        "stagingAfter": 0,
+        "scope": "No WebView decoding/cache/UI/performance verdict"
+      },
+      "mediaPrepareCacheEviction": {
+        "status": "passed within declared10min/3min fixture scope; no general hard ceiling verdict",
+        "appSourceCommit": "4269b16",
+        "binarySha256": "38b74396683188adc30522469cae4e44678221164e854b71a296b6d0efdbf30a",
+        "naturalDurationMs": 600042,
+        "naturalPoints": 31,
+        "recoveryPoints": 4,
+        "preflightImageSuccess": 3200,
+        "preflightImageFailures": 0,
+        "nativeContextBeforeInspector": 0,
+        "nativeContextAfterWebUnload": 0,
+        "actualSceneRuntimeRendererSessionInPostNaturalSnapshot": [
+          0,
+          0,
+          0
+        ],
+        "webGlJsPrototypeNodeBytes": 805,
+        "recoveryQACorrection": "Last declared and actual original web keeps exactly1 legacy port; same immutable data replay; original verdict retained",
+        "hostGate": {
+          "growthMiB": -57.9375,
+          "slopeMiBPerRound": -21.265625,
+          "scope": "fourround Rust/UI host only"
+        },
+        "cachePayload": {
+          "uniqueNominalDecodedMiB": 512,
+          "webLoadCountPerCompleteVisit": 160,
+          "sharedGraphicsMiB": [
+            640,
+            0,
+            640
+          ],
+          "sharedGraphicsRegionCount": [
+            160,
+            0,
+            160
+          ],
+          "unloadObservation": "365sec, no prior Inspector/forcedGC; row absent in full region table"
+        },
+        "rssAttribution": "remaining growth unresolved; no WebContent threshold introduced",
+        "fullMixed30AfterHandleFix": "pending; prior8f87ba7 long run not silently rebound"
+      },
+      "windows": "pending",
+      "previousEvidence": "legal-boundary-2026-10-17/README.md"
+    },
+    "ordinaryProductPerformance": {
+      "evidence": "ordinary-product-2026-10-17/README.md",
+      "build": "complete ordinary .app; signature passed;180 modules, no src/dev",
+      "sourceCommit": "c408fa507f4b19fea0f093ebcf00b8a7b0c07e53",
+      "binarySha256": "35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a",
+      "runtimeMeasurement": "27 ordinary CPU-counter windows plus27 separate profiled owned GPU-execution windows across3arms/3themes; independent scalar replay passed; no CPU/profiler record overlap",
+      "baseline": "Complete998d5c6 ordinary reference measured under common toolchain; whole-version comparison, not plugin-only delta",
+      "windows": "pending",
+      "followupEvidence": "ordinary-matrix-2026-10-17/README.md",
+      "formalMetricResults": "Partial OS observations only; callbackP95/frameGapP95/minimumFrames pending; CoreAnimationFPS unsupported on thismacOS; exactVRAM all resourcebytecells missing/sentinel, not zero",
+      "qaInjectedAtRuntime": false,
+      "previousObservation": {
+        "evidence": "ordinary-product-2026-10-17/README.md",
+        "build": "complete ordinary .app; signature passed;180 modules, no src/dev",
+        "sourceCommit": "c408fa507f4b19fea0f093ebcf00b8a7b0c07e53",
+        "binarySha256": "35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a",
+        "runtimeMeasurement": "No valid measured window; same ordinary candidate launched and media imported, but native quality popup AX timeout prevents configuration confirmation. Setup stack samples are not performance samples.",
+        "baseline": "Complete998d5c6 .app built under common toolchain/coreversions; not launched/measured; wholeversion comparison only",
+        "windows": "pending",
+        "followupEvidence": "ordinary-product-followup-2026-10-17/README.md",
+        "formalMetricResults": "pending frame/callbackP95/CPU/GPU/VRAM; xctrace not run",
+        "qaInjectedAtRuntime": false
+      },
+      "menuConfiguration": "Native keyboard selection and full AX plus restart verification resolved setup; no product menu or IndexedDB changes",
+      "sourceCodeChanged": "QA scripts/docs only; no src/src-tauri changes after ad43239",
+      "additionalGpuCost": "Observed higher and more variable GPU execution with three slots; no new gate and no causal regression claim from3short rounds",
+      "rawStorage": {
+        "path": ".p4-ordinary-evidence.local/20261017-run1",
+        "includedInGit": false,
+        "inventory": "ordinary-matrix-2026-10-17/local-raw-inventory.json",
+        "gitReplay": "CPU counters and all filtered owned GPU intervals sufficient for numerical replay; original cache needed to reaudit complete filtering"
+      }
+    },
+    "nativeUserPathsFollowup": {
+      "evidence": "user-paths-followup-2026-10-17/README.md",
+      "status": "scoped reviewed native UI phases pass; broader acceptance incomplete",
+      "capturedActions": 103,
+      "pluginOnlyPhaseComparisons": 7,
+      "pilot": "partial4actions; modal bubbling missed; capture listener QA fix only",
+      "realSceneProjects": [
+        "3014351069",
+        "3403771915"
+      ],
+      "sceneScope": "representative actual UI smoke, not full22ops/corpus fidelity",
+      "nativeContextAfterScenes": 0,
+      "externalWeb": "owned native bridge fixture only; broader external corpus pending",
+      "externalVideoLoop": "sameid/source119.888->0.354 after separate window-reopen segment",
+      "songVideoLoop": "sameid/source119.830->0.257; existinghost ended/reload, not uninterrupted stream",
+      "keyboard": "Space play/pause and volume arrows passed; existing progressbar Tab gap; VoiceOver pending",
+      "permissions": "Real directory dialog resolves8 initial QA preview403; uninstall reimport grants empty before explicit user reauthorization",
+      "windows": "pending"
+    },
+    "handleFixedMixedThirtyMinute": {
+      "path": "handle-fixed-mixed30-2026-10-17/README.md",
+      "sourceCommit": "04721827c8bcba4312af8fe685666bc3307ba1a5",
+      "productSourceCommit": "14c703c6f7c7149342f10bccbb74c8e0bed64899",
+      "qaSourceCommit": "da410b9a63d9933bbc4456308e1f1e976ce37ab9",
+      "resourceHandleFix": "94096bc",
+      "binarySha256": "56f1bff8407b62fae601b45ff48e8476ba1b3cf0a9254e6e92f2ee0c8b140211",
+      "runtime": "Full signed bundled macOS release App, production React, explicit numeric QA; no Inspector/forced GC/cache relief during natural/recovery",
+      "functional": {
+        "status": "passed within packaged native coexistence soak",
+        "issues": [],
+        "durationMs": 1800040,
+        "wallDurationMs": 1800042,
+        "samples": 31,
+        "rotations": 3,
+        "recovery": 4,
+        "thresholdsChanged": false,
+        "scope": "functional/resource/production-measure gates only; VM diagnostics do not prove GC/cache/leak attribution",
+        "webContentRss": "diagnostic; no new threshold",
+        "jsLiveHeap": "separate post-natural Inspector investigation",
+        "performance": "not run; instrumented functional soak",
+        "windows": "pending",
+        "releaseAcceptance": "pending",
+        "p5Started": false
+      },
+      "matrix": {
+        "groups": 264,
+        "paths": 12,
+        "faults": 12,
+        "selections": 100,
+        "rounds": 4,
+        "hostGrowthMiB": -18.46875,
+        "hostSlopeMiBPerRound": -9.390625,
+        "hostGate": "passed"
+      },
+      "actualNaturalMs": 1800040,
+      "actualRecoveryMs": 180007,
+      "strictPrimaryPidMemory": {
+        "host": {
+          "natural": {
+            "points": 861,
+            "first": {
+              "at": 1792211630350,
+              "elapsedMs": 1854,
+              "rssMiB": 200.171875
+            },
+            "last": {
+              "at": 1792213427552,
+              "elapsedMs": 1799056,
+              "rssMiB": 196.09375
+            },
+            "minMiB": 193.109375,
+            "maxMiB": 204.640625,
+            "deltaMiB": -4.078125
+          },
+          "recovery": {
+            "points": 86,
+            "first": {
+              "at": 1792213429602,
+              "elapsedMs": 1801106,
+              "rssMiB": 208.953125
+            },
+            "last": {
+              "at": 1792213606798,
+              "elapsedMs": 1978302,
+              "rssMiB": 196.1875
+            },
+            "minMiB": 196.15625,
+            "maxMiB": 210.109375,
+            "deltaMiB": -12.765625
+          }
+        },
+        "gpu": {
+          "natural": {
+            "points": 861,
+            "first": {
+              "at": 1792211630350,
+              "elapsedMs": 1854,
+              "rssMiB": 101.15625
+            },
+            "last": {
+              "at": 1792213427552,
+              "elapsedMs": 1799056,
+              "rssMiB": 108.5625
+            },
+            "minMiB": 97.5,
+            "maxMiB": 108.859375,
+            "deltaMiB": 7.40625
+          },
+          "recovery": {
+            "points": 86,
+            "first": {
+              "at": 1792213429602,
+              "elapsedMs": 1801106,
+              "rssMiB": 109.0
+            },
+            "last": {
+              "at": 1792213606798,
+              "elapsedMs": 1978302,
+              "rssMiB": 110.109375
+            },
+            "minMiB": 108.796875,
+            "maxMiB": 110.609375,
+            "deltaMiB": 1.109375
+          }
+        },
+        "renderer": {
+          "natural": {
+            "points": 861,
+            "first": {
+              "at": 1792211630350,
+              "elapsedMs": 1854,
+              "rssMiB": 275.265625
+            },
+            "last": {
+              "at": 1792213427552,
+              "elapsedMs": 1799056,
+              "rssMiB": 321.84375
+            },
+            "minMiB": 275.265625,
+            "maxMiB": 321.84375,
+            "deltaMiB": 46.578125
+          },
+          "recovery": {
+            "points": 86,
+            "first": {
+              "at": 1792213429602,
+              "elapsedMs": 1801106,
+              "rssMiB": 321.96875
+            },
+            "last": {
+              "at": 1792213606798,
+              "elapsedMs": 1978302,
+              "rssMiB": 322.875
+            },
+            "minMiB": 321.953125,
+            "maxMiB": 322.875,
+            "deltaMiB": 0.90625
+          }
+        }
+      },
+      "strictPoints": {
+        "natural": 861,
+        "recovery": 86,
+        "rejectedBoundaryPoints": 15
+      },
+      "nativeObserver": {
+        "planned": 18,
+        "completed": 18,
+        "errors": [],
+        "passiveGcEvents": 0
+      },
+      "allocatorPoints": [
+        {
+          "label": "active-60000",
+          "mallocMiB": 79.76359176635742,
+          "webkitAllocatedMiB": 73.6,
+          "webkitResidentMiB": 223.2,
+          "footprintMiB": 205.32931518554688
+        },
+        {
+          "label": "active-900000",
+          "mallocMiB": 87.82238388061523,
+          "webkitAllocatedMiB": 108.6,
+          "webkitResidentMiB": 239.5,
+          "footprintMiB": 361.95436096191406
+        },
+        {
+          "label": "active-1740000",
+          "mallocMiB": 101.64001083374023,
+          "webkitAllocatedMiB": 100.6,
+          "webkitResidentMiB": 261.3,
+          "footprintMiB": 209.57940673828125
+        },
+        {
+          "label": "recovery-1000",
+          "mallocMiB": 86.89980697631836,
+          "webkitAllocatedMiB": 80.8,
+          "webkitResidentMiB": 261.6,
+          "footprintMiB": 263.97003173828125
+        },
+        {
+          "label": "recovery-60000",
+          "mallocMiB": 85.9320182800293,
+          "webkitAllocatedMiB": 79.8,
+          "webkitResidentMiB": 261.9,
+          "footprintMiB": 236.09503173828125
+        },
+        {
+          "label": "recovery-170000",
+          "mallocMiB": 92.1483268737793,
+          "webkitAllocatedMiB": 86.1,
+          "webkitResidentMiB": 262.4,
+          "footprintMiB": 220.70442962646484
+        }
+      ],
+      "disposedWeakSessionsAtRecovery": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "contextsBeforeAfterInspector": [
+        0,
+        0
+      ],
+      "postNaturalClasses": [
+        {
+          "snapshot": 1,
+          "accountedBytes": 24056055,
+          "actualClasses": {
+            "Ri": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "Kr": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "Ie": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "WebGL2RenderingContext": {
+              "count": 1,
+              "selfBytes": 805
+            }
+          }
+        },
+        {
+          "snapshot": 2,
+          "accountedBytes": 26129402,
+          "actualClasses": {
+            "Ri": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "Kr": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "Ie": {
+              "count": 0,
+              "selfBytes": 0
+            },
+            "WebGL2RenderingContext": {
+              "count": 1,
+              "selfBytes": 805
+            }
+          }
+        }
+      ],
+      "nativeUnreachable": {
+        "scans": 3,
+        "blocksEach": 4,
+        "bytesEach": 1664,
+        "currentOrigin": "not stack-attributed in this run; prior HIServices result not proof of same four allocations"
+      },
+      "exit": {
+        "at": 1792213997902,
+        "pids": [
+          54227,
+          54264,
+          54265
+        ],
+        "commandExit": 1,
+        "remaining": "",
+        "allExited": true
+      },
+      "cachePayload": "Live plugin assetBytes0 after release; CachedImage3/2400wrapperBytes not decoded cache payload; graphics VM rows not a cache owner/bound. Total cache payload/eviction pending.",
+      "attributionLimits": {
+        "additionalSameCoalitionPids": [
+          {
+            "pid": 66644,
+            "kind": "gpu",
+            "firstAt": 1792212151576,
+            "lastAt": 1792212153683,
+            "samples": 2
+          },
+          {
+            "pid": 66764,
+            "kind": "renderer",
+            "firstAt": 1792212151576,
+            "lastAt": 1792212151576,
+            "samples": 1
+          },
+          {
+            "pid": 72049,
+            "kind": "gpu",
+            "firstAt": 1792212583819,
+            "lastAt": 1792212583819,
+            "samples": 1
+          },
+          {
+            "pid": 72121,
+            "kind": "gpu",
+            "firstAt": 1792212583819,
+            "lastAt": 1792212592043,
+            "samples": 5
+          },
+          {
+            "pid": 72123,
+            "kind": "renderer",
+            "firstAt": 1792212583819,
+            "lastAt": 1792212585939,
+            "samples": 2
+          },
+          {
+            "pid": 72125,
+            "kind": "renderer",
+            "firstAt": 1792212583819,
+            "lastAt": 1792212583819,
+            "samples": 1
+          },
+          {
+            "pid": 73936,
+            "kind": "gpu",
+            "firstAt": 1792212707213,
+            "lastAt": 1792212711363,
+            "samples": 3
+          },
+          {
+            "pid": 73938,
+            "kind": "renderer",
+            "firstAt": 1792212707213,
+            "lastAt": 1792212707213,
+            "samples": 1
+          },
+          {
+            "pid": 85117,
+            "kind": "renderer",
+            "firstAt": 1792213664408,
+            "lastAt": 1792213987455,
+            "samples": 158
+          }
+        ],
+        "rawAggregationPeakMiB": 759.265625,
+        "rawAggregationPeakNotPrimaryPage": true,
+        "primaryRendererPid": 54265,
+        "gpuPid": 54264,
+        "gpuScope": "Initial unique launch-correlated service only; all auxiliary ownership not established; RSS not VRAM",
+        "sourceOfRemainingRss": "not fully attributed; allocated/resident/cache/GC not interchangeable",
+        "firstAttempt": "Scene preflight RAF2 vs baseline1 failed before soak; isolated weak-owner diagnostic passed with same two host callbacks, old failure remains unassigned",
+        "oldEvidenceScope": "Pre-fix30, boundary10, ordinary CPU/GPU kept exactly in original scope"
+      },
+      "nextDiscriminatingExperiment": "Short same-candidate ownership capture at process birth (bundle/responsible parent/launch provenance, not coalition alone), interleave one native heap scan with no-scan interval. First identify extra WebKit PIDs without another blind30. Then fixed wave/no-plugin, identical viewport/media, natural idle versus separately timestamped paired heap diagnostic to separate allocated drop from resident persistence; no quality/gate change.",
+      "productChanges": false,
+      "performance": "Not ordinary no-probe performance; existing frame/callback/exactVRAM gaps unchanged",
+      "windows": "待验证",
+      "releaseAcceptance": "pending",
+      "thresholdsChanged": false,
+      "p5Started": false,
+      "onlineStore": false,
+      "automaticUpdates": false,
+      "postRunAnalysisCorrection": {
+        "scope": "Offline tool only, no built App/product change",
+        "explicitBindingsReplay": "Matches independently projected complete groups/functional/native checkpoints",
+        "guard": "Reject ambiguous same-role PIDs without explicit bindings; retain extra PIDs as unassigned",
+        "testsPass": 4,
+        "fullFrontendRust": "Not rerun; prior763frontend/106Rust+5ignored retained original scope"
+      }
+    }
+  },
+  "historicalReplacementEvidence": {
+    "date": "2026-10-15",
+    "platform": "macos",
+    "os": "macOS27.0.1 build26A434",
+    "hardware": {
+      "model": "Mac18,5",
+      "cpu": "Apple M6",
+      "memoryGiB": 32
+    },
+    "runtime": {
+      "node": "24.19.0",
+      "chromium": "151.0.7922.34",
+      "native": "system WKWebView, repository-locked Tauri/Wry"
+    },
+    "releaseAcceptance": "pending",
+    "frontend": {
+      "passed": 737,
+      "failed": 0,
+      "extensions": 108,
+      "latestEvidence": "packaged-cache-heap-2026-10-15/frontend-tests.txt"
+    },
+    "rust": {
+      "passed": 100,
+      "failed": 0,
+      "preexistingIgnored": 5,
+      "evidenceFromPriorP4": true
+    },
+    "faultCases": 22,
+    "processDeathPhases": 8,
+    "legacyPixelCases": 19,
+    "legacyPixelDifferences": 0,
+    "rendererGroups": 4,
+    "managerGroups": 9,
+    "nativeFunctionalChecks": 12,
+    "nativeSwitches": 100,
+    "nativeCallbackSamples": 2700,
+    "nativePageErrors": [],
+    "schemaDrift": false,
+    "nativeSecurity": {
+      "passed": true,
+      "validInvokeKeyInjected": true,
+      "blockedNativeMessages": 4,
+      "nativeLocalThemeTrial": true,
+      "realDecoderFaultRejected": true,
+      "lateResourceCancelled": true,
+      "readOwnResource": true,
+      "crossResourceDenied": true,
+      "legacyCallbacks": true
+    },
+    "performance": {
+      "thresholdsChanged": false,
+      "initialUnseeded": "passed",
+      "repeatUnseeded": "failed earth p95 2ms >1.5ms",
+      "controlled": "passed with matched random input",
+      "overall": "54 earth controls plus post-11min, debug30min and production-renderer30min dispatch gates passed; full product/release gates pending",
+      "controlledComparisons": [
+        {
+          "theme": "wave",
+          "legacy": {
+            "rounds": 3,
+            "minimumFrames": 150,
+            "callbackP95Ms": 1,
+            "frameGapP95Ms": 19
+          },
+          "host": {
+            "rounds": 3,
+            "minimumFrames": 150,
+            "callbackP95Ms": 1,
+            "frameGapP95Ms": 18
+          },
+          "callbackLimitMs": 1.5,
+          "frameGapLimitMs": 23,
+          "status": "passed"
+        },
+        {
+          "theme": "spatial",
+          "legacy": {
+            "rounds": 3,
+            "minimumFrames": 150,
+            "callbackP95Ms": 1,
+            "frameGapP95Ms": 18
+          },
+          "host": {
+            "rounds": 3,
+            "minimumFrames": 150,
+            "callbackP95Ms": 1,
+            "frameGapP95Ms": 19
+          },
+          "callbackLimitMs": 1.5,
+          "frameGapLimitMs": 22,
+          "status": "passed"
+        },
+        {
+          "theme": "earth",
+          "legacy": {
+            "rounds": 3,
+            "minimumFrames": 150,
+            "callbackP95Ms": 1,
+            "frameGapP95Ms": 18
+          },
+          "host": {
+            "rounds": 3,
+            "minimumFrames": 150,
+            "callbackP95Ms": 1,
+            "frameGapP95Ms": 18
+          },
+          "callbackLimitMs": 1.5,
+          "frameGapLimitMs": 22,
+          "status": "passed"
+        }
+      ],
+      "hostRssTrend": {
+        "status": "passed",
+        "scope": "Rust host process only; not renderer or GPU",
+        "growthMiB": 0.109375,
+        "slopeMiBPerRound": 0.028125,
+        "samples": [
+          {
+            "label": "warm-core",
+            "pid": 94588,
+            "rssKiB": 217568,
+            "cpuTime": "0:00.74",
+            "distanceMs": 240
+          },
+          {
+            "label": "round-0",
+            "pid": 94588,
+            "rssKiB": 217568,
+            "cpuTime": "0:01.15",
+            "distanceMs": 137
+          },
+          {
+            "label": "round-1",
+            "pid": 94588,
+            "rssKiB": 217584,
+            "cpuTime": "0:01.53",
+            "distanceMs": 3
+          },
+          {
+            "label": "round-2",
+            "pid": 94588,
+            "rssKiB": 217632,
+            "cpuTime": "0:01.90",
+            "distanceMs": 154
+          },
+          {
+            "label": "round-3",
+            "pid": 94588,
+            "rssKiB": 217680,
+            "cpuTime": "0:02.32",
+            "distanceMs": 185
+          }
+        ]
+      },
+      "memoryScope": "verified Rust/UI host process only; renderer and GPU attribution not verified",
+      "measurementScope": "shared current components under frozen dispatch route; not complete P0 application binary; later cancellation normalization is outside these timing callbacks",
+      "historicalProtocolCorrection": "All three historical runs recorded 960x640, not the required 1280x820. Keep numeric outcomes as exploratory same-size diagnostics, not fixed-protocol passes.",
+      "historicalFieldsScope": "controlledComparisons and hostRssTrend retain the historical 960x640 controlled run; current 1280x820 results are in followup-2026-10-15/summary.json"
+    },
+    "sceneCorpus": {
+      "command": "npm run scene:native:check",
+      "exitCode": 1,
+      "result": "pending missing fixtures",
+      "reason": "repository doc sample directory unavailable"
+    },
+    "windows": {
+      "status": "pending",
+      "ciStepsAdded": true,
+      "ciExecuted": false,
+      "nativeWebView2Executed": false
+    },
+    "build": {
+      "frontend": true,
+      "macBundle": true,
+      "productTestHooksAbsent": true,
+      "macBundleRebuiltThisFollowup": true,
+      "macBundleLatestScope": "complete embedded normal product QA .app and separate Inspector QA .app; ad-hoc signed, not notarized"
+    },
+    "notEnabled": [
+      "online store",
+      "automatic updates",
+      "directory hot loading"
+    ],
+    "pending": [
+      "Full embedded product remaining RSS/residency attribution and worst-load/cache eviction bound; bounded48+48 image and live-heap study completed; native4/1664 startup origin observed, nonzero report retained",
+      "full P0 product CPU/RSS/GPU/VRAM and worst allowed package load",
+      "Windows WebView2 native matrix and current-source CI",
+      "full native product UI and Scene corpus"
+    ],
+    "sourceSha256": {
+      "src/extensions/runtime/themeSession.ts": "3ffc365579bd2083d424bb2dabda79c4eb5b0e3ed9be6186704bf8257f29f554",
+      "src/lib/macVisualPolicy.ts": "4ef8c365fbf772a9586718e044632172ee75b3339176f8eddb716e9dca62320c",
+      "src-tauri/src/extensions/package.rs": "82f69f7d0c27f796a417dae65ff7d52904b6f974274a646c8510cd0c552dfdf6",
+      "src-tauri/src/extensions/repository.rs": "45699531caa6c6a833bd97b34f27d74ac1b2ac35d1c4511d0f71974e94330bb1",
+      "src-tauri/src/extensions/mod.rs": "1fd7119d046c1c2288355947c64f0f6262fbd63bc7d8a63e59668cb009e17ada",
+      "src-tauri/src/extensions/test_hooks.rs": "ecbd9276197e56860f591105153e995cce2f8cd445d370c66883bf45dbb48e79",
+      "src-tauri/src/bin/theme_tool.rs": "bfdf4372ac52c71731c8bb3d26afe49039d544cf792daa1de656f033425f4f22",
+      "src/dev/ThemeAcceptanceBootstrap.ts": "e8bd7e7f52ed670cc4703f355028016cc12c9b1dbaebae59f3333154f2b42ea7",
+      "src/dev/themeAcceptanceProbe.ts": "a3fa3805202a4bb4b44a66b42de134a29d92dfb64c10bd22776de52bfa010164",
+      "src/dev/ThemeAcceptanceHarness.tsx": "fa857b914d0530cec2d9ace6fe5fa22f17a4ae7ae87f09dc2aabfce1a2f500d2",
+      "src/dev/ThemeNativeSecurityRegression.ts": "8544e272acc3c9124e9e7880cf3c751c554c7762a723dcf4a01f16daa587e93e",
+      "scripts/extensions/theme-native-acceptance.mjs": "103cf0973b48837cb390bbdb3732f2f73f97dcb1045a71467153ca542d135d6e",
+      "scripts/extensions/theme-fault-acceptance.mjs": "d021546b48778b2ecb6453c1e66632bd2c9703dfbcc87b9f0b2a06ec2ac5b342",
+      "scripts/extensions/theme-transaction-acceptance.mjs": "9b1767b97849bf81df9c2589eccc6c146343143947fdb834f55a062e26c5dedb",
+      "scripts/extensions/acceptance-support.mjs": "0a53cfc453c4893a3026f000da20e9a046450d6b5a9a6138d589f8a43283b57a",
+      "scripts/extensions/theme-acceptance-evaluate.mjs": "730426abf23a79c6853e4f3b810ab14bf48df5649ff1b5d74e551cc258913523",
+      "scripts/extensions/acceptance-policy.v1.json": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+      "scripts/extensions/acceptance-controls.v1.json": "d09ec9513f77bb82bea8e75ca281a96e94cf588fcb1d387346f883fd31465517",
+      "scripts/extensions/native-security-regression.mjs": "078052698d2d84f978e28a9931ea08acb61f5690193fe7423e0e0ed65147644c",
+      "tests/extensions/themeAcceptance.test.ts": "f33f20947f02fdb67e829886db088e89f85bc1e34cd8bd557a7a515c90deec9c",
+      "tests/extensions/themePackage.test.ts": "f92b450b15c8626e0cd3b468e8c60e773868766173c5171732049d9a7e0a0233",
+      "tests/extensions/fixtures/frozen-v1/inventory.json": "ca57c021764eb1a1f4a57a6cafecbfb899e1c13a4de4d54819b23719e9b7b060",
+      ".github/workflows/windows-regression.yml": "7e2d4ce76aeb35439e80fed0faf49f9bd700665888527fc0fb8f7de45ca5bc8f",
+      "package.json": "8fb6d86bf71227cb3d6c6ea1b21bcecf615ffa8e41cf28bc24db022b4b743a44",
+      "docs/Plugin_P4_Acceptance.md": "cf1b415f000c5c156d9d8041a7b07e47ae24a6585c24a2e457fb190bc46c93da",
+      "docs/Plugin_Implementation_Plan.md": "080ecc8fa5ea9ab4ca022a4aef3b9c7c7d7e2fa67e20221160ec39e5ab8f0326",
+      "docs/Plugin_Architecture_Design.md": "333d0dd429c2784e2387238888ee6efd7ddff70ff33dd23aceb7f2f063001571",
+      "src/dev/themeAcceptanceFollowup.ts": "ca988a7adb83786c67175b1e05b6afb377e7d770317ffc6a382df57ae643a2f5",
+      "scripts/extensions/theme-followup-evaluate.mjs": "cca24229544d7052b8db93d944d11064adac8dfe6ddf1e71d00ed8ca4bd5ade5",
+      "scripts/extensions/theme-process-monitor.mjs": "aa78f12113573f18001dfc01d4294e55cc65ba1141f740de77b668d6e688c1ae",
+      "scripts/extensions/acceptance-followup.v1.json": "5095d496424734ddf31af948d4761cf759ac8b2e0b0cd0793afe0398c6d6dfe9",
+      "scripts/extensions/acceptance-soak.v1.json": "a0e7f587edb145bc029b9793e81987ff211f6aa90636b1527ccef757ec7dd4f3",
+      "tests/extensions/themeFollowup.test.ts": "9ba501f922bf92a0b5418bf121cc4e710f06e1cde0904977e5c61acd952cca32",
+      "docs/Plugin_P4_Followup.md": "fc8e7ffa156932921d0f1eeb1ae04b00f25b9fa5cc6b9a97cf2eb123618a8a3c",
+      "src/themes/MatrixEarthTheme.tsx": "2966ea09ec45f87f1e5a1a65ed332a0511befaeb4082546358bae2fad6072c17",
+      "src/themes/matrixEarth/EarthBallisticSystem.ts": "30d33b9f5732e49c045e1db6b27d9efa13187784b6dcb405ef65c76047b0b7fe",
+      "src/dev/themeMemoryControl.ts": "f300ee3698642d2a0e3b13462b08d71916fda801e4d6345ca7ac04eb0470e177",
+      "scripts/extensions/theme-memory-analysis.mjs": "2534f5c2782e1bd5515fdd5e789e666063cd65e91b69ca5d1602919de33141a6",
+      "scripts/extensions/theme-memory-observe.mjs": "87cd11b44989b7ebc2ea058dd4eaf4ade39ff0d753c4e3e935f206346ed8209d",
+      "scripts/extensions/theme-memory-details.mjs": "46902e66185cb481c767e70ada63d2238871f51e4af308df7cd47e380145a564",
+      "scripts/extensions/theme-retention-observe.mjs": "c696ee132f22f197e69b463ed637eab2033ff08329ab7f307461f4c22858cc26",
+      "scripts/extensions/memory-control-plan.v1.json": "a290cdd9acc4cd634d3f3b7e4bdc0f0c8ffc0a8c5b91ed3f095840a82e54b561",
+      "tests/extensions/themeMemoryAnalysis.test.ts": "7e044261f4cb6790e3ff5c3598e8047d017762a31077addfb61d9e71503d14dc",
+      "docs/Plugin_P4_Memory_Validation.md": "8015d8b382c78cc71f8a1cf0d05d0816ecc5e47d0d5110023cb08b8bec520bcf",
+      "scripts/extensions/theme-production-build.mjs": "8feba6d3ee736da7fa91fbf70b2ce5a048edae14caddee38e8cf959ec71dbbe1",
+      "scripts/extensions/theme-production-memory.mjs": "105f99a4fcaf9fcf921235b4e052ecdc4d64acd4c64a73162308144b176378b5",
+      "scripts/extensions/theme-native-leaks-observe.mjs": "f8ac068e414635e51281705dbc82d1578e850635ac89fa39f118d30542c61f3d",
+      "scripts/extensions/theme-production-report.mjs": "3c4ca0dac6ce26ea1b82eeb049158dde6600a3e15fc6b6876b5ec19e45a25677",
+      "scripts/extensions/acceptance-production.v1.json": "52c748ba0a1082dcf47d631da2a720251438133f3315823d2d570a0e1ec05387",
+      "scripts/extensions/acceptance-production-baseline.v1.json": "05039bec8b89391e1d4a0bc26571a7961ef1a783f2c78429cc1cb64c40587fd9",
+      "src/dev/ThemeProductionAcceptanceBootstrap.ts": "0e707c8ddf2896f343179b054800f221e9deb0e403e8182f0248f295d3c9b213",
+      "src/dev/themeProductionBaseline.ts": "5dd5fb1cedd22c1d17ba67d313f7adefa61b936bee8aeb023eee01fa2ddcb16a",
+      "docs/Plugin_P4_Production_Memory_Validation.md": "f22f4f4d3bb3e84fcb14b90c4ef1cda87a5d5878e2e6eb49d924e23737f7de08"
+    },
+    "followup": {
+      "path": "followup-2026-10-15/summary.json",
+      "earth": {
+        "status": "passed within dispatch comparison scope",
+        "protocol": "1280x820, matched RNG, 3 batches each AB / legacy-AA / host-AA",
+        "trials": 54,
+        "callbacks": 8100,
+        "allTrialP95Ms": 1,
+        "clockStepMs": 1,
+        "matchedRandomDraws": true,
+        "conclusion": "No repeatable host dispatch regression observed. Quantization and protocol deviations confirmed; historical failure not uniquely attributed to noise."
+      },
+      "longRun11min": "passed lifecycle, cleanup and unchanged Rust host RSS gates",
+      "longRun30min": "passed lifecycle, three real renewals, expiry, cleanup, host RSS and post-soak dispatch gates; renderer release stability pending",
+      "rendererRssGrowthMiB": 24,
+      "rendererRssConclusion": "diagnostic growth; not release acceptance",
+      "latestGuiGuards": "passed unlocked full30min and independent control"
+    },
+    "p5Started": false,
+    "unlockedFollowup": {
+      "path": "unlocked-30min-2026-10-15/summary.json",
+      "longRun30min": "passed within dev/debug lifecycle and dispatch scope",
+      "rendererMemory": "dev User Timing retention contribution confirmed by native class counts and independent clear; residual/release-equivalent growth pending",
+      "thresholdsChanged": false,
+      "mainPageErrors": [],
+      "mainCallbackSamples": 2700,
+      "controlCompleted": true
+    },
+    "productionFollowup": {
+      "path": "production-30min-2026-10-15/summary.json",
+      "runtime": "Vite production React and optimized native fixture; loopback transport, not full signed/embedded app",
+      "longRun30min": "passed unchanged lifecycle, resource, host RSS and post-soak dispatch gates",
+      "measureRecordsAtAllCheckpoints": 0,
+      "nativeMeasureObjectsAllSnapshots": 0,
+      "nativeMallocMiBAt1_15_29min": [
+        66.67,
+        38.99,
+        40.2
+      ],
+      "webKitZoneAllocatedMiBAt1_15_29min": [
+        62.5,
+        34.4,
+        33.1
+      ],
+      "rendererRssFiveTailGrowthMiB": 48.6875,
+      "recoveryMallocMiBAt110s": 36.1,
+      "nativeLeaks": {
+        "blocks": 4,
+        "bytes": 1664,
+        "sameShortCoreBaseline": true,
+        "ownerAttribution": "pending",
+        "baselineRecheckExitCode": 0,
+        "countSizeTypeMatched": true,
+        "initialBaselineRunnerGuardFailureRetained": true
+      },
+      "thresholdsChanged": false,
+      "releaseAcceptance": "pending"
+    },
+    "packagedMacOSFollowup": {
+      "path": "packaged-macos-2026-10-15/summary.json",
+      "runtime": "complete embedded normal product .app, isolated ID, ad-hoc signed",
+      "normalNativeLeaks": {
+        "blocks": 4,
+        "bytes": 1664,
+        "scans": 2
+      },
+      "fullStackNativeLeaks": {
+        "blocks": 4,
+        "bytes": 1664,
+        "scans": 2
+      },
+      "nativeAllocationOrigin": "All four latest surviving allocation histories in matched full-stack tree originate from WebContent initialization / HIServices _RegisterApplication",
+      "nativeReportResolvedToZero": false,
+      "cachePayload": "pending locked desktop",
+      "cacheEviction": "pending locked desktop",
+      "jsLiveHeap": "pending locked desktop; Inspector app built only",
+      "thresholdsChanged": false,
+      "windows": "pending",
+      "p5Started": false,
+      "laterFollowup": "packaged-cache-heap-2026-10-15/summary.json; unlocked cache/live-heap observations supersede locked pending status within bounded scope"
+    },
+    "packagedCacheHeapFollowup": {
+      "path": "packaged-cache-heap-2026-10-15/summary.json",
+      "runtime": "complete embedded production product macOS apps; normal and separate Inspector QA IDs; ad-hoc signed",
+      "imageActivations": {
+        "normal": 48,
+        "inspector": 48
+      },
+      "cache": "MemoryCache sample owner and bounded release/reuse observed; 513MiB purgeable allocated versus512KiB resident; no universal bound established",
+      "liveHeap": "24 tracked snapshots plus paired full-viewport manual; core ThemeSession0, image2, media1; includes external backing; GC perturbed",
+      "nativeLeaks": {
+        "completeScans": 17,
+        "eachBlocks": 4,
+        "eachBytes": 1664,
+        "priorMatchedOrigin": "WebContent startup / HIServices registration",
+        "zeroReport": false
+      },
+      "pairedAllocationDrop": "95.8->49.3MiB on reconnect before manual snapshot;48.8 after; reconnect cause unresolved",
+      "remainingRssFullyAttributed": false,
+      "newControlled30minAcceptance": false,
+      "frontendTestsPass": 737,
+      "extensionTestsPass": 108,
+      "thresholdsChanged": false,
+      "windows": "pending",
+      "p5Started": false
+    }
+  }
+}

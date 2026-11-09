@@ -1,0 +1,26 @@
+[
+  {
+    "url": "https://raw.githubusercontent.com/WebKit/WebKit/main/Source/WebCore/inspector/InspectorCanvas.h",
+    "file": "InspectorCanvas.h",
+    "sha256": "2593dc3d5ba55f4f32cb9c02a635f4725efa8419d1120325d8dc5d5798457142",
+    "scope": "Upstream main fetched 2026-10-16; not source match for installed OS binary"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/WebKit/WebKit/main/Source/WebCore/bindings/js/JSWebGL2RenderingContextCustom.cpp",
+    "file": "JSWebGL2RenderingContextCustom.cpp",
+    "sha256": "df376d402bda93d4509ecf0fe2f17775651464f2a5842a714997b91e48801a56",
+    "scope": "Upstream main fetched 2026-10-16; not source match for installed OS binary"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/WebKit/WebKit/main/Source/WebCore/html/canvas/WebGLRenderingContextBase.cpp",
+    "file": "WebGLRenderingContextBase.cpp",
+    "sha256": "a93648c669d0d136f258f800e627fcd230606f603ec65e5b1a174a8c9134f59e",
+    "scope": "Upstream main fetched 2026-10-16; not source match for installed OS binary"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/WebKit/WebKit/main/Source/WebCore/inspector/agents/InspectorCanvasAgent.cpp",
+    "file": "InspectorCanvasAgent.cpp",
+    "sha256": "bd77ebd5ceee05930838c7781901745bc5c4403220a0c5a77019ae83dfc1d320",
+    "scope": "Upstream main fetched 2026-10-16; not source match for installed OS binary"
+  }
+]

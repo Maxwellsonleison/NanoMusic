@@ -1,0 +1,243 @@
+{
+  "scope": "full App in Chromium + real Rust repository, loopback test entry; not native platform or full external corpus",
+  "thresholdsChanged": false,
+  "p5Started": false,
+  "windows": "pending",
+  "results": [
+    {
+      "name": "install-authorize-approve-format2",
+      "at": 1792079795154
+    },
+    {
+      "name": "retain-refuse-format1",
+      "at": 1792079795189
+    },
+    {
+      "name": "spatial:select:skin",
+      "at": 1792079796279
+    },
+    {
+      "name": "spatial:select:effect",
+      "at": 1792079796351
+    },
+    {
+      "name": "spatial:select:lyrics",
+      "at": 1792079796392
+    },
+    {
+      "name": "spatial:select:skin+effect+lyrics",
+      "at": 1792079796482
+    },
+    {
+      "name": "spatial:disable-effect-keep-choice",
+      "at": 1792079796542
+    },
+    {
+      "name": "spatial:revoke-lyrics",
+      "at": 1792079796582
+    },
+    {
+      "name": "spatial:safe-mode",
+      "at": 1792079796617
+    },
+    {
+      "name": "spatial:leave-safe-and-restore",
+      "at": 1792079796746
+    },
+    {
+      "name": "ocean:select:skin",
+      "at": 1792079797666
+    },
+    {
+      "name": "ocean:select:effect",
+      "at": 1792079797842
+    },
+    {
+      "name": "ocean:select:lyrics",
+      "at": 1792079798034
+    },
+    {
+      "name": "ocean:select:skin+effect+lyrics",
+      "at": 1792079798296
+    },
+    {
+      "name": "ocean:disable-effect-keep-choice",
+      "at": 1792079798601
+    },
+    {
+      "name": "ocean:revoke-lyrics",
+      "at": 1792079798720
+    },
+    {
+      "name": "ocean:safe-mode",
+      "at": 1792079798791
+    },
+    {
+      "name": "ocean:leave-safe-and-restore",
+      "at": 1792079799016
+    },
+    {
+      "name": "wave:select:skin",
+      "at": 1792079800054
+    },
+    {
+      "name": "wave:select:effect",
+      "at": 1792079800091
+    },
+    {
+      "name": "wave:select:lyrics",
+      "at": 1792079800136
+    },
+    {
+      "name": "wave:select:skin+effect+lyrics",
+      "at": 1792079800170
+    },
+    {
+      "name": "wave:disable-effect-keep-choice",
+      "at": 1792079800213
+    },
+    {
+      "name": "wave:revoke-lyrics",
+      "at": 1792079800238
+    },
+    {
+      "name": "wave:safe-mode",
+      "at": 1792079800264
+    },
+    {
+      "name": "wave:leave-safe-and-restore",
+      "at": 1792079800315
+    },
+    {
+      "name": "particles:select:skin",
+      "at": 1792079801113
+    },
+    {
+      "name": "particles:select:effect",
+      "at": 1792079801145
+    },
+    {
+      "name": "particles:select:lyrics",
+      "at": 1792079801183
+    },
+    {
+      "name": "particles:select:skin+effect+lyrics",
+      "at": 1792079801224
+    },
+    {
+      "name": "particles:disable-effect-keep-choice",
+      "at": 1792079801255
+    },
+    {
+      "name": "particles:revoke-lyrics",
+      "at": 1792079801300
+    },
+    {
+      "name": "particles:safe-mode",
+      "at": 1792079801334
+    },
+    {
+      "name": "particles:leave-safe-and-restore",
+      "at": 1792079801390
+    },
+    {
+      "name": "spectrum:select:skin",
+      "at": 1792079802193
+    },
+    {
+      "name": "spectrum:select:effect",
+      "at": 1792079802237
+    },
+    {
+      "name": "spectrum:select:lyrics",
+      "at": 1792079802279
+    },
+    {
+      "name": "spectrum:select:skin+effect+lyrics",
+      "at": 1792079802316
+    },
+    {
+      "name": "spectrum:disable-effect-keep-choice",
+      "at": 1792079802337
+    },
+    {
+      "name": "spectrum:revoke-lyrics",
+      "at": 1792079802380
+    },
+    {
+      "name": "spectrum:safe-mode",
+      "at": 1792079802406
+    },
+    {
+      "name": "spectrum:leave-safe-and-restore",
+      "at": 1792079802451
+    },
+    {
+      "name": "tunnel:select:skin",
+      "at": 1792079803887
+    },
+    {
+      "name": "tunnel:select:effect",
+      "at": 1792079804095
+    },
+    {
+      "name": "tunnel:select:lyrics",
+      "at": 1792079804326
+    },
+    {
+      "name": "tunnel:select:skin+effect+lyrics",
+      "at": 1792079804797
+    },
+    {
+      "name": "tunnel:disable-effect-keep-choice",
+      "at": 1792079805188
+    },
+    {
+      "name": "tunnel:revoke-lyrics",
+      "at": 1792079805325
+    },
+    {
+      "name": "tunnel:safe-mode",
+      "at": 1792079805498
+    },
+    {
+      "name": "tunnel:leave-safe-and-restore",
+      "at": 1792079805786
+    },
+    {
+      "name": "earth:select:skin",
+      "at": 1792079807634
+    },
+    {
+      "name": "earth:select:effect",
+      "at": 1792079808102
+    },
+    {
+      "name": "earth:select:lyrics",
+      "at": 1792079808546
+    },
+    {
+      "name": "earth:select:skin+effect+lyrics",
+      "at": 1792079808883
+    },
+    {
+      "name": "earth:disable-effect-keep-choice",
+      "at": 1792079809247
+    },
+    {
+      "name": "earth:revoke-lyrics",
+      "at": 1792079809450
+    },
+    {
+      "name": "earth:safe-mode",
+      "at": 1792079809552
+    },
+    {
+      "name": "earth:leave-safe-and-restore",
+      "at": 1792079810132
+    }
+  ],
+  "errors": [],
+  "status": "failed",
+  "error": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.effect-control')\u001b[22m\n\u001b[2m    - locator resolved to <button title=\"特效切换器 (T)\" aria-expanded=\"false\" aria-label=\"特效切换器 (T)\" aria-controls=\"effect-picker\" class=\"player-control-button effect-control \">…</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <canvas width=\"2560\" height=\"1640\" class=\"matrix-earth-canvas\" data-engine=\"three.js r185\"></canvas> from <section class=\"visual-layer\">…</section> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <canvas width=\"2560\" height=\"1640\" class=\"matrix-earth-canvas\" data-engine=\"three.js r185\"></canvas> from <section class=\"visual-layer\">…</section> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    31 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <canvas width=\"2560\" height=\"1640\" class=\"matrix-earth-canvas\" data-engine=\"three.js r185\"></canvas> from <section class=\"visual-layer\">…</section> subtree intercepts pointer events\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is not stable\u001b[22m\n\u001b[2m  5 × retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <canvas width=\"2560\" height=\"1640\" class=\"matrix-earth-canvas\" data-engine=\"three.js r185\"></canvas> from <section class=\"visual-layer\">…</section> subtree intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 500ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is not stable\u001b[22m\n\u001b[2m  4 × retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <canvas width=\"2560\" height=\"1640\" class=\"matrix-earth-canvas\" data-engine=\"three.js r185\"></canvas> from <section class=\"visual-layer\">…</section> subtree intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 500ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n"
+}

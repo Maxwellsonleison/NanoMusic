@@ -1,0 +1,14 @@
+{
+  "at": "2026-10-15T10:44:07.277Z",
+  "note": "Runtime/harness sources unchanged since launch; separate observer source improvements are diagnostic output only.",
+  "sha256": {
+    "scripts/extensions/acceptance-policy.v1.json": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+    "scripts/extensions/acceptance-soak.v1.json": "a0e7f587edb145bc029b9793e81987ff211f6aa90636b1527ccef757ec7dd4f3",
+    "src/dev/ThemeAcceptanceHarness.tsx": "524024df164b5e36dac5c910db07a3b265ed26b3d28a77f5ff53a76b82e60165",
+    "src/dev/themeAcceptanceFollowup.ts": "6338679d1a9e52c86da019cf80b4d96c987ba7fc88a35530903858f5bda791e6",
+    "src/dev/themeAcceptanceProbe.ts": "a3fa3805202a4bb4b44a66b42de134a29d92dfb64c10bd22776de52bfa010164",
+    "scripts/extensions/theme-native-acceptance.mjs": "66b35be5bd51d93b30b895741472e38ea6b94a3761006f819e93d8901a6c8502",
+    "scripts/extensions/theme-process-monitor.mjs": "aa78f12113573f18001dfc01d4294e55cc65ba1141f740de77b668d6e688c1ae",
+    "src/themes/MatrixEarthTheme.tsx": "2966ea09ec45f87f1e5a1a65ed332a0511befaeb4082546358bae2fad6072c17"
+  }
+}

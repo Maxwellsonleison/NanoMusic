@@ -1,0 +1,7 @@
+{
+  "status": "aborted before app launch or timing",
+  "cause": "Redundant directory creation in QA controller; observer owns births mkdir",
+  "productChanged": false,
+  "usableTimedEvidence": false,
+  "originalRoot": "/tmp/nanomusic-warm-recovery-20261017-run2"
+}

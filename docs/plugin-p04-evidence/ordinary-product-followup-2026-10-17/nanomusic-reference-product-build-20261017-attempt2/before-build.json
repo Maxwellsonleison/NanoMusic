@@ -1,0 +1,63 @@
+{
+  "reference": "998d5c623a20eeeeaacdf562d3dc7f7bd9baba3e",
+  "sourceArchiveSha256": "1b507a97b55b52834df6fed9abd39623f4052d5c5f3d4c3b2cf676f2755c232a",
+  "baselineBunLockSha256": "bc8bae3b9c8733b688b52abf21d1dd1651a99d0a18de40833f7c500a30fef402",
+  "baselineCargoLockSha256": "71a44bbe81f4c3163731095c28a2d00b61f88890c696f740eaa0e58d122b6f88",
+  "sharedInstalledLockFile": "bun.lock",
+  "sharedInstalledLockSha256": "87de61b2f58f8de3fd3b7be585685038e5f7a5fa203e9d56c4cc9eabc7ddb75d",
+  "dependencies": [
+    {
+      "name": "@tauri-apps/api",
+      "version": "2.11.1",
+      "baselineBunEntry": "@tauri-apps/api@2.11.1"
+    },
+    {
+      "name": "@tauri-apps/plugin-dialog",
+      "version": "2.7.1",
+      "baselineBunEntry": "@tauri-apps/plugin-dialog@2.7.1"
+    },
+    {
+      "name": "@vitejs/plugin-react",
+      "version": "6.0.3",
+      "baselineBunEntry": "@vitejs/plugin-react@6.0.3"
+    },
+    {
+      "name": "acorn",
+      "version": "8.17.0",
+      "baselineBunEntry": "acorn@8.17.0"
+    },
+    {
+      "name": "react",
+      "version": "19.2.7",
+      "baselineBunEntry": "react@19.2.7"
+    },
+    {
+      "name": "react-dom",
+      "version": "19.2.7",
+      "baselineBunEntry": "react-dom@19.2.7"
+    },
+    {
+      "name": "three",
+      "version": "0.185.1",
+      "baselineBunEntry": "three@0.185.1"
+    },
+    {
+      "name": "typescript",
+      "version": "7.0.2",
+      "baselineBunEntry": "typescript@7.0.2"
+    },
+    {
+      "name": "vite",
+      "version": "8.1.5",
+      "baselineBunEntry": "vite@8.1.5"
+    },
+    {
+      "name": "@tauri-apps/cli",
+      "version": "2.11.4",
+      "baselineBunEntry": "@tauri-apps/cli@2.11.4"
+    }
+  ],
+  "dependencyScope": "Both ordinary builds use the same installed node_modules tree;10 core/build versions also match baseline Bun lock. Not a reproduction of a historical binary.",
+  "question": "Whole-version ordinary product comparison; do not label differences as isolated plugin overhead",
+  "thresholdsChanged": false
+}

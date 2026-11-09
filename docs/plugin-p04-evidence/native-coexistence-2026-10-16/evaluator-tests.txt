@@ -1,0 +1,11 @@
+✔ native coexistence verdict requires all backgrounds and lifecycle operations (9.378791ms)
+✔ resource acceptance rejects missing selections, retained resources and mixed host PIDs (3.078583ms)
+✔ frozen RSS gates still reject growth and do not imply WebContent or release acceptance (1.118583ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 58.894666

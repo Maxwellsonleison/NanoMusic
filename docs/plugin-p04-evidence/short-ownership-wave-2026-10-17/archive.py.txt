@@ -1,0 +1,25 @@
+import pathlib,shutil,json,hashlib,gzip,time,subprocess
+repo=pathlib.Path('/Users/cevil/develop/NanoMusic');src=pathlib.Path('/tmp/nanomusic-p4-short-ownership-wave-20261017');dest=repo/'docs/plugin-p04-evidence/short-ownership-wave-2026-10-17';cache=repo/'.p4-short-wave-evidence.local/20261017-run1'
+cache.mkdir(parents=True,exist_ok=False)
+def sha(b):return hashlib.sha256(b).hexdigest()
+def inventory(root):return [{'path':str(p.relative_to(root)),'bytes':p.stat().st_size,'sha256':sha(p.read_bytes())}for p in sorted(root.rglob('*'))if p.is_file()]
+compressed=[]
+for mode in ['ownership','allocation']:
+ run=src/(mode+'-run');m=json.loads((run/'runtime-manifest.json').read_text());target=cache/mode;target.mkdir();shutil.copytree(run,target/'run');shutil.copytree(pathlib.Path(m['app']),target/pathlib.Path(m['app']).name,symlinks=True);shutil.copytree(pathlib.Path(m['frontend']),target/'frontend');shutil.copytree(src/(mode+'-births'),target/'births')
+ actual=sha((target/pathlib.Path(m['app']).name/'Contents/MacOS/nanomusic').read_bytes());assert actual==m['binarySha256']
+ for p in run.rglob('*'):
+  if p.is_file():
+   out=dest/mode/'run'/p.relative_to(run);out.parent.mkdir(parents=True,exist_ok=True);raw=p.read_bytes()
+   if p.name.startswith('snapshot-') and p.suffix=='.json':
+    gz=gzip.compress(raw,mtime=0);assert gzip.decompress(gz)==raw;out=out.with_suffix('.json.gz');out.write_bytes(gz);compressed.append({'path':str(out.relative_to(dest)),'uncompressedBytes':len(raw),'uncompressedSha256':sha(raw),'gzipSha256':sha(gz)})
+   else:out.write_bytes(raw)
+ raw=(src/(mode+'-births')/'process-births.json').read_bytes();out=dest/mode/'process-births.json.gz';gz=gzip.compress(raw,mtime=0);assert gzip.decompress(gz)==raw;out.write_bytes(gz);compressed.append({'path':str(out.relative_to(dest)),'uncompressedBytes':len(raw),'uncompressedSha256':sha(raw),'gzipSha256':sha(gz)})
+ (dest/mode/'embedded-frontend-inventory.json').write_text(json.dumps({'binarySha256':actual,'frontendFiles':inventory(target/'frontend'),'localApp':str(target/pathlib.Path(m['app']).name),'scope':'Full App/frontend preserved locally under existing *.local ignore rule; not included in Git/off-device backup'},indent=2))
+for p in src.iterdir():
+ if p.is_file():shutil.copyfile(p,dest/p.name)
+for name in ['analysis.mjs','paired-observe.py','controller.py']:
+ p=pathlib.Path('/tmp/nanomusic-short-wave-'+name)
+ if p.exists():shutil.copyfile(p,dest/(name+'.txt'))
+(dest/'compressed-raw-verification.json').write_text(json.dumps({'files':compressed,'roundTripVerified':True},indent=2))
+files=inventory(cache);(dest/'local-raw-inventory.json').write_text(json.dumps({'localRoot':str(cache),'originalRoot':str(src),'scope':'Full App, frontend, uncompressed snapshots/run and observer. Ignored local cache, not Git or off-device backup. Historical native trace/XML caches retained separately.','files':files},indent=2))
+print(json.dumps({'localFiles':len(files),'localBytes':sum(p['bytes']for p in files),'compressed':len(compressed)}))

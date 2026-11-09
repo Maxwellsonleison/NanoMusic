@@ -1,0 +1,29 @@
+{
+  "scope": "Separate profiled GPU-service execution intervals after each arm CPU windows, not a replacement for callback/frame/VRAM gates",
+  "template": "Metal System Trace",
+  "target": "Sole verified app GPU-service PID from same arm CPU identity",
+  "timeLimitMs": 16000,
+  "profilerStartupSettleMs": 4000,
+  "warmupPerRoundMs": 1500,
+  "samplePerRoundMs": 2500,
+  "rounds": 3,
+  "windowsNs": [
+    [
+      5500000000,
+      8000000000
+    ],
+    [
+      9500000000,
+      12000000000
+    ],
+    [
+      13500000000,
+      16000000000
+    ]
+  ],
+  "configuration": "Same HighQuality/nativeRetina/playback/volume/three independent slots; original backgrounds and host integrated lyrics rules preserved",
+  "attribution": "Union observed Active GPU intervals only for verified app PID; no sum of overlapping vertex/fragment times or unrelated WindowServer/other apps",
+  "missing": "Callback P95/no-probe attributed frame metric and exactVRAM pending; CoreAnimationFPS capability fails on thismacOS. Missing resourcebytecells are not zero",
+  "thresholdsChanged": false,
+  "windows": "pending"
+}

@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "crossInstanceRead": "PERMISSION_DENIED",
+  "revokeOtherInstanceSurvives": true,
+  "reloads": 2
+}

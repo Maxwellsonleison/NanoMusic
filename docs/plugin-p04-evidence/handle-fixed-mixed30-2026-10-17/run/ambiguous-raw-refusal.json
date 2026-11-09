@@ -1,0 +1,7 @@
+{
+  "expectedNegativeCheck": true,
+  "exitCode": 1,
+  "message": "file:///Users/cevil/develop/NanoMusic/scripts/extensions/native-coexistence-soak-analysis.mjs:30\n    if (ids.length !== 1) throw Error(\"Ambiguous \" + kind + \" PIDs; provide explicit --bindings with ownership limits, not a coalition aggregate\");\n                                ^\n\nError: Ambiguous renderer PIDs; provide explicit --bindings with ownership limits, not a coalition aggregate\n    at file:///Users/cevil/develop/NanoMusic/scripts/extensions/native-coexistence-soak-analysis.mjs:30:33\n    at Array.map (<anonymous>)\n    at file:///Users/cevil/develop/NanoMusic/scripts/extensions/native-coexistence-soak-analysis.mjs:28:31\n\nNode.js v24.19.0\n",
+  "outputNotCreated": true,
+  "scope": "Offline guard, not product failure"
+}

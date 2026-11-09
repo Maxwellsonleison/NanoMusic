@@ -1,0 +1,12 @@
+✔ unambiguous single PID per role remains usable without a binding file (22.124167ms)
+✔ same-role peers fail closed instead of becoming an application RSS peak (19.110917ms)
+✔ explicit PID series exclude peers but preserve their unresolved identity (21.898416ms)
+✔ explicit bindings cannot substitute a different page for the observed page (20.319583ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 127.462375

@@ -1,0 +1,12 @@
+{
+  "at": 1792076630.923316,
+  "targetHost": 98188,
+  "renderer": 98192,
+  "commands": [
+    "footprint -p PAGE_PID -j NEW_JSON",
+    "ps RSS",
+    "vmmap -summary"
+  ],
+  "scope": "private/shared/graphics charge categories are distinct from RSS; no additive attribution claimed",
+  "processAttribution": "normal host98188 renderer98192; collector result before/after samecoalition"
+}

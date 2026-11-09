@@ -1,0 +1,22 @@
+[
+  {
+    "at": 1792157423823,
+    "step": "Request earth through unchanged host settings event; natural control is over"
+  },
+  {
+    "at": 1792157439469,
+    "step": "Explicit global scalar-reported baseline.identity.nodes holds one canvas, then request wave via host event"
+  },
+  {
+    "at": 1792157460043,
+    "step": "Manual snapshot while one retired Earth canvas is deliberately retained; same Inspector connection"
+  },
+  {
+    "at": 1792157519580,
+    "step": "Delete only window.__p4HeldBaseline; scalar result; no other page state mutation"
+  },
+  {
+    "at": "2026-10-16T13:36:09.482Z",
+    "action": "Third manual snapshot after deletion exported; actual large GL absent in UI; small prototype nodes remain."
+  }
+]

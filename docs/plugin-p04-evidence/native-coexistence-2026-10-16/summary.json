@@ -1,0 +1,154 @@
+{
+  "evidence": "native-coexistence-2026-10-16/README.md",
+  "runtime": "complete packaged production full App with explicit QA observer and fault entry; real native backend, no API response mocks",
+  "successfulAttempt": 7,
+  "nativePaths": 12,
+  "operationGroups": 264,
+  "effectFaults": 12,
+  "faultCanvasCleanup": {
+    "null": 11,
+    "throw": 1,
+    "widthAndHeightAfterFailure": 0
+  },
+  "resourceSelections": 100,
+  "resourceRounds": 4,
+  "finalNative": {
+    "instances": 0,
+    "staging": 0
+  },
+  "pageErrors": [],
+  "scope": "8 builtins + native external video/web session and iframe/real owned PKG Scene + actual song-video; all22 lifecycle operations per path",
+  "webPositiveDocumentAndPortProof": {
+    "status": "passed",
+    "frameLoads": 1,
+    "frameReady": 1,
+    "initialActualPageReceipt": {
+      "id": 460,
+      "audio": 25,
+      "media": 4,
+      "position": 85.84430750067712,
+      "validAudio": true,
+      "playing": true,
+      "properties": true
+    },
+    "finalHostPortSendCounts": [
+      {
+        "id": 461,
+        "audio": 240,
+        "media": 38,
+        "closed": true,
+        "alive": false
+      }
+    ],
+    "scope": "actual owned-page listener callbacks with bounded QA receipts; final host send totals are not final page receive totals; lease-cycle still pending"
+  },
+  "revisedVideoResourceIdentitySampling": "passed in attempts6 and7; old failed weak-video-count evidence preserved",
+  "strictHostRss": {
+    "status": "passed",
+    "scope": "native Rust/UI host only; not WebContent/GPU",
+    "growthMiB": -18.4375,
+    "slopeMiBPerRound": -9.575,
+    "samples": [
+      {
+        "at": 1792111115205,
+        "phase": "resource-warmup",
+        "phaseAt": 1792111114709,
+        "phaseAfterAt": 1792111114709,
+        "phaseStable": true,
+        "pid": 58214,
+        "rssKiB": 241488,
+        "cpuTime": "0:12.46"
+      },
+      {
+        "at": 1792111123855,
+        "phase": "resource-round-1",
+        "phaseAt": 1792111123353,
+        "phaseAfterAt": 1792111123353,
+        "phaseStable": true,
+        "pid": 58214,
+        "rssKiB": 222608,
+        "cpuTime": "0:13.06"
+      },
+      {
+        "at": 1792111132490,
+        "phase": "resource-round-2",
+        "phaseAt": 1792111131983,
+        "phaseAfterAt": 1792111131983,
+        "phaseStable": true,
+        "pid": 58214,
+        "rssKiB": 198864,
+        "cpuTime": "0:13.63"
+      },
+      {
+        "at": 1792111141116,
+        "phase": "resource-round-3",
+        "phaseAt": 1792111140623,
+        "phaseAfterAt": 1792111140623,
+        "phaseStable": true,
+        "pid": 58214,
+        "rssKiB": 201744,
+        "cpuTime": "0:14.17"
+      },
+      {
+        "at": 1792111149757,
+        "phase": "resource-round-4",
+        "phaseAt": 1792111149284,
+        "phaseAfterAt": 1792111149284,
+        "phaseStable": true,
+        "pid": 58214,
+        "rssKiB": 202896,
+        "cpuTime": "0:14.80"
+      }
+    ],
+    "thresholds": {
+      "growthMiB": 32,
+      "slopeMiBPerRound": 4
+    }
+  },
+  "uninstrumentedPerformance": "pending",
+  "longRun": "pending",
+  "worstLegalLoad": "pending",
+  "fullSceneCorpus": "pending",
+  "windows": "pending",
+  "ordinaryRelease": {
+    "rebuilt": true,
+    "adHocCodesignVerified": true,
+    "newQaEntryAbsentFromDist": true,
+    "newUiExecution": false
+  },
+  "productChange": "AdditiveEffect null/throw context-acquisition failure explicitly clears width/height before single-instance failure; successful render/playback unchanged",
+  "thresholdsChanged": false,
+  "releaseAcceptance": "pending",
+  "p5Started": false,
+  "onlineStore": false,
+  "automaticUpdates": false,
+  "earlierSuccessfulAttempts": [
+    3,
+    6
+  ],
+  "latestEvaluation": "attempt-7/evaluation.json",
+  "runtimeDetails": {
+    "production": true,
+    "development": false,
+    "reactVersion": "19.2.7",
+    "viewport": {
+      "width": 1280,
+      "height": 820,
+      "dpr": 2
+    },
+    "measureEntries": 0
+  },
+  "lastFollowupProductChanges": [],
+  "sourceComparison": "before-followup/product-invariants.json",
+  "functional": "passed within owned native fixture matrix",
+  "resourceCycles": "passed",
+  "processExitObserved": true,
+  "newOrdinaryReleaseBuild": "followup-build.txt; no new QA entry/probe in ordinary dist",
+  "webContentResidency": {
+    "status": "diagnostic growth observed; live-heap/cache/allocator attribution pending",
+    "latestWholeRunFirstMiB": 121.109375,
+    "latestWholeRunLastMiB": 317.453125,
+    "scope": "2s OS samples across startup/multiple backgrounds/active plugins, not quiet tail; not subject to host RSS gate",
+    "evidence": "followup-process-residency-diagnostic.json"
+  }
+}

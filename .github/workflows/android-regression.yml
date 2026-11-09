@@ -1,0 +1,89 @@
+name: Android regression
+
+on:
+  push:
+    branches: [main, 'codex/**']
+    paths:
+      - '.github/workflows/android-regression.yml'
+      - 'src/**'
+      - 'src-tauri/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'bun.lock'
+      - '*config*'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  arm64-debug:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '1'
+      CARGO_PROFILE_DEV_OPT_LEVEL: '1'
+      JAVA_TOOL_OPTIONS: '-Dorg.gradle.workers.max=4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - uses: dtolnay/rust-toolchain@1.99.0
+        with:
+          targets: aarch64-linux-android
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0 ndk;30.0.16248370'
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Locate the pinned NDK
+        run: echo "NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+      - name: Install locked frontend dependencies
+        run: bun install --frozen-lockfile
+      - name: Core and rendering regressions
+        run: |
+          node --experimental-strip-types --test tests/*.test.ts
+          bun run test:extensions
+          bun run theme:contracts:check
+      - name: Build Android ARM64 Debug APK
+        # The Mac convenience wrapper checks Darwin NDK tools. Invoke the
+        # same locked Tauri command directly on this Linux build host.
+        run: bun tauri android build --debug --apk --target aarch64 --ci -- --locked --no-default-features
+      - name: Android JVM regressions
+        working-directory: src-tauri/gen/android
+        run: ./gradlew --no-daemon :app:testArm64DebugUnitTest -x rustBuildArm64Debug
+      - name: Verify package signature and 16 KiB ZIP alignment
+        run: |
+          apk=src-tauri/gen/android/app/build/outputs/apk/arm64/debug/app-arm64-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 "$apk"
+          mkdir -p android-build-evidence
+          sha256sum "$apk" > android-build-evidence/apk-sha256.txt
+          git rev-parse HEAD > android-build-evidence/source-commit.txt
+          rustc --version > android-build-evidence/rust-version.txt
+          # These are build/static checks. They do not certify device startup,
+          # 16 KiB runtime behavior, rendering, playback or performance.
+      - name: Preserve package and test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NanoMusic-android-arm64-debug-${{ github.sha }}
+          path: |
+            src-tauri/gen/android/app/build/outputs/apk/arm64/debug/*.apk
+            src-tauri/gen/android/app/build/reports/tests/testArm64DebugUnitTest/
+            src-tauri/gen/android/app/build/test-results/testArm64DebugUnitTest/
+            android-build-evidence/
+          retention-days: 14

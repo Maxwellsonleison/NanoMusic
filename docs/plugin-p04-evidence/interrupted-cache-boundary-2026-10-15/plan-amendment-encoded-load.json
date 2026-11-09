@@ -1,0 +1,10 @@
+{
+  "at": 1792076371.059419,
+  "reason": "original PNGs small compressed; fixed decoder pool is separate from encoded MemoryCache capacity",
+  "plannedEncoded64Rounds": 3,
+  "encodedBytes": 89595283,
+  "samePixelSideAndNominalDecodeAsUnique64": true,
+  "thresholdsChanged": false,
+  "trialPreloadsAllImages": true,
+  "noNormalInspectorGcOrPressure": true
+}

@@ -1,0 +1,10 @@
+{
+  "scope": "full App in Chromium + real Rust repository, loopback test entry; not native platform or full external corpus",
+  "thresholdsChanged": false,
+  "p5Started": false,
+  "windows": "pending",
+  "results": [],
+  "errors": [],
+  "status": "failed",
+  "error": "Error: locator.setInputFiles: Error: Non-multiple file input can only accept single file\nCall log:\n\u001b[2m  - waiting for locator('input[type=\"file\"][accept=\"audio/*\"]')\u001b[22m\n\u001b[2m    - locator resolved to <input type=\"file\" accept=\"audio/*\" class=\"file-input\"/>\u001b[22m\n"
+}

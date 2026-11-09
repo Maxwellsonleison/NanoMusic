@@ -1,0 +1,40 @@
+vite v8.1.5 building client environment for production...
+[2Ktransforming...✓ 182 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/index.html                                  0.77 kB │ gzip:   0.37 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/wave-_lohkpxD.jpg                    4.41 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/ocean--deaS5uM.jpg                   6.23 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/spatial-qkRP6rxe.jpg                 7.99 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/particles-XUdKccN9.jpg               9.30 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/tunnel-Dpa6-ekf.jpg                 10.75 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/rain-C5ImIInc.jpg                   15.35 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/spectrum-Zj9Apw7p.mp4               37.10 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/earth-BtsEOHb7.mp4                  57.28 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/rain-CeQ5bmqB.mp4                   67.07 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/ocean-Cm7BOSAN.mp4                  69.92 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/wave-DoaEBHQP.mp4                   71.88 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/spatial-CmBZiLqX.mp4                73.40 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/particles-CW13PCL5.mp4             102.34 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/tunnel-BtxgJyve.mp4                139.59 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/earth-land-points-CLAE9KtE.bin     241.95 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/rainwindow-BOhXqfws.mp4          4,541.06 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/index-pqzqrd9z.css                 128.56 kB │ gzip:  25.63 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/dist-js-B5XyVyC9.js                  1.28 kB │ gzip:   0.49 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/core-4szGmq9_.js                     3.47 kB │ gzip:   1.43 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/sentinelGraphCheck-ClItn2Dz.js       6.02 kB │ gzip:   2.73 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/b3cSentinel-CMZ9TpRu.js              6.91 kB │ gzip:   2.34 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/acceptanceCapture-RHTZvbP_.js       35.20 kB │ gzip:  12.17 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/sceneRenderExecutor-DR8RGLLM.js    347.29 kB │ gzip:  84.79 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/sceneGraphBackend-CEtXkz_S.js      572.53 kB │ gzip: 164.23 kB
+../../../../tmp/nanomusic-p4-ordinary-product-build-20261017/frontend/assets/index-Bf2ABk-8.js                1,405.69 kB │ gzip: 320.53 kB
+
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/lib/scene/sceneNativeMaterialWitness.ts is dynamically imported by src/main.tsx but also statically imported by src/lib/scene/acceptanceCapture.ts, src/lib/scene/sceneRuntime.ts, src/themes/StaticSceneCanvas.tsx, dynamic import will not move module into another chunk.
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 156ms
+{"identifier":"com.nanomusic.p4perf.r1792172770904","app":"/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Product r1792172770904.app","binarySha256":"35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a","sourceCommit":"c408fa507f4b19fea0f093ebcf00b8a7b0c07e53","performance":"not run"}

@@ -1,0 +1,65 @@
+[
+  {
+    "name": "first-start",
+    "theme": null,
+    "mode": null,
+    "expectedTheme": "spatial",
+    "expectedMode": "spatial"
+  },
+  {
+    "name": "saved-theme-only",
+    "theme": "ocean",
+    "mode": null,
+    "expectedTheme": "ocean",
+    "expectedMode": "spatial"
+  },
+  {
+    "name": "fixed-wave",
+    "theme": "wave",
+    "mode": "wave",
+    "expectedTheme": "wave",
+    "expectedMode": "wave"
+  },
+  {
+    "name": "independent-legacy-keys",
+    "theme": "ocean",
+    "mode": "rain",
+    "expectedTheme": "ocean",
+    "expectedMode": "rain"
+  },
+  {
+    "name": "automatic",
+    "theme": "earth",
+    "mode": "auto",
+    "expectedTheme": "earth",
+    "expectedMode": "auto"
+  },
+  {
+    "name": "external-video",
+    "theme": "spatial",
+    "mode": "external:we-video",
+    "expectedTheme": "spatial",
+    "expectedMode": "external:we-video"
+  },
+  {
+    "name": "missing-external",
+    "theme": "ocean",
+    "mode": "external:we-missing",
+    "expectedTheme": "ocean",
+    "expectedMode": "external:we-missing"
+  },
+  {
+    "name": "invalid-mode",
+    "theme": "wave",
+    "mode": "not-a-theme",
+    "expectedTheme": "wave",
+    "expectedMode": "spatial"
+  },
+  {
+    "name": "damaged-types",
+    "theme": {},
+    "mode": 42,
+    "expectedTheme": "spatial",
+    "expectedMode": "spatial"
+  }
+]

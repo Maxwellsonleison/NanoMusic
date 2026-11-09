@@ -1,0 +1,51 @@
+{
+  "label": "candidate-none-wave",
+  "ownedGpuPid": 36951,
+  "rowCounts": {
+    "owned": 11124,
+    "other": 83688,
+    "unattributed": 58
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "startNs": 5500000000,
+      "endNs": 8000000000,
+      "ownedActiveIntervals": 1492,
+      "unionActiveNs": 210495921,
+      "observedGpuServiceActivePercent": 8.41983684,
+      "scope": "Union of observed Active execution intervals for this verified GPU-service PID; not device-wide utilization or callback/frame timing"
+    },
+    {
+      "round": 2,
+      "startNs": 9500000000,
+      "endNs": 12000000000,
+      "ownedActiveIntervals": 1466,
+      "unionActiveNs": 207690722,
+      "observedGpuServiceActivePercent": 8.30762888,
+      "scope": "Union of observed Active execution intervals for this verified GPU-service PID; not device-wide utilization or callback/frame timing"
+    },
+    {
+      "round": 3,
+      "startNs": 13500000000,
+      "endNs": 16000000000,
+      "ownedActiveIntervals": 2285,
+      "unionActiveNs": 207791176,
+      "observedGpuServiceActivePercent": 8.31164704,
+      "scope": "Union of observed Active execution intervals for this verified GPU-service PID; not device-wide utilization or callback/frame timing"
+    }
+  ],
+  "resources": {
+    "ownedRows": 9566,
+    "otherRows": 0,
+    "unattributedRows": 0,
+    "validVideoMemoryByteCells": 0,
+    "missingVideoMemoryByteCells": 9566,
+    "verdict": "Exact VRAM pending; event subset is not an inventory of all live allocations; missing/sentinel bytes are not zero"
+  },
+  "frameMetrics": "pending: no renderer callback probes; Core Animation FPS capability unavailable on this macOS; global/surface swaps not app-attributed frame rate",
+  "gpuScope": "Profiled observed execution occupancy only; no new numerical gate",
+  "thresholdsChanged": false,
+  "windows": "pending",
+  "releaseAcceptance": "pending"
+}

@@ -1,0 +1,175 @@
+{
+  "elapsedMs": 300024,
+  "enumerated": [
+    [
+      "anchor60",
+      631
+    ],
+    [
+      "endpoint300",
+      503
+    ],
+    [
+      "calibration",
+      528
+    ],
+    [
+      "endpoint-fresh",
+      501
+    ]
+  ],
+  "filtered": [
+    {
+      "point": "anchor60",
+      "returnedLiveCalls": 629,
+      "requestedBytes": 10291884,
+      "sizeDifferenceBytes": 13652,
+      "families": {
+        "CoreText/font": {
+          "groups": 1,
+          "count": 24,
+          "requestedBytes": 393216
+        },
+        "JavaScriptCore": {
+          "groups": 502,
+          "count": 602,
+          "requestedBytes": 9862828
+        },
+        "media/network-platform": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 16384
+        },
+        "WebCore": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 15360
+        },
+        "WTF/shared-engine": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 4096
+        }
+      }
+    },
+    {
+      "point": "endpoint300",
+      "returnedLiveCalls": 463,
+      "requestedBytes": 7572140,
+      "sizeDifferenceBytes": 13652,
+      "families": {
+        "CoreText/font": {
+          "groups": 1,
+          "count": 25,
+          "requestedBytes": 409600
+        },
+        "JavaScriptCore": {
+          "groups": 373,
+          "count": 435,
+          "requestedBytes": 7126700
+        },
+        "media/network-platform": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 16384
+        },
+        "WebCore": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 15360
+        },
+        "WTF/shared-engine": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 4096
+        }
+      }
+    },
+    {
+      "point": "calibration",
+      "returnedLiveCalls": 528,
+      "requestedBytes": 8637100,
+      "sizeDifferenceBytes": 13652,
+      "families": {
+        "CoreText/font": {
+          "groups": 1,
+          "count": 24,
+          "requestedBytes": 393216
+        },
+        "JavaScriptCore": {
+          "groups": 424,
+          "count": 501,
+          "requestedBytes": 8208044
+        },
+        "media/network-platform": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 16384
+        },
+        "WebCore": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 15360
+        },
+        "WTF/shared-engine": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 4096
+        }
+      }
+    },
+    {
+      "point": "endpoint-fresh",
+      "returnedLiveCalls": 501,
+      "requestedBytes": 8194732,
+      "sizeDifferenceBytes": 13652,
+      "families": {
+        "CoreText/font": {
+          "groups": 1,
+          "count": 25,
+          "requestedBytes": 409600
+        },
+        "JavaScriptCore": {
+          "groups": 404,
+          "count": 473,
+          "requestedBytes": 7749292
+        },
+        "media/network-platform": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 16384
+        },
+        "WebCore": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 15360
+        },
+        "WTF/shared-engine": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 4096
+        }
+      }
+    }
+  ],
+  "current4BlockOrigins": [
+    [
+      "anchor60",
+      [
+        true,
+        true,
+        true,
+        true
+      ]
+    ],
+    [
+      "endpoint300",
+      [
+        true,
+        true,
+        true,
+        true
+      ]
+    ]
+  ]
+}

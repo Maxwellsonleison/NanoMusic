@@ -133,7 +133,7 @@ fn open_files(
                     relocated_paths.insert(old, key.clone());
                 }
             }
-            macos_import::import_file(connection, &path, cache)?;
+            import_file(connection, &path, cache)?;
             connection.execute("UPDATE library_tracks SET external_opened_at_ms=?2,file_identity=?3 WHERE path=?1",params![&key,now_ms(),file_identity]).map_err(|e|e.to_string())?;
             Ok(key)
         })();
@@ -192,7 +192,7 @@ pub async fn relocate_macos_media_file(
         }
         let mut connection = database(&app)?;
         relocate(&mut connection, &old_path, &path)?;
-        macos_import::import_file(&connection, &path, &cover_cache_directory(&app)?)?;
+        import_file(&connection, &path, &cover_cache_directory(&app)?)?;
         let (file_identity, _, _) = identity(&path)?;
         let key = normalized_path_string(&path);
         connection

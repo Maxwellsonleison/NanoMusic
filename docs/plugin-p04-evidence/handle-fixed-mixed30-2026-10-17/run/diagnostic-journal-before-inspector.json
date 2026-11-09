@@ -1,0 +1,40 @@
+{
+  "naturalEndedAt": 1792213428538,
+  "recoveryLastAt": 1792213608855,
+  "nativeDiagnosticStartedAt": 1792213609221,
+  "inspectorOpenedBeforeNative": false,
+  "forcedGC": false,
+  "cachePressure": false,
+  "commands": [
+    {
+      "args": [
+        "node",
+        "scripts/extensions/theme-native-context-references.mjs",
+        "--input",
+        "/tmp/nanomusic-handle-fixed30-20261017-attempt2",
+        "--output",
+        "/tmp/nanomusic-handle-fixed30-20261017-attempt2/context-before-inspector",
+        "--soak",
+        "--observations",
+        "/tmp/nanomusic-handle-fixed30-20261017-attempt2/native-observations"
+      ],
+      "exitCode": 0,
+      "endedAt": 1792213610157
+    },
+    {
+      "args": [
+        "node",
+        "scripts/extensions/theme-packaged-native-observe.mjs",
+        "--host-pid",
+        "54227",
+        "--renderer-pid",
+        "54265",
+        "--output",
+        "/tmp/nanomusic-handle-fixed30-20261017-attempt2/native-before-inspector"
+      ],
+      "exitCode": 0,
+      "endedAt": 1792213612760
+    }
+  ],
+  "nativeDiagnosticEndedAt": 1792213612760
+}

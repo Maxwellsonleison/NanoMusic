@@ -1,0 +1,16 @@
+[
+  {
+    "originalPath": "/tmp/nanomusic-native-soak-fixed30-20261016-attempt1/coexistence-fixed30-snapshot-2.json",
+    "file": "snapshots/coexistence-fixed30-snapshot-2.json.gz",
+    "rawBytes": 3150889,
+    "rawSha256": "7d6fe5433f839566636227912925d9b3bd9d90545ac4afbc48ebf4a72f9dab64",
+    "gzipSha256": "0ddf11c5f01e8aabf62272de060552d333d6914fab73c1ba127a6fd9140d9ebc"
+  },
+  {
+    "originalPath": "/tmp/nanomusic-native-soak-fixed30-20261016-attempt1/coexistence-fixed30-snapshot-1.json",
+    "file": "snapshots/coexistence-fixed30-snapshot-1.json.gz",
+    "rawBytes": 3276940,
+    "rawSha256": "dbf1ac8324c1ddbe69ab066584e832e96c5914e35151798fb78dc26bc6b5f2b6",
+    "gzipSha256": "6bc4702e603676db6a0993fd85c3e562215f4d54b10ab2601691bab8ac5a1223"
+  }
+]

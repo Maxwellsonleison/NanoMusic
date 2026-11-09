@@ -1,0 +1,102 @@
+{
+  "at": 1792068440.5203578,
+  "releaseAcceptance": "pending",
+  "runtime": "complete embedded normal-product macOS .app, ad-hoc signed; isolated QA IDs",
+  "normalNativeLeakScans": [
+    {
+      "file": "normal-baseline-leaks.txt",
+      "blocks": 4,
+      "bytes": 1664
+    },
+    {
+      "file": "normal-recheck/native-leaks.txt",
+      "blocks": 4,
+      "bytes": 1664
+    }
+  ],
+  "fullStackNativeLeakScans": [
+    {
+      "file": "full-stack-leaks.txt",
+      "blocks": 4,
+      "bytes": 1664
+    },
+    {
+      "file": "full-stack-recheck/native-leaks.txt",
+      "blocks": 4,
+      "bytes": 1664
+    }
+  ],
+  "nativeOrigin": {
+    "status": "allocation origin observed in matching full-stack diagnostic tree",
+    "treeBytes": [
+      32,
+      1280,
+      224,
+      128
+    ],
+    "stack": "WebProcess::platformInitializeWebProcess -> HIServices _RegisterApplication / ___RegisterApplication_block_invoke -> CoreFoundation dictionary/string allocation",
+    "allocationHistoryChecks": [
+      {
+        "index": 0,
+        "lastEventIsAllocation": true,
+        "lastAllocationContainsWebProcessInitialization": true,
+        "lastAllocationContainsHIServicesRegistration": true,
+        "eventCount": 7,
+        "historySizeMeaning": "malloc_history requested size; leaks tree is allocator usable size"
+      },
+      {
+        "index": 1,
+        "lastEventIsAllocation": true,
+        "lastAllocationContainsWebProcessInitialization": true,
+        "lastAllocationContainsHIServicesRegistration": true,
+        "eventCount": 5,
+        "historySizeMeaning": "malloc_history requested size; leaks tree is allocator usable size"
+      },
+      {
+        "index": 2,
+        "lastEventIsAllocation": true,
+        "lastAllocationContainsWebProcessInitialization": true,
+        "lastAllocationContainsHIServicesRegistration": true,
+        "eventCount": 1,
+        "historySizeMeaning": "malloc_history requested size; leaks tree is allocator usable size"
+      },
+      {
+        "index": 3,
+        "lastEventIsAllocation": true,
+        "lastAllocationContainsWebProcessInitialization": true,
+        "lastAllocationContainsHIServicesRegistration": true,
+        "eventCount": 27,
+        "historySizeMeaning": "malloc_history requested size; leaks tree is allocator usable size"
+      }
+    ],
+    "conclusion": "All four latest surviving allocations originate in WebContent process initialization / HIServices registration; startup report remains nonzero; not fixed or suppressed",
+    "scope": "Different runs cannot establish address identity. Full stack logging diagnostic not normal performance or complete JS heap."
+  },
+  "liteDiagnostic": {
+    "blocks": 3548,
+    "bytes": 456192,
+    "dictionaryTreeBytes": [
+      48,
+      1280,
+      224,
+      160
+    ],
+    "scope": "Different allocator/type/report behavior; retain result separately, do not compare as normal-runtime regression or suppress all additional findings"
+  },
+  "cachePayload": {
+    "status": "pending",
+    "reason": "Desktop locked; actual theme load/unload/unique assets not operated"
+  },
+  "cacheEviction": {
+    "status": "pending",
+    "reason": "No cache ownership/payload or eviction event collected; RSS is insufficient"
+  },
+  "jsLiveHeap": {
+    "status": "pending",
+    "reason": "Inspector diagnostic app built but no UI connection or snapshots while desktop locked"
+  },
+  "visualPlaybackRegression": "not rerun this followup; product sources unchanged; startup file-open not claimed successful UI playback",
+  "thresholdsChanged": false,
+  "p5Started": false,
+  "windows": "pending"
+}

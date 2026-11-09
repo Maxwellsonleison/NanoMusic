@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "validInvokeKeyInjected": true,
+  "blockedNativeMessages": 3,
+  "readOwnResource": true,
+  "crossResourceDenied": true,
+  "legacyCallbacks": true
+}

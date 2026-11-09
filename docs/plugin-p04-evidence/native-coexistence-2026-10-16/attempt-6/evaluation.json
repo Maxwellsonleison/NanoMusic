@@ -1,0 +1,66 @@
+{
+  "functional": "passed within owned native fixture matrix",
+  "missing": [],
+  "faultCleanup": "passed",
+  "nativeWebDocumentAndBridge": "passed",
+  "resourceCycles": "passed",
+  "hostRss": {
+    "status": "passed",
+    "scope": "native Rust/UI host only; not WebContent/GPU",
+    "growthMiB": -18.171875,
+    "slopeMiBPerRound": -9.4234375,
+    "samples": [
+      {
+        "at": 1792110930502,
+        "phase": "resource-warmup",
+        "phaseAt": 1792110930178,
+        "pid": 51863,
+        "rssKiB": 245120,
+        "cpuTime": "0:12.27"
+      },
+      {
+        "at": 1792110939121,
+        "phase": "resource-round-1",
+        "phaseAt": 1792110938803,
+        "pid": 51863,
+        "rssKiB": 226512,
+        "cpuTime": "0:12.83"
+      },
+      {
+        "at": 1792110947736,
+        "phase": "resource-round-2",
+        "phaseAt": 1792110947424,
+        "pid": 51863,
+        "rssKiB": 203120,
+        "cpuTime": "0:13.36"
+      },
+      {
+        "at": 1792110956559,
+        "phase": "resource-round-3",
+        "phaseAt": 1792110956072,
+        "pid": 51863,
+        "rssKiB": 206016,
+        "cpuTime": "0:13.92"
+      },
+      {
+        "at": 1792110965193,
+        "phase": "resource-round-4",
+        "phaseAt": 1792110964721,
+        "pid": 51863,
+        "rssKiB": 207120,
+        "cpuTime": "0:14.53"
+      }
+    ],
+    "thresholds": {
+      "growthMiB": 32,
+      "slopeMiBPerRound": 4
+    }
+  },
+  "production": true,
+  "windows": "pending",
+  "sceneCorpus": "pending beyond owned native fixture",
+  "longRun": "not run",
+  "performance": "not run; instrumented functional run",
+  "releaseAcceptance": "pending",
+  "thresholdsChanged": false
+}

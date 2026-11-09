@@ -1,0 +1,30 @@
+{
+  "hostPid": 60178,
+  "hostExited": true,
+  "ownedProcessesChecked": [
+    {
+      "pid": 60178,
+      "birthKey": "60178:1792225245:441826"
+    },
+    {
+      "pid": 60183,
+      "birthKey": "60183:1792225245:563294"
+    },
+    {
+      "pid": 60185,
+      "birthKey": "60185:1792225245:574452"
+    },
+    {
+      "pid": 60186,
+      "birthKey": "60186:1792225245:590453"
+    }
+  ],
+  "remainingBoundProcesses": [],
+  "birthObserverExited": true,
+  "awakeStopped": true,
+  "rawAndQaStoreRetained": true,
+  "ordinaryStoreTouched": false,
+  "errors": [
+    "AssertionError(['Error: Timeout: slot transition'])"
+  ]
+}

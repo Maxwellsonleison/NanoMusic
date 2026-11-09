@@ -1,0 +1,10 @@
+{
+  "src/App.tsx": "87be032305a389d01ae0c89d56d48b8c66959b8390b683ddbb7cdce6930bac50",
+  "src/themes/StaticSceneCanvas.tsx": "9439ccf6d1b1dcc0d8e32719174db783bd2a987dcf1ffeba298d7578f38f5222",
+  "src/lib/scene/sceneDiagnosticHooks.ts": "3dabfd6b389828af34e677ab4bec050acc64846ed21fe503d61b75ff8cf4c3c6",
+  "src/dev/NativeCoexistenceBootstrap.ts": "2419c1c12b56deb37c71bdfc067426ec4bf7ce67abb25ee1f99e877655878a0b",
+  "src/dev/nativeCoexistenceProbe.ts": "81f8eb33090b18b910c580758842c37f4e03dd733eef749be2a0689812514bc6",
+  "scripts/extensions/theme-native-coexistence.mjs": "c58b896da94b6b71c711771385d558f25b8180e94abfc47e571df081cf443ee4",
+  "scripts/extensions/theme-native-soak-observe.mjs": "52dd87f37f79fef831c3cd74dfc2441e715c8e1eaf191fae033853d2f8ec8cd0",
+  "scripts/extensions/acceptance-policy.v1.json": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+}

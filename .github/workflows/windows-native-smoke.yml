@@ -9,13 +9,17 @@ on:
       - .github/workflows/windows-native-smoke.yml
   workflow_dispatch:
     inputs:
+      plugin_candidate:
+        description: Build this revision and run the isolated native plugin acceptance
+        type: boolean
+        default: false
       build_ref:
         description: Full commit SHA of a completed Windows release build
-        default: d321e28de9f92aec777f3cff5288dd672d6367e7
+        default: a99755e77356822a22793406d5d3f7ae19487f1f
         required: true
       build_run:
         description: Workflow run containing the matching NanoMusic-windows artifact
-        default: '38510407111'
+        default: '39911509201'
         required: true
 
 permissions:
@@ -29,15 +33,16 @@ concurrency:
 jobs:
   native:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
-      BUILD_REF: ${{ inputs.build_ref || 'd321e28de9f92aec777f3cff5288dd672d6367e7' }}
-      BUILD_RUN: ${{ inputs.build_run || '38510407111' }}
+      BUILD_REF: ${{ inputs.build_ref || 'a99755e77356822a22793406d5d3f7ae19487f1f' }}
+      BUILD_RUN: ${{ inputs.build_run || '39911509201' }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - name: Require identical application source before reusing a binary
+        if: ${{ !inputs.plugin_candidate }}
         run: |
           git diff --exit-code $env:BUILD_REF HEAD -- src src-tauri package.json bun.lock index.html vite.config.ts ':(glob)tsconfig*.json'
           if ($LASTEXITCODE -ne 0) { throw 'Application source differs from this build. Run Windows regression and supply its matching build reference.' }
@@ -45,11 +50,70 @@ jobs:
         with:
           node-version: '24'
       - uses: actions/download-artifact@v4
+        if: ${{ !inputs.plugin_candidate }}
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           run-id: ${{ env.BUILD_RUN }}
           name: NanoMusic-windows-${{ env.BUILD_REF }}
           path: src-tauri/target/release
+      - uses: oven-sh/setup-bun@v2
+        if: ${{ inputs.plugin_candidate }}
+        with:
+          bun-version: '1.3.0'
+      - uses: dtolnay/rust-toolchain@stable
+        if: ${{ inputs.plugin_candidate }}
+      - name: Build isolated plugin candidate and its archives
+        id: plugin_candidate_build
+        if: ${{ inputs.plugin_candidate }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          bun install --frozen-lockfile
+          cargo build --manifest-path src-tauri/Cargo.toml --release --locked --no-default-features --features theme-tools,plugin-release-candidate --bin theme_tool --bin plugin_sdk
+          $config = Join-Path $env:RUNNER_TEMP 'nanomusic.plugin-qa.json'
+          $windows = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).app.windows
+          $windows[0].title = 'NanoMusic Plugin QA'
+          @{
+            identifier = "com.nanomusic.pluginqa.$env:GITHUB_RUN_ID.$env:GITHUB_RUN_ATTEMPT"
+            app = @{ windows = @($windows) }
+          } | ConvertTo-Json -Depth 32 | Set-Content $config
+          Remove-Item Env:VITE_NANOMUSIC_SCENE_DIAGNOSTICS -ErrorAction SilentlyContinue
+          npm run tauri -- build --no-bundle --config $config -- --locked --no-default-features --features plugin-release-candidate
+          $qaHost = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP 'nanomusic-plugin-host')
+          $env:NANOMUSIC_WORKER_TEST_EXE = Join-Path $qaHost.FullName 'nanomusic.exe'
+          Copy-Item -LiteralPath src-tauri/target/release/nanomusic.exe -Destination $env:NANOMUSIC_WORKER_TEST_EXE
+          "NANOMUSIC_WINDOWS_QA_EXE=$env:NANOMUSIC_WORKER_TEST_EXE" | Add-Content -Path $env:GITHUB_ENV -Encoding utf8
+          cargo test --manifest-path src-tauri/Cargo.toml --release --locked --no-default-features --features plugin-release-candidate --test plugin_worker -- --include-ignored
+          $ordinary = @(cargo test --manifest-path src-tauri/Cargo.toml --release --locked --no-default-features --lib --no-run --message-format=json | ForEach-Object {
+            $message = ConvertFrom-Json -InputObject $_
+            if ($message.executable -and $message.target.name -eq 'nanomusic_lib' -and $message.profile.test) { $message.executable }
+          })
+          if ($LASTEXITCODE -ne 0 -or $ordinary.Count -ne 1) { throw 'Could not locate the ordinary build recovery test executable.' }
+          $env:NANOMUSIC_ORDINARY_UPDATE_TEST_EXE = $ordinary[0]
+          cargo test --manifest-path src-tauri/Cargo.toml --release --locked --no-default-features --features plugin-release-candidate --lib extensions:: -- --include-ignored
+          $packages = New-Item -ItemType Directory -Force tests/.windows-regression/plugin-candidate/packages
+          npm run theme:contracts:check
+          $sdkArchive = 'tests/.windows-regression/plugin-candidate/NanoMusic-Plugin-SDK-Windows.zip'
+          $sdkOutput = @(node scripts/extensions/export-plugin-sdk.mjs $sdkArchive)
+          $sdkOutput | Write-Host
+          if ($sdkOutput[-1] -notmatch '^[a-f0-9]{64}  NanoMusic-Plugin-SDK-Windows\.zip$') { throw 'Missing SDK SHA-256 receipt' }
+          $sdkOutput[-1] | Set-Content -Encoding ascii "$sdkArchive.sha256"
+          $tool = (Resolve-Path src-tauri/target/release/theme_tool.exe).Path
+          foreach ($name in @('harbor', 'lrclib', 'bilibili-audio')) {
+            $archive = Join-Path $packages.FullName "$name.nmplugin"
+            & $tool plugin-pack "examples/plugins/$name" $archive
+            & $tool plugin-check $archive --ready
+          }
+          $candidate = Join-Path $env:RUNNER_TEMP 'bilibili-next'
+          Copy-Item -Recurse examples/plugins/bilibili-audio $candidate
+          $manifestPath = Join-Path $candidate 'manifest.json'
+          $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
+          $oldVersion = [version]$manifest.version
+          $manifest.version = "$($oldVersion.Major).$($oldVersion.Minor).$($oldVersion.Build + 1)"
+          $manifest | ConvertTo-Json -Depth 32 | Set-Content -Encoding utf8 $manifestPath
+          $archive = Join-Path $packages.FullName 'bilibili-next.nmplugin'
+          & $tool plugin-pack $candidate $archive
+          & $tool plugin-check $archive --ready
       - name: Download the native driver matching installed WebView2
         run: |
           $version = $null
@@ -66,11 +130,25 @@ jobs:
           Invoke-WebRequest "https://msedgedriver.microsoft.com/$version/edgedriver_win64.zip" -OutFile "$env:RUNNER_TEMP/edgedriver.zip"
           Expand-Archive "$env:RUNNER_TEMP/edgedriver.zip" -DestinationPath . -Force
       - name: Run native regressions with CI-only debugging enabled
+        env:
+          PLUGIN_CANDIDATE: ${{ inputs.plugin_candidate }}
         run: |
           $debugPolicy = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
           New-Item -Path $debugPolicy -Force | Out-Null
           New-ItemProperty -Path $debugPolicy -Name 'nanomusic.exe' -Value '--remote-debugging-port=9222' -PropertyType String -Force | Out-Null
-          node scripts/windows-native-regression.mjs
+          if ($env:PLUGIN_CANDIDATE -eq 'true') {
+            node scripts/windows-native-regression.mjs --plugins
+          } else {
+            node scripts/windows-native-regression.mjs
+          }
+      - name: Verify renderer continuity in an isolated WebView2 candidate
+        if: ${{ !cancelled() && inputs.plugin_candidate && steps.plugin_candidate_build.outcome == 'success' }}
+        run: |
+          node --test scripts/extensions/webview2-process-observation.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $output = Join-Path $PWD 'tests/.windows-regression/plugin-candidate/renderer'
+          $sdk = (Resolve-Path src-tauri/target/release/plugin_sdk.exe).Path
+          node scripts/extensions/plugin-native-renderer.mjs --output $output --sdk $sdk --cycles 72
       - name: Preserve native evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -80,6 +158,14 @@ jobs:
             tests/.windows-regression/*.json
             tests/.windows-regression/*.png
             tests/.windows-regression/*.log
+            tests/.windows-regression/plugin-candidate/*.json
+            tests/.windows-regression/plugin-candidate/*.png
+            tests/.windows-regression/plugin-candidate/*.log
+            tests/.windows-regression/plugin-candidate/NanoMusic-Plugin-SDK-Windows.zip
+            tests/.windows-regression/plugin-candidate/NanoMusic-Plugin-SDK-Windows.zip.sha256
+            tests/.windows-regression/plugin-candidate/renderer/*.json
+            tests/.windows-regression/plugin-candidate/renderer/*.log
+            tests/.windows-regression/plugin-candidate/renderer/plugin-renderer/*.json
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 14

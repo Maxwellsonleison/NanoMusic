@@ -1,0 +1,1378 @@
+{
+  "date": "2026-10-22",
+  "baselineCommit": "8624311",
+  "scope": "User-reported EVE/Asuka/Katarina/Akali visual regressions on macOS WKWebView resource-graph",
+  "fixes": [
+    "MDLV0019 80-byte mesh / MDLS0002 / MDLA0005 decoding; MDLV0021 MDLS0003 parent-relative bind hierarchy",
+    "Direct multiline text fits authored canvas without changing effect text-buffer ABI; full calendar return and brace-delimited clock recognition",
+    "Bounded audio VM resolves literal/previous numeric buffer sizes and constant numeric arithmetic; 22 Asuka audio bindings now map instead of staying at static full-height defaults",
+    "Particle instance alpha resolves user/timeline/script bindings each frame, inherited by child systems; Akali light shaft alpha uses authored 0.16 instead of fallback 1.0"
+  ],
+  "validation": {
+    "sceneTests": {
+      "passed": 587,
+      "failed": 0
+    },
+    "frontendBuild": "passed",
+    "gpuCapture": "All four render through resource-graph with no unavailable base inputs; PNGs visually inspected. Fixed-clock/flat-audio/preroll Asuka capture exercises responsive bars.",
+    "nativeEquivalence": "Not established: these are local NanoMusic diagnostics, not Wallpaper Engine Native oracle frames.",
+    "fullCompatibilityGate": "Still bounded-degradation due to existing particle/mask/script approximations. Capture CLI exits nonzero for those remaining diagnostics.",
+    "macBundle": {
+      "path": "src-tauri/target/release/bundle/macos/NanoMusic.app",
+      "status": "built",
+      "signing": "ad-hoc; codesign deep/strict verification passed"
+    }
+  },
+  "scenes": [
+    {
+      "sceneId": "3240433477",
+      "title": "EVE / Stellar Blade",
+      "beforeResourceFailures": [
+        {
+          "passId": "pass:46:base",
+          "nodeId": "46",
+          "reason": "input-unavailable",
+          "inputs": [
+            "node:46:albedo"
+          ],
+          "output": "node:46:base"
+        },
+        {
+          "passId": "pass:48:base",
+          "nodeId": "48",
+          "reason": "input-unavailable",
+          "inputs": [
+            "node:48:albedo"
+          ],
+          "output": "node:48:base"
+        },
+        {
+          "passId": "pass:34:base",
+          "nodeId": "34",
+          "reason": "input-unavailable",
+          "inputs": [
+            "node:34:albedo"
+          ],
+          "output": "node:34:base"
+        }
+      ],
+      "afterResourceFailures": [],
+      "backendAccepted": true,
+      "compatibility": {
+        "pass": false,
+        "backendAccepted": true,
+        "compatibilityStatus": "bounded-degradation",
+        "compatibilityReasons": [
+          "unresolved-diagnostics:7"
+        ],
+        "unresolvedDiagnostics": [
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "735",
+            "message": "粒子节点 Fog 1 的算子采用有界近似：alphafade-default-window。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "711",
+            "message": "粒子节点 Fog 1 的算子采用有界近似：alphafade-default-window。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "723",
+            "message": "粒子节点 Fog 1 的算子采用有界近似：alphafade-default-window。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "726",
+            "message": "粒子节点 Fog 1 的算子采用有界近似：alphafade-default-window。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "729",
+            "message": "粒子节点 Fog 1 的算子采用有界近似：alphafade-default-window。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "732",
+            "message": "粒子节点 Fog 1 的算子采用有界近似：alphafade-default-window。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "789",
+            "message": "粒子节点 Fog 1 的算子采用有界近似：alphafade-default-window。"
+          }
+        ],
+        "visual": {
+          "pass": true,
+          "healthyFrames": 2,
+          "sampledFrames": 2,
+          "classifications": [
+            "healthy"
+          ],
+          "frames": [
+            {
+              "t": 0,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 921600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.6498654513888888,
+              "nearBlackCoverage": 0.32866970486111113,
+              "meanLuminance": 66.03185690611232,
+              "luminanceDeviation": 69.1039817396205,
+              "luminanceRange": [
+                0,
+                253.93699999999998
+              ],
+              "luminanceCoreRange": [
+                0,
+                234
+              ]
+            },
+            {
+              "t": 1,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 921600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.6550954861111111,
+              "nearBlackCoverage": 0.32323893229166667,
+              "meanLuminance": 66.55759501028513,
+              "luminanceDeviation": 69.05310651866733,
+              "luminanceRange": [
+                0,
+                254.99999999999997
+              ],
+              "luminanceCoreRange": [
+                0,
+                236
+              ]
+            }
+          ]
+        }
+      },
+      "remainingDiagnostics": [
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "735",
+          "message": "粒子节点 Fog 1 的算子采用有界近似：alphafade-default-window。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "711",
+          "message": "粒子节点 Fog 1 的算子采用有界近似：alphafade-default-window。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "723",
+          "message": "粒子节点 Fog 1 的算子采用有界近似：alphafade-default-window。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "726",
+          "message": "粒子节点 Fog 1 的算子采用有界近似：alphafade-default-window。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "729",
+          "message": "粒子节点 Fog 1 的算子采用有界近似：alphafade-default-window。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "732",
+          "message": "粒子节点 Fog 1 的算子采用有界近似：alphafade-default-window。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "789",
+          "message": "粒子节点 Fog 1 的算子采用有界近似：alphafade-default-window。"
+        }
+      ],
+      "beforeCapture": "/private/tmp/nanomusic-scene-regression-before-1022/3240433477",
+      "afterCapture": "/private/tmp/nanomusic-scene-regression-details-1022/3240433477",
+      "afterInputs": {
+        "timepoint": 1,
+        "audio": "silent",
+        "wallClock": "2024-01-02T04:00:00.000Z",
+        "prerollFrames": 0
+      },
+      "animationCapture": "/private/tmp/nanomusic-scene-puppet-final-1022/3240433477",
+      "animationTimepoints": [
+        1,
+        5
+      ],
+      "aliasEquivalence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match",
+        "referenceRepeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        }
+      },
+      "puppetDecodeFailures": [],
+      "screenshots": {
+        "before": {
+          "path": "3240433477-before.png",
+          "sha256": "614c7e62ae8a5edb324fc54a7c7bd50fa678590055aa08ec7f74ca6eb559c150"
+        },
+        "after": {
+          "path": "3240433477-after.png",
+          "sha256": "0669380be6f9e9545a63176e7e8ef20348745a4fbdf109fe7531b31c8c00bc77"
+        }
+      }
+    },
+    {
+      "sceneId": "2816220722",
+      "title": "Asuka Langley Soryu",
+      "beforeResourceFailures": [],
+      "afterResourceFailures": [],
+      "backendAccepted": true,
+      "compatibility": {
+        "pass": false,
+        "backendAccepted": true,
+        "compatibilityStatus": "bounded-degradation",
+        "compatibilityReasons": [
+          "unresolved-diagnostics:3"
+        ],
+        "unresolvedDiagnostics": [
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "145",
+            "message": "粒子节点 Ember 的算子采用有界近似：turbulence:curl-noise-kernel, initializer:turbulentvelocityrandom-noise, initializer:turbulentvelocityrandom-default-speed。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "501",
+            "message": "粒子节点 Fog 1 的算子采用有界近似：alphafade-default-window。"
+          },
+          {
+            "code": "SceneScriptCoreDeferred",
+            "severity": "warning",
+            "message": "1 个脚本绑定超出首版 Core 语法或 Host API 白名单，继续使用静态值：audio Host VM lowering failed: Identifier 'update' has already been declared (34:16) ×1"
+          }
+        ],
+        "visual": {
+          "pass": true,
+          "healthyFrames": 3,
+          "sampledFrames": 3,
+          "classifications": [
+            "healthy"
+          ],
+          "frames": [
+            {
+              "t": 0,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 921600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9864268663194444,
+              "nearBlackCoverage": 0.005383029513888889,
+              "meanLuminance": 116.2532433471097,
+              "luminanceDeviation": 57.048741263413525,
+              "luminanceRange": [
+                0,
+                254.99999999999997
+              ],
+              "luminanceCoreRange": [
+                9,
+                254
+              ]
+            },
+            {
+              "t": 1,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 921600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9866720920138888,
+              "nearBlackCoverage": 0.005341796875,
+              "meanLuminance": 117.55345333691405,
+              "luminanceDeviation": 57.816484020553276,
+              "luminanceRange": [
+                0,
+                254.99999999999997
+              ],
+              "luminanceCoreRange": [
+                9,
+                255
+              ]
+            },
+            {
+              "t": 5,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 921600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9873003472222223,
+              "nearBlackCoverage": 0.004942491319444444,
+              "meanLuminance": 118.69413843695847,
+              "luminanceDeviation": 57.46718161561064,
+              "luminanceRange": [
+                0,
+                254.99999999999997
+              ],
+              "luminanceCoreRange": [
+                10,
+                255
+              ]
+            }
+          ]
+        }
+      },
+      "remainingDiagnostics": [
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "145",
+          "message": "粒子节点 Ember 的算子采用有界近似：turbulence:curl-noise-kernel, initializer:turbulentvelocityrandom-noise, initializer:turbulentvelocityrandom-default-speed。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "501",
+          "message": "粒子节点 Fog 1 的算子采用有界近似：alphafade-default-window。"
+        },
+        {
+          "code": "SceneScriptCoreDeferred",
+          "severity": "warning",
+          "message": "1 个脚本绑定超出首版 Core 语法或 Host API 白名单，继续使用静态值：audio Host VM lowering failed: Identifier 'update' has already been declared (34:16) ×1"
+        },
+        {
+          "code": "ParticleTextureChannelFallback",
+          "severity": "warning",
+          "nodeId": "501",
+          "message": "粒子 Sprite materials/particle/fog/fog1.tex 没有 RGBA 预览，已使用已验证的 R 通道作为 alpha 遮罩；颜色仍取粒子预设。"
+        }
+      ],
+      "beforeCapture": "/private/tmp/nanomusic-scene-regression-before-1022/2816220722",
+      "afterCapture": "/private/tmp/nanomusic-scene-regression-final-1022/2816220722",
+      "afterInputs": {
+        "timepoint": 1,
+        "audio": {
+          "kind": "constant-spectrum",
+          "level": 0.5
+        },
+        "wallClock": "2026-10-22T04:30:00.000Z",
+        "prerollFrames": 120
+      },
+      "screenshots": {
+        "before": {
+          "path": "2816220722-before.png",
+          "sha256": "a35d513f42cd3d3ac03289381c72139bd63b9e81399c4526a2152298ab5836ec"
+        },
+        "after": {
+          "path": "2816220722-after.png",
+          "sha256": "d46722c06fbec9519d0d0d89435fa5d908a996bfb720a00b82f06eccce79801d"
+        }
+      }
+    },
+    {
+      "sceneId": "3359032591",
+      "title": "Chosen of the Wolf Katarina",
+      "beforeResourceFailures": [
+        {
+          "passId": "pass:20:base",
+          "nodeId": "20",
+          "reason": "input-unavailable",
+          "inputs": [
+            "node:20:albedo"
+          ],
+          "output": "node:20:base"
+        }
+      ],
+      "afterResourceFailures": [],
+      "backendAccepted": true,
+      "compatibility": {
+        "pass": false,
+        "backendAccepted": true,
+        "compatibilityStatus": "bounded-degradation",
+        "compatibilityReasons": [
+          "unresolved-diagnostics:19"
+        ],
+        "unresolvedDiagnostics": [
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "1155",
+            "message": "粒子节点 wind-blur 的算子采用有界近似：renderer:ropetrail-tessellation, turbulence:curl-noise-kernel, alphafade-default-window。"
+          },
+          {
+            "code": "NodeCompositionBaseFallback",
+            "severity": "warning",
+            "nodeId": "20",
+            "message": "节点 katarinabody 的 Composition/全屏 Shader 已隔离，改为渲染高清基础纹理。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "672",
+            "message": "粒子节点 Small 的算子采用有界近似：turbulence:curl-noise-kernel, initializer:turbulentvelocityrandom-noise, initializer:turbulentvelocityrandom-default-speed。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "681",
+            "message": "粒子节点 Small 的算子采用有界近似：turbulence:curl-noise-kernel, initializer:turbulentvelocityrandom-noise, initializer:turbulentvelocityrandom-default-speed。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "1195",
+            "message": "粒子节点 Mouse interactive particle system (2nd Version) 的算子采用有界近似：alphafade-default-window。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "1199",
+            "message": "粒子节点 Mouse interactive particle system (2nd Version) 的算子采用有界近似：alphafade-default-window。"
+          },
+          {
+            "code": "NodeEffectFallback",
+            "severity": "warning",
+            "nodeId": "153",
+            "message": "节点 abstract-dynamic-transition-rectangle-mask-fx-background-video 将仅渲染基础图片层。"
+          },
+          {
+            "code": "NodeEffectFallback",
+            "severity": "warning",
+            "nodeId": "157",
+            "message": "节点 pulsemaskkata 将仅渲染基础图片层。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "690",
+            "message": "粒子节点 Light shafts 1 (old) 的算子采用有界近似：alphafade-default-window。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "877",
+            "message": "粒子节点 Sakura 的算子采用有界近似：initializer:turbulentvelocityrandom-noise。"
+          },
+          {
+            "code": "ParticlePerspectiveProjectionApproximated",
+            "severity": "warning",
+            "nodeId": "877",
+            "message": "粒子节点 Sakura 请求透视深度；已启用独立透视投影及 Z 深度；相机距离采用兼容参考 1000，尚无原生相机矩阵见证，粒子透明排序／场景深度交互仍未还原。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "291",
+            "message": "粒子节点 Getsuga Tenshou Mouse Trail 的算子采用有界近似：renderer:rope。"
+          },
+          {
+            "code": "ParticlePerspectiveProjectionApproximated",
+            "severity": "warning",
+            "nodeId": "291",
+            "message": "粒子节点 Getsuga Tenshou Mouse Trail 请求透视深度；已启用独立透视投影及 Z 深度；相机距离采用兼容参考 1000，尚无原生相机矩阵见证，粒子透明排序／场景深度交互仍未还原。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "320",
+            "message": "粒子节点 cherry blossoms on cursor 的算子采用有界近似：sizechange-chain, controlpointattract-chain, vortex。"
+          },
+          {
+            "code": "ParticleGraphAdapterMissing",
+            "severity": "warning",
+            "message": "已隔离 4 个粒子节点：其材质尚未进入统一 Render Graph，不能绕过 Pass Executor 直接绘制。"
+          },
+          {
+            "code": "SceneMediaPrimaryColorApproximated",
+            "severity": "warning",
+            "message": "媒体封面 primaryColor 使用每次解码一次的 16×16 透明度加权 RGB 均值；原生引擎的主色选择算法尚未验证，粒子及材质取色为近似还原。"
+          },
+          {
+            "code": "SceneScriptCoreDeferred",
+            "severity": "warning",
+            "message": "29 个脚本绑定超出首版 Core 语法或 Host API 白名单，继续使用静态值：media event VM lowering failed: identifier MediaPlaybackEvent is not available ×1；audio Host VM does not allow imports or dynamic scene writes ×5；host APIs deferred: thisLayer.getParent, thisLayer.verticalalign ×1；host APIs deferred: thisLayer.getParent ×9；host APIs deferred: thisLayer.getParent, thisLayer.horizontalalign ×2；input event VM lowering failed: only assignment expression statements are allowed ×4；media event VM lowering failed: only assignment expression statements are allowed ×3；input event VM lowering failed: expression AssignmentExpression is not supported ×1；origin-drag VM lowering failed: identifier Date is not available ×1；host APIs deferred: thisLayer.size ×1；media event VM lowering failed: identifier Date is not available ×1；not reached by the bounded runtime ×2"
+          },
+          {
+            "code": "SceneScriptRuntimeDegraded",
+            "severity": "warning",
+            "nodeId": "429",
+            "message": "SceneScript 运行健康度 degraded：1 个绑定累计 1 次故障，0 个绑定禁用，0 个处理器隔离；最近故障 update/update: numeric result is outside the VM limit。"
+          },
+          {
+            "code": "WaterFlowEffectLimit",
+            "severity": "warning",
+            "nodeId": "20",
+            "message": "每图层仅启用首个 WaterFlow 颜色 Pass。"
+          }
+        ],
+        "visual": {
+          "pass": true,
+          "healthyFrames": 2,
+          "sampledFrames": 2,
+          "classifications": [
+            "healthy"
+          ],
+          "frames": [
+            {
+              "t": 0,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 921600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9212749565972222,
+              "nearBlackCoverage": 0.003424479166666667,
+              "meanLuminance": 60.32219826855375,
+              "luminanceDeviation": 48.77149195314407,
+              "luminanceRange": [
+                2,
+                254.99999999999997
+              ],
+              "luminanceCoreRange": [
+                7,
+                214
+              ]
+            },
+            {
+              "t": 1,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 921600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9212641059027777,
+              "nearBlackCoverage": 0.0034385850694444446,
+              "meanLuminance": 61.15599200985799,
+              "luminanceDeviation": 49.31704850317398,
+              "luminanceRange": [
+                2,
+                254.99999999999997
+              ],
+              "luminanceCoreRange": [
+                7,
+                215
+              ]
+            }
+          ]
+        }
+      },
+      "remainingDiagnostics": [
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "1155",
+          "message": "粒子节点 wind-blur 的算子采用有界近似：renderer:ropetrail-tessellation, turbulence:curl-noise-kernel, alphafade-default-window。"
+        },
+        {
+          "code": "NodeCompositionBaseFallback",
+          "severity": "warning",
+          "nodeId": "20",
+          "message": "节点 katarinabody 的 Composition/全屏 Shader 已隔离，改为渲染高清基础纹理。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "672",
+          "message": "粒子节点 Small 的算子采用有界近似：turbulence:curl-noise-kernel, initializer:turbulentvelocityrandom-noise, initializer:turbulentvelocityrandom-default-speed。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "681",
+          "message": "粒子节点 Small 的算子采用有界近似：turbulence:curl-noise-kernel, initializer:turbulentvelocityrandom-noise, initializer:turbulentvelocityrandom-default-speed。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "1195",
+          "message": "粒子节点 Mouse interactive particle system (2nd Version) 的算子采用有界近似：alphafade-default-window。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "1199",
+          "message": "粒子节点 Mouse interactive particle system (2nd Version) 的算子采用有界近似：alphafade-default-window。"
+        },
+        {
+          "code": "NodeEffectFallback",
+          "severity": "warning",
+          "nodeId": "153",
+          "message": "节点 abstract-dynamic-transition-rectangle-mask-fx-background-video 将仅渲染基础图片层。"
+        },
+        {
+          "code": "NodeEffectFallback",
+          "severity": "warning",
+          "nodeId": "157",
+          "message": "节点 pulsemaskkata 将仅渲染基础图片层。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "690",
+          "message": "粒子节点 Light shafts 1 (old) 的算子采用有界近似：alphafade-default-window。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "877",
+          "message": "粒子节点 Sakura 的算子采用有界近似：initializer:turbulentvelocityrandom-noise。"
+        },
+        {
+          "code": "ParticlePerspectiveProjectionApproximated",
+          "severity": "warning",
+          "nodeId": "877",
+          "message": "粒子节点 Sakura 请求透视深度；已启用独立透视投影及 Z 深度；相机距离采用兼容参考 1000，尚无原生相机矩阵见证，粒子透明排序／场景深度交互仍未还原。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "291",
+          "message": "粒子节点 Getsuga Tenshou Mouse Trail 的算子采用有界近似：renderer:rope。"
+        },
+        {
+          "code": "ParticlePerspectiveProjectionApproximated",
+          "severity": "warning",
+          "nodeId": "291",
+          "message": "粒子节点 Getsuga Tenshou Mouse Trail 请求透视深度；已启用独立透视投影及 Z 深度；相机距离采用兼容参考 1000，尚无原生相机矩阵见证，粒子透明排序／场景深度交互仍未还原。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "320",
+          "message": "粒子节点 cherry blossoms on cursor 的算子采用有界近似：sizechange-chain, controlpointattract-chain, vortex。"
+        },
+        {
+          "code": "ParticleGraphAdapterMissing",
+          "severity": "warning",
+          "message": "已隔离 4 个粒子节点：其材质尚未进入统一 Render Graph，不能绕过 Pass Executor 直接绘制。"
+        },
+        {
+          "code": "SceneMediaPrimaryColorApproximated",
+          "severity": "warning",
+          "message": "媒体封面 primaryColor 使用每次解码一次的 16×16 透明度加权 RGB 均值；原生引擎的主色选择算法尚未验证，粒子及材质取色为近似还原。"
+        },
+        {
+          "code": "SceneScriptCoreDeferred",
+          "severity": "warning",
+          "message": "29 个脚本绑定超出首版 Core 语法或 Host API 白名单，继续使用静态值：media event VM lowering failed: identifier MediaPlaybackEvent is not available ×1；audio Host VM does not allow imports or dynamic scene writes ×5；host APIs deferred: thisLayer.getParent, thisLayer.verticalalign ×1；host APIs deferred: thisLayer.getParent ×9；host APIs deferred: thisLayer.getParent, thisLayer.horizontalalign ×2；input event VM lowering failed: only assignment expression statements are allowed ×4；media event VM lowering failed: only assignment expression statements are allowed ×3；input event VM lowering failed: expression AssignmentExpression is not supported ×1；origin-drag VM lowering failed: identifier Date is not available ×1；host APIs deferred: thisLayer.size ×1；media event VM lowering failed: identifier Date is not available ×1；not reached by the bounded runtime ×2"
+        }
+      ],
+      "beforeCapture": "/private/tmp/nanomusic-scene-regression-before-1022/3359032591",
+      "afterCapture": "/private/tmp/nanomusic-scene-regression-details-1022/3359032591",
+      "afterInputs": {
+        "timepoint": 1,
+        "audio": "silent",
+        "wallClock": "2024-01-02T04:00:00.000Z",
+        "prerollFrames": 0
+      },
+      "animationCapture": "/private/tmp/nanomusic-scene-puppet-final-1022/3359032591",
+      "animationTimepoints": [
+        1,
+        5
+      ],
+      "aliasEquivalence": {
+        "repeatability": "exact-match",
+        "pass": true,
+        "comparison": "final-composite-pixels",
+        "changedPixels": 0,
+        "meanChannelDelta": 0,
+        "maxChannelDelta": 0,
+        "pngHash": "exact-match",
+        "referenceRepeat": {
+          "repeatability": "exact-match",
+          "pass": true,
+          "comparison": "final-composite-pixels",
+          "changedPixels": 0,
+          "meanChannelDelta": 0,
+          "maxChannelDelta": 0,
+          "pngHash": "exact-match"
+        }
+      },
+      "puppetDecodeFailures": [],
+      "screenshots": {
+        "before": {
+          "path": "3359032591-before.png",
+          "sha256": "387296e59e8f8abef4e7869b93483f2220d7ddd696e2c809f16a59f363dc3e13"
+        },
+        "after": {
+          "path": "3359032591-after.png",
+          "sha256": "562ac5efa13e95181ca947fda86c722ae36b480e9954c583eed2a3103d8f9234"
+        }
+      }
+    },
+    {
+      "sceneId": "3457847349",
+      "title": "Akali",
+      "beforeResourceFailures": [],
+      "afterResourceFailures": [],
+      "backendAccepted": true,
+      "compatibility": {
+        "pass": false,
+        "backendAccepted": true,
+        "compatibilityStatus": "bounded-degradation",
+        "compatibilityReasons": [
+          "unresolved-diagnostics:46"
+        ],
+        "unresolvedDiagnostics": [
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "551",
+            "message": "粒子节点 star trail-W 的算子采用有界近似：renderer:ropetrail-tessellation, alphafade-default-window, vortex。"
+          },
+          {
+            "code": "ParticlePerspectiveProjectionApproximated",
+            "severity": "warning",
+            "nodeId": "551",
+            "message": "粒子节点 star trail-W 请求透视深度；已启用独立透视投影及 Z 深度；相机距离采用兼容参考 1000，尚无原生相机矩阵见证，粒子透明排序／场景深度交互仍未还原。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "397",
+            "message": "粒子节点 star trail-W 的算子采用有界近似：renderer:ropetrail-tessellation, alphafade-default-window, vortex。"
+          },
+          {
+            "code": "ParticlePerspectiveProjectionApproximated",
+            "severity": "warning",
+            "nodeId": "397",
+            "message": "粒子节点 star trail-W 请求透视深度；已启用独立透视投影及 Z 深度；相机距离采用兼容参考 1000，尚无原生相机矩阵见证，粒子透明排序／场景深度交互仍未还原。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "488",
+            "message": "粒子节点 wet_snow_particles1 的算子采用有界近似：initializer:alpharandom-default-min, alphafade-default-window。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "387",
+            "message": "粒子节点 Fog (calm) 的算子采用有界近似：alphafade-default-window。"
+          },
+          {
+            "code": "WaterWaveMaskMissing",
+            "severity": "warning",
+            "nodeId": "599",
+            "message": "节点 599 的 WaterWaves 缺少 R8 遮罩，已隔离该效果。"
+          },
+          {
+            "code": "WaterWaveMaskMissing",
+            "severity": "warning",
+            "nodeId": "599",
+            "message": "节点 599 的 WaterWaves 缺少 R8 遮罩，已隔离该效果。"
+          },
+          {
+            "code": "WaterWaveMaskMissing",
+            "severity": "warning",
+            "nodeId": "632",
+            "message": "节点 632 的 WaterWaves 缺少 R8 遮罩，已隔离该效果。"
+          },
+          {
+            "code": "WaterWaveMaskMissing",
+            "severity": "warning",
+            "nodeId": "632",
+            "message": "节点 632 的 WaterWaves 缺少 R8 遮罩，已隔离该效果。"
+          },
+          {
+            "code": "NodeEffectFallback",
+            "severity": "warning",
+            "nodeId": "632",
+            "message": "节点 背景3ba 将仅渲染基础图片层。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "241",
+            "message": "粒子节点 Chaotic_particles2 的算子采用有界近似：turbulence:curl-noise-kernel, alphafade-default-window。"
+          },
+          {
+            "code": "NodeCompositionBaseFallback",
+            "severity": "warning",
+            "nodeId": "496",
+            "message": "节点 akaliphonebody 的 Composition/全屏 Shader 已隔离，改为渲染高清基础纹理。"
+          },
+          {
+            "code": "NodeCompositionBaseFallback",
+            "severity": "warning",
+            "nodeId": "495",
+            "message": "节点 akaliphonebody 的 Composition/全屏 Shader 已隔离，改为渲染高清基础纹理。"
+          },
+          {
+            "code": "NodeEffectFallback",
+            "severity": "warning",
+            "nodeId": "495",
+            "message": "节点 akaliphonebody 将仅渲染基础图片层。"
+          },
+          {
+            "code": "NodeCompositionBaseFallback",
+            "severity": "warning",
+            "nodeId": "30",
+            "message": "节点 akaliphonebody 的 Composition/全屏 Shader 已隔离，改为渲染高清基础纹理。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "1467",
+            "message": "粒子节点 Small 的算子采用有界近似：turbulence:curl-noise-kernel, initializer:turbulentvelocityrandom-noise, initializer:turbulentvelocityrandom-default-speed。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "1482",
+            "message": "粒子节点 Small 的算子采用有界近似：turbulence:curl-noise-kernel, initializer:turbulentvelocityrandom-noise, initializer:turbulentvelocityrandom-default-speed。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "1491",
+            "message": "粒子节点 Small 的算子采用有界近似：turbulence:curl-noise-kernel, initializer:turbulentvelocityrandom-noise, initializer:turbulentvelocityrandom-default-speed。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "1500",
+            "message": "粒子节点 Vapor (double) 的算子采用有界近似：renderer:rope, initializer:turbulentvelocityrandom-noise。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "128",
+            "message": "粒子节点 Vapor (double) 的算子采用有界近似：renderer:rope, initializer:turbulentvelocityrandom-noise。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "228",
+            "message": "粒子节点 Vapor (double) 的算子采用有界近似：renderer:rope, initializer:turbulentvelocityrandom-noise。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "380",
+            "message": "粒子节点 Fog (calm) 的算子采用有界近似：alphafade-default-window。"
+          },
+          {
+            "code": "SwingMaskMissing",
+            "severity": "warning",
+            "nodeId": "556",
+            "message": "节点 556 的 Swing 缺少位移遮罩，已隔离该效果。"
+          },
+          {
+            "code": "SwingMaskMissing",
+            "severity": "warning",
+            "nodeId": "556",
+            "message": "节点 556 的 Swing 缺少位移遮罩，已隔离该效果。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "1102",
+            "message": "粒子节点 Light shafts 1 (old) 的算子采用有界近似：alphafade-default-window。"
+          },
+          {
+            "code": "SwingMaskMissing",
+            "severity": "warning",
+            "nodeId": "411",
+            "message": "节点 411 的 Swing 缺少位移遮罩，已隔离该效果。"
+          },
+          {
+            "code": "SwingMaskMissing",
+            "severity": "warning",
+            "nodeId": "411",
+            "message": "节点 411 的 Swing 缺少位移遮罩，已隔离该效果。"
+          },
+          {
+            "code": "NodeCompositionBaseFallback",
+            "severity": "warning",
+            "nodeId": "411",
+            "message": "节点 pink butterfly (if you use my preset, credit me pls) 的 Composition/全屏 Shader 已隔离，改为渲染高清基础纹理。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "784",
+            "message": "粒子节点 Particle_flow_interactive 的算子采用有界近似：turbulence:curl-noise-kernel, alphafade-default-window。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "783",
+            "message": "粒子节点 Particle_flow_interactive 的算子采用有界近似：turbulence:curl-noise-kernel, alphafade-default-window。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "365",
+            "message": "粒子节点 reactive Stars 的算子采用有界近似：initializer:turbulentvelocityrandom-noise, initializer:turbulentvelocityrandom-default-speed, vortex。"
+          },
+          {
+            "code": "SwingMaskMissing",
+            "severity": "warning",
+            "nodeId": "413",
+            "message": "节点 413 的 Swing 缺少位移遮罩，已隔离该效果。"
+          },
+          {
+            "code": "SwingMaskMissing",
+            "severity": "warning",
+            "nodeId": "413",
+            "message": "节点 413 的 Swing 缺少位移遮罩，已隔离该效果。"
+          },
+          {
+            "code": "NodeCompositionBaseFallback",
+            "severity": "warning",
+            "nodeId": "413",
+            "message": "节点 pink butterfly (if you use my preset, credit me pls) 的 Composition/全屏 Shader 已隔离，改为渲染高清基础纹理。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "455",
+            "message": "粒子节点 Small 的算子采用有界近似：turbulence:curl-noise-kernel, initializer:turbulentvelocityrandom-noise, initializer:turbulentvelocityrandom-default-speed。"
+          },
+          {
+            "code": "ParticleOperatorApproximated",
+            "severity": "warning",
+            "nodeId": "476",
+            "message": "粒子节点 Torch 的算子采用有界近似：initializer:turbulentvelocityrandom-noise, sizechange-chain。"
+          },
+          {
+            "code": "WaterWaveMaskMissing",
+            "severity": "warning",
+            "nodeId": "504",
+            "message": "节点 504 的 WaterWaves 缺少 R8 遮罩，已隔离该效果。"
+          },
+          {
+            "code": "WaterWaveMaskMissing",
+            "severity": "warning",
+            "nodeId": "504",
+            "message": "节点 504 的 WaterWaves 缺少 R8 遮罩，已隔离该效果。"
+          },
+          {
+            "code": "ParticleGraphAdapterMissing",
+            "severity": "warning",
+            "message": "已隔离 2 个粒子节点：其材质尚未进入统一 Render Graph，不能绕过 Pass Executor 直接绘制。"
+          },
+          {
+            "code": "SceneMediaPrimaryColorApproximated",
+            "severity": "warning",
+            "message": "媒体封面 primaryColor 使用每次解码一次的 16×16 透明度加权 RGB 均值；原生引擎的主色选择算法尚未验证，粒子及材质取色为近似还原。"
+          },
+          {
+            "code": "SceneScriptCoreDeferred",
+            "severity": "warning",
+            "message": "29 个脚本绑定超出首版 Core 语法或 Host API 白名单，继续使用静态值：media event VM lowering failed: identifier MediaPlaybackEvent is not available ×1；audio Host VM does not allow imports or dynamic scene writes ×5；host APIs deferred: thisLayer.getParent, thisLayer.verticalalign ×1；host APIs deferred: thisLayer.getParent ×9；host APIs deferred: thisLayer.getParent, thisLayer.horizontalalign ×2；input event VM lowering failed: only assignment expression statements are allowed ×4；media event VM lowering failed: only assignment expression statements are allowed ×3；input event VM lowering failed: expression AssignmentExpression is not supported ×1；origin-drag VM lowering failed: identifier Date is not available ×1；host APIs deferred: thisLayer.size ×1；media event VM lowering failed: identifier Date is not available ×1；not reached by the bounded runtime ×2"
+          },
+          {
+            "code": "SceneScriptRuntimeDegraded",
+            "severity": "warning",
+            "nodeId": "396",
+            "message": "SceneScript 运行健康度 degraded：1 个绑定累计 1 次故障，0 个绑定禁用，0 个处理器隔离；最近故障 update/update: numeric result is outside the VM limit。"
+          },
+          {
+            "code": "PulseMaterialPassIsolated",
+            "severity": "warning",
+            "nodeId": "1108",
+            "message": "节点 dragonink1 的 Pulse 为颜色/Alpha 材质 Pass，但当前编译图没有可执行 Pulse pass；已隔离，绝不改动节点或 Puppet 几何。"
+          },
+          {
+            "code": "PulseMaterialPassIsolated",
+            "severity": "warning",
+            "nodeId": "495",
+            "message": "节点 akaliphonebody 的 Pulse 为颜色/Alpha 材质 Pass，但当前编译图没有可执行 Pulse pass；已隔离，绝不改动节点或 Puppet 几何。"
+          },
+          {
+            "code": "RenderGraphOptionalEffectIsolated",
+            "severity": "warning",
+            "nodeId": "495",
+            "message": "节点 akaliphonebody 的 displacement, shake, displacement, shake 效果尚无逐 Pass Graph adapter；已隔离效果并保留基础材质和 Puppet 最终网格。"
+          }
+        ],
+        "visual": {
+          "pass": true,
+          "healthyFrames": 3,
+          "sampledFrames": 3,
+          "classifications": [
+            "healthy"
+          ],
+          "frames": [
+            {
+              "t": 0,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 921600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9809928385416666,
+              "nearBlackCoverage": 0.0033604600694444446,
+              "meanLuminance": 33.79542568409681,
+              "luminanceDeviation": 23.604584867049436,
+              "luminanceRange": [
+                0,
+                238
+              ],
+              "luminanceCoreRange": [
+                11,
+                144
+              ]
+            },
+            {
+              "t": 1,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 921600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9867621527777778,
+              "nearBlackCoverage": 0.0028059895833333335,
+              "meanLuminance": 35.53138957492625,
+              "luminanceDeviation": 24.260164241454447,
+              "luminanceRange": [
+                0,
+                237.0722
+              ],
+              "luminanceCoreRange": [
+                11,
+                144
+              ]
+            },
+            {
+              "t": 5,
+              "pass": true,
+              "classification": "healthy",
+              "pixelCount": 921600,
+              "visibleCoverage": 1,
+              "activeColorCoverage": 0.9874197048611111,
+              "nearBlackCoverage": 0.0034342447916666666,
+              "meanLuminance": 37.67365838015363,
+              "luminanceDeviation": 24.9870694697665,
+              "luminanceRange": [
+                0,
+                235.07219999999998
+              ],
+              "luminanceCoreRange": [
+                11,
+                149
+              ]
+            }
+          ]
+        }
+      },
+      "remainingDiagnostics": [
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "551",
+          "message": "粒子节点 star trail-W 的算子采用有界近似：renderer:ropetrail-tessellation, alphafade-default-window, vortex。"
+        },
+        {
+          "code": "ParticlePerspectiveProjectionApproximated",
+          "severity": "warning",
+          "nodeId": "551",
+          "message": "粒子节点 star trail-W 请求透视深度；已启用独立透视投影及 Z 深度；相机距离采用兼容参考 1000，尚无原生相机矩阵见证，粒子透明排序／场景深度交互仍未还原。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "397",
+          "message": "粒子节点 star trail-W 的算子采用有界近似：renderer:ropetrail-tessellation, alphafade-default-window, vortex。"
+        },
+        {
+          "code": "ParticlePerspectiveProjectionApproximated",
+          "severity": "warning",
+          "nodeId": "397",
+          "message": "粒子节点 star trail-W 请求透视深度；已启用独立透视投影及 Z 深度；相机距离采用兼容参考 1000，尚无原生相机矩阵见证，粒子透明排序／场景深度交互仍未还原。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "488",
+          "message": "粒子节点 wet_snow_particles1 的算子采用有界近似：initializer:alpharandom-default-min, alphafade-default-window。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "387",
+          "message": "粒子节点 Fog (calm) 的算子采用有界近似：alphafade-default-window。"
+        },
+        {
+          "code": "WaterWaveMaskMissing",
+          "severity": "warning",
+          "nodeId": "599",
+          "message": "节点 599 的 WaterWaves 缺少 R8 遮罩，已隔离该效果。"
+        },
+        {
+          "code": "WaterWaveMaskMissing",
+          "severity": "warning",
+          "nodeId": "599",
+          "message": "节点 599 的 WaterWaves 缺少 R8 遮罩，已隔离该效果。"
+        },
+        {
+          "code": "WaterWaveMaskMissing",
+          "severity": "warning",
+          "nodeId": "632",
+          "message": "节点 632 的 WaterWaves 缺少 R8 遮罩，已隔离该效果。"
+        },
+        {
+          "code": "WaterWaveMaskMissing",
+          "severity": "warning",
+          "nodeId": "632",
+          "message": "节点 632 的 WaterWaves 缺少 R8 遮罩，已隔离该效果。"
+        },
+        {
+          "code": "NodeEffectFallback",
+          "severity": "warning",
+          "nodeId": "632",
+          "message": "节点 背景3ba 将仅渲染基础图片层。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "241",
+          "message": "粒子节点 Chaotic_particles2 的算子采用有界近似：turbulence:curl-noise-kernel, alphafade-default-window。"
+        },
+        {
+          "code": "NodeCompositionBaseFallback",
+          "severity": "warning",
+          "nodeId": "496",
+          "message": "节点 akaliphonebody 的 Composition/全屏 Shader 已隔离，改为渲染高清基础纹理。"
+        },
+        {
+          "code": "NodeCompositionBaseFallback",
+          "severity": "warning",
+          "nodeId": "495",
+          "message": "节点 akaliphonebody 的 Composition/全屏 Shader 已隔离，改为渲染高清基础纹理。"
+        },
+        {
+          "code": "NodeEffectFallback",
+          "severity": "warning",
+          "nodeId": "495",
+          "message": "节点 akaliphonebody 将仅渲染基础图片层。"
+        },
+        {
+          "code": "NodeCompositionBaseFallback",
+          "severity": "warning",
+          "nodeId": "30",
+          "message": "节点 akaliphonebody 的 Composition/全屏 Shader 已隔离，改为渲染高清基础纹理。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "1467",
+          "message": "粒子节点 Small 的算子采用有界近似：turbulence:curl-noise-kernel, initializer:turbulentvelocityrandom-noise, initializer:turbulentvelocityrandom-default-speed。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "1482",
+          "message": "粒子节点 Small 的算子采用有界近似：turbulence:curl-noise-kernel, initializer:turbulentvelocityrandom-noise, initializer:turbulentvelocityrandom-default-speed。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "1491",
+          "message": "粒子节点 Small 的算子采用有界近似：turbulence:curl-noise-kernel, initializer:turbulentvelocityrandom-noise, initializer:turbulentvelocityrandom-default-speed。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "1500",
+          "message": "粒子节点 Vapor (double) 的算子采用有界近似：renderer:rope, initializer:turbulentvelocityrandom-noise。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "128",
+          "message": "粒子节点 Vapor (double) 的算子采用有界近似：renderer:rope, initializer:turbulentvelocityrandom-noise。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "228",
+          "message": "粒子节点 Vapor (double) 的算子采用有界近似：renderer:rope, initializer:turbulentvelocityrandom-noise。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "380",
+          "message": "粒子节点 Fog (calm) 的算子采用有界近似：alphafade-default-window。"
+        },
+        {
+          "code": "SwingMaskMissing",
+          "severity": "warning",
+          "nodeId": "556",
+          "message": "节点 556 的 Swing 缺少位移遮罩，已隔离该效果。"
+        },
+        {
+          "code": "SwingMaskMissing",
+          "severity": "warning",
+          "nodeId": "556",
+          "message": "节点 556 的 Swing 缺少位移遮罩，已隔离该效果。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "1102",
+          "message": "粒子节点 Light shafts 1 (old) 的算子采用有界近似：alphafade-default-window。"
+        },
+        {
+          "code": "SwingMaskMissing",
+          "severity": "warning",
+          "nodeId": "411",
+          "message": "节点 411 的 Swing 缺少位移遮罩，已隔离该效果。"
+        },
+        {
+          "code": "SwingMaskMissing",
+          "severity": "warning",
+          "nodeId": "411",
+          "message": "节点 411 的 Swing 缺少位移遮罩，已隔离该效果。"
+        },
+        {
+          "code": "NodeCompositionBaseFallback",
+          "severity": "warning",
+          "nodeId": "411",
+          "message": "节点 pink butterfly (if you use my preset, credit me pls) 的 Composition/全屏 Shader 已隔离，改为渲染高清基础纹理。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "784",
+          "message": "粒子节点 Particle_flow_interactive 的算子采用有界近似：turbulence:curl-noise-kernel, alphafade-default-window。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "783",
+          "message": "粒子节点 Particle_flow_interactive 的算子采用有界近似：turbulence:curl-noise-kernel, alphafade-default-window。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "365",
+          "message": "粒子节点 reactive Stars 的算子采用有界近似：initializer:turbulentvelocityrandom-noise, initializer:turbulentvelocityrandom-default-speed, vortex。"
+        },
+        {
+          "code": "SwingMaskMissing",
+          "severity": "warning",
+          "nodeId": "413",
+          "message": "节点 413 的 Swing 缺少位移遮罩，已隔离该效果。"
+        },
+        {
+          "code": "SwingMaskMissing",
+          "severity": "warning",
+          "nodeId": "413",
+          "message": "节点 413 的 Swing 缺少位移遮罩，已隔离该效果。"
+        },
+        {
+          "code": "NodeCompositionBaseFallback",
+          "severity": "warning",
+          "nodeId": "413",
+          "message": "节点 pink butterfly (if you use my preset, credit me pls) 的 Composition/全屏 Shader 已隔离，改为渲染高清基础纹理。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "455",
+          "message": "粒子节点 Small 的算子采用有界近似：turbulence:curl-noise-kernel, initializer:turbulentvelocityrandom-noise, initializer:turbulentvelocityrandom-default-speed。"
+        },
+        {
+          "code": "ParticleOperatorApproximated",
+          "severity": "warning",
+          "nodeId": "476",
+          "message": "粒子节点 Torch 的算子采用有界近似：initializer:turbulentvelocityrandom-noise, sizechange-chain。"
+        },
+        {
+          "code": "WaterWaveMaskMissing",
+          "severity": "warning",
+          "nodeId": "504",
+          "message": "节点 504 的 WaterWaves 缺少 R8 遮罩，已隔离该效果。"
+        },
+        {
+          "code": "WaterWaveMaskMissing",
+          "severity": "warning",
+          "nodeId": "504",
+          "message": "节点 504 的 WaterWaves 缺少 R8 遮罩，已隔离该效果。"
+        },
+        {
+          "code": "ParticleGraphAdapterMissing",
+          "severity": "warning",
+          "message": "已隔离 2 个粒子节点：其材质尚未进入统一 Render Graph，不能绕过 Pass Executor 直接绘制。"
+        },
+        {
+          "code": "SceneMediaPrimaryColorApproximated",
+          "severity": "warning",
+          "message": "媒体封面 primaryColor 使用每次解码一次的 16×16 透明度加权 RGB 均值；原生引擎的主色选择算法尚未验证，粒子及材质取色为近似还原。"
+        },
+        {
+          "code": "SceneScriptCoreDeferred",
+          "severity": "warning",
+          "message": "29 个脚本绑定超出首版 Core 语法或 Host API 白名单，继续使用静态值：media event VM lowering failed: identifier MediaPlaybackEvent is not available ×1；audio Host VM does not allow imports or dynamic scene writes ×5；host APIs deferred: thisLayer.getParent, thisLayer.verticalalign ×1；host APIs deferred: thisLayer.getParent ×9；host APIs deferred: thisLayer.getParent, thisLayer.horizontalalign ×2；input event VM lowering failed: only assignment expression statements are allowed ×4；media event VM lowering failed: only assignment expression statements are allowed ×3；input event VM lowering failed: expression AssignmentExpression is not supported ×1；origin-drag VM lowering failed: identifier Date is not available ×1；host APIs deferred: thisLayer.size ×1；media event VM lowering failed: identifier Date is not available ×1；not reached by the bounded runtime ×2"
+        },
+        {
+          "code": "ParticleTextureChannelFallback",
+          "severity": "warning",
+          "nodeId": "387",
+          "message": "粒子 Sprite materials/particle/fog/fog1.tex 没有 RGBA 预览，已使用已验证的 R 通道作为 alpha 遮罩；颜色仍取粒子预设。"
+        },
+        {
+          "code": "ParticleTextureChannelFallback",
+          "severity": "warning",
+          "nodeId": "380",
+          "message": "粒子 Sprite materials/particle/fog/fog1.tex 没有 RGBA 预览，已使用已验证的 R 通道作为 alpha 遮罩；颜色仍取粒子预设。"
+        },
+        {
+          "code": "ParticleTextureChannelFallback",
+          "severity": "warning",
+          "nodeId": "476",
+          "message": "粒子 Sprite materials/particle/fire/fire1.tex 没有 RGBA 预览，已使用已验证的 R 通道作为 alpha 遮罩；颜色仍取粒子预设。"
+        },
+        {
+          "code": "ParticleTextureChannelFallback",
+          "severity": "warning",
+          "nodeId": "476:particle-child:1:0",
+          "message": "粒子 Sprite materials/particle/debris/debris1.tex 没有 RGBA 预览，已使用已验证的 R 通道作为 alpha 遮罩；颜色仍取粒子预设。"
+        }
+      ],
+      "beforeCapture": "/private/tmp/nanomusic-scene-regression-before-1022/3457847349",
+      "afterCapture": "/private/tmp/nanomusic-scene-regression-final-1022/3457847349",
+      "afterInputs": {
+        "timepoint": 1,
+        "audio": {
+          "kind": "constant-spectrum",
+          "level": 0.5
+        },
+        "wallClock": "2026-10-22T04:30:00.000Z",
+        "prerollFrames": 120
+      },
+      "screenshots": {
+        "before": {
+          "path": "3457847349-before.png",
+          "sha256": "a5bd9f3a863722442a2f9434b391c371779aab2bc4b4d612f031ad12f3d87535"
+        },
+        "after": {
+          "path": "3457847349-after.png",
+          "sha256": "c42831561eb13c3db297ad20a7e4dcf53b831683c344a3b716a4a325756e38f7"
+        }
+      }
+    }
+  ]
+}

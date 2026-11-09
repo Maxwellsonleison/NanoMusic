@@ -1,0 +1,20 @@
+{
+  "identifier": "com.nanomusic.p4control.waver1792218311368",
+  "app": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix waver1792218311368.app",
+  "binarySha256": "d5b27c9c0ba107e551384305d5cefe710e8d225106f64c183c4b1eb06621bf6e",
+  "frontend": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-dTLaSq/frontend",
+  "root": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-dTLaSq",
+  "productionBuild": true,
+  "embeddedAssets": true,
+  "backendFeatures": "--no-default-features --features tauri/devtools; Inspector closed during natural run",
+  "probeScope": "explicit bundled full-App QA entry, no API response/state mocks",
+  "temporaryWindowAlwaysOnTop": true,
+  "allocationStackDiagnostic": true,
+  "allocationEnvironment": {
+    "MallocStackLogging": "full",
+    "__XPC_MallocStackLogging": "full",
+    "MallocStackLoggingDirectory": "/tmp/nanomusic-stack16-wave-20261017-run1/stack-logs",
+    "__XPC_MallocStackLoggingDirectory": "/tmp/nanomusic-stack16-wave-20261017-run1/stack-logs"
+  },
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+}

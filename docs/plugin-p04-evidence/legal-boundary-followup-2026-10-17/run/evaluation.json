@@ -1,0 +1,76 @@
+{
+  "functional": "passed within owned native fixture matrix",
+  "missing": [],
+  "faultCleanup": "passed",
+  "nativeWebDocumentAndBridge": "passed",
+  "resourceCycles": "passed",
+  "hostRss": {
+    "status": "passed",
+    "scope": "native Rust/UI host only; not WebContent/GPU",
+    "growthMiB": -57.9375,
+    "slopeMiBPerRound": -21.265625,
+    "samples": [
+      {
+        "at": 1792201234425,
+        "phase": "resource-warmup",
+        "phaseAt": 1792201234122,
+        "phaseAfterAt": 1792201234122,
+        "phaseStable": true,
+        "pid": 40487,
+        "rssKiB": 351232,
+        "cpuTime": "0:24.44"
+      },
+      {
+        "at": 1792201243666,
+        "phase": "resource-round-1",
+        "phaseAt": 1792201243282,
+        "phaseAfterAt": 1792201243282,
+        "phaseStable": true,
+        "pid": 40487,
+        "rssKiB": 291904,
+        "cpuTime": "0:25.50"
+      },
+      {
+        "at": 1792201252909,
+        "phase": "resource-round-2",
+        "phaseAt": 1792201252464,
+        "phaseAfterAt": 1792201252464,
+        "phaseStable": true,
+        "pid": 40487,
+        "rssKiB": 255312,
+        "cpuTime": "0:26.59"
+      },
+      {
+        "at": 1792201262159,
+        "phase": "resource-round-3",
+        "phaseAt": 1792201261672,
+        "phaseAfterAt": 1792201261672,
+        "phaseStable": true,
+        "pid": 40487,
+        "rssKiB": 258208,
+        "cpuTime": "0:27.68"
+      },
+      {
+        "at": 1792201271190,
+        "phase": "resource-round-4",
+        "phaseAt": 1792201270865,
+        "phaseAfterAt": 1792201270865,
+        "phaseStable": true,
+        "pid": 40487,
+        "rssKiB": 259200,
+        "cpuTime": "0:28.77"
+      }
+    ],
+    "thresholds": {
+      "growthMiB": 32,
+      "slopeMiBPerRound": 4
+    }
+  },
+  "production": true,
+  "windows": "pending",
+  "sceneCorpus": "pending beyond owned native fixture",
+  "longRun": "not run",
+  "performance": "not run; instrumented functional run",
+  "releaseAcceptance": "pending",
+  "thresholdsChanged": false
+}

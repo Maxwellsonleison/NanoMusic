@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation, type SupportedLanguage } from "./i18n";
 import PlayerIcon from "./PlayerIcon";
-import type { ThemeId } from "./types";
-import { builtInEffectPreviews } from "./lib/builtInEffectPreviews";
+import type { VisualChoice, VisualPreview } from "./extensions/contracts/visuals";
 import { chooseAnimatedPreviews, EFFECT_PREVIEW_ROTATION_MS } from "./lib/effectPreviewPolicy";
+import { imageDecodingMode } from "./lib/imageDecodePolicy";
 
-export type VisualChoice = { id: ThemeId | `external:${string}`; label: string; detail: string; previewUrl?: string };
-
-export default function EffectPicker({ open, themes, theme, reduceMotion, previewsActive = true, language, onSelect, onClose }: {
+export default function EffectPicker({ open, themes, theme, reduceMotion, previewsActive = true, language, title, onSelect, onClose }: {
   open: boolean;
-  themes: VisualChoice[];
+  themes: readonly VisualChoice[];
+  title?: string;
   theme: VisualChoice["id"];
   reduceMotion: boolean;
   previewsActive?: boolean;
@@ -20,7 +19,7 @@ export default function EffectPicker({ open, themes, theme, reduceMotion, previe
   const { t } = useTranslation(language);
   const [mounted, setMounted] = useState(open);
   const [query, setQuery] = useState("");
-  const [visibleBuiltIns, setVisibleBuiltIns] = useState<ThemeId[]>([]);
+  const [visibleAnimatedIds, setVisibleAnimatedIds] = useState<string[]>([]);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [phase, setPhase] = useState(0);
@@ -35,9 +34,9 @@ export default function EffectPicker({ open, themes, theme, reduceMotion, previe
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const visibleThemes = themes.filter(item => item.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
-  const builtInKey = visibleThemes.filter(item => !item.id.startsWith("external:")).map(item => item.id).join("|");
+  const animatedKey = visibleThemes.filter(item => item.preview?.video).map(item => item.id).join("|");
   const motionEnabled = open && previewsActive && documentVisible && !reduceMotion && !systemReduceMotion;
-  const animatedIds = chooseAnimatedPreviews(visibleBuiltIns, [focusedId, hoveredId, theme], phase, motionEnabled);
+  const animatedIds = chooseAnimatedPreviews(visibleAnimatedIds, [focusedId, hoveredId, theme], phase, motionEnabled);
 
   useEffect(() => {
     const visibility = () => setDocumentVisible(!document.hidden);
@@ -50,26 +49,26 @@ export default function EffectPicker({ open, themes, theme, reduceMotion, previe
 
   useEffect(() => {
     const root = gridRef.current;
-    if (!open || !root) { setVisibleBuiltIns([]); return; }
-    const inView = new Set<ThemeId>();
+    if (!open || !root) { setVisibleAnimatedIds([]); return; }
+    const inView = new Set<string>();
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
-        const id = (entry.target as HTMLElement).dataset.builtInEffect as ThemeId;
+        const id = (entry.target as HTMLElement).dataset.animatedEffect!;
         if (entry.isIntersecting && entry.intersectionRatio >= .25) inView.add(id);
         else inView.delete(id);
       }
-      const ids = builtInKey.split("|").filter(id => inView.has(id as ThemeId)) as ThemeId[];
-      setVisibleBuiltIns(previous => previous.join("|") === ids.join("|") ? previous : ids);
+      const ids = animatedKey.split("|").filter(id => inView.has(id));
+      setVisibleAnimatedIds(previous => previous.join("|") === ids.join("|") ? previous : ids);
     }, { root, threshold: .25 });
-    root.querySelectorAll("[data-built-in-effect]").forEach(element => observer.observe(element));
+    root.querySelectorAll("[data-animated-effect]").forEach(element => observer.observe(element));
     return () => observer.disconnect();
-  }, [open, builtInKey]);
+  }, [open, animatedKey]);
 
   useEffect(() => {
-    if (!motionEnabled || visibleBuiltIns.length < 3) return;
+    if (!motionEnabled || visibleAnimatedIds.length < 3) return;
     const timer = window.setInterval(() => setPhase(value => value + 1), EFFECT_PREVIEW_ROTATION_MS);
     return () => window.clearInterval(timer);
-  }, [motionEnabled, visibleBuiltIns.length]);
+  }, [motionEnabled, visibleAnimatedIds.length]);
 
   useEffect(() => {
     if (open) {
@@ -128,14 +127,14 @@ export default function EffectPicker({ open, themes, theme, reduceMotion, previe
   if (!mounted && !open) return null;
   return <section id="effect-picker" className={`effect-picker${open ? "" : " is-closing"}${reduceMotion ? " reduced" : ""}`} role="dialog" aria-labelledby="effect-picker-title" data-no-window-drag inert={!open || undefined}>
     <header className="effect-picker-header">
-      <div><h2 id="effect-picker-title">{t("controls.effects")}</h2><p>{t("effects.count", { count: themes.length })}</p></div>
+      <div><h2 id="effect-picker-title">{title ?? t("controls.effects")}</h2><p>{t("effects.count", { count: themes.length })}</p></div>
       <label className="effect-picker-search"><PlayerIcon name="search" /><input type="search" value={query} onChange={event => { setQuery(event.target.value); gridRef.current?.scrollTo({ top: 0 }); }} placeholder={t("effects.search")} aria-label={t("effects.search")} /></label>
       <button ref={closeRef} className="player-control-button effect-picker-close" onClick={() => { restoreFocusRef.current = true; onClose(); }} aria-label={t("effects.close")} title={t("effects.close")}><PlayerIcon name="close" /></button>
     </header>
     <div ref={gridRef} className="effect-picker-scroll" onKeyDown={moveFocus}>
       <div className="effect-picker-grid">
         {visibleThemes.map(item => <button key={item.id} className={`effect-choice${item.id === theme ? " is-selected" : ""}`} aria-label={item.label} aria-pressed={item.id === theme} title={item.label} onPointerEnter={() => setHoveredId(item.id)} onPointerLeave={() => setHoveredId(null)} onFocus={() => setFocusedId(item.id)} onBlur={() => setFocusedId(null)} onClick={() => { onSelect(item.id); restoreFocusRef.current = true; onClose(); }}>
-          <EffectThumbnail item={item} animate={animatedIds.includes(item.id as ThemeId)} />
+          <EffectThumbnail item={item} animate={animatedIds.includes(item.id)} />
           {item.id === theme && <span className="effect-selected-mark" aria-hidden="true"><PlayerIcon name="check" /></span>}
           <span className="effect-choice-name">{item.label}</span>
         </button>)}
@@ -147,31 +146,61 @@ export default function EffectPicker({ open, themes, theme, reduceMotion, previe
 
 function EffectThumbnail({ item, animate }: { item: VisualChoice; animate: boolean }) {
   const [failedUrl, setFailedUrl] = useState<string>();
-  const external = item.id.startsWith("external:");
-  return <span className={`effect-thumbnail ${external ? "external" : item.id}`} data-built-in-effect={external ? undefined : item.id}>
-    {item.previewUrl && failedUrl !== item.previewUrl
-      ? <img src={item.previewUrl} alt="" loading="lazy" decoding="async" onError={() => setFailedUrl(item.previewUrl)} />
-      : external ? <PlayerIcon name="effects" /> : <BuiltInPreview theme={item.id as ThemeId} animate={animate} />}
+  const [inView, setInView] = useState(false);
+  const hostRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const observer = new IntersectionObserver(entries => {
+      setInView(entries.some(entry => entry.isIntersecting));
+    }, { root: host.closest(".effect-picker-scroll"), rootMargin: "180px" });
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, []);
+  const preview = item.preview;
+  return <span ref={hostRef} className={`effect-thumbnail ${item.thumbnailClass}`} data-animated-effect={preview?.video ? item.id : undefined}>
+    {inView && preview?.video && animate ? <AnimatedPreview preview={preview} animate={animate} />
+      : inView && preview?.poster && failedUrl !== preview.poster
+        ? <PosterImage url={preview.poster} onError={() => setFailedUrl(preview.poster)} />
+        : <PlayerIcon name="effects" />}
   </span>;
 }
 
-function BuiltInPreview({ theme, animate }: { theme: ThemeId; animate: boolean }) {
+function PosterImage({ url, onError }: { url: string; onError: () => void }) {
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const image = ref.current;
+    if (image && image.getAttribute("src") !== url) image.src = url;
+    return () => { image?.removeAttribute("src"); };
+  }, [url]);
+  return <img ref={ref} src={url} alt="" decoding={imageDecodingMode()} onError={onError} />;
+}
+
+function AnimatedPreview({ preview, animate }: { preview: VisualPreview; animate: boolean }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
-  const preview = builtInEffectPreviews[theme];
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
     video.defaultMuted = true;
     video.muted = true;
     video.volume = 0;
-    if (animate && !failed) void video.play().catch(() => undefined);
+    if (video.getAttribute("poster") !== preview.poster) video.poster = preview.poster;
+    if (animate && !failed) {
+      if (video.getAttribute("src") !== preview.video) video.src = preview.video!;
+      void video.play().catch(() => undefined);
+    }
     else {
       video.pause();
       video.removeAttribute("src");
+      video.removeAttribute("poster");
       video.load();
     }
-    return () => video.pause();
-  }, [animate, failed]);
+    return () => {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    };
+  }, [animate, failed, preview.video, preview.poster]);
   return <video ref={videoRef} className="effect-built-in-preview" src={animate && !failed ? preview.video : undefined} poster={preview.poster} muted loop playsInline preload="none" disablePictureInPicture controlsList="nodownload noplaybackrate noremoteplayback" aria-hidden="true" onError={() => setFailed(true)} />;
 }

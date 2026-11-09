@@ -1,0 +1,20 @@
+{
+  "src-tauri/src/lib.rs": "b270d34ada11ca137df52d4375060dcc8ddd168d9cb33feb1856a1be4929c747",
+  "src-tauri/src/visuals.rs": "556c73d0dd2228ce79eb9b79b0185165ec7d1885a3070cce72d1a9f2d4892558",
+  "src-tauri/tauri.macos.conf.json": "956dd2cdcd66a5cf7fbe99e9a51577406d859ac4db0f2befdb6eb3c7bb76a484",
+  "src/App.tsx": "73cf96bbe938043cb6c18aa987495290085b18495b93acbe1698de7be00895a0",
+  "src/EffectPicker.tsx": "3f8dad329e2d758e5ca8148b1d4c5ee02987b2ba9ce83760e658253c3c611a42",
+  "src/lib/macVisualPolicy.ts": "2bf10b4b7ac497b99d0d1f0beab776e90b56949fa0f9bac83abcb1e0a2db2b7e",
+  "src/lib/visualLibrary.ts": "450a3a59c28fcd8bb3a9bd54a9ff95269af06ad80abfedefb3288250d5af2024",
+  "src/themes/DemoCanvasTheme.tsx": "9366b876e6af2e909e11a421aaed96e11357a1cc12633e588eb0f1bf4f666ea9",
+  "src/themes/ExternalVisualTheme.tsx": "fe80a2e8fc86ac603fb3dbdaaa19f58135b4d0d327195cdb49cd324acab9c299",
+  "src/themes/MacReducedMotionTheme.tsx": "faf32b50eeb1672b2f02cf7be022989131624fbcf988299a6f951a1b44ab5bf1",
+  "src/themes/MatrixEarthTheme.tsx": "2966ea09ec45f87f1e5a1a65ed332a0511befaeb4082546358bae2fad6072c17",
+  "src/themes/OceanGridTheme.tsx": "34b935000a4275084ff2cdb6e8a58a3d6149a1c76d0e5ca5a98d90d1cb98b0ef",
+  "src/themes/ParticlesTheme.tsx": "098d0854e363b75fb1f22f29ee92e5e20c452a7b2631f2d9556da2a2ac6e5ee8",
+  "src/themes/RainWindowTheme.tsx": "2c7a136964f79849c190597f2acda87b6193ac8d68cbad8b9ce34dc11d4165a7",
+  "src/themes/SpatialLyricsTheme.tsx": "c3fc7ce0666618879d9de0c489938d4916c5bd1189b9f4115ceb3ebe1c7342d1",
+  "src/themes/SpectrumRingTheme.tsx": "6fbe84c48fa25dcc541332d8e0dacea5ae2b8bf12350d098e2c7fc3f01845989",
+  "src/themes/TunnelGridTheme.tsx": "f010067f832b1a5f5673ba144d93e68ef9a06fe2839cd485dd0b07f64dba179b",
+  "src/themes/WaveTheme.tsx": "3bacdd7a7a905a717cc50366a5b8d7d52802c9da60e81d90c632187d0f8d6a79"
+}

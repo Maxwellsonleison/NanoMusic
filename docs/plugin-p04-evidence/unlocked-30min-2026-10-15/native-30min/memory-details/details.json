@@ -1,0 +1,32 @@
+{
+  "at": 1792061120104,
+  "pid": 56743,
+  "coalitionId": 35763,
+  "scope": "Passive logging only; no enabling of runtime GC tracing, no forced collection. Absence of emitted logs is not absence of GC.",
+  "predicate": "subsystem CONTAINS[c] \"JavaScriptCore\" OR category CONTAINS[c] \"GC\" OR eventMessage CONTAINS[c] \"garbage\"",
+  "vmTargetsMs": [
+    900000,
+    1740000,
+    1802000
+  ],
+  "events": [],
+  "vm": [
+    {
+      "at": 1792061816557,
+      "elapsedMs": 900465,
+      "durationMs": 565,
+      "source": "vmmap-full-0.txt"
+    },
+    {
+      "at": 1792062656393,
+      "elapsedMs": 1740301,
+      "durationMs": 648,
+      "source": "vmmap-full-1.txt"
+    }
+  ],
+  "errors": [],
+  "discardedNonJsonLines": 1,
+  "stopReason": "long run completed",
+  "stderr": "",
+  "endedAt": 1792062717353
+}

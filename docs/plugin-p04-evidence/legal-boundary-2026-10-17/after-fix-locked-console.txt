@@ -1,0 +1,8 @@
+file:///Users/cevil/develop/NanoMusic/scripts/extensions/theme-native-coexistence.mjs:57
+  throw Error("Console locked; native visible matrix is pending unlock");
+        ^
+
+Error: Console locked; native visible matrix is pending unlock
+    at file:///Users/cevil/develop/NanoMusic/scripts/extensions/theme-native-coexistence.mjs:57:9
+
+Node.js v24.19.0

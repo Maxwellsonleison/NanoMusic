@@ -1,0 +1,20 @@
+{
+  "startedAt": 1792072990555,
+  "hostPid": 70934,
+  "plan": {
+    "histories": false,
+    "commands": [
+      "leaks --noContent --fullStacks --quiet",
+      "heap -s",
+      "vmmap -summary"
+    ],
+    "commandTimeoutMs": 25000,
+    "scope": "native malloc only; not JS live heap/cache payload/performance gates",
+    "mutation": "none; stack logging must already be enabled in a separate diagnostic launch",
+    "pauseWarning": "Queries can suspend/touch memory; do not overlap timed gates",
+    "thresholdsChanged": false
+  },
+  "status": "pending",
+  "error": "Error: Expected exactly one coalition-verified WebContent",
+  "endedAt": 1792072990625
+}

@@ -1,0 +1,62 @@
+{
+  "platform": "darwin",
+  "mechanism": "feature-gated developer observer + SIGKILL/TerminateProcess + real SQLite WAL",
+  "results": [
+    {
+      "phase": "staged",
+      "passed": true,
+      "restored": "complete-old-version-and-config",
+      "safeMode": false,
+      "allPointersComplete": true
+    },
+    {
+      "phase": "install-files",
+      "passed": true,
+      "restored": "complete-old-version-and-config",
+      "safeMode": false,
+      "allPointersComplete": true
+    },
+    {
+      "phase": "migration-copy",
+      "passed": true,
+      "restored": "complete-old-version-and-config",
+      "safeMode": false,
+      "allPointersComplete": true
+    },
+    {
+      "phase": "candidate-saved",
+      "passed": true,
+      "restored": "complete-old-version-and-config",
+      "safeMode": false,
+      "allPointersComplete": true
+    },
+    {
+      "phase": "trial-open",
+      "passed": true,
+      "restored": "complete-old-version-and-config",
+      "safeMode": true,
+      "allPointersComplete": true
+    },
+    {
+      "phase": "before-version-commit",
+      "passed": true,
+      "restored": "complete-old-version-and-config",
+      "safeMode": true,
+      "allPointersComplete": true
+    },
+    {
+      "phase": "after-version-commit",
+      "passed": true,
+      "restored": "complete-new-version-and-config",
+      "safeMode": false,
+      "allPointersComplete": true
+    },
+    {
+      "phase": "cleanup",
+      "passed": true,
+      "restored": "complete-new-version-and-config",
+      "safeMode": false,
+      "allPointersComplete": true
+    }
+  ]
+}

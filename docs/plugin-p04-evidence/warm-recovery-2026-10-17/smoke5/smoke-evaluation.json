@@ -1,0 +1,16 @@
+{
+  "status": "short positive only; not full arm or memory acceptance",
+  "source": "c93362e7f5ecae9bc3aa27685d4e181bb4ce5b97",
+  "binarySha256": "7d5b41de1fbc2a23caae39727d78fdd2a40a87a99b1988bc15631a74ccaa6624",
+  "hostPid": 66406,
+  "activePoints": 2,
+  "recoveryPoints": 2,
+  "wallMs": 48078,
+  "instances": {
+    "active": 2,
+    "recovered": 0
+  },
+  "inspector": false,
+  "nativeProbes": false,
+  "thresholdsChanged": false
+}

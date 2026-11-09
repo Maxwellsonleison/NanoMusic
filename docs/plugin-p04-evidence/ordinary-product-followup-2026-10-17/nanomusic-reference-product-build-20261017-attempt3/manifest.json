@@ -1,0 +1,199 @@
+{
+  "reference": "998d5c623a20eeeeaacdf562d3dc7f7bd9baba3e",
+  "sourceArchiveSha256": "1b507a97b55b52834df6fed9abd39623f4052d5c5f3d4c3b2cf676f2755c232a",
+  "baselineBunLockSha256": "bc8bae3b9c8733b688b52abf21d1dd1651a99d0a18de40833f7c500a30fef402",
+  "baselineCargoLockSha256": "71a44bbe81f4c3163731095c28a2d00b61f88890c696f740eaa0e58d122b6f88",
+  "sharedInstalledLockFile": "bun.lock",
+  "sharedInstalledLockSha256": "87de61b2f58f8de3fd3b7be585685038e5f7a5fa203e9d56c4cc9eabc7ddb75d",
+  "dependencies": [
+    {
+      "name": "@tauri-apps/api",
+      "version": "2.11.1",
+      "baselineBunEntry": "@tauri-apps/api@2.11.1"
+    },
+    {
+      "name": "@tauri-apps/plugin-dialog",
+      "version": "2.7.1",
+      "baselineBunEntry": "@tauri-apps/plugin-dialog@2.7.1"
+    },
+    {
+      "name": "@vitejs/plugin-react",
+      "version": "6.0.3",
+      "baselineBunEntry": "@vitejs/plugin-react@6.0.3"
+    },
+    {
+      "name": "acorn",
+      "version": "8.17.0",
+      "baselineBunEntry": "acorn@8.17.0"
+    },
+    {
+      "name": "react",
+      "version": "19.2.7",
+      "baselineBunEntry": "react@19.2.7"
+    },
+    {
+      "name": "react-dom",
+      "version": "19.2.7",
+      "baselineBunEntry": "react-dom@19.2.7"
+    },
+    {
+      "name": "three",
+      "version": "0.185.1",
+      "baselineBunEntry": "three@0.185.1"
+    },
+    {
+      "name": "typescript",
+      "version": "7.0.2",
+      "baselineBunEntry": "typescript@7.0.2"
+    },
+    {
+      "name": "vite",
+      "version": "8.1.5",
+      "baselineBunEntry": "vite@8.1.5"
+    },
+    {
+      "name": "@tauri-apps/cli",
+      "version": "2.11.4",
+      "baselineBunEntry": "@tauri-apps/cli@2.11.4"
+    }
+  ],
+  "dependencyScope": "Both ordinary builds use the same installed node_modules tree;10 core/build versions also match baseline Bun lock. Not a reproduction of a historical binary.",
+  "question": "Whole-version ordinary product comparison; do not label differences as isolated plugin overhead",
+  "thresholdsChanged": false,
+  "identifier": "com.nanomusic.p4ref.r1792204721980",
+  "app": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Reference r1792204721980.app",
+  "binary": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Reference r1792204721980.app/Contents/MacOS/nanomusic",
+  "binarySha256": "73f421eb247bbbb8f5c67a5bf1691bf9f5c4e31866e3c36bf9da84aa17213195",
+  "frontendFiles": [
+    {
+      "path": "assets/acceptanceCapture-BOGwtGwQ.js",
+      "bytes": 35200,
+      "sha256": "617bfc08f75db161472ac8c9987833e4676478069818628ba01d9782de6cdeae"
+    },
+    {
+      "path": "assets/b3cSentinel-DW2qKRbS.js",
+      "bytes": 6918,
+      "sha256": "3d0a48ae1edef5c1be994aeebdf0aedf840143754022fd631e0ed5b88bcd2e79"
+    },
+    {
+      "path": "assets/core-C48C46vp.js",
+      "bytes": 3011,
+      "sha256": "a16a21679ebdeccb861c52afc3323293d874ebb332412d32aba0a4543737065a"
+    },
+    {
+      "path": "assets/earth-BtsEOHb7.mp4",
+      "bytes": 57282,
+      "sha256": "bf7270f4fd9aaba8a7cf39e5a4b6caa34d823f24d67ed94697beab6e492fff73"
+    },
+    {
+      "path": "assets/earth-land-points-CLAE9KtE.bin",
+      "bytes": 241956,
+      "sha256": "b08e2a617c7e1e342306317980d8376cd4a3e5c2103da6f640defbbd9de83fcc"
+    },
+    {
+      "path": "assets/index-BiZPV49H.css",
+      "bytes": 124946,
+      "sha256": "9597c956cf94805afaf57341b740536fd26571e36b2afe74ba1a0a998ddb35ce"
+    },
+    {
+      "path": "assets/index-aVBhHfUr.js",
+      "bytes": 940711,
+      "sha256": "c424e6a7903a54085b1074bb75156acaf2ff6fd7cf7cf60eb6f44b79dbefc1ae"
+    },
+    {
+      "path": "assets/ocean--deaS5uM.jpg",
+      "bytes": 6230,
+      "sha256": "b6e16f7aa3ad75ded5048412ce979d80a087e60932f4bc06ed6b966973fa9c44"
+    },
+    {
+      "path": "assets/ocean-Cm7BOSAN.mp4",
+      "bytes": 69923,
+      "sha256": "35fea362d9a9808c770d0938f57e79730e05882e3bcdd154178d4c867072d92c"
+    },
+    {
+      "path": "assets/particles-CW13PCL5.mp4",
+      "bytes": 102340,
+      "sha256": "00ea5ac9a90f792ea36e6cfaca54ff5e907a278c008d09e862f85c0cfe7fd051"
+    },
+    {
+      "path": "assets/particles-XUdKccN9.jpg",
+      "bytes": 9303,
+      "sha256": "743d86b2e4b5453bc99bc9638db0c7fb598515fe32a0ef4cef2bd0cd3e01499a"
+    },
+    {
+      "path": "assets/rain-C5ImIInc.jpg",
+      "bytes": 15356,
+      "sha256": "3c835aba4730db4096bddd19e565d126b12632a1257c752f9a35065846a146e3"
+    },
+    {
+      "path": "assets/rain-CeQ5bmqB.mp4",
+      "bytes": 67078,
+      "sha256": "b333f560105c3bdf68165a468a8d621ddd9680955fd318cdeab8a03b8f318483"
+    },
+    {
+      "path": "assets/rainwindow-BOhXqfws.mp4",
+      "bytes": 4541068,
+      "sha256": "1973498059af976702fd4875bcd3a91bd7ec4b3f3b9160d8da68d830c98e2a2f"
+    },
+    {
+      "path": "assets/sceneGraphBackend-CEtXkz_S.js",
+      "bytes": 572530,
+      "sha256": "e2b5c92d430fcba8d37906810bc894cd3e3704b3973f3c5aa3b81b0429d24d5c"
+    },
+    {
+      "path": "assets/sceneRenderExecutor-DR8RGLLM.js",
+      "bytes": 347295,
+      "sha256": "43b2822d0d7c99e0001ae42a38b8fcac6289681928893907233594c30bbc5744"
+    },
+    {
+      "path": "assets/sentinelGraphCheck-CetnPKsA.js",
+      "bytes": 6027,
+      "sha256": "549e2f1bbff244348b0bf85722270c648b7943a88903637dac8ff4d0e5bf1e4c"
+    },
+    {
+      "path": "assets/spatial-CmBZiLqX.mp4",
+      "bytes": 73409,
+      "sha256": "da4e8ce7828f6ece8cad513a7377baccd63240ae1c3eaec023c76f5a795d8e13"
+    },
+    {
+      "path": "assets/spatial-qkRP6rxe.jpg",
+      "bytes": 7990,
+      "sha256": "d63dbaeea587844420deeace40b7b03de45124a1bd32dfddbbb2cd89a3b4cbf4"
+    },
+    {
+      "path": "assets/spectrum-Zj9Apw7p.mp4",
+      "bytes": 37102,
+      "sha256": "c37df6108a1c9bff964c421c9f122715c0283bfec9b208aa0f9a2ca2ff0ce8e1"
+    },
+    {
+      "path": "assets/tunnel-BtxgJyve.mp4",
+      "bytes": 139594,
+      "sha256": "2e8ef8e26e2cd95d53fdcab31e5e887167bed42e2e84c13904c817197ba699c6"
+    },
+    {
+      "path": "assets/tunnel-Dpa6-ekf.jpg",
+      "bytes": 10756,
+      "sha256": "25844f409bafbf6eb9f4331205a9e460ce93ba5593f6babaa6758dc5c5895110"
+    },
+    {
+      "path": "assets/wave-DoaEBHQP.mp4",
+      "bytes": 71887,
+      "sha256": "b45171070573d0e9c28a9c91f34c67b979ddd653b61e162c1c9c7b28e026af33"
+    },
+    {
+      "path": "assets/wave-_lohkpxD.jpg",
+      "bytes": 4412,
+      "sha256": "e5d2216379b769a57b542c047cd5e00d74f55bef2956c70ac9b19b61095f2972"
+    },
+    {
+      "path": "index.html",
+      "bytes": 700,
+      "sha256": "e017c8af4498ba5653c8d8de7d0ab6fa3052b44c610133a3c6dfaafd3f8f8582"
+    }
+  ],
+  "backendFeatures": "--locked --no-default-features",
+  "qaEntry": false,
+  "devtools": false,
+  "performance": "not run by builder",
+  "windows": "pending"
+}

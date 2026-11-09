@@ -1,0 +1,9 @@
+
+> nanomusic@0.1.0 theme:check
+> node --experimental-strip-types scripts/extensions/theme-tool.mjs check /tmp/nanomusic-p4-cache-boundary-20261015/negative-fixtures/decode-plus4
+
+{
+  "code": "INVALID_PACKAGE",
+  "field": "view-001.json",
+  "message": "hard linked file"
+}

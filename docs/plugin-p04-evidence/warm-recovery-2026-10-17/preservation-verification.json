@@ -1,0 +1,123 @@
+{
+  "at": 1792228624539,
+  "verified": [
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/native-coexistence-2026-10-16",
+      "filesVerified": 217,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/coexistence-30min-2026-10-16",
+      "filesVerified": 229,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/coexistence-fixed30-2026-10-16",
+      "filesVerified": 208,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/native-background-controls-2026-10-16",
+      "filesVerified": 434,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/numeric-mixed30-2026-10-17",
+      "filesVerified": 127,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/legal-boundary-2026-10-17",
+      "filesVerified": 64,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/ordinary-product-2026-10-17",
+      "filesVerified": 13,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/legal-boundary-followup-2026-10-17",
+      "filesVerified": 138,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/user-paths-followup-2026-10-17",
+      "filesVerified": 131,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/ordinary-product-followup-2026-10-17",
+      "filesVerified": 33,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/ordinary-matrix-2026-10-17",
+      "filesVerified": 241,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/handle-fixed-mixed30-2026-10-17",
+      "filesVerified": 232,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/short-ownership-wave-2026-10-17",
+      "filesVerified": 188,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/stack16-wave-2026-10-17",
+      "filesVerified": 151,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/.p4-ordinary-evidence.local/20261017-run1",
+      "filesVerified": 7112,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/.p4-handle30-evidence.local/20261017-run2",
+      "filesVerified": 188,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/.p4-short-wave-evidence.local/20261017-run1",
+      "filesVerified": 198,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/.p4-stack16-evidence.local/20261017-run1",
+      "filesVerified": 163,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/cleanup-preservation-2026-10-17",
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/cleanup-preservation-2026-10-17/inventory.json",
+      "filesVerified": 29,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/.p4-warm-recovery-evidence.local/20261017-run6-and7",
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/warm-recovery-2026-10-17/final-local-raw-inventory.json",
+      "filesVerified": 305,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/.p4-warm-recovery-evidence.local/20261017-run4-and-smoke5",
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/warm-recovery-2026-10-17/run4-smoke5-local-raw-inventory.json",
+      "filesVerified": 95,
+      "allHashesMatch": true
+    },
+    {
+      "root": "/Users/cevil/develop/NanoMusic/.p4-warm-recovery-evidence.local/20261017-run3",
+      "inventory": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/warm-recovery-2026-10-17/run3-local-raw-inventory.json",
+      "filesVerified": 200,
+      "allHashesMatch": true
+    }
+  ],
+  "allHistoricalFilesMatch": true,
+  "oldCompleteAppsVerified": 36,
+  "productDiffContainsOnlyDevQa": true,
+  "notGitOrOffDeviceBackup": true
+}

@@ -1,0 +1,182 @@
+{
+  "scope": "Only explicit generated compiler-cache directories; keep all root executables and complete app bundles",
+  "paths": [
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/debug/deps",
+      "files": 38640,
+      "logicalBytes": 21436567194,
+      "allocatedFileBytesUniqueInodes": 11794620416,
+      "duKiB": 11518184,
+      "device": 16777234,
+      "inode": 1424143,
+      "purpose": "rebuildable compiler cache; not application bundle or raw evidence"
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/debug/build",
+      "files": 2363,
+      "logicalBytes": 888142094,
+      "allocatedFileBytesUniqueInodes": 894455808,
+      "duKiB": 873492,
+      "device": 16777234,
+      "inode": 1424146,
+      "purpose": "rebuildable compiler cache; not application bundle or raw evidence"
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/debug/incremental",
+      "files": 7399,
+      "logicalBytes": 6721825019,
+      "allocatedFileBytesUniqueInodes": 5615992832,
+      "duKiB": 5484368,
+      "device": 16777234,
+      "inode": 1424145,
+      "purpose": "rebuildable compiler cache; not application bundle or raw evidence"
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/debug/.fingerprint",
+      "files": 3754,
+      "logicalBytes": 1426478,
+      "allocatedFileBytesUniqueInodes": 15982592,
+      "duKiB": 15608,
+      "device": 16777234,
+      "inode": 1424144,
+      "purpose": "rebuildable compiler cache; not application bundle or raw evidence"
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/deps",
+      "files": 1321,
+      "logicalBytes": 1401108283,
+      "allocatedFileBytesUniqueInodes": 1403973632,
+      "duKiB": 1371068,
+      "device": 16777234,
+      "inode": 1442226,
+      "purpose": "rebuildable compiler cache; not application bundle or raw evidence"
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/build",
+      "files": 1931,
+      "logicalBytes": 355902995,
+      "allocatedFileBytesUniqueInodes": 362029056,
+      "duKiB": 353544,
+      "device": 16777234,
+      "inode": 1442229,
+      "purpose": "rebuildable compiler cache; not application bundle or raw evidence"
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/incremental",
+      "files": 0,
+      "logicalBytes": 0,
+      "allocatedFileBytesUniqueInodes": 0,
+      "duKiB": 0,
+      "device": 16777234,
+      "inode": 1442228,
+      "purpose": "rebuildable compiler cache; not application bundle or raw evidence"
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/.fingerprint",
+      "files": 2183,
+      "logicalBytes": 759887,
+      "allocatedFileBytesUniqueInodes": 9273344,
+      "duKiB": 9056,
+      "device": 16777234,
+      "inode": 1442227,
+      "purpose": "rebuildable compiler cache; not application bundle or raw evidence"
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/aarch64-apple-darwin/release/deps",
+      "files": 654,
+      "logicalBytes": 697032825,
+      "allocatedFileBytesUniqueInodes": 698433536,
+      "duKiB": 682064,
+      "device": 16777234,
+      "inode": 1531707,
+      "purpose": "rebuildable compiler cache; not application bundle or raw evidence"
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/aarch64-apple-darwin/release/build",
+      "files": 1128,
+      "logicalBytes": 41992449,
+      "allocatedFileBytesUniqueInodes": 44863488,
+      "duKiB": 43812,
+      "device": 16777234,
+      "inode": 1531710,
+      "purpose": "rebuildable compiler cache; not application bundle or raw evidence"
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/aarch64-apple-darwin/release/incremental",
+      "files": 0,
+      "logicalBytes": 0,
+      "allocatedFileBytesUniqueInodes": 0,
+      "duKiB": 0,
+      "device": 16777234,
+      "inode": 1531709,
+      "purpose": "rebuildable compiler cache; not application bundle or raw evidence"
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/aarch64-apple-darwin/release/.fingerprint",
+      "files": 941,
+      "logicalBytes": 461233,
+      "allocatedFileBytesUniqueInodes": 4112384,
+      "duKiB": 4016,
+      "device": 16777234,
+      "inode": 1531708,
+      "purpose": "rebuildable compiler cache; not application bundle or raw evidence"
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/x86_64-apple-darwin/release/deps",
+      "files": 657,
+      "logicalBytes": 700119814,
+      "allocatedFileBytesUniqueInodes": 701526016,
+      "duKiB": 685084,
+      "device": 16777234,
+      "inode": 1537544,
+      "purpose": "rebuildable compiler cache; not application bundle or raw evidence"
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/x86_64-apple-darwin/release/build",
+      "files": 1121,
+      "logicalBytes": 43405656,
+      "allocatedFileBytesUniqueInodes": 46215168,
+      "duKiB": 45132,
+      "device": 16777234,
+      "inode": 1537547,
+      "purpose": "rebuildable compiler cache; not application bundle or raw evidence"
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/x86_64-apple-darwin/release/incremental",
+      "files": 0,
+      "logicalBytes": 0,
+      "allocatedFileBytesUniqueInodes": 0,
+      "duKiB": 0,
+      "device": 16777234,
+      "inode": 1537546,
+      "purpose": "rebuildable compiler cache; not application bundle or raw evidence"
+    },
+    {
+      "path": "/Users/cevil/develop/NanoMusic/src-tauri/target/x86_64-apple-darwin/release/.fingerprint",
+      "files": 945,
+      "logicalBytes": 474177,
+      "allocatedFileBytesUniqueInodes": 4141056,
+      "duKiB": 4044,
+      "device": 16777234,
+      "inode": 1537545,
+      "purpose": "rebuildable compiler cache; not application bundle or raw evidence"
+    }
+  ],
+  "estimatedDuKiB": 21089472,
+  "notDeleted": [
+    "All *.local evidence and original /tmp raw records",
+    "All release/bundle applications",
+    "All root debug/release/architecture executables",
+    "node_modules, dist, fixtures, external materials",
+    "Git objects, refs, locks and historical successful/failed/aborted evidence"
+  ],
+  "executeRequires": "Recheck exact directory identities, target-open files and active processes; no product mutation",
+  "reclaimEstimate": {
+    "uniqueFiles": 34647,
+    "uniqueAllocatedFileBytes": 19097034752,
+    "allLinksInDeletionSetAllocatedBytes": 19097034752,
+    "partialLinkFiles": 0,
+    "estimateLimit": "APFS shared/compressed extents and retained hardlinks can change actual free space; measure df and whole-target du after deletion."
+  },
+  "estimatedDuKiBIsAdditive": false
+}

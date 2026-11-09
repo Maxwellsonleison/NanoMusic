@@ -1,0 +1,12 @@
+{
+  "at": 1792221560.338965,
+  "command": [
+    "ps",
+    "-axo",
+    "pid,ppid,etime,%cpu,command"
+  ],
+  "exitCode": 0,
+  "stdout": "36243  1668 04:16:35   0.0 /Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node --experimental-vm-modules /var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/.tmpT0wZBG/kernel.js --session-id edfdbeffa0cc4161b95278ee11c57237 --working-dir /Users/cevil/develop/NanoMusic\n36244  1668 04:16:35   0.0 /Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node /var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/.tmpT0wZBG/trusted-worker.js /Users/cevil/develop/NanoMusic\n39218 39205 03:28:40   0.0 node /Users/cevil/develop/Unlimit/node_modules/.bin/vite --host 127.0.0.1 --port 5173\n",
+  "stderr": "",
+  "selection": "Build/test and project-related rows only; unrelated applications omitted"
+}

@@ -1,0 +1,13 @@
+✔ controls require complete real-duration phases, plugin absence and continuous media (0.839333ms)
+✔ stale tags outside a phase or mixed PIDs cannot provide control RSS evidence (0.430166ms)
+✔ control witness deduplicates identities and refuses strong metadata references (0.857166ms)
+✔ a real GC can collect an object while its control witness remains registered (47.45175ms)
+✔ QA baseline retains stable identities without retaining retired DOM owners (48.537208ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 101.637667

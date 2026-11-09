@@ -1,0 +1,17 @@
+{
+  "at": 1792075075.788974,
+  "hosts": [
+    {
+      "pid": 70503,
+      "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Packaged.app/Contents/MacOS/nanomusic",
+      "signal": "SIGTERM"
+    },
+    {
+      "pid": 70934,
+      "command": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Inspector.app/Contents/MacOS/nanomusic",
+      "signal": "SIGTERM"
+    }
+  ],
+  "remainingOwnedProcesses": "",
+  "allGone": true
+}

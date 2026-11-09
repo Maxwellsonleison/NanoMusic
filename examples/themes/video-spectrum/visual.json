@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "layers": [
+    {
+      "id": "backdrop",
+      "type": "solid",
+      "color": "#101018"
+    },
+    {
+      "id": "loop",
+      "type": "video",
+      "asset": "assets/loop.mp4",
+      "opacity": 0.65
+    },
+    {
+      "id": "spectrum",
+      "type": "spectrum-bars",
+      "rect": [
+        0.1,
+        0.4,
+        0.8,
+        0.35
+      ],
+      "bars": 32,
+      "color": "#B9A0FF"
+    }
+  ]
+}

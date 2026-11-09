@@ -1,0 +1,123 @@
+{
+  "license": "project-owned / CC0 fixtures, no user media",
+  "functionalAudioSeconds": 600,
+  "functionalVideoSeconds": 120,
+  "notPerformanceFixture": true,
+  "files": [
+    {
+      "path": "compose.swift",
+      "bytes": 995,
+      "sha256": "746f883f8102715311f49c8a9adeb40feeb3d3e74d017bcdfe8e4b82a85451f3"
+    },
+    {
+      "path": "media/Coex Audio.lrc",
+      "bytes": 2211,
+      "sha256": "f5e331b4621067a8eea39248c2411cd680d6f6911fe555d7f425833f392d1934"
+    },
+    {
+      "path": "media/Coex Audio.wav",
+      "bytes": 9600044,
+      "sha256": "a92941e91d1b5d41bedc130ad4d4df3d0490545bee2519873d0de17a8b43fc01"
+    },
+    {
+      "path": "media/Coex Movie.mp4",
+      "bytes": 37652415,
+      "sha256": "a430f8e2dded0a305093cb0ee171ce5e56112234719128a2f537353d83504ed3"
+    },
+    {
+      "path": "packages/2.0.0/LICENSE.txt",
+      "bytes": 92,
+      "sha256": "366b8f804b6a251ae0b4e0e74042fac4b6d80f4d4f577e5fadd382e3c37878f9"
+    },
+    {
+      "path": "packages/2.0.0/README.txt",
+      "bytes": 238,
+      "sha256": "fbe9cc5b65fa21b795fa934b62472c6d5bb2ebaaaec0d449cfb58547f80c87bc"
+    },
+    {
+      "path": "packages/2.0.0/effect.json",
+      "bytes": 367,
+      "sha256": "958617a20656aefc23224e5da5c351ef5240a61beaaa51e3ea41e3b765e1e1a6"
+    },
+    {
+      "path": "packages/2.0.0/lyrics.json",
+      "bytes": 193,
+      "sha256": "856c531d4ae11d088661ada3a34f85654518e9500291d44284d72a4de7022dc6"
+    },
+    {
+      "path": "packages/2.0.0/manifest.json",
+      "bytes": 1437,
+      "sha256": "47f73b3d5091122e09100391c2592415ecb54f9ee8062892263f96a64eae2488"
+    },
+    {
+      "path": "packages/2.0.0/skin.json",
+      "bytes": 622,
+      "sha256": "e04e2f33518ffc28eb58717bb981435c25985e52fe5387729237e7965ba576fa"
+    },
+    {
+      "path": "packages/2.1.0/LICENSE.txt",
+      "bytes": 92,
+      "sha256": "366b8f804b6a251ae0b4e0e74042fac4b6d80f4d4f577e5fadd382e3c37878f9"
+    },
+    {
+      "path": "packages/2.1.0/README.txt",
+      "bytes": 238,
+      "sha256": "fbe9cc5b65fa21b795fa934b62472c6d5bb2ebaaaec0d449cfb58547f80c87bc"
+    },
+    {
+      "path": "packages/2.1.0/effect.json",
+      "bytes": 367,
+      "sha256": "958617a20656aefc23224e5da5c351ef5240a61beaaa51e3ea41e3b765e1e1a6"
+    },
+    {
+      "path": "packages/2.1.0/lyrics.json",
+      "bytes": 193,
+      "sha256": "856c531d4ae11d088661ada3a34f85654518e9500291d44284d72a4de7022dc6"
+    },
+    {
+      "path": "packages/2.1.0/manifest.json",
+      "bytes": 1437,
+      "sha256": "e94c0348d18899cfef8e3fbd390bec7a75cd5124acc7b3cf14920fec0b65eae6"
+    },
+    {
+      "path": "packages/2.1.0/skin.json",
+      "bytes": 622,
+      "sha256": "27cd643d729104c8600e60982d92a252fd8da98d048ae86e155d1e0c3c7a6aa5"
+    },
+    {
+      "path": "video-composition.txt",
+      "bytes": 4558,
+      "sha256": "c1984844a9cf767a26b90f7438412af4c8f7010a2a7ce4132e8aa66b8cd71e38"
+    },
+    {
+      "path": "visuals/no-movement/project.json",
+      "bytes": 98,
+      "sha256": "5de15829edfaa388c877cc0394d6baabee78ddd283f896ffbe6359661598b84e"
+    },
+    {
+      "path": "visuals/no-movement/scene.pkg",
+      "bytes": 2013,
+      "sha256": "f64afeae35a84d63f11fd025174134bfb3de75b4857ea60b8b22145f5ab8ff17"
+    },
+    {
+      "path": "visuals/video/loop.mp4",
+      "bytes": 37652415,
+      "sha256": "a430f8e2dded0a305093cb0ee171ce5e56112234719128a2f537353d83504ed3"
+    },
+    {
+      "path": "visuals/video/project.json",
+      "bytes": 69,
+      "sha256": "314f1e8e51e812fc5dbaebca4b58a22973a76789d896c62def3f71c2a5842915"
+    },
+    {
+      "path": "visuals/web/index.html",
+      "bytes": 1255,
+      "sha256": "15312e6e3e7440f16427ce6d87e06422d691dc72ce560c0a50140b5a2e693860"
+    },
+    {
+      "path": "visuals/web/project.json",
+      "bytes": 100,
+      "sha256": "78660a9e63097e234213e303b764fed23f4d06446e422316a6c94a23cd2927d2"
+    }
+  ]
+}

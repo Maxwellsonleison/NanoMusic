@@ -1,0 +1,9 @@
+{
+  "writtenAt": 1792072625040.8982,
+  "coreSelectedAt": 1792072576787,
+  "afterCoreMs": [
+    60000,
+    120000
+  ],
+  "note": "No explicit GC/cache relief. Other QA Inspector app can be foreground; not a foreground performance gate."
+}

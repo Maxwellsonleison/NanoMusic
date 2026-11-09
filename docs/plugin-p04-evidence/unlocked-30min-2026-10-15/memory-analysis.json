@@ -1,0 +1,431 @@
+{
+  "thresholdsChanged": false,
+  "scope": "Native dev/debug, React development; diagnostics are not release memory acceptance",
+  "active": {
+    "status": "measured, diagnostic only",
+    "observations": 16,
+    "firstElapsedMs": 64393,
+    "lastElapsedMs": 1800220,
+    "pid": 56743,
+    "rss": {
+      "firstMiB": 211.4375,
+      "lastMiB": 323.21875,
+      "netGrowthMiB": 111.78125,
+      "sampledMinimumMiB": 211.4375,
+      "sampledPeakMiB": 323.21875,
+      "decreaseIntervals": []
+    },
+    "footprint": {
+      "firstMiB": 109.9698257446289,
+      "lastMiB": 170.79811096191406,
+      "netGrowthMiB": 60.828285217285156,
+      "sampledMinimumMiB": 109.9698257446289,
+      "sampledPeakMiB": 170.79811096191406,
+      "decreaseIntervals": [
+        {
+          "fromElapsedMs": 360258,
+          "toElapsedMs": 480471,
+          "dropMiB": 1
+        },
+        {
+          "fromElapsedMs": 1080330,
+          "toElapsedMs": 1200315,
+          "dropMiB": 21.25
+        }
+      ]
+    },
+    "thresholdsAdded": false,
+    "cacheConclusion": "RSS/reclaimable/VM-region differences can support a cache or residency hypothesis; they do not identify a cache owner.",
+    "gcConclusion": "A downward step alone is not proof of GC. Require an actual GC event or equivalent live-heap evidence.",
+    "leakConclusion": "No retained-object or allocation-stack evidence is supplied by these metrics alone; cannot prove or exclude a leak.",
+    "errors": []
+  },
+  "postLongBoundary": [
+    {
+      "at": 1792062718376,
+      "elapsedMs": 1802284,
+      "pid": 56743,
+      "coalitionId": 35763,
+      "attributionVerified": true,
+      "rssKiB": 332208,
+      "rssSampleAt": 1792062717867,
+      "footprintBytes": 201655568,
+      "reclaimableBytes": 169934848,
+      "dirtyBytes": 201655568,
+      "cleanBytes": 20070400,
+      "source": "footprint-16.json",
+      "observationDurationMs": 22
+    }
+  ],
+  "allocator": [
+    {
+      "source": "memory-observations/vmmap-early-full-summary.txt",
+      "elapsedMs": null,
+      "residentBytes": 141767475.2,
+      "dirtyBytes": 84095795.2,
+      "allocationCount": 195347,
+      "allocatedBytes": 68157440,
+      "fragmentBytes": 16043212.8,
+      "precision": "rounded vmmap display, diagnostic only"
+    },
+    {
+      "source": "memory-details/vmmap-full-0.txt",
+      "elapsedMs": 900465,
+      "residentBytes": 185178521.6,
+      "dirtyBytes": 125619404.8,
+      "allocationCount": 356230,
+      "allocatedBytes": 105277030.4,
+      "fragmentBytes": 20447232,
+      "precision": "rounded vmmap display, diagnostic only"
+    },
+    {
+      "source": "memory-details/vmmap-full-1.txt",
+      "elapsedMs": 1740301,
+      "residentBytes": 238655897.6,
+      "dirtyBytes": 174063616,
+      "allocationCount": 526530,
+      "allocatedBytes": 147220070.4,
+      "fragmentBytes": 26843545.6,
+      "precision": "rounded vmmap display, diagnostic only"
+    }
+  ],
+  "retention": {
+    "early": {
+      "at": 1792061363665,
+      "elapsedMs": 447573,
+      "pid": 56743,
+      "durationMs": 888,
+      "status": "collected",
+      "bytes": 204458,
+      "performanceMeasureObjects": 11557,
+      "mallocBytes": 86810272
+    },
+    "late": {
+      "label": "soak-late",
+      "at": 1792062656331,
+      "durationMs": 1069,
+      "pid": 56743,
+      "coalitionId": 35763,
+      "rssKiB": 327824,
+      "rssAt": 1792062656139,
+      "footprintBytes": 176588048,
+      "performanceMeasureObjects": 46805,
+      "performanceMeasureObjectBytes": 2246640,
+      "mallocNodes": 541714,
+      "mallocBytes": 152148336,
+      "footprintSource": "soak-late-footprint.json",
+      "heapSource": "soak-late-heap.txt"
+    },
+    "deltaMeasureObjects": 35248,
+    "deltaMallocMiB": 62.31123352050781,
+    "conclusion": "PerformanceMeasure count growth confirmed; independent clearMeasures control confirms contribution of dev User Timing retention. Total 30min RSS growth is not fully attributed."
+  },
+  "passiveGc": {
+    "events": 0,
+    "stderr": "",
+    "errors": [],
+    "conclusion": "No matching events emitted; cannot infer no GC or attribute footprint drops to GC."
+  },
+  "releaseAcceptance": "pending",
+  "independentControl": {
+    "complete": true,
+    "elapsedMs": 332163,
+    "clearedEntries": 5067,
+    "immediateAfterClear": 0,
+    "records": [
+      {
+        "label": "control-start",
+        "at": 1792062861223,
+        "measureCount": 136,
+        "topMeasureNames": [
+          [
+            "​AudioNode",
+            39
+          ],
+          [
+            "Update",
+            21
+          ],
+          [
+            "Mount",
+            17
+          ],
+          [
+            "​InstalledThemeHost",
+            9
+          ],
+          [
+            "​DeclarativeTheme",
+            9
+          ],
+          [
+            "​ThemeBoundary",
+            9
+          ],
+          [
+            "​DeclarativeThemeView",
+            9
+          ],
+          [
+            "​VisualThemeHost",
+            7
+          ],
+          [
+            "​BuiltInVisualAdapter",
+            7
+          ],
+          [
+            "Cascading Update",
+            4
+          ]
+        ]
+      },
+      {
+        "label": "control-grow-1",
+        "at": 1792062921224,
+        "measureCount": 1703,
+        "topMeasureNames": [
+          [
+            "​AudioNode",
+            1258
+          ],
+          [
+            "Update",
+            347
+          ],
+          [
+            "​VideoNode",
+            26
+          ],
+          [
+            "Mount",
+            17
+          ],
+          [
+            "​InstalledThemeHost",
+            9
+          ],
+          [
+            "​DeclarativeTheme",
+            9
+          ],
+          [
+            "​ThemeBoundary",
+            9
+          ],
+          [
+            "​DeclarativeThemeView",
+            9
+          ],
+          [
+            "​VisualThemeHost",
+            7
+          ],
+          [
+            "​BuiltInVisualAdapter",
+            7
+          ]
+        ]
+      },
+      {
+        "label": "control-grow-2",
+        "at": 1792062981226,
+        "measureCount": 3265,
+        "topMeasureNames": [
+          [
+            "​AudioNode",
+            2497
+          ],
+          [
+            "Update",
+            654
+          ],
+          [
+            "​VideoNode",
+            42
+          ],
+          [
+            "Mount",
+            17
+          ],
+          [
+            "​InstalledThemeHost",
+            9
+          ],
+          [
+            "​DeclarativeTheme",
+            9
+          ],
+          [
+            "​ThemeBoundary",
+            9
+          ],
+          [
+            "​DeclarativeThemeView",
+            9
+          ],
+          [
+            "​VisualThemeHost",
+            7
+          ],
+          [
+            "​BuiltInVisualAdapter",
+            7
+          ]
+        ]
+      },
+      {
+        "label": "control-grow-3",
+        "at": 1792063041222,
+        "measureCount": 4821,
+        "topMeasureNames": [
+          [
+            "​AudioNode",
+            3725
+          ],
+          [
+            "Update",
+            967
+          ],
+          [
+            "​VideoNode",
+            57
+          ],
+          [
+            "Mount",
+            17
+          ],
+          [
+            "​InstalledThemeHost",
+            9
+          ],
+          [
+            "​DeclarativeTheme",
+            9
+          ],
+          [
+            "​ThemeBoundary",
+            9
+          ],
+          [
+            "​DeclarativeThemeView",
+            9
+          ],
+          [
+            "​VisualThemeHost",
+            7
+          ],
+          [
+            "​BuiltInVisualAdapter",
+            7
+          ]
+        ]
+      },
+      {
+        "label": "control-after-clear",
+        "at": 1792063052145,
+        "measureCount": 9,
+        "topMeasureNames": [
+          [
+            "​AudioNode",
+            7
+          ],
+          [
+            "Update",
+            2
+          ]
+        ]
+      },
+      {
+        "label": "control-natural-1",
+        "at": 1792063122454,
+        "measureCount": 1818,
+        "topMeasureNames": [
+          [
+            "​AudioNode",
+            1442
+          ],
+          [
+            "Update",
+            353
+          ],
+          [
+            "​VideoNode",
+            23
+          ]
+        ]
+      },
+      {
+        "label": "control-natural-2",
+        "at": 1792063182455,
+        "measureCount": 3363,
+        "topMeasureNames": [
+          [
+            "​AudioNode",
+            2677
+          ],
+          [
+            "Update",
+            651
+          ],
+          [
+            "​VideoNode",
+            35
+          ]
+        ]
+      }
+    ],
+    "nativeSamples": [
+      {
+        "label": "memory-control-before-clear",
+        "at": 1792063041310,
+        "durationMs": 774,
+        "pid": 93881,
+        "coalitionId": 35763,
+        "rssKiB": 232416,
+        "rssAt": 1792063041143,
+        "footprintBytes": 128287872,
+        "performanceMeasureObjects": 4827,
+        "performanceMeasureObjectBytes": 231696,
+        "mallocNodes": 227475,
+        "mallocBytes": 77491692,
+        "footprintSource": "memory-control-before-clear-footprint.json",
+        "heapSource": "memory-control-before-clear-heap.txt"
+      },
+      {
+        "label": "memory-control-after-clear",
+        "at": 1792063051405,
+        "durationMs": 750,
+        "pid": 93881,
+        "coalitionId": 35763,
+        "rssKiB": 233216,
+        "rssAt": 1792063049363,
+        "footprintBytes": 128812160,
+        "performanceMeasureObjects": 8,
+        "performanceMeasureObjectBytes": 384,
+        "mallocNodes": 183972,
+        "mallocBytes": 66777212,
+        "footprintSource": "memory-control-after-clear-footprint.json",
+        "heapSource": "memory-control-after-clear-heap.txt"
+      },
+      {
+        "label": "memory-control-after-natural",
+        "at": 1792063182538,
+        "durationMs": 767,
+        "pid": 93881,
+        "coalitionId": 35763,
+        "rssKiB": 234400,
+        "rssAt": 1792063181044,
+        "footprintBytes": 126731416,
+        "performanceMeasureObjects": 3369,
+        "performanceMeasureObjectBytes": 161712,
+        "mallocNodes": 218794,
+        "mallocBytes": 74296572,
+        "footprintSource": "memory-control-after-natural-footprint.json",
+        "heapSource": "memory-control-after-natural-heap.txt"
+      }
+    ],
+    "immediateMallocDropMiB": 10.218124389648438,
+    "conclusion": "One clearMeasures nearly eliminated native PerformanceMeasure objects and reduced allocated bytes; counts regrew during continued playback. Confirms dev User Timing retention contribution. RSS/footprint did not synchronously fall. Does not identify all RSS/cache owners, prove GC, or establish release-build stability."
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "android-m0",
+  "description": "Local main webview, app-private media and explicit native document selection; no desktop file dialogs",
+  "platforms": ["android"],
+  "windows": ["main"],
+  "permissions": ["core:default", "android-m0-commands"]
+}

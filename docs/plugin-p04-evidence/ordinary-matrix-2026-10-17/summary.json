@@ -1,0 +1,524 @@
+{
+  "status": "27 CPU and27 profiled GPU windows replayed; mandatory frame/VRAM gates pending",
+  "cpuWindowCount": 27,
+  "gpuWindowCount": 27,
+  "formalProfilerCpuOverlap": false,
+  "rows": [
+    {
+      "arm": "reference-none",
+      "theme": "wave",
+      "cpuPercentOneCore": {
+        "host": {
+          "median": 5.969759337563712,
+          "min": 5.576709246356761,
+          "max": 7.5645222650060715,
+          "values": [
+            5.969759337563712,
+            7.5645222650060715,
+            5.576709246356761
+          ]
+        },
+        "renderer": {
+          "median": 11.950091242193043,
+          "min": 11.541534719289782,
+          "max": 13.93464627764272,
+          "values": [
+            11.541534719289782,
+            13.93464627764272,
+            11.950091242193043
+          ]
+        },
+        "gpu": {
+          "median": 19.50121383604135,
+          "min": 19.11037203790991,
+          "max": 19.518482362248786,
+          "values": [
+            19.50121383604135,
+            19.11037203790991,
+            19.518482362248786
+          ]
+        }
+      },
+      "profiledGpuServiceExecutionPercent": {
+        "median": 7.705591439999999,
+        "min": 7.586531959999999,
+        "max": 7.719373440000001,
+        "values": [
+          7.586531959999999,
+          7.719373440000001,
+          7.705591439999999
+        ]
+      },
+      "resourceByteAvailability": {
+        "ownedRows": 9599,
+        "otherRows": 0,
+        "unattributedRows": 0,
+        "validVideoMemoryByteCells": 0,
+        "missingVideoMemoryByteCells": 9599,
+        "verdict": "Exact VRAM pending; event subset is not an inventory of all live allocations; missing/sentinel bytes are not zero"
+      },
+      "binarySha256": "73f421eb247bbbb8f5c67a5bf1691bf9f5c4e31866e3c36bf9da84aa17213195",
+      "cpuEvidence": "reference-none-wave-cpu-attempt2/result.json",
+      "gpuEvidence": "reference-none-wave-metal/analysis.json"
+    },
+    {
+      "arm": "reference-none",
+      "theme": "spatial",
+      "cpuPercentOneCore": {
+        "host": {
+          "median": 6.375029275528974,
+          "min": 6.370776400065492,
+          "max": 6.771833912561842,
+          "values": [
+            6.771833912561842,
+            6.375029275528974,
+            6.370776400065492
+          ]
+        },
+        "renderer": {
+          "median": 13.945376540219675,
+          "min": 12.741552800130984,
+          "max": 14.738697339105233,
+          "values": [
+            14.738697339105233,
+            13.945376540219675,
+            12.741552800130984
+          ]
+        },
+        "gpu": {
+          "median": 10.352511650106337,
+          "min": 9.960983243014015,
+          "max": 10.356922454506416,
+          "values": [
+            10.356922454506416,
+            9.960983243014015,
+            10.352511650106337
+          ]
+        }
+      },
+      "profiledGpuServiceExecutionPercent": {
+        "median": 6.877208560000001,
+        "min": 6.56072336,
+        "max": 7.115060400000001,
+        "values": [
+          6.877208560000001,
+          6.56072336,
+          7.115060400000001
+        ]
+      },
+      "resourceByteAvailability": {
+        "ownedRows": 1322,
+        "otherRows": 0,
+        "unattributedRows": 0,
+        "validVideoMemoryByteCells": 0,
+        "missingVideoMemoryByteCells": 1322,
+        "verdict": "Exact VRAM pending; event subset is not an inventory of all live allocations; missing/sentinel bytes are not zero"
+      },
+      "binarySha256": "73f421eb247bbbb8f5c67a5bf1691bf9f5c4e31866e3c36bf9da84aa17213195",
+      "cpuEvidence": "reference-none-spatial-cpu/result.json",
+      "gpuEvidence": "reference-none-spatial-metal/analysis.json"
+    },
+    {
+      "arm": "reference-none",
+      "theme": "earth",
+      "cpuPercentOneCore": {
+        "host": {
+          "median": 6.765602436401844,
+          "min": 6.3693762504511255,
+          "max": 7.168823563423138,
+          "values": [
+            6.765602436401844,
+            7.168823563423138,
+            6.3693762504511255
+          ]
+        },
+        "renderer": {
+          "median": 13.531204872803688,
+          "min": 11.942580469595878,
+          "max": 13.93937915110048,
+          "values": [
+            13.531204872803688,
+            13.93937915110048,
+            11.942580469595878
+          ]
+        },
+        "gpu": {
+          "median": 9.551438733743721,
+          "min": 9.1559783600235,
+          "max": 11.549771296626291,
+          "values": [
+            9.551438733743721,
+            11.549771296626291,
+            9.1559783600235
+          ]
+        }
+      },
+      "profiledGpuServiceExecutionPercent": {
+        "median": 7.50140472,
+        "min": 7.36939036,
+        "max": 7.51048532,
+        "values": [
+          7.51048532,
+          7.50140472,
+          7.36939036
+        ]
+      },
+      "resourceByteAvailability": {
+        "ownedRows": 1312,
+        "otherRows": 0,
+        "unattributedRows": 0,
+        "validVideoMemoryByteCells": 0,
+        "missingVideoMemoryByteCells": 1312,
+        "verdict": "Exact VRAM pending; event subset is not an inventory of all live allocations; missing/sentinel bytes are not zero"
+      },
+      "binarySha256": "73f421eb247bbbb8f5c67a5bf1691bf9f5c4e31866e3c36bf9da84aa17213195",
+      "cpuEvidence": "reference-none-earth-cpu/result.json",
+      "gpuEvidence": "reference-none-earth-metal/analysis.json"
+    },
+    {
+      "arm": "candidate-none",
+      "theme": "wave",
+      "cpuPercentOneCore": {
+        "host": {
+          "median": 5.578354126167212,
+          "min": 4.776172590062849,
+          "max": 7.167040868952809,
+          "values": [
+            7.167040868952809,
+            4.776172590062849,
+            5.578354126167212
+          ]
+        },
+        "renderer": {
+          "median": 11.953615984644008,
+          "min": 10.746388327641384,
+          "max": 14.732250675069656,
+          "values": [
+            14.732250675069656,
+            10.746388327641384,
+            11.953615984644008
+          ]
+        },
+        "gpu": {
+          "median": 19.112108983874123,
+          "min": 17.11461844772522,
+          "max": 19.524239441585234,
+          "values": [
+            19.112108983874123,
+            17.11461844772522,
+            19.524239441585234
+          ]
+        }
+      },
+      "profiledGpuServiceExecutionPercent": {
+        "median": 8.31164704,
+        "min": 8.30762888,
+        "max": 8.41983684,
+        "values": [
+          8.41983684,
+          8.30762888,
+          8.31164704
+        ]
+      },
+      "resourceByteAvailability": {
+        "ownedRows": 9566,
+        "otherRows": 0,
+        "unattributedRows": 0,
+        "validVideoMemoryByteCells": 0,
+        "missingVideoMemoryByteCells": 9566,
+        "verdict": "Exact VRAM pending; event subset is not an inventory of all live allocations; missing/sentinel bytes are not zero"
+      },
+      "binarySha256": "35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a",
+      "cpuEvidence": "candidate-none-wave-cpu/result.json",
+      "gpuEvidence": "candidate-none-wave-metal/analysis.json"
+    },
+    {
+      "arm": "candidate-none",
+      "theme": "spatial",
+      "cpuPercentOneCore": {
+        "host": {
+          "median": 7.169369406911665,
+          "min": 7.163305667293103,
+          "max": 7.563801223639856,
+          "values": [
+            7.163305667293103,
+            7.169369406911665,
+            7.563801223639856
+          ]
+        },
+        "renderer": {
+          "median": 14.331412844791252,
+          "min": 14.326611334586206,
+          "max": 14.737037114207302,
+          "values": [
+            14.326611334586206,
+            14.737037114207302,
+            14.331412844791252
+          ]
+        },
+        "gpu": {
+          "median": 11.146654434837705,
+          "min": 10.754054110367498,
+          "max": 11.938842778821886,
+          "values": [
+            11.938842778821886,
+            10.754054110367498,
+            11.146654434837705
+          ]
+        }
+      },
+      "profiledGpuServiceExecutionPercent": {
+        "median": 7.62869512,
+        "min": 7.51883356,
+        "max": 7.97544808,
+        "values": [
+          7.62869512,
+          7.97544808,
+          7.51883356
+        ]
+      },
+      "resourceByteAvailability": {
+        "ownedRows": 1337,
+        "otherRows": 0,
+        "unattributedRows": 0,
+        "validVideoMemoryByteCells": 0,
+        "missingVideoMemoryByteCells": 1337,
+        "verdict": "Exact VRAM pending; event subset is not an inventory of all live allocations; missing/sentinel bytes are not zero"
+      },
+      "binarySha256": "35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a",
+      "cpuEvidence": "candidate-none-spatial-cpu/result.json",
+      "gpuEvidence": "candidate-none-spatial-metal/analysis.json"
+    },
+    {
+      "arm": "candidate-none",
+      "theme": "earth",
+      "cpuPercentOneCore": {
+        "host": {
+          "median": 7.559816927096542,
+          "min": 7.558226313521257,
+          "max": 7.567846930707814,
+          "values": [
+            7.558226313521257,
+            7.559816927096542,
+            7.567846930707814
+          ]
+        },
+        "renderer": {
+          "median": 14.323863651340904,
+          "min": 13.542462928634938,
+          "max": 14.718651242120353,
+          "values": [
+            14.718651242120353,
+            14.323863651340904,
+            13.542462928634938
+          ]
+        },
+        "gpu": {
+          "median": 11.934041547665148,
+          "min": 10.75430879626891,
+          "max": 12.33443814421013,
+          "values": [
+            11.934041547665148,
+            12.33443814421013,
+            10.75430879626891
+          ]
+        }
+      },
+      "profiledGpuServiceExecutionPercent": {
+        "median": 7.0741301199999995,
+        "min": 6.8517182,
+        "max": 7.905341559999999,
+        "values": [
+          7.905341559999999,
+          7.0741301199999995,
+          6.8517182
+        ]
+      },
+      "resourceByteAvailability": {
+        "ownedRows": 1316,
+        "otherRows": 0,
+        "unattributedRows": 0,
+        "validVideoMemoryByteCells": 0,
+        "missingVideoMemoryByteCells": 1316,
+        "verdict": "Exact VRAM pending; event subset is not an inventory of all live allocations; missing/sentinel bytes are not zero"
+      },
+      "binarySha256": "35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a",
+      "cpuEvidence": "candidate-none-earth-cpu/result.json",
+      "gpuEvidence": "candidate-none-earth-metal/analysis.json"
+    },
+    {
+      "arm": "candidate-three-slots",
+      "theme": "wave",
+      "cpuPercentOneCore": {
+        "host": {
+          "median": 4.7817105939021625,
+          "min": 4.780216238558887,
+          "max": 4.782871261940938,
+          "values": [
+            4.780216238558887,
+            4.782871261940938,
+            4.7817105939021625
+          ]
+        },
+        "renderer": {
+          "median": 11.95427648475543,
+          "min": 11.153837889970736,
+          "max": 12.3557507600141,
+          "values": [
+            11.153837889970736,
+            12.3557507600141,
+            11.95427648475543
+          ]
+        },
+        "gpu": {
+          "median": 21.510973073514975,
+          "min": 20.32720286324896,
+          "max": 21.517697672559827,
+          "values": [
+            21.510973073514975,
+            20.32720286324896,
+            21.517697672559827
+          ]
+        }
+      },
+      "profiledGpuServiceExecutionPercent": {
+        "median": 10.271305,
+        "min": 9.891532040000001,
+        "max": 13.15001824,
+        "values": [
+          10.271305,
+          13.15001824,
+          9.891532040000001
+        ]
+      },
+      "resourceByteAvailability": {
+        "ownedRows": 14255,
+        "otherRows": 0,
+        "unattributedRows": 0,
+        "validVideoMemoryByteCells": 0,
+        "missingVideoMemoryByteCells": 14255,
+        "verdict": "Exact VRAM pending; event subset is not an inventory of all live allocations; missing/sentinel bytes are not zero"
+      },
+      "binarySha256": "35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a",
+      "cpuEvidence": "candidate-three-slots-wave-cpu/result.json",
+      "gpuEvidence": "candidate-three-slots-wave-metal/analysis.json"
+    },
+    {
+      "arm": "candidate-three-slots",
+      "theme": "spatial",
+      "cpuPercentOneCore": {
+        "host": {
+          "median": 6.380320962951257,
+          "min": 5.1817910556493105,
+          "max": 7.168542879703753,
+          "values": [
+            7.168542879703753,
+            6.380320962951257,
+            5.1817910556493105
+          ]
+        },
+        "renderer": {
+          "median": 13.558182046271403,
+          "min": 11.160780735244723,
+          "max": 15.133590523819018,
+          "values": [
+            15.133590523819018,
+            13.558182046271403,
+            11.160780735244723
+          ]
+        },
+        "gpu": {
+          "median": 14.355722166640291,
+          "min": 12.755177983136646,
+          "max": 16.726600052642183,
+          "values": [
+            16.726600052642183,
+            14.355722166640291,
+            12.755177983136646
+          ]
+        }
+      },
+      "profiledGpuServiceExecutionPercent": {
+        "median": 16.68919636,
+        "min": 12.61883708,
+        "max": 19.58855836,
+        "values": [
+          16.68919636,
+          12.61883708,
+          19.58855836
+        ]
+      },
+      "resourceByteAvailability": {
+        "ownedRows": 2627,
+        "otherRows": 0,
+        "unattributedRows": 0,
+        "validVideoMemoryByteCells": 0,
+        "missingVideoMemoryByteCells": 2627,
+        "verdict": "Exact VRAM pending; event subset is not an inventory of all live allocations; missing/sentinel bytes are not zero"
+      },
+      "binarySha256": "35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a",
+      "cpuEvidence": "candidate-three-slots-spatial-cpu/result.json",
+      "gpuEvidence": "candidate-three-slots-spatial-metal/analysis.json"
+    },
+    {
+      "arm": "candidate-three-slots",
+      "theme": "earth",
+      "cpuPercentOneCore": {
+        "host": {
+          "median": 6.773809234584978,
+          "min": 5.974511091498193,
+          "max": 7.162255094707258,
+          "values": [
+            6.773809234584978,
+            7.162255094707258,
+            5.974511091498193
+          ]
+        },
+        "renderer": {
+          "median": 14.742996569390804,
+          "min": 12.347322922429733,
+          "max": 16.711928554317034,
+          "values": [
+            14.742996569390804,
+            16.711928554317034,
+            12.347322922429733
+          ]
+        },
+        "gpu": {
+          "median": 16.33683403635193,
+          "min": 13.940525880162555,
+          "max": 17.905637736768146,
+          "values": [
+            16.33683403635193,
+            17.905637736768146,
+            13.940525880162555
+          ]
+        }
+      },
+      "profiledGpuServiceExecutionPercent": {
+        "median": 16.25324332,
+        "min": 11.85302372,
+        "max": 17.91389648,
+        "values": [
+          11.85302372,
+          16.25324332,
+          17.91389648
+        ]
+      },
+      "resourceByteAvailability": {
+        "ownedRows": 2640,
+        "otherRows": 0,
+        "unattributedRows": 0,
+        "validVideoMemoryByteCells": 0,
+        "missingVideoMemoryByteCells": 2640,
+        "verdict": "Exact VRAM pending; event subset is not an inventory of all live allocations; missing/sentinel bytes are not zero"
+      },
+      "binarySha256": "35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a",
+      "cpuEvidence": "candidate-three-slots-earth-cpu/result.json",
+      "gpuEvidence": "candidate-three-slots-earth-metal/analysis.json"
+    }
+  ],
+  "thresholdsChanged": false,
+  "releaseAcceptance": "pending",
+  "windows": "pending"
+}

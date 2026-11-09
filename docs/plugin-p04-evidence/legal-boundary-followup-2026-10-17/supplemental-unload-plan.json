@@ -1,0 +1,16 @@
+{
+  "registeredAt": 1792201607942,
+  "registeredElapsedMs": 334741,
+  "targetElapsedMs": 365000,
+  "run": "/tmp/nanomusic-boundary-20261017-attempt3",
+  "hostPid": 40487,
+  "rendererPid": 40528,
+  "appIdentifier": "com.nanomusic.p4matrix.r1792201071378",
+  "binarySha256": "38b74396683188adc30522469cae4e44678221164e854b71a296b6d0efdbf30a",
+  "question": "After first complete128 unique+32 repeat web phase and wave switch, does640MiB shared graphics residency release before second visit?",
+  "scope": "Supplemental read-only native diagnostic, registered before target; not one of original7 checkpoints; not a workload/threshold/performance change",
+  "originalObservationPlan": "active60,210,450,590sec plus recovery1,60,170sec unchanged",
+  "helperSha256": "06e2fe465ef9f22e3b6898fbd4184908cc342cb521a3fce2e002ad3ebb120b48",
+  "output": "/tmp/nanomusic-boundary-after-first-web-unload-20261017",
+  "thresholdsChanged": false
+}

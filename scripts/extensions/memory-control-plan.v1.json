@@ -1,0 +1,10 @@
+{
+  "protocol": "react-dev-user-timing-retention-control-v1",
+  "thresholdPolicy": "acceptance-policy.v1.json unchanged; this control adds no RSS/footprint pass threshold",
+  "growMs": 180000,
+  "inspectionHoldMs": 10000,
+  "observeAfterClearMs": 120000,
+  "action": "One performance.clearMeasures() on the isolated acceptance page; no clearMarks, forced GC, cache trimming, render-quality or playback changes",
+  "purpose": "Test the PerformanceMeasure retention hypothesis independently after the original untouched 30min run",
+  "runtime": "same WKWebView dev/debug and React development runtime; not a release build baseline"
+}

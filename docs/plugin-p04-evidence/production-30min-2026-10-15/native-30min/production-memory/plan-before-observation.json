@@ -1,0 +1,22 @@
+{
+  "writtenAt": 1792064184212,
+  "runtime": "Vite production React, optimized native fixture; verify production-build.json and production-runtime.json",
+  "activeAtMs": [
+    60000,
+    900000,
+    1740000
+  ],
+  "recoveryAtMs": [
+    1000,
+    60000,
+    110000
+  ],
+  "actions": [
+    "footprint --noCategories",
+    "vmmap -summary",
+    "heap --sortBySize --noContent --quiet"
+  ],
+  "gc": "none forced",
+  "cacheRelief": "none",
+  "pauseWarning": "Native inspection may pause/touch process. Record duration, avoid p95 timing. Recovery snapshots must finish before resources/performance phases."
+}

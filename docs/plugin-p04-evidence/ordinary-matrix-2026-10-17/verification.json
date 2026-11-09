@@ -1,0 +1,38 @@
+{
+  "sourceBase": "ad43239",
+  "productionChanges": false,
+  "candidateBinarySourceDifferenceSinceC408fa5": [
+    "src/dev/NativeUserPathBootstrap.ts"
+  ],
+  "policyUnchanged": true,
+  "historicalInventories": {
+    "native-coexistence-2026-10-16": 217,
+    "coexistence-30min-2026-10-16": 229,
+    "coexistence-fixed30-2026-10-16": 208,
+    "native-background-controls-2026-10-16": 434,
+    "numeric-mixed30-2026-10-17": 127,
+    "legal-boundary-2026-10-17": 64,
+    "ordinary-product-2026-10-17": 13,
+    "legal-boundary-followup-2026-10-17": 138,
+    "user-paths-followup-2026-10-17": 131,
+    "ordinary-product-followup-2026-10-17": 33
+  },
+  "historicalFilesVerified": 1594,
+  "historicalSummaryObjectsUnchanged": true,
+  "allWindowsRowsStillPending": true,
+  "nativeResourceGzipRoundtrips": 9,
+  "appBinaryBindings": 3,
+  "independentReplay": "27CPU+27Metal windows verified; no formalCPU/profiler interval overlap",
+  "checks": [
+    "node --check:3 scripts passed",
+    "python py_compile:2 analysis scripts passed",
+    "independent54window data replay passed and unchanged summary bytes"
+  ],
+  "frontendTests": "Not rerun; existing763 from prior round retained, product src unchanged",
+  "rustTests": "Not rerun; existing106pass/5preexistingignored retained, Rust unchanged",
+  "mandatoryFramesCallbackVram": "pending",
+  "releaseAcceptance": "pending",
+  "p5Started": false,
+  "onlineStore": false,
+  "automaticUpdates": false
+}

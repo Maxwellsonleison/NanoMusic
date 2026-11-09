@@ -1,0 +1,5 @@
+{
+  "at": 1792084547707,
+  "scope": "native UI observation during instrumented complete App run",
+  "ax": "The following is a diff from the previous accessibility tree for Window: \"NanoMusic P4 Matrix r1792084468058\" with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.\nRemoved element IDs: 5-7\n~\t\t2 HTML content Description: Native coexistence · tunnel:select-lyrics, URL: tauri://localhost/scripts/extensions/coexistence-native.html\n+\t\t\t\t43 container\n+\t\t\t\t\t44 text Native coexistence line 5 Native coexistence line 6 Native coexistence line 7\n~\t\t\t\t23 text Switched to Neon Tunnel visual\n~\t\t\t\t\t28 slider (settable, float) 50.37783\n~\t\t\t\t\t33 text 00:50 / 10:00\nThe focused UI element is 2 HTML content Description: Native coexistence · tunnel:select-lyrics, URL: tauri://localhost/scripts/extensions/coexistence-native.html"
+}

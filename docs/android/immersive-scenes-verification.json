@@ -1,0 +1,454 @@
+{
+  "verifiedAt": "2026-10-26T23:00:43.642Z",
+  "scope": "Android immersive layout and sequential Scene/video regression",
+  "apk": {
+    "path": "tests/.android-layout-scenes/artifacts/NanoMusic-Android-Immersive-final-debug.apk",
+    "bytes": 182323196,
+    "sha256": "39e8b46c6d1b25f797c03ed042756bff55d4b649a4e2b38b940d36e37691ff1d"
+  },
+  "device": {
+    "ro.product.model": "PLU110",
+    "ro.product.manufacturer": "OnePlus",
+    "ro.product.cpu.abi": "arm64-v8a",
+    "ro.build.version.release": "16",
+    "ro.build.version.sdk": "36",
+    "ro.build.version.oplusrom": "V16.1.0",
+    "ro.build.version.oplusrom.display": "16.0.10",
+    "ro.build.version.ota": "PLU110_11.A.55_0550_202609111240",
+    "ro.build.display.id": "PLU110_16.0.10.600(CN01)",
+    "ro.build.version.security_patch": "2026-09-01",
+    "ro.kernel.qemu": ""
+  },
+  "physicalDevice": true,
+  "layout": {
+    "rotation": "free",
+    "orientations": [
+      {
+        "angle": 0,
+        "insets": {
+          "bottom": 0,
+          "left": 0,
+          "navigationBarVisible": false,
+          "right": 0,
+          "statusBarVisible": false,
+          "top": 40.285713
+        },
+        "viewport": [
+          363,
+          792,
+          3.5
+        ],
+        "buttons": [
+          {
+            "label": "主页",
+            "text": "",
+            "rect": {
+              "x": 271.4285888671875,
+              "y": 52.28571701049805,
+              "width": 34,
+              "height": 34,
+              "top": 52.28571701049805,
+              "right": 305.4285888671875,
+              "bottom": 86.28571701049805,
+              "left": 271.4285888671875
+            }
+          },
+          {
+            "label": "播放队列",
+            "text": "",
+            "rect": {
+              "x": 313.4285888671875,
+              "y": 52.28571701049805,
+              "width": 34,
+              "height": 34,
+              "top": 52.28571701049805,
+              "right": 347.4285888671875,
+              "bottom": 86.28571701049805,
+              "left": 313.4285888671875
+            }
+          }
+        ],
+        "notice": "未找到可用的 LRC 同名歌词\n匹配歌词\n导入歌词",
+        "links": [
+          {
+            "text": "匹配歌词",
+            "color": "rgb(139, 92, 246)",
+            "size": "12px",
+            "decoration": "underline",
+            "rect": {
+              "x": 207.7857208251953,
+              "y": 630.8035888671875,
+              "width": 48.00446701049805,
+              "height": 19.196430206298828,
+              "top": 630.8035888671875,
+              "right": 255.79018783569336,
+              "bottom": 650.0000190734863,
+              "left": 207.7857208251953
+            }
+          },
+          {
+            "text": "导入歌词",
+            "color": "rgb(139, 92, 246)",
+            "size": "12px",
+            "decoration": "underline",
+            "rect": {
+              "x": 265.7901916503906,
+              "y": 630.8035888671875,
+              "width": 48.00446701049805,
+              "height": 19.196430206298828,
+              "top": 630.8035888671875,
+              "right": 313.7946586608887,
+              "bottom": 650.0000190734863,
+              "left": 265.7901916503906
+            }
+          }
+        ],
+        "playColor": "rgb(139, 92, 246)",
+        "visual": "ready",
+        "video": [
+          {
+            "ready": 4,
+            "time": 1.481233,
+            "paused": false
+          }
+        ]
+      },
+      {
+        "angle": 1,
+        "insets": {
+          "bottom": 0,
+          "left": 40.285713,
+          "navigationBarVisible": false,
+          "right": 0,
+          "statusBarVisible": false,
+          "top": 0
+        },
+        "viewport": [
+          792,
+          363,
+          3.5
+        ],
+        "buttons": [
+          {
+            "label": "主页",
+            "text": "",
+            "rect": {
+              "x": 700.0000610351562,
+              "y": 12.000000953674316,
+              "width": 34,
+              "height": 34,
+              "top": 12.000000953674316,
+              "right": 734.0000610351562,
+              "bottom": 46.000000953674316,
+              "left": 700.0000610351562
+            }
+          },
+          {
+            "label": "播放队列",
+            "text": "",
+            "rect": {
+              "x": 742.0000610351562,
+              "y": 12.000000953674316,
+              "width": 34,
+              "height": 34,
+              "top": 12.000000953674316,
+              "right": 776.0000610351562,
+              "bottom": 46.000000953674316,
+              "left": 742.0000610351562
+            }
+          }
+        ],
+        "notice": "未找到可用的 LRC 同名歌词\n匹配歌词\n导入歌词",
+        "links": [
+          {
+            "text": "匹配歌词",
+            "color": "rgb(139, 92, 246)",
+            "size": "12px",
+            "decoration": "underline",
+            "rect": {
+              "x": 422.0714416503906,
+              "y": 224.23214721679688,
+              "width": 48.00446701049805,
+              "height": 19.196430206298828,
+              "top": 224.23214721679688,
+              "right": 470.0759086608887,
+              "bottom": 243.4285774230957,
+              "left": 422.0714416503906
+            }
+          },
+          {
+            "text": "导入歌词",
+            "color": "rgb(139, 92, 246)",
+            "size": "12px",
+            "decoration": "underline",
+            "rect": {
+              "x": 480.075927734375,
+              "y": 224.23214721679688,
+              "width": 48.00446701049805,
+              "height": 19.196430206298828,
+              "top": 224.23214721679688,
+              "right": 528.080394744873,
+              "bottom": 243.4285774230957,
+              "left": 480.075927734375
+            }
+          }
+        ],
+        "playColor": "rgb(139, 92, 246)",
+        "visual": "ready",
+        "video": [
+          {
+            "ready": 4,
+            "time": 3.692256,
+            "paused": false
+          }
+        ]
+      }
+    ],
+    "pickerCancelled": true,
+    "status": "PASS"
+  },
+  "counts": {
+    "scene": {
+      "PASS": 67,
+      "RENDERED_WITH_LIMITATIONS": 3
+    },
+    "video": {
+      "PASS": 76
+    }
+  },
+  "status": "LAYOUT_VERIFIED_SCENES_PARTIAL",
+  "regressionApkSha256": "57fcb5d7605646993f6b6e324dc1912b3b567e0fc2ba6a8c8bd15dbde7d14baa",
+  "rawRegressionSummary": {
+    "PASS": 145,
+    "FAIL": 1
+  },
+  "cleanPackaging": {
+    "oldBytes": 353971338,
+    "newBytes": 182323196,
+    "oldSha256": "53a17db9806057b68d1d51b0297b1bcb5f29f3d521d71e18b697d1523836125c",
+    "newSha256": "39e8b46c6d1b25f797c03ed042756bff55d4b649a4e2b38b940d36e37691ff1d",
+    "entriesCompared": 1023,
+    "allPayloadEntriesIdentical": true,
+    "differentEntries": []
+  },
+  "finalPackagingSmoke": [
+    {
+      "id": "we-7e9b39379d0c39d4",
+      "status": "PASS"
+    },
+    {
+      "id": "we-a2fa87ca5e8270fb",
+      "status": "PASS"
+    }
+  ],
+  "correctedLoopCheck": {
+    "id": "we-7e9b39379d0c39d4",
+    "rawStatus": "FAIL",
+    "reason": "currentTime wrapped at the 5.35-second loop; actual presented frames keep advancing",
+    "recheckedStatus": "PASS"
+  },
+  "samePayloadTargetedCheck": {
+    "apkSha256": "53a17db9806057b68d1d51b0297b1bcb5f29f3d521d71e18b697d1523836125c",
+    "entries": [
+      {
+        "id": "we-e7a3a5969de35b1b",
+        "status": "PASS"
+      },
+      {
+        "id": "we-28be7f6b25115862",
+        "status": "PASS"
+      },
+      {
+        "id": "we-b09f494cf98ad100",
+        "status": "PASS"
+      },
+      {
+        "id": "we-3a43197a2eb1dc11",
+        "status": "RENDERED_WITH_LIMITATIONS"
+      },
+      {
+        "id": "we-53c2361478176975",
+        "status": "RENDERED_WITH_LIMITATIONS"
+      },
+      {
+        "id": "we-52ba0c325bf06292",
+        "status": "PASS"
+      },
+      {
+        "id": "we-da682dc534445c7a",
+        "status": "RENDERED_WITH_LIMITATIONS"
+      },
+      {
+        "id": "we-7e9b39379d0c39d4",
+        "status": "PASS"
+      },
+      {
+        "id": "we-a2fa87ca5e8270fb",
+        "status": "PASS"
+      }
+    ]
+  },
+  "unsupportedModels": [
+    {
+      "id": "we-3a43197a2eb1dc11",
+      "title": "3D Earth - Close Orbit   [HDR10 Optimized]",
+      "projectId": "3437487219",
+      "cacheKey": "ff66eb39618d3b2117f3bb2868b33e20499f07e5789f3e8776cc3a01780a2047",
+      "models": [
+        {
+          "id": 112,
+          "name": "Earth",
+          "model": "models/Earth/Earth.mdl"
+        },
+        {
+          "id": 114,
+          "name": "Cloud_Cover Heavy",
+          "model": "models/Cloud_Cover/Cloud_Cover.mdl"
+        }
+      ]
+    },
+    {
+      "id": "we-da682dc534445c7a",
+      "title": "三体实时演算 | Three-Body problem - SYKM",
+      "projectId": "3509243656",
+      "cacheKey": "5a721ed56e90681e22fb1a82eb9688d8cb45a0ff6656aa228d75b6b263a8c568",
+      "models": [
+        {
+          "id": 188,
+          "name": "Star1 model1",
+          "model": "models/1/1.mdl"
+        },
+        {
+          "id": 214,
+          "name": "Star2 model1",
+          "model": "models/2/2.mdl"
+        },
+        {
+          "id": 218,
+          "name": "Star3 model1",
+          "model": "models/3/3.mdl"
+        },
+        {
+          "id": 2077,
+          "name": "Earth4 model2",
+          "model": "models/球体04/球体04.mdl"
+        },
+        {
+          "id": 238,
+          "name": "自制天空盒00",
+          "model": "models/自制天空盒00/自制天空盒00.mdl",
+          "visible": {
+            "user": {
+              "condition": "4",
+              "name": "newproperty17"
+            },
+            "value": true
+          }
+        },
+        {
+          "id": 332,
+          "name": "自制天空盒01",
+          "model": "models/自制天空盒01/自制天空盒01.mdl",
+          "visible": {
+            "user": {
+              "condition": "1",
+              "name": "newproperty17"
+            },
+            "value": false
+          }
+        },
+        {
+          "id": 331,
+          "name": "自制天空盒02",
+          "model": "models/自制天空盒02/自制天空盒02.mdl",
+          "visible": {
+            "user": {
+              "condition": "3",
+              "name": "newproperty17"
+            },
+            "value": false
+          }
+        },
+        {
+          "id": 436,
+          "name": "导航盘 赤道",
+          "model": "models/Hollow Cylinder/Hollow Cylinder.mdl",
+          "visible": {
+            "user": "compass",
+            "value": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "we-53c2361478176975",
+      "title": "麻匪 巳 UnclePanda [3大UI布局切换]",
+      "projectId": "3471294034",
+      "cacheKey": "c6e7e717a109f72bfcd4dd25578d043a208d23b47d9ec7b6f31e395dea54f32d",
+      "models": [
+        {
+          "id": 673,
+          "name": "Cube",
+          "model": "models/Cube/Cube.mdl"
+        },
+        {
+          "id": 676,
+          "name": "Cube",
+          "model": "models/Cube/Cube.mdl"
+        },
+        {
+          "id": 679,
+          "name": "Cube",
+          "model": "models/Cube/Cube.mdl"
+        },
+        {
+          "id": 682,
+          "name": "Cube",
+          "model": "models/Cube/Cube.mdl"
+        },
+        {
+          "id": 475,
+          "name": "Cube",
+          "model": "models/Cube/Cube.mdl"
+        },
+        {
+          "id": 650,
+          "name": "Cube",
+          "model": "models/Cube/Cube.mdl"
+        },
+        {
+          "id": 659,
+          "name": "Cube",
+          "model": "models/Cube/Cube.mdl"
+        }
+      ]
+    }
+  ],
+  "manualVisualReview": "../../tests/.android-layout-scenes/visual-review.json",
+  "complete": true,
+  "manifestCount": 146,
+  "orientationChecks": 292,
+  "regression": "../../tests/.android-layout-scenes/final-regression/results.json",
+  "coldCache": {
+    "precondition": {
+      "capturedAt": "2026-10-26T22:24:14.741Z",
+      "resourceId": "we-3a43197a2eb1dc11",
+      "removedFromActiveCache": "/data/user/0/com.nanomusic.player/cache/wallpaper-scenes/ff66eb39618d3b2117f3bb2868b33e20499f07e5789f3e8776cc3a01780a2047",
+      "preservedBackup": "/data/user/0/com.nanomusic.player/cache/wallpaper-scenes/ff66eb39618d3b2117f3bb2868b33e20499f07e5789f3e8776cc3a01780a2047.before-native-optimization",
+      "sourceAssetsUnchanged": true
+    },
+    "entries": [
+      {
+        "id": "we-3a43197a2eb1dc11",
+        "status": "PASS",
+        "elapsedMs": 9208
+      }
+    ]
+  },
+  "limitations": [
+    "Existing Wallpaper Engine compatibility subset; no native-renderer pixel parity assertion",
+    "3 Web resources excluded from this Scene/video request",
+    "Bluetooth headset unavailable and deferred by user",
+    "Long-duration battery/ColorOS doze not measured in this run"
+  ]
+}

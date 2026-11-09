@@ -1,0 +1,6 @@
+{
+  "scope": "Offline-only raw phaseAfter consistency check added independently of collector flag; no live run or product mutation",
+  "beforeSha256": "0bf3cec5a215aac0764a6b17a0d138daccc249d347c79df9ca9817777dc93dd1",
+  "afterSha256": "d54ba935fe4fc4b9f97a10115a255a754443211fb7c53605e4f62a8b0ccc679b",
+  "expectation": "Actual output values/counts remain byte-equivalent as parsed JSON; verified separately"
+}

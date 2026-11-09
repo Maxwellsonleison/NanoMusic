@@ -1,0 +1,63 @@
+        Info Looking up installed tauri packages to check mismatched versions...
+   Compiling nanomusic v0.1.0 (/Users/cevil/develop/NanoMusic/src-tauri)
+warning: nanomusic@0.1.0: src/macos_media.m:106:129: warning: unused parameter 'size' [-Wunused-parameter]
+warning: nanomusic@0.1.0:   106 |             if (image) nanoArtwork = [[MPMediaItemArtwork alloc] initWithBoundsSize:image.size requestHandler:^NSImage *(CGSize size) { return image; }];
+warning: nanomusic@0.1.0:       |                                                                                                                                 ^
+warning: nanomusic@0.1.0: 1 warning generated.
+warning: type `DownloadManagerState` is more private than the item `get_manager`
+   --> src/bilibili.rs:249:1
+    |
+249 | pub fn get_manager() -> DownloadManager {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `get_manager` is reachable at visibility `pub(crate)`
+    |
+note: but type `DownloadManagerState` is only usable at visibility `pub(self)`
+   --> src/bilibili.rs:188:1
+    |
+188 | struct DownloadManagerState {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: `#[warn(private_interfaces)]` on by default
+
+warning: fields `id` and `backup_url` are never read
+   --> src/bilibili.rs:173:5
+    |
+172 | struct AudioStream {
+    |        ----------- fields in this struct
+173 |     id: i64,
+    |     ^^
+...
+179 |     backup_url: Vec<String>,
+    |     ^^^^^^^^^^
+    |
+    = note: `AudioStream` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `cache_dir` is never read
+   --> src/bilibili.rs:191:5
+    |
+188 | struct DownloadManagerState {
+    |        -------------------- field in this struct
+...
+191 |     cache_dir: PathBuf,
+    |     ^^^^^^^^^
+
+warning: function `registry_query_path` is never used
+   --> src/visuals.rs:525:4
+    |
+525 | fn registry_query_path(output: &str) -> Option<PathBuf> {
+    |    ^^^^^^^^^^^^^^^^^^^
+
+warning: `nanomusic` (lib) generated 4 warnings
+    Finished `release` profile [optimized] target(s) in 22.35s
+       Built application at: /Users/cevil/develop/NanoMusic/src-tauri/target/release/nanomusic
+    Bundling NanoMusic P4 Matrix r1792169565956.app (/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792169565956.app)
+     Signing with identity "-"
+Signing with identity "-"
+Signing /Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792169565956.app/Contents/MacOS/nanomusic
+/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792169565956.app/Contents/MacOS/nanomusic: replacing existing signature
+Signing with identity "-"
+Signing /Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792169565956.app
+/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792169565956.app: replacing existing signature
+        Warn skipping app notarization, no APPLE_ID & APPLE_PASSWORD & APPLE_TEAM_ID or APPLE_API_KEY & APPLE_API_ISSUER & APPLE_API_KEY_PATH environment variables found
+    Finished 1 bundle at:
+        /Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix r1792169565956.app
+

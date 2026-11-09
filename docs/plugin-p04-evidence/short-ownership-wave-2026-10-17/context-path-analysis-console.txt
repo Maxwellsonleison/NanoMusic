@@ -1,0 +1,4984 @@
+[
+  {
+    "file": "/tmp/nanomusic-p4-short-ownership-wave-20261017/allocation-run/snapshot-1.json",
+    "webgl": {
+      "selected": {
+        "count": 2,
+        "selfBytes": 1415
+      },
+      "paths": [
+        {
+          "snapshotNodeId": 5942,
+          "foundReportedRoot": true,
+          "steps": [
+            {
+              "fromClass": "<root>",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "FunctionCodeBlock"
+            },
+            {
+              "fromClass": "FunctionCodeBlock",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "Window"
+            },
+            {
+              "fromClass": "Window",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "WebGL2RenderingContext"
+            },
+            {
+              "fromClass": "WebGL2RenderingContext",
+              "edgeType": "Property",
+              "edgeName": "prototype",
+              "toClass": "WebGL2RenderingContext"
+            }
+          ]
+        },
+        {
+          "snapshotNodeId": 5801,
+          "foundReportedRoot": true,
+          "steps": [
+            {
+              "fromClass": "<root>",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "FunctionCodeBlock"
+            },
+            {
+              "fromClass": "FunctionCodeBlock",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "Window"
+            },
+            {
+              "fromClass": "Window",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "WebGL2RenderingContext"
+            }
+          ]
+        }
+      ],
+      "nodes": [
+        {
+          "id": 5942,
+          "name": "WebGL2RenderingContext",
+          "bytes": 805,
+          "flags": 0,
+          "outgoing": [
+            {
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "Structure"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "activeTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "attachShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "beginQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "beginTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindAttribLocation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindBufferBase",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindBufferRange",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindSampler",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindVertexArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendColor",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendEquation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendEquationSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendFunc",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendFuncSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blitFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bufferData",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bufferSubData",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "canvas",
+              "toClass": "DOMAttributeGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "checkFramebufferStatus",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clear",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearBufferfi",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearBufferfv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearBufferiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearBufferuiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearColor",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearDepth",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearStencil",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clientWaitSync",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "colorMask",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compileShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compressedTexImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compressedTexImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compressedTexSubImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compressedTexSubImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "constructor",
+              "toClass": "CustomGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "copyBufferSubData",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "copyTexImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "copyTexSubImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "copyTexSubImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createSampler",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createVertexArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "cullFace",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteSampler",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteSync",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteVertexArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "depthFunc",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "depthMask",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "depthRange",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "detachShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "disable",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "disableVertexAttribArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawArrays",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawArraysInstanced",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawBuffers",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawElements",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawElementsInstanced",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawingBufferColorSpace",
+              "toClass": "DOMAttributeGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawingBufferHeight",
+              "toClass": "DOMAttributeGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawingBufferWidth",
+              "toClass": "DOMAttributeGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawRangeElements",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "enable",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "enableVertexAttribArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "endQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "endTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "fenceSync",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "finish",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "flush",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "framebufferRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "framebufferTexture2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "framebufferTextureLayer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "frontFace",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "generateMipmap",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveAttrib",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveUniform",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveUniformBlockName",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveUniformBlockParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveUniforms",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getAttachedShaders",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getAttribLocation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getBufferParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getBufferSubData",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getContextAttributes",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getError",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getExtension",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getFragDataLocation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getFramebufferAttachmentParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getIndexedParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getInternalformatParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getProgramInfoLog",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getProgramParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getQueryParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getRenderbufferParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getSamplerParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getShaderInfoLog",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getShaderParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getShaderPrecisionFormat",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getShaderSource",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getSupportedExtensions",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getSyncParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getTexParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getTransformFeedbackVarying",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getUniform",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getUniformBlockIndex",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getUniformIndices",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getUniformLocation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getVertexAttrib",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getVertexAttribOffset",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "hint",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "invalidateFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "invalidateSubFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isContextLost",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isEnabled",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isSampler",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isSync",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isVertexArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "lineWidth",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "linkProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "pauseTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "pixelStorei",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "polygonOffset",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "readBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "readPixels",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "renderbufferStorage",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "renderbufferStorageMultisample",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "resumeTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "sampleCoverage",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "samplerParameterf",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "samplerParameteri",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "scissor",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "shaderSource",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilFunc",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilFuncSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilMask",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilMaskSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilOp",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilOpSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "Symbol.toStringTag",
+              "toClass": "string"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texParameterf",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texParameteri",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texStorage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texStorage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texSubImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texSubImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "transformFeedbackVaryings",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformBlockBinding",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix2x3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix2x4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix3x2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix3x4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix4x2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix4x3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "useProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "validateProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib1f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib1fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib2f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib3f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib4f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribDivisor",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribI4i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribI4iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribI4ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribI4uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribIPointer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribPointer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "viewport",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "waitSync",
+              "toClass": "Function"
+            }
+          ],
+          "incoming": [
+            {
+              "from": 5801,
+              "fromClass": "WebGL2RenderingContext",
+              "edgeType": "Property",
+              "edgeName": "prototype"
+            },
+            {
+              "from": 8530,
+              "fromClass": "Structure",
+              "edgeType": "Internal",
+              "edgeName": "0"
+            }
+          ]
+        },
+        {
+          "id": 5801,
+          "name": "WebGL2RenderingContext",
+          "bytes": 610,
+          "flags": 0,
+          "outgoing": [
+            {
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "string"
+            },
+            {
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "Structure"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "name",
+              "toClass": "string"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "prototype",
+              "toClass": "WebGL2RenderingContext"
+            }
+          ],
+          "incoming": [
+            {
+              "from": 1931,
+              "fromClass": "Window",
+              "edgeType": "Internal",
+              "edgeName": "0"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "file": "/tmp/nanomusic-p4-short-ownership-wave-20261017/allocation-run/snapshot-2.json",
+    "webgl": {
+      "selected": {
+        "count": 2,
+        "selfBytes": 1415
+      },
+      "paths": [
+        {
+          "snapshotNodeId": 5942,
+          "foundReportedRoot": true,
+          "steps": [
+            {
+              "fromClass": "<root>",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "Structure"
+            },
+            {
+              "fromClass": "Structure",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "Window"
+            },
+            {
+              "fromClass": "Window",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "WebGL2RenderingContext"
+            },
+            {
+              "fromClass": "WebGL2RenderingContext",
+              "edgeType": "Property",
+              "edgeName": "prototype",
+              "toClass": "WebGL2RenderingContext"
+            }
+          ]
+        },
+        {
+          "snapshotNodeId": 5801,
+          "foundReportedRoot": true,
+          "steps": [
+            {
+              "fromClass": "<root>",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "Structure"
+            },
+            {
+              "fromClass": "Structure",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "Window"
+            },
+            {
+              "fromClass": "Window",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "WebGL2RenderingContext"
+            }
+          ]
+        }
+      ],
+      "nodes": [
+        {
+          "id": 5942,
+          "name": "WebGL2RenderingContext",
+          "bytes": 805,
+          "flags": 0,
+          "outgoing": [
+            {
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "Structure"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "activeTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "attachShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "beginQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "beginTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindAttribLocation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindBufferBase",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindBufferRange",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindSampler",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindVertexArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendColor",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendEquation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendEquationSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendFunc",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendFuncSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blitFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bufferData",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bufferSubData",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "canvas",
+              "toClass": "DOMAttributeGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "checkFramebufferStatus",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clear",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearBufferfi",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearBufferfv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearBufferiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearBufferuiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearColor",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearDepth",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearStencil",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clientWaitSync",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "colorMask",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compileShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compressedTexImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compressedTexImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compressedTexSubImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compressedTexSubImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "constructor",
+              "toClass": "CustomGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "copyBufferSubData",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "copyTexImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "copyTexSubImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "copyTexSubImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createSampler",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createVertexArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "cullFace",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteSampler",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteSync",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteVertexArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "depthFunc",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "depthMask",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "depthRange",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "detachShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "disable",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "disableVertexAttribArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawArrays",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawArraysInstanced",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawBuffers",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawElements",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawElementsInstanced",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawingBufferColorSpace",
+              "toClass": "DOMAttributeGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawingBufferHeight",
+              "toClass": "DOMAttributeGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawingBufferWidth",
+              "toClass": "DOMAttributeGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawRangeElements",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "enable",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "enableVertexAttribArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "endQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "endTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "fenceSync",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "finish",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "flush",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "framebufferRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "framebufferTexture2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "framebufferTextureLayer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "frontFace",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "generateMipmap",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveAttrib",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveUniform",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveUniformBlockName",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveUniformBlockParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveUniforms",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getAttachedShaders",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getAttribLocation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getBufferParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getBufferSubData",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getContextAttributes",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getError",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getExtension",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getFragDataLocation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getFramebufferAttachmentParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getIndexedParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getInternalformatParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getProgramInfoLog",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getProgramParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getQueryParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getRenderbufferParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getSamplerParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getShaderInfoLog",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getShaderParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getShaderPrecisionFormat",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getShaderSource",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getSupportedExtensions",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getSyncParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getTexParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getTransformFeedbackVarying",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getUniform",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getUniformBlockIndex",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getUniformIndices",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getUniformLocation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getVertexAttrib",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getVertexAttribOffset",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "hint",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "invalidateFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "invalidateSubFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isContextLost",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isEnabled",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isSampler",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isSync",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isVertexArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "lineWidth",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "linkProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "pauseTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "pixelStorei",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "polygonOffset",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "readBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "readPixels",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "renderbufferStorage",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "renderbufferStorageMultisample",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "resumeTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "sampleCoverage",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "samplerParameterf",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "samplerParameteri",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "scissor",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "shaderSource",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilFunc",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilFuncSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilMask",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilMaskSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilOp",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilOpSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "Symbol.toStringTag",
+              "toClass": "string"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texParameterf",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texParameteri",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texStorage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texStorage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texSubImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texSubImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "transformFeedbackVaryings",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformBlockBinding",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix2x3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix2x4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix3x2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix3x4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix4x2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix4x3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "useProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "validateProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib1f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib1fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib2f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib3f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib4f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribDivisor",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribI4i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribI4iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribI4ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribI4uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribIPointer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribPointer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "viewport",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "waitSync",
+              "toClass": "Function"
+            }
+          ],
+          "incoming": [
+            {
+              "from": 5801,
+              "fromClass": "WebGL2RenderingContext",
+              "edgeType": "Property",
+              "edgeName": "prototype"
+            },
+            {
+              "from": 8530,
+              "fromClass": "Structure",
+              "edgeType": "Internal",
+              "edgeName": "0"
+            }
+          ]
+        },
+        {
+          "id": 5801,
+          "name": "WebGL2RenderingContext",
+          "bytes": 610,
+          "flags": 0,
+          "outgoing": [
+            {
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "string"
+            },
+            {
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "Structure"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "name",
+              "toClass": "string"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "prototype",
+              "toClass": "WebGL2RenderingContext"
+            }
+          ],
+          "incoming": [
+            {
+              "from": 1931,
+              "fromClass": "Window",
+              "edgeType": "Internal",
+              "edgeName": "0"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "file": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/handle-fixed-mixed30-2026-10-17/run/snapshot-1.json.gz",
+    "webgl": {
+      "selected": {
+        "count": 1,
+        "selfBytes": 805
+      },
+      "paths": [
+        {
+          "snapshotNodeId": 36421,
+          "foundReportedRoot": true,
+          "steps": [
+            {
+              "fromClass": "<root>",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "Window"
+            },
+            {
+              "fromClass": "Window",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "Structure"
+            },
+            {
+              "fromClass": "Structure",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "WebGL2RenderingContext"
+            }
+          ]
+        }
+      ],
+      "nodes": [
+        {
+          "id": 36421,
+          "name": "WebGL2RenderingContext",
+          "bytes": 805,
+          "flags": 0,
+          "outgoing": [
+            {
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "Structure"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "activeTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "attachShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "beginQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "beginTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindAttribLocation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindBufferBase",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindBufferRange",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindSampler",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindVertexArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendColor",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendEquation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendEquationSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendFunc",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendFuncSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blitFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bufferData",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bufferSubData",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "canvas",
+              "toClass": "DOMAttributeGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "checkFramebufferStatus",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clear",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearBufferfi",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearBufferfv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearBufferiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearBufferuiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearColor",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearDepth",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearStencil",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clientWaitSync",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "colorMask",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compileShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compressedTexImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compressedTexImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compressedTexSubImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compressedTexSubImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "constructor",
+              "toClass": "CustomGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "copyBufferSubData",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "copyTexImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "copyTexSubImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "copyTexSubImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createSampler",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createVertexArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "cullFace",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteSampler",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteSync",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteVertexArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "depthFunc",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "depthMask",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "depthRange",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "detachShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "disable",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "disableVertexAttribArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawArrays",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawArraysInstanced",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawBuffers",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawElements",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawElementsInstanced",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawingBufferColorSpace",
+              "toClass": "DOMAttributeGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawingBufferHeight",
+              "toClass": "DOMAttributeGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawingBufferWidth",
+              "toClass": "DOMAttributeGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawRangeElements",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "enable",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "enableVertexAttribArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "endQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "endTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "fenceSync",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "finish",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "flush",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "framebufferRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "framebufferTexture2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "framebufferTextureLayer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "frontFace",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "generateMipmap",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveAttrib",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveUniform",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveUniformBlockName",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveUniformBlockParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveUniforms",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getAttachedShaders",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getAttribLocation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getBufferParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getBufferSubData",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getContextAttributes",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getError",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getExtension",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getFragDataLocation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getFramebufferAttachmentParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getIndexedParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getInternalformatParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getProgramInfoLog",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getProgramParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getQueryParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getRenderbufferParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getSamplerParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getShaderInfoLog",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getShaderParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getShaderPrecisionFormat",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getShaderSource",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getSupportedExtensions",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getSyncParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getTexParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getTransformFeedbackVarying",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getUniform",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getUniformBlockIndex",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getUniformIndices",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getUniformLocation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getVertexAttrib",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getVertexAttribOffset",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "hint",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "invalidateFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "invalidateSubFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isContextLost",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isEnabled",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isSampler",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isSync",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isVertexArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "lineWidth",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "linkProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "pauseTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "pixelStorei",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "polygonOffset",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "readBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "readPixels",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "renderbufferStorage",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "renderbufferStorageMultisample",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "resumeTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "sampleCoverage",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "samplerParameterf",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "samplerParameteri",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "scissor",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "shaderSource",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilFunc",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilFuncSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilMask",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilMaskSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilOp",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilOpSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "Symbol.toStringTag",
+              "toClass": "string"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texParameterf",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texParameteri",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texStorage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texStorage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texSubImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texSubImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "transformFeedbackVaryings",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformBlockBinding",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix2x3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix2x4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix3x2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix3x4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix4x2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix4x3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "useProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "validateProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib1f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib1fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib2f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib3f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib4f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribDivisor",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribI4i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribI4iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribI4ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribI4uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribIPointer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribPointer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "viewport",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "waitSync",
+              "toClass": "Function"
+            }
+          ],
+          "incoming": [
+            {
+              "from": 36397,
+              "fromClass": "Structure",
+              "edgeType": "Internal",
+              "edgeName": "0"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "file": "/Users/cevil/develop/NanoMusic/docs/plugin-p04-evidence/handle-fixed-mixed30-2026-10-17/run/snapshot-2.json.gz",
+    "webgl": {
+      "selected": {
+        "count": 1,
+        "selfBytes": 805
+      },
+      "paths": [
+        {
+          "snapshotNodeId": 36421,
+          "foundReportedRoot": true,
+          "steps": [
+            {
+              "fromClass": "<root>",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "Structure"
+            },
+            {
+              "fromClass": "Structure",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "Window"
+            },
+            {
+              "fromClass": "Window",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "Structure"
+            },
+            {
+              "fromClass": "Structure",
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "WebGL2RenderingContext"
+            }
+          ]
+        }
+      ],
+      "nodes": [
+        {
+          "id": 36421,
+          "name": "WebGL2RenderingContext",
+          "bytes": 805,
+          "flags": 0,
+          "outgoing": [
+            {
+              "edgeType": "Internal",
+              "edgeName": "0",
+              "toClass": "Structure"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "activeTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "attachShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "beginQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "beginTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindAttribLocation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindBufferBase",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindBufferRange",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindSampler",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bindVertexArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendColor",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendEquation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendEquationSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendFunc",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blendFuncSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "blitFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bufferData",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "bufferSubData",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "canvas",
+              "toClass": "DOMAttributeGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "checkFramebufferStatus",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clear",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearBufferfi",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearBufferfv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearBufferiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearBufferuiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearColor",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearDepth",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clearStencil",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "clientWaitSync",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "colorMask",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compileShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compressedTexImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compressedTexImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compressedTexSubImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "compressedTexSubImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "constructor",
+              "toClass": "CustomGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "copyBufferSubData",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "copyTexImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "copyTexSubImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "copyTexSubImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createSampler",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "createVertexArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "cullFace",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteSampler",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteSync",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "deleteVertexArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "depthFunc",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "depthMask",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "depthRange",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "detachShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "disable",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "disableVertexAttribArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawArrays",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawArraysInstanced",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawBuffers",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawElements",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawElementsInstanced",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawingBufferColorSpace",
+              "toClass": "DOMAttributeGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawingBufferHeight",
+              "toClass": "DOMAttributeGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawingBufferWidth",
+              "toClass": "DOMAttributeGetterSetter"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "drawRangeElements",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "enable",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "enableVertexAttribArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "endQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "endTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "fenceSync",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "finish",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "flush",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "framebufferRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "framebufferTexture2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "framebufferTextureLayer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "frontFace",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "generateMipmap",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveAttrib",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveUniform",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveUniformBlockName",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveUniformBlockParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getActiveUniforms",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getAttachedShaders",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getAttribLocation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getBufferParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getBufferSubData",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getContextAttributes",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getError",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getExtension",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getFragDataLocation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getFramebufferAttachmentParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getIndexedParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getInternalformatParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getProgramInfoLog",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getProgramParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getQueryParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getRenderbufferParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getSamplerParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getShaderInfoLog",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getShaderParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getShaderPrecisionFormat",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getShaderSource",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getSupportedExtensions",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getSyncParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getTexParameter",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getTransformFeedbackVarying",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getUniform",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getUniformBlockIndex",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getUniformIndices",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getUniformLocation",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getVertexAttrib",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "getVertexAttribOffset",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "hint",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "invalidateFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "invalidateSubFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isContextLost",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isEnabled",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isFramebuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isQuery",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isRenderbuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isSampler",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isShader",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isSync",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isTexture",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "isVertexArray",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "lineWidth",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "linkProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "pauseTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "pixelStorei",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "polygonOffset",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "readBuffer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "readPixels",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "renderbufferStorage",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "renderbufferStorageMultisample",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "resumeTransformFeedback",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "sampleCoverage",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "samplerParameterf",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "samplerParameteri",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "scissor",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "shaderSource",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilFunc",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilFuncSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilMask",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilMaskSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilOp",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "stencilOpSeparate",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "Symbol.toStringTag",
+              "toClass": "string"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texParameterf",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texParameteri",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texStorage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texStorage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texSubImage2D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "texSubImage3D",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "transformFeedbackVaryings",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform1uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform2uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform3uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniform4uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformBlockBinding",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix2x3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix2x4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix3x2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix3x4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix4x2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "uniformMatrix4x3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "useProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "validateProgram",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib1f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib1fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib2f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib2fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib3f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib3fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib4f",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttrib4fv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribDivisor",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribI4i",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribI4iv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribI4ui",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribI4uiv",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribIPointer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "vertexAttribPointer",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "viewport",
+              "toClass": "Function"
+            },
+            {
+              "edgeType": "Property",
+              "edgeName": "waitSync",
+              "toClass": "Function"
+            }
+          ],
+          "incoming": [
+            {
+              "from": 36397,
+              "fromClass": "Structure",
+              "edgeType": "Internal",
+              "edgeName": "0"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,1 @@
+allocation-before-snapshot2 0  

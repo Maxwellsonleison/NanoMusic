@@ -1,0 +1,18 @@
+{
+  "at": 1792076767.129963,
+  "firstAttempt": "hard-linked temporary copies rejected before budget inspection; logs retained",
+  "corrected": "independent files; originals unchanged",
+  "decodePlus4": {
+    "actualTotalDecodedBytes": 536870916,
+    "limit": 536870912,
+    "expectedCode": "RESOURCE_LIMIT",
+    "observedMessage": "package image decode budget exceeded"
+  },
+  "renderPlus4": {
+    "actualEstimatedRenderBytes": 134217732,
+    "limit": 134217728,
+    "expectedCode": "RESOURCE_LIMIT",
+    "observedMessage": "estimated render resource budget exceeded"
+  },
+  "installed": false
+}

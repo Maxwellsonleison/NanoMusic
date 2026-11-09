@@ -1,0 +1,7 @@
+{
+  "verifiedFiles": 722,
+  "allBytesMatch": true,
+  "allFilesIndependent": true,
+  "output": "/tmp/nanomusic-p4-boundary-restored-20261017",
+  "archiveSha256": "80605bed24b3df507fea96458bf0ad887964ce3beecbfe3068e6f0f6ce1aeb7e"
+}

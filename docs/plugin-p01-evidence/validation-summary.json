@@ -1,0 +1,67 @@
+{
+  "date": "2026-10-15",
+  "scope": "P0 behavior baseline and P1 internal visual registry extraction; no third-party package installation",
+  "host": {
+    "platform": "Darwin",
+    "architecture": "arm64"
+  },
+  "frontendBefore": {
+    "tests": 620,
+    "passed": 620
+  },
+  "frontendAfter": {
+    "tests": 637,
+    "passed": 637
+  },
+  "rust": {
+    "passed": 75,
+    "ignored": 5
+  },
+  "visualComparison": {
+    "cases": 19,
+    "passed": 19,
+    "maxChangedPixelRatio": 0
+  },
+  "lifecycle": {
+    "canvasSwitchesPerPath": 100,
+    "lateSceneResultRejected": true,
+    "noPendingAnimationFramesAfterDisposal": true
+  },
+  "productPlayback": {
+    "beforeAndAfterPassed": true,
+    "sourcePreserved": true,
+    "loadCountPreserved": true,
+    "seekAndPausedSwitch": true,
+    "legacyPreferencesPreserved": true
+  },
+  "macOS": {
+    "productBundleBuild": "passed",
+    "isolatedIdentifier": "com.nanomusic.p01validation",
+    "nativeThemeSwitches": 8,
+    "pausedPositionSeconds": 55.34949,
+    "resumedPositionSeconds": 55.50265,
+    "fullscreen": "passed"
+  },
+  "notValidated": [
+    "Windows WebView2 native run",
+    "older macOS and Intel hardware",
+    "native complete resize/hidden-resume matrix",
+    "native external resource end-to-end matrix",
+    "CPU/GPU/energy benchmark"
+  ],
+  "knownBuildWarnings": [
+    "existing large chunks",
+    "existing ineffective dynamic imports",
+    "ad hoc signing and notarization skipped"
+  ],
+  "notes": [
+    "Existing working-tree Mac external video changes were preserved.",
+    "A source identity change unmounts the external adapter; existing native preparation may still finish in the background.",
+    "The frozen renderer compares host extraction using unchanged theme components; it is not an independent baseline for future theme algorithm changes."
+  ],
+  "productBuild": {
+    "frontend": "passed",
+    "macOSBundle": "passed",
+    "developmentRegressionEntrypointsInProduct": false
+  }
+}

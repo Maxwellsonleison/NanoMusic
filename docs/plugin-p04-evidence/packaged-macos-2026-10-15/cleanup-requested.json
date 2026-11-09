@@ -1,0 +1,21 @@
+{
+  "at": 1792068557.951388,
+  "processes": [
+    {
+      "pid": 61757,
+      "verifiedPath": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Packaged.app/Contents/MacOS/nanomusic",
+      "signal": "SIGTERM"
+    },
+    {
+      "pid": 62603,
+      "verifiedPath": "/private/tmp/NanoMusic P4 Stacks.app/Contents/MacOS/nanomusic",
+      "signal": "SIGTERM"
+    },
+    {
+      "pid": 63075,
+      "verifiedPath": "/private/tmp/NanoMusic P4 FullStacks.app/Contents/MacOS/nanomusic",
+      "signal": "SIGTERM"
+    }
+  ],
+  "scope": "only this followup isolated QA hosts; no user app processes"
+}

@@ -1,0 +1,8 @@
+{
+  "status": "failed measurement / incomplete",
+  "reason": "WebView hidden and insufficient callbacks after 25 completed segments; not a measured p95 product regression. Native failure and complete cleanup are preserved. Earlier runner also raised a secondary TypeError while trying to evaluate absent completed followup; reporting now guards this case.",
+  "viewport": {
+    "width": 1280,
+    "height": 820
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "capturedAt": "2026-10-15T09:41:47.169Z",
+  "note": "Harness, runner and production theme sources unchanged since native-visible launch. Evaluators will be hashed separately after analysis.",
+  "sha256": {
+    "scripts/extensions/acceptance-policy.v1.json": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+    "scripts/extensions/acceptance-followup.v1.json": "5095d496424734ddf31af948d4761cf759ac8b2e0b0cd0793afe0398c6d6dfe9",
+    "scripts/extensions/acceptance-controls.v1.json": "d09ec9513f77bb82bea8e75ca281a96e94cf588fcb1d387346f883fd31465517",
+    "src/dev/ThemeAcceptanceHarness.tsx": "e5dcaa3f5c2d3bb3eb9cc7ea8f9e7b42fa68b7ab03e82401535d0aa66a9f9058",
+    "src/dev/themeAcceptanceFollowup.ts": "113d3fd9ae8f7ad5f9ec78d597f8dd914a54e147f7278237ce9ac86b42e5835b",
+    "src/dev/themeAcceptanceProbe.ts": "a3fa3805202a4bb4b44a66b42de134a29d92dfb64c10bd22776de52bfa010164",
+    "scripts/extensions/theme-native-acceptance.mjs": "37488eb5bfc0dc1220175a0963e1772c1e30c3f4f9776c3709a69a69adcc5994",
+    "scripts/extensions/theme-process-monitor.mjs": "aa78f12113573f18001dfc01d4294e55cc65ba1141f740de77b668d6e688c1ae",
+    "src/themes/MatrixEarthTheme.tsx": "2966ea09ec45f87f1e5a1a65ed332a0511befaeb4082546358bae2fad6072c17",
+    "src/themes/matrixEarth/EarthBallisticSystem.ts": "30d33b9f5732e49c045e1db6b27d9efa13187784b6dcb405ef65c76047b0b7fe"
+  }
+}

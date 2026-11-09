@@ -1,0 +1,288 @@
+{
+  "browser": "151.0.7922.34",
+  "note": "Chromium comparison, not native WKWebView/WebView2 acceptance",
+  "threshold": {
+    "changedPixelRatio": 0.001,
+    "channelDelta": 2
+  },
+  "results": [
+    {
+      "name": "spatial",
+      "changedPixelRatio": 0,
+      "meanAbsoluteError": 0,
+      "state": {
+        "canvasCount": 1,
+        "scheduledFrames": 1,
+        "standaloneLyrics": 0,
+        "externalLyrics": null,
+        "iframeSandbox": null,
+        "videos": []
+      },
+      "pass": true
+    },
+    {
+      "name": "ocean",
+      "changedPixelRatio": 0,
+      "meanAbsoluteError": 0,
+      "state": {
+        "canvasCount": 1,
+        "scheduledFrames": 1,
+        "standaloneLyrics": 1,
+        "externalLyrics": null,
+        "iframeSandbox": null,
+        "videos": []
+      },
+      "pass": true
+    },
+    {
+      "name": "wave",
+      "changedPixelRatio": 0,
+      "meanAbsoluteError": 0,
+      "state": {
+        "canvasCount": 1,
+        "scheduledFrames": 1,
+        "standaloneLyrics": 1,
+        "externalLyrics": null,
+        "iframeSandbox": null,
+        "videos": []
+      },
+      "pass": true
+    },
+    {
+      "name": "particles",
+      "changedPixelRatio": 0,
+      "meanAbsoluteError": 0,
+      "state": {
+        "canvasCount": 1,
+        "scheduledFrames": 1,
+        "standaloneLyrics": 1,
+        "externalLyrics": null,
+        "iframeSandbox": null,
+        "videos": []
+      },
+      "pass": true
+    },
+    {
+      "name": "spectrum",
+      "changedPixelRatio": 0,
+      "meanAbsoluteError": 0,
+      "state": {
+        "canvasCount": 1,
+        "scheduledFrames": 1,
+        "standaloneLyrics": 0,
+        "externalLyrics": null,
+        "iframeSandbox": null,
+        "videos": []
+      },
+      "pass": true
+    },
+    {
+      "name": "tunnel",
+      "changedPixelRatio": 0,
+      "meanAbsoluteError": 0,
+      "state": {
+        "canvasCount": 1,
+        "scheduledFrames": 1,
+        "standaloneLyrics": 1,
+        "externalLyrics": null,
+        "iframeSandbox": null,
+        "videos": []
+      },
+      "pass": true
+    },
+    {
+      "name": "earth",
+      "changedPixelRatio": 0,
+      "meanAbsoluteError": 0,
+      "state": {
+        "canvasCount": 1,
+        "scheduledFrames": 1,
+        "standaloneLyrics": 0,
+        "externalLyrics": null,
+        "iframeSandbox": null,
+        "videos": []
+      },
+      "pass": true
+    },
+    {
+      "name": "rain",
+      "changedPixelRatio": 0,
+      "meanAbsoluteError": 0,
+      "state": {
+        "canvasCount": 0,
+        "scheduledFrames": 0,
+        "standaloneLyrics": 0,
+        "externalLyrics": null,
+        "iframeSandbox": null,
+        "videos": [
+          {
+            "muted": true,
+            "loop": true,
+            "volume": 0
+          }
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "empty-lyrics",
+      "changedPixelRatio": 0,
+      "meanAbsoluteError": 0,
+      "state": {
+        "canvasCount": 1,
+        "scheduledFrames": 1,
+        "standaloneLyrics": 0,
+        "externalLyrics": null,
+        "iframeSandbox": null,
+        "videos": []
+      },
+      "pass": true
+    },
+    {
+      "name": "lyric-advance",
+      "changedPixelRatio": 0,
+      "meanAbsoluteError": 0,
+      "state": {
+        "canvasCount": 1,
+        "scheduledFrames": 1,
+        "standaloneLyrics": 0,
+        "externalLyrics": null,
+        "iframeSandbox": null,
+        "videos": []
+      },
+      "pass": true
+    },
+    {
+      "name": "track-replace",
+      "changedPixelRatio": 0,
+      "meanAbsoluteError": 0,
+      "state": {
+        "canvasCount": 1,
+        "scheduledFrames": 1,
+        "standaloneLyrics": 0,
+        "externalLyrics": null,
+        "iframeSandbox": null,
+        "videos": []
+      },
+      "pass": true
+    },
+    {
+      "name": "nonmac-reduce",
+      "changedPixelRatio": 0,
+      "meanAbsoluteError": 0,
+      "state": {
+        "canvasCount": 1,
+        "scheduledFrames": 1,
+        "standaloneLyrics": 1,
+        "externalLyrics": null,
+        "iframeSandbox": null,
+        "videos": []
+      },
+      "pass": true
+    },
+    {
+      "name": "mac-reduce",
+      "changedPixelRatio": 0,
+      "meanAbsoluteError": 0,
+      "state": {
+        "canvasCount": 0,
+        "scheduledFrames": 0,
+        "standaloneLyrics": 0,
+        "externalLyrics": null,
+        "iframeSandbox": null,
+        "videos": []
+      },
+      "pass": true
+    },
+    {
+      "name": "resize-remount",
+      "changedPixelRatio": 0,
+      "meanAbsoluteError": 0,
+      "state": {
+        "canvasCount": 1,
+        "scheduledFrames": 1,
+        "standaloneLyrics": 1,
+        "externalLyrics": null,
+        "iframeSandbox": null,
+        "videos": []
+      },
+      "pass": true
+    },
+    {
+      "name": "paused-resume",
+      "changedPixelRatio": 0,
+      "meanAbsoluteError": 0,
+      "state": {
+        "canvasCount": 1,
+        "scheduledFrames": 1,
+        "standaloneLyrics": 1,
+        "externalLyrics": null,
+        "iframeSandbox": null,
+        "videos": []
+      },
+      "pass": true
+    },
+    {
+      "name": "external-video",
+      "changedPixelRatio": 0,
+      "meanAbsoluteError": 0,
+      "state": {
+        "canvasCount": 0,
+        "scheduledFrames": 0,
+        "standaloneLyrics": 0,
+        "externalLyrics": "音乐与画面",
+        "iframeSandbox": null,
+        "videos": [
+          {
+            "muted": true,
+            "loop": true,
+            "volume": 0
+          }
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "external-web",
+      "changedPixelRatio": 0,
+      "meanAbsoluteError": 0,
+      "state": {
+        "canvasCount": 0,
+        "scheduledFrames": 1,
+        "standaloneLyrics": 0,
+        "externalLyrics": "音乐与画面",
+        "iframeSandbox": "allow-scripts",
+        "videos": []
+      },
+      "pass": true
+    },
+    {
+      "name": "external-scene-preview",
+      "changedPixelRatio": 0,
+      "meanAbsoluteError": 0,
+      "state": {
+        "canvasCount": 0,
+        "scheduledFrames": 0,
+        "standaloneLyrics": 0,
+        "externalLyrics": "音乐与画面",
+        "iframeSandbox": null,
+        "videos": []
+      },
+      "pass": true
+    },
+    {
+      "name": "external-reduce",
+      "changedPixelRatio": 0,
+      "meanAbsoluteError": 0,
+      "state": {
+        "canvasCount": 1,
+        "scheduledFrames": 1,
+        "standaloneLyrics": 0,
+        "externalLyrics": null,
+        "iframeSandbox": null,
+        "videos": []
+      },
+      "pass": true
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.0.1\nBuildVersion:\t\t26A434\n",
+  "cpu": {
+    "machdep.cpu.brand_string": "Apple M6",
+    "hw.memsize": "34359738368",
+    "hw.logicalcpu": "12",
+    "hw.physicalcpu": "12"
+  },
+  "ordinaryWindowLogical": [
+    1280,
+    820
+  ],
+  "observedScreenshotPixels": [
+    2560,
+    1640
+  ],
+  "rendererScale": "native Retina; not forced to match older browser scale1; no quality lowering",
+  "qualityPersistenceConfirmedByUIRestart": true,
+  "probeSeparation": "UI and profiler setup before counters; no build/test/Inspector during windows",
+  "preflightCorrection": "First saved AX response was a diff/no-change; configuration assertion rejected it before any measurement. Full AX saved and validated instead."
+}

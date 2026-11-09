@@ -1,0 +1,120 @@
+{
+  "nodes": 71832,
+  "edges": 221128,
+  "snapshotAccountedBytes": 10294886,
+  "selectedClasses": {
+    "HTMLImageElement": {
+      "count": 4,
+      "selfBytes": 189
+    },
+    "HTMLMediaElement": {
+      "count": 2,
+      "selfBytes": 137
+    },
+    "WebGL2RenderingContext": {
+      "count": 1,
+      "selfBytes": 805
+    },
+    "CanvasRenderingContext2D": {
+      "count": 1,
+      "selfBytes": 97
+    },
+    "Uint8Array": {
+      "count": 2,
+      "selfBytes": 96
+    },
+    "ArrayBuffer": {
+      "count": 3,
+      "selfBytes": 184
+    },
+    "Blob": {
+      "count": 2,
+      "selfBytes": 76
+    },
+    "Ie": {
+      "count": 0,
+      "selfBytes": 0
+    }
+  },
+  "largestClasses": [
+    {
+      "name": "string",
+      "count": 11211,
+      "selfBytes": 3011578
+    },
+    {
+      "name": "FunctionCodeBlock",
+      "count": 266,
+      "selfBytes": 2418544
+    },
+    {
+      "name": "Object",
+      "count": 18531,
+      "selfBytes": 969387
+    },
+    {
+      "name": "Structure",
+      "count": 6893,
+      "selfBytes": 772192
+    },
+    {
+      "name": "FunctionExecutable",
+      "count": 4714,
+      "selfBytes": 603392
+    },
+    {
+      "name": "UnlinkedFunctionExecutable",
+      "count": 4480,
+      "selfBytes": 430080
+    },
+    {
+      "name": "Cell Butterfly",
+      "count": 142,
+      "selfBytes": 418480
+    },
+    {
+      "name": "UnlinkedFunctionCodeBlock",
+      "count": 341,
+      "selfBytes": 415817
+    },
+    {
+      "name": "Function",
+      "count": 6755,
+      "selfBytes": 235222
+    },
+    {
+      "name": "DOMAttributeGetterSetter",
+      "count": 4516,
+      "selfBytes": 216768
+    },
+    {
+      "name": "StructureRareData",
+      "count": 1297,
+      "selfBytes": 145264
+    },
+    {
+      "name": "WeakRef",
+      "count": 4002,
+      "selfBytes": 128038
+    },
+    {
+      "name": "NativeExecutable",
+      "count": 1143,
+      "selfBytes": 91440
+    },
+    {
+      "name": "SymbolTable",
+      "count": 1175,
+      "selfBytes": 75200
+    },
+    {
+      "name": "JSLexicalEnvironment",
+      "count": 397,
+      "selfBytes": 50832
+    }
+  ],
+  "sessionClass": "Ie",
+  "retainingPaths": [],
+  "scope": "Post-snapshot live nodes, including reported native/external backing; not pure JS bytes, RSS, GPU VRAM, or a leak pass gate",
+  "pathScope": "Shortest reported path including internal/Inspector roots; does not establish sole ownership"
+}

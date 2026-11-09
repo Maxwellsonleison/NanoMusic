@@ -1,0 +1,103 @@
+{
+  "scope": "latest native added scope; historical snapshots retained",
+  "rows": [
+    {
+      "item": "unit-contracts-and-repository",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过",
+        "scope": "748 frontend incl119 extensions; prior105 Rust pass,5 ignored; relevant Rust source hashes unchanged",
+        "nativeScope": "Real native backend also exercised in packaged fullApp matrix",
+        "evidence": "native-coexistence-2026-10-16/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "builtin-coexistence",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（完整原生 QA 夹具矩阵）",
+        "scope": "Eight builtins each22 operations: independent roles/package on-off, revoke/grant, safe, upgrade/rollback, single effect fault/retry/uninstall/release",
+        "nativeScope": "Root/nodes/context requests/media events/source/volume/queue/control geometry preserved; not uninstrumented performance/accessibility acceptance",
+        "evidence": "native-coexistence-2026-10-16/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "external-video-coexistence",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（完整原生 QA 夹具）",
+        "scope": "Actual native scan/prepare/macOS stream; same source/node/time/events through22 operations, no restart",
+        "nativeScope": "Attempt7 same video/source/time/events; GC-independent element/source release sampling passed. Natural loop/codecs/longvideo corpus still pending",
+        "evidence": "native-coexistence-2026-10-16/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "external-web-coexistence",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（自有网页的真实原生消息桥）",
+        "scope": "22 operations preserve frame/load/ready. Native actual document load1 ready1, page receives25 audio+4 media before baseline, validated128 values and own media info; final host sends240 audio+38 media; port closed, active0, open/close each1",
+        "nativeScope": "Actual page callbacks, real native sandbox/protocol, no API response mocks. Final send counts not final receive counts. Natural20s renewal/navigation/full web corpus pending",
+        "evidence": "native-coexistence-2026-10-16/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "external-scene-coexistence",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（自有实际原生 PKG 夹具）",
+        "scope": "Actual extraction/decoding/cache and ready Scene Canvas; prepare once,22 plugin operations passed",
+        "nativeScope": "Owned two-node texture+particle fixture, not preview; fullmaterials/scripts/video textures/GPU pending",
+        "evidence": "native-coexistence-2026-10-16/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "song-video-and-missing-background-event-combinations",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（完整原生 QA 夹具矩阵）",
+        "scope": "Actual120s song video through22 operations; same element/src/events/volume/queue, time1.83 to8.71s; thrown addon context fault isolated",
+        "nativeScope": "Not naturalloop/end/allcodecs/platformmedia-key acceptance",
+        "evidence": "native-coexistence-2026-10-16/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "native-plugin-resource-rounds",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（原生短功能／宿主 RSS 原门槛）",
+        "scope": "12case releases +100 selections/4rounds: instance/staging/session/pending/assets/URLs0; timer/RAF/scheduler original-background baseline;12fault canvases0x0",
+        "nativeScope": "Attempt7 exact100 selections/4rounds,12faults, release baseline and strict samePID phase-stable host RSS: growth -18.4375MiB<=32, slope -9.575MiB/round<=4. WebContent/JS heap/longrun/worstcase/uninstrumented performance remain pending",
+        "evidence": "native-coexistence-2026-10-16/README.md"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution"
+      }
+    }
+  ]
+}

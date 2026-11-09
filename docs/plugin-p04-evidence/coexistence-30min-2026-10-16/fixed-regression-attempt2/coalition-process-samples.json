@@ -1,0 +1,2282 @@
+{
+  "scope": "OS LaunchServices coalition matched to separately ancestry-verified acceptance host; RSS is process residency, GPU service RSS is not total VRAM",
+  "startedAt": 1792115848247,
+  "plan": {
+    "intervalMs": 2000,
+    "verifyEveryMs": 30000,
+    "durationMs": 600000,
+    "thresholds": "none added; diagnostic data only"
+  },
+  "hostPid": 9186,
+  "verifications": [
+    {
+      "at": 1792115850340,
+      "host": {
+        "pid": 9186,
+        "coalitionId": 35763
+      },
+      "members": [
+        {
+          "pid": 9186,
+          "coalitionId": 35763,
+          "kind": "host"
+        },
+        {
+          "pid": 9229,
+          "coalitionId": 35763,
+          "kind": "gpu"
+        },
+        {
+          "pid": 9230,
+          "coalitionId": 35763,
+          "kind": "renderer"
+        }
+      ]
+    },
+    {
+      "at": 1792115881182,
+      "host": {
+        "pid": 9186,
+        "coalitionId": 35763
+      },
+      "members": [
+        {
+          "pid": 9186,
+          "coalitionId": 35763,
+          "kind": "host"
+        },
+        {
+          "pid": 9229,
+          "coalitionId": 35763,
+          "kind": "gpu"
+        },
+        {
+          "pid": 9230,
+          "coalitionId": 35763,
+          "kind": "renderer"
+        }
+      ]
+    },
+    {
+      "at": 1792115912044,
+      "host": {
+        "pid": 9186,
+        "coalitionId": 35763
+      },
+      "members": [
+        {
+          "pid": 9186,
+          "coalitionId": 35763,
+          "kind": "host"
+        },
+        {
+          "pid": 9229,
+          "coalitionId": 35763,
+          "kind": "gpu"
+        },
+        {
+          "pid": 9230,
+          "coalitionId": 35763,
+          "kind": "renderer"
+        }
+      ]
+    },
+    {
+      "at": 1792115942873,
+      "host": {
+        "pid": 9186,
+        "coalitionId": 35763
+      },
+      "members": [
+        {
+          "pid": 9186,
+          "coalitionId": 35763,
+          "kind": "host"
+        },
+        {
+          "pid": 9229,
+          "coalitionId": 35763,
+          "kind": "gpu"
+        },
+        {
+          "pid": 9230,
+          "coalitionId": 35763,
+          "kind": "renderer"
+        }
+      ]
+    },
+    {
+      "at": 1792115973722,
+      "host": {
+        "pid": 9186,
+        "coalitionId": 35763
+      },
+      "members": [
+        {
+          "pid": 9186,
+          "coalitionId": 35763,
+          "kind": "host"
+        },
+        {
+          "pid": 9229,
+          "coalitionId": 35763,
+          "kind": "gpu"
+        },
+        {
+          "pid": 9230,
+          "coalitionId": 35763,
+          "kind": "renderer"
+        }
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "at": 1792115850340,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 188768,
+          "cpuTime": "0:00.35",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 123648,
+          "cpuTime": "0:00.34",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 123600,
+          "cpuTime": "0:00.45",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115850340
+        }
+      ]
+    },
+    {
+      "at": 1792115852445,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 188992,
+          "cpuTime": "0:00.49",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 120752,
+          "cpuTime": "0:00.49",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 129184,
+          "cpuTime": "0:00.76",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115850340
+        }
+      ]
+    },
+    {
+      "at": 1792115854482,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 188768,
+          "cpuTime": "0:00.66",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 119584,
+          "cpuTime": "0:00.71",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 131632,
+          "cpuTime": "0:01.11",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115850340
+        }
+      ]
+    },
+    {
+      "at": 1792115856537,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 188768,
+          "cpuTime": "0:00.80",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 119888,
+          "cpuTime": "0:00.98",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 134560,
+          "cpuTime": "0:01.50",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115850340
+        }
+      ]
+    },
+    {
+      "at": 1792115858600,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 188800,
+          "cpuTime": "0:00.96",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 119984,
+          "cpuTime": "0:01.22",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 138352,
+          "cpuTime": "0:01.90",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115850340
+        }
+      ]
+    },
+    {
+      "at": 1792115860668,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 189488,
+          "cpuTime": "0:01.10",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 113008,
+          "cpuTime": "0:01.48",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 153584,
+          "cpuTime": "0:02.34",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115850340
+        }
+      ]
+    },
+    {
+      "at": 1792115862716,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 189440,
+          "cpuTime": "0:01.25",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 114384,
+          "cpuTime": "0:01.74",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 155408,
+          "cpuTime": "0:02.74",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115850340
+        }
+      ]
+    },
+    {
+      "at": 1792115864769,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 189456,
+          "cpuTime": "0:01.44",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 115760,
+          "cpuTime": "0:02.07",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 162048,
+          "cpuTime": "0:03.23",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115850340
+        }
+      ]
+    },
+    {
+      "at": 1792115866812,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 189456,
+          "cpuTime": "0:01.60",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 116720,
+          "cpuTime": "0:02.36",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 186416,
+          "cpuTime": "0:03.74",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115850340
+        }
+      ]
+    },
+    {
+      "at": 1792115868869,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 189488,
+          "cpuTime": "0:01.78",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 117408,
+          "cpuTime": "0:02.63",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 192144,
+          "cpuTime": "0:04.17",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115850340
+        }
+      ]
+    },
+    {
+      "at": 1792115870923,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 192496,
+          "cpuTime": "0:01.90",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 117840,
+          "cpuTime": "0:02.92",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 198496,
+          "cpuTime": "0:04.43",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115850340
+        }
+      ]
+    },
+    {
+      "at": 1792115872981,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 192512,
+          "cpuTime": "0:02.04",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 118336,
+          "cpuTime": "0:03.27",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 205536,
+          "cpuTime": "0:04.71",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115850340
+        }
+      ]
+    },
+    {
+      "at": 1792115875035,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 192560,
+          "cpuTime": "0:02.17",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 119168,
+          "cpuTime": "0:03.59",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 223728,
+          "cpuTime": "0:04.98",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115850340
+        }
+      ]
+    },
+    {
+      "at": 1792115877077,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 192560,
+          "cpuTime": "0:02.34",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 119824,
+          "cpuTime": "0:03.98",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 243072,
+          "cpuTime": "0:05.26",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115850340
+        }
+      ]
+    },
+    {
+      "at": 1792115879138,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 194640,
+          "cpuTime": "0:02.50",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 120256,
+          "cpuTime": "0:04.33",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115850340
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 253456,
+          "cpuTime": "0:05.60",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115850340
+        }
+      ]
+    },
+    {
+      "at": 1792115881182,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 194640,
+          "cpuTime": "0:02.61",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 113872,
+          "cpuTime": "0:04.65",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 254016,
+          "cpuTime": "0:05.82",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115881182
+        }
+      ]
+    },
+    {
+      "at": 1792115883306,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 194656,
+          "cpuTime": "0:02.75",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 115008,
+          "cpuTime": "0:05.02",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 256240,
+          "cpuTime": "0:06.08",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115881182
+        }
+      ]
+    },
+    {
+      "at": 1792115885347,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 194672,
+          "cpuTime": "0:02.89",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 115136,
+          "cpuTime": "0:05.39",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 257840,
+          "cpuTime": "0:06.35",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115881182
+        }
+      ]
+    },
+    {
+      "at": 1792115887397,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 194720,
+          "cpuTime": "0:03.04",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 115392,
+          "cpuTime": "0:05.72",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 258016,
+          "cpuTime": "0:06.62",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115881182
+        }
+      ]
+    },
+    {
+      "at": 1792115889460,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 197200,
+          "cpuTime": "0:03.16",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 116944,
+          "cpuTime": "0:06.08",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 263424,
+          "cpuTime": "0:06.87",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115881182
+        }
+      ]
+    },
+    {
+      "at": 1792115891509,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 197216,
+          "cpuTime": "0:03.27",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 117488,
+          "cpuTime": "0:06.44",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 265840,
+          "cpuTime": "0:07.09",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115881182
+        }
+      ]
+    },
+    {
+      "at": 1792115893560,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 197216,
+          "cpuTime": "0:03.37",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 117568,
+          "cpuTime": "0:06.81",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 265888,
+          "cpuTime": "0:07.30",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115881182
+        }
+      ]
+    },
+    {
+      "at": 1792115895612,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 197216,
+          "cpuTime": "0:03.47",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 117376,
+          "cpuTime": "0:07.20",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 266064,
+          "cpuTime": "0:07.54",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115881182
+        }
+      ]
+    },
+    {
+      "at": 1792115897679,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 197168,
+          "cpuTime": "0:03.58",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 116608,
+          "cpuTime": "0:07.59",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 266512,
+          "cpuTime": "0:07.78",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115881182
+        }
+      ]
+    },
+    {
+      "at": 1792115899740,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 205472,
+          "cpuTime": "0:03.72",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 122080,
+          "cpuTime": "0:07.85",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 280160,
+          "cpuTime": "0:08.25",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115881182
+        }
+      ]
+    },
+    {
+      "at": 1792115901803,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 205472,
+          "cpuTime": "0:03.86",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 122912,
+          "cpuTime": "0:08.07",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 283216,
+          "cpuTime": "0:08.69",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115881182
+        }
+      ]
+    },
+    {
+      "at": 1792115903852,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 205472,
+          "cpuTime": "0:04.06",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 124384,
+          "cpuTime": "0:08.37",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 286144,
+          "cpuTime": "0:09.27",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115881182
+        }
+      ]
+    },
+    {
+      "at": 1792115905910,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 205504,
+          "cpuTime": "0:04.25",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 125552,
+          "cpuTime": "0:08.64",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 287744,
+          "cpuTime": "0:09.75",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115881182
+        }
+      ]
+    },
+    {
+      "at": 1792115907961,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 216640,
+          "cpuTime": "0:04.41",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 119872,
+          "cpuTime": "0:08.87",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 344240,
+          "cpuTime": "0:10.28",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115881182
+        }
+      ]
+    },
+    {
+      "at": 1792115909995,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 210720,
+          "cpuTime": "0:04.54",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 117904,
+          "cpuTime": "0:09.02",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115881182
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 344336,
+          "cpuTime": "0:10.63",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115881182
+        }
+      ]
+    },
+    {
+      "at": 1792115912044,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 210720,
+          "cpuTime": "0:04.68",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 118080,
+          "cpuTime": "0:09.25",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 344512,
+          "cpuTime": "0:11.00",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115912044
+        }
+      ]
+    },
+    {
+      "at": 1792115914160,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 210720,
+          "cpuTime": "0:04.85",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 117680,
+          "cpuTime": "0:09.51",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 344672,
+          "cpuTime": "0:11.43",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115912044
+        }
+      ]
+    },
+    {
+      "at": 1792115916215,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 210720,
+          "cpuTime": "0:05.02",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 117728,
+          "cpuTime": "0:09.73",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 344944,
+          "cpuTime": "0:11.84",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115912044
+        }
+      ]
+    },
+    {
+      "at": 1792115918244,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 233056,
+          "cpuTime": "0:05.95",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 116592,
+          "cpuTime": "0:09.90",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 354192,
+          "cpuTime": "0:12.15",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115912044
+        }
+      ]
+    },
+    {
+      "at": 1792115920278,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 232992,
+          "cpuTime": "0:07.48",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 123520,
+          "cpuTime": "0:10.07",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 354208,
+          "cpuTime": "0:12.31",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115912044
+        }
+      ]
+    },
+    {
+      "at": 1792115922318,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 232992,
+          "cpuTime": "0:08.40",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 124368,
+          "cpuTime": "0:10.27",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 354448,
+          "cpuTime": "0:12.52",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115912044
+        }
+      ]
+    },
+    {
+      "at": 1792115924358,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 232992,
+          "cpuTime": "0:09.16",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 123936,
+          "cpuTime": "0:10.45",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 354928,
+          "cpuTime": "0:12.71",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115912044
+        }
+      ]
+    },
+    {
+      "at": 1792115926397,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 232992,
+          "cpuTime": "0:10.13",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 123744,
+          "cpuTime": "0:10.65",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 354960,
+          "cpuTime": "0:12.90",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115912044
+        }
+      ]
+    },
+    {
+      "at": 1792115928465,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 252400,
+          "cpuTime": "0:10.47",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 158800,
+          "cpuTime": "0:10.80",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 381040,
+          "cpuTime": "0:13.09",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115912044
+        }
+      ]
+    },
+    {
+      "at": 1792115930521,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 228944,
+          "cpuTime": "0:10.60",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 159056,
+          "cpuTime": "0:11.02",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 381200,
+          "cpuTime": "0:13.33",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115912044
+        }
+      ]
+    },
+    {
+      "at": 1792115932569,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 228944,
+          "cpuTime": "0:10.73",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 158912,
+          "cpuTime": "0:11.25",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 381552,
+          "cpuTime": "0:13.55",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115912044
+        }
+      ]
+    },
+    {
+      "at": 1792115934632,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 228944,
+          "cpuTime": "0:10.86",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 159040,
+          "cpuTime": "0:11.43",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 381744,
+          "cpuTime": "0:13.76",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115912044
+        }
+      ]
+    },
+    {
+      "at": 1792115936685,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 245104,
+          "cpuTime": "0:10.99",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 122944,
+          "cpuTime": "0:11.61",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 400352,
+          "cpuTime": "0:14.05",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115912044
+        }
+      ]
+    },
+    {
+      "at": 1792115938753,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 245120,
+          "cpuTime": "0:11.10",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 123024,
+          "cpuTime": "0:11.78",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 400512,
+          "cpuTime": "0:14.29",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115912044
+        }
+      ]
+    },
+    {
+      "at": 1792115940809,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 220656,
+          "cpuTime": "0:11.25",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 123200,
+          "cpuTime": "0:12.15",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115912044
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 400624,
+          "cpuTime": "0:14.60",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115912044
+        }
+      ]
+    },
+    {
+      "at": 1792115942873,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 220608,
+          "cpuTime": "0:11.38",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 123120,
+          "cpuTime": "0:12.54",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 400992,
+          "cpuTime": "0:14.89",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115942873
+        }
+      ]
+    },
+    {
+      "at": 1792115945004,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 220608,
+          "cpuTime": "0:11.47",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 123152,
+          "cpuTime": "0:12.71",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 401408,
+          "cpuTime": "0:15.06",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115942873
+        }
+      ]
+    },
+    {
+      "at": 1792115947051,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 250784,
+          "cpuTime": "0:11.58",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 114224,
+          "cpuTime": "0:12.91",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 430976,
+          "cpuTime": "0:15.41",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115942873
+        }
+      ]
+    },
+    {
+      "at": 1792115949103,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 250784,
+          "cpuTime": "0:11.68",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 114400,
+          "cpuTime": "0:13.08",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 431232,
+          "cpuTime": "0:15.89",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115942873
+        }
+      ]
+    },
+    {
+      "at": 1792115951149,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 230832,
+          "cpuTime": "0:11.81",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 110640,
+          "cpuTime": "0:13.29",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 428736,
+          "cpuTime": "0:16.35",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115942873
+        }
+      ]
+    },
+    {
+      "at": 1792115953202,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 230832,
+          "cpuTime": "0:11.94",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 110784,
+          "cpuTime": "0:13.51",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 428928,
+          "cpuTime": "0:16.82",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115942873
+        }
+      ]
+    },
+    {
+      "at": 1792115955259,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 230832,
+          "cpuTime": "0:12.09",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 110992,
+          "cpuTime": "0:13.69",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 429120,
+          "cpuTime": "0:17.29",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115942873
+        }
+      ]
+    },
+    {
+      "at": 1792115957325,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 262480,
+          "cpuTime": "0:12.21",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 114528,
+          "cpuTime": "0:13.90",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 430848,
+          "cpuTime": "0:17.56",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115942873
+        }
+      ]
+    },
+    {
+      "at": 1792115959373,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 234096,
+          "cpuTime": "0:12.35",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 114640,
+          "cpuTime": "0:14.12",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 431504,
+          "cpuTime": "0:17.83",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115942873
+        }
+      ]
+    },
+    {
+      "at": 1792115961424,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 234096,
+          "cpuTime": "0:12.50",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 113312,
+          "cpuTime": "0:14.43",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 430528,
+          "cpuTime": "0:18.09",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115942873
+        }
+      ]
+    },
+    {
+      "at": 1792115963470,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 234096,
+          "cpuTime": "0:12.64",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 113168,
+          "cpuTime": "0:14.69",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 430656,
+          "cpuTime": "0:18.35",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115942873
+        }
+      ]
+    },
+    {
+      "at": 1792115965513,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 268736,
+          "cpuTime": "0:12.80",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 113696,
+          "cpuTime": "0:14.94",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 433504,
+          "cpuTime": "0:18.68",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115942873
+        }
+      ]
+    },
+    {
+      "at": 1792115967575,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 268736,
+          "cpuTime": "0:12.92",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 109504,
+          "cpuTime": "0:15.30",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 433504,
+          "cpuTime": "0:18.93",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115942873
+        }
+      ]
+    },
+    {
+      "at": 1792115969619,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 240416,
+          "cpuTime": "0:13.07",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 109520,
+          "cpuTime": "0:15.67",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 433504,
+          "cpuTime": "0:19.22",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115942873
+        }
+      ]
+    },
+    {
+      "at": 1792115971668,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 240416,
+          "cpuTime": "0:13.22",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 109680,
+          "cpuTime": "0:16.06",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115942873
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 433504,
+          "cpuTime": "0:19.54",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115942873
+        }
+      ]
+    },
+    {
+      "at": 1792115973722,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 240416,
+          "cpuTime": "0:13.38",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 109440,
+          "cpuTime": "0:16.46",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 433504,
+          "cpuTime": "0:19.84",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115973722
+        }
+      ]
+    },
+    {
+      "at": 1792115975832,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 240416,
+          "cpuTime": "0:13.53",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 109840,
+          "cpuTime": "0:16.83",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 433504,
+          "cpuTime": "0:20.16",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115973722
+        }
+      ]
+    },
+    {
+      "at": 1792115977897,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 240416,
+          "cpuTime": "0:13.66",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 109680,
+          "cpuTime": "0:17.19",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 433504,
+          "cpuTime": "0:20.42",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115973722
+        }
+      ]
+    },
+    {
+      "at": 1792115979947,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 206336,
+          "cpuTime": "0:13.81",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 109792,
+          "cpuTime": "0:17.55",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 433520,
+          "cpuTime": "0:20.71",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115973722
+        }
+      ]
+    },
+    {
+      "at": 1792115981993,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 206336,
+          "cpuTime": "0:13.96",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 109712,
+          "cpuTime": "0:17.91",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 433520,
+          "cpuTime": "0:21.00",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115973722
+        }
+      ]
+    },
+    {
+      "at": 1792115984044,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 206336,
+          "cpuTime": "0:14.10",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 109712,
+          "cpuTime": "0:18.25",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 433504,
+          "cpuTime": "0:21.26",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115973722
+        }
+      ]
+    },
+    {
+      "at": 1792115986095,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 206336,
+          "cpuTime": "0:14.24",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 109840,
+          "cpuTime": "0:18.61",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 433504,
+          "cpuTime": "0:21.59",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115973722
+        }
+      ]
+    },
+    {
+      "at": 1792115988143,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 206336,
+          "cpuTime": "0:14.40",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 110016,
+          "cpuTime": "0:19.01",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 433520,
+          "cpuTime": "0:21.89",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115973722
+        }
+      ]
+    },
+    {
+      "at": 1792115990188,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 206336,
+          "cpuTime": "0:14.55",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 110128,
+          "cpuTime": "0:19.39",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 433520,
+          "cpuTime": "0:22.20",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115973722
+        }
+      ]
+    },
+    {
+      "at": 1792115992234,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 206336,
+          "cpuTime": "0:14.67",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 110048,
+          "cpuTime": "0:19.69",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 433488,
+          "cpuTime": "0:22.43",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115973722
+        }
+      ]
+    },
+    {
+      "at": 1792115994287,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 209200,
+          "cpuTime": "0:14.81",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 110224,
+          "cpuTime": "0:20.03",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 433488,
+          "cpuTime": "0:22.73",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115973722
+        }
+      ]
+    },
+    {
+      "at": 1792115996341,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 209200,
+          "cpuTime": "0:14.94",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 110352,
+          "cpuTime": "0:20.35",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 433488,
+          "cpuTime": "0:22.98",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115973722
+        }
+      ]
+    },
+    {
+      "at": 1792115998392,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 209200,
+          "cpuTime": "0:15.08",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 110272,
+          "cpuTime": "0:20.72",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 433488,
+          "cpuTime": "0:23.26",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115973722
+        }
+      ]
+    },
+    {
+      "at": 1792116000442,
+      "processes": [
+        {
+          "pid": 9186,
+          "rssKiB": 209200,
+          "cpuTime": "0:15.21",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9229,
+          "rssKiB": 110320,
+          "cpuTime": "0:21.05",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792115973722
+        },
+        {
+          "pid": 9230,
+          "rssKiB": 433664,
+          "cpuTime": "0:23.52",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792115973722
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

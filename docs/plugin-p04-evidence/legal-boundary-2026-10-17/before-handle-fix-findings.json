@@ -1,0 +1,13 @@
+{
+  "status": "failed before timed load",
+  "candidateCommit": "9f9180f",
+  "failure": {
+    "code": "RESOURCE_LIMIT",
+    "field": "assets",
+    "message": "handle limit"
+  },
+  "productCause": "ThemeSession released frontend URLs between preflight decodes but ThemeManager.backend retained native handles until instance close. Legal128-resource package exceeded64 concurrent handle slots.",
+  "naturalSamples": 0,
+  "observer": "Stopped owned observer with SIGTERM after pre-soak failure; no natural observations claimed",
+  "thresholdsChanged": false
+}

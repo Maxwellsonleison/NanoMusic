@@ -1,0 +1,27 @@
+{
+  "at": 1792073371550.3098,
+  "purpose": "read-only native cache allocation graph; no contents; no timing gate",
+  "rendererPid": 70506,
+  "heapExitCode": 0,
+  "heapDurationMs": 886,
+  "normal-cache-0-children": {
+    "exitCode": 0,
+    "durationMs": 1467,
+    "outputBytes": 338
+  },
+  "normal-cache-0-roots": {
+    "exitCode": 0,
+    "durationMs": 1220,
+    "outputBytes": 858
+  },
+  "normal-cache-1-children": {
+    "exitCode": 0,
+    "durationMs": 1444,
+    "outputBytes": 338
+  },
+  "normal-cache-1-roots": {
+    "exitCode": 0,
+    "durationMs": 1270,
+    "outputBytes": 20490
+  }
+}

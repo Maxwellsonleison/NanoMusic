@@ -1,0 +1,294 @@
+{
+  "at": 1792227425820,
+  "question": "Does B extra allocation persist without the asymmetric nativeAX read?",
+  "candidateBuildSource": "eb18ff36127084ad226d606e31ff1bfb91e15977",
+  "reuseA": "run6/A; all7native and688086ms valid, no nativeAXread during this arm",
+  "BwithAX": "run6/B; actual getApp AX observation once in active1, AX slider334.7823s. Exact wall start/end not recorded; no UI inputs or Inspector. Possible persistent accessibility-cache perturbation is not removed merely by excluding sample interval.",
+  "newControl": "Only same B binary from run6, fresh reversible QA state, original660s+guards, same7native probes; no CUA/AX calls during this arm. Existing BwithAX retained as separately labeled diagnostic condition.",
+  "binarySha256": "575c1f84f9e0c60ffdfc43ad39580a11df08308785f8ca3b08c75435602f039a",
+  "nativeAxClasses": {
+    "A": [
+      {
+        "label": "warm",
+        "nativeAxWrapperBytes": 384,
+        "classes": [
+          {
+            "count": 1,
+            "bytes": 160,
+            "name": "WKAccessibilityWebPageObject"
+          },
+          {
+            "count": 2,
+            "bytes": 96,
+            "name": "NSAccessibilityRemoteUIElement"
+          },
+          {
+            "count": 1,
+            "bytes": 96,
+            "name": "AccessibilitySupportOverrides"
+          },
+          {
+            "count": 1,
+            "bytes": 16,
+            "name": "WKAccessibilityWebPageObject.m_page (struct)"
+          },
+          {
+            "count": 1,
+            "bytes": 16,
+            "name": "WTF::Detail::CallableWrapper<WebKit::WebPage::WebPage(WTF::ObjectIdentifierGeneric<WebCore::PageIdentifierType, WTF::ObjectIdentifierMainThreadAccessTraits<unsigned long long>, unsigned long long>, WebKit::WebPageCreationParameters&&)::$_2, void, WebCore::AccessibilityMode>"
+          }
+        ]
+      },
+      {
+        "label": "r1-120",
+        "nativeAxWrapperBytes": 384,
+        "classes": [
+          {
+            "count": 1,
+            "bytes": 160,
+            "name": "WKAccessibilityWebPageObject"
+          },
+          {
+            "count": 2,
+            "bytes": 96,
+            "name": "NSAccessibilityRemoteUIElement"
+          },
+          {
+            "count": 1,
+            "bytes": 96,
+            "name": "AccessibilitySupportOverrides"
+          },
+          {
+            "count": 1,
+            "bytes": 16,
+            "name": "WKAccessibilityWebPageObject.m_page (struct)"
+          },
+          {
+            "count": 1,
+            "bytes": 16,
+            "name": "WTF::Detail::CallableWrapper<WebKit::WebPage::WebPage(WTF::ObjectIdentifierGeneric<WebCore::PageIdentifierType, WTF::ObjectIdentifierMainThreadAccessTraits<unsigned long long>, unsigned long long>, WebKit::WebPageCreationParameters&&)::$_2, void, WebCore::AccessibilityMode>"
+          }
+        ]
+      },
+      {
+        "label": "r2-120",
+        "nativeAxWrapperBytes": 384,
+        "classes": [
+          {
+            "count": 1,
+            "bytes": 160,
+            "name": "WKAccessibilityWebPageObject"
+          },
+          {
+            "count": 2,
+            "bytes": 96,
+            "name": "NSAccessibilityRemoteUIElement"
+          },
+          {
+            "count": 1,
+            "bytes": 96,
+            "name": "AccessibilitySupportOverrides"
+          },
+          {
+            "count": 1,
+            "bytes": 16,
+            "name": "WKAccessibilityWebPageObject.m_page (struct)"
+          },
+          {
+            "count": 1,
+            "bytes": 16,
+            "name": "WTF::Detail::CallableWrapper<WebKit::WebPage::WebPage(WTF::ObjectIdentifierGeneric<WebCore::PageIdentifierType, WTF::ObjectIdentifierMainThreadAccessTraits<unsigned long long>, unsigned long long>, WebKit::WebPageCreationParameters&&)::$_2, void, WebCore::AccessibilityMode>"
+          }
+        ]
+      }
+    ],
+    "B": [
+      {
+        "label": "warm",
+        "nativeAxWrapperBytes": 384,
+        "classes": [
+          {
+            "count": 1,
+            "bytes": 160,
+            "name": "WKAccessibilityWebPageObject"
+          },
+          {
+            "count": 2,
+            "bytes": 96,
+            "name": "NSAccessibilityRemoteUIElement"
+          },
+          {
+            "count": 1,
+            "bytes": 96,
+            "name": "AccessibilitySupportOverrides"
+          },
+          {
+            "count": 1,
+            "bytes": 16,
+            "name": "WKAccessibilityWebPageObject.m_page (struct)"
+          },
+          {
+            "count": 1,
+            "bytes": 16,
+            "name": "WTF::Detail::CallableWrapper<WebKit::WebPage::WebPage(WTF::ObjectIdentifierGeneric<WebCore::PageIdentifierType, WTF::ObjectIdentifierMainThreadAccessTraits<unsigned long long>, unsigned long long>, WebKit::WebPageCreationParameters&&)::$_2, void, WebCore::AccessibilityMode>"
+          }
+        ]
+      },
+      {
+        "label": "r1-120",
+        "nativeAxWrapperBytes": 40480,
+        "classes": [
+          {
+            "count": 132,
+            "bytes": 16896,
+            "name": "WebCore::AccessibilityRenderObject"
+          },
+          {
+            "count": 178,
+            "bytes": 11392,
+            "name": "NSAccessibilityAttributeAccessorInfo"
+          },
+          {
+            "count": 160,
+            "bytes": 5120,
+            "name": "WebAccessibilityObjectWrapper"
+          },
+          {
+            "count": 29,
+            "bytes": 3712,
+            "name": "WebCore::AccessibilitySVGObject"
+          },
+          {
+            "count": 160,
+            "bytes": 2560,
+            "name": "WebAccessibilityObjectWrapper.m_axObject (struct)"
+          },
+          {
+            "count": 6,
+            "bytes": 192,
+            "name": "WTF::Detail::CallableWrapper<WebCore::Timer::Timer<WebCore::AXObjectCache, WebCore::AXObjectCache>(WebCore::AXObjectCache&, void (WebCore::AXObjectCache::*)())::'lambda'(), void>"
+          },
+          {
+            "count": 1,
+            "bytes": 160,
+            "name": "WKAccessibilityWebPageObject"
+          },
+          {
+            "count": 1,
+            "bytes": 160,
+            "name": "WebCore::AccessibilityScrollView"
+          },
+          {
+            "count": 2,
+            "bytes": 96,
+            "name": "NSAccessibilityRemoteUIElement"
+          },
+          {
+            "count": 1,
+            "bytes": 96,
+            "name": "AccessibilitySupportOverrides"
+          },
+          {
+            "count": 1,
+            "bytes": 32,
+            "name": "NSAccessibilityNotificationTable"
+          },
+          {
+            "count": 1,
+            "bytes": 32,
+            "name": "WTF::Detail::CallableWrapper<std::__bind<void (WebCore::AXObjectCache::*&)(), WebCore::AXObjectCache*>, void>"
+          },
+          {
+            "count": 1,
+            "bytes": 16,
+            "name": "WKAccessibilityWebPageObject.m_page (struct)"
+          },
+          {
+            "count": 1,
+            "bytes": 16,
+            "name": "WTF::Detail::CallableWrapper<WebKit::WebPage::WebPage(WTF::ObjectIdentifierGeneric<WebCore::PageIdentifierType, WTF::ObjectIdentifierMainThreadAccessTraits<unsigned long long>, unsigned long long>, WebKit::WebPageCreationParameters&&)::$_2, void, WebCore::AccessibilityMode>"
+          }
+        ]
+      },
+      {
+        "label": "r2-120",
+        "nativeAxWrapperBytes": 40480,
+        "classes": [
+          {
+            "count": 132,
+            "bytes": 16896,
+            "name": "WebCore::AccessibilityRenderObject"
+          },
+          {
+            "count": 178,
+            "bytes": 11392,
+            "name": "NSAccessibilityAttributeAccessorInfo"
+          },
+          {
+            "count": 160,
+            "bytes": 5120,
+            "name": "WebAccessibilityObjectWrapper"
+          },
+          {
+            "count": 29,
+            "bytes": 3712,
+            "name": "WebCore::AccessibilitySVGObject"
+          },
+          {
+            "count": 160,
+            "bytes": 2560,
+            "name": "WebAccessibilityObjectWrapper.m_axObject (struct)"
+          },
+          {
+            "count": 6,
+            "bytes": 192,
+            "name": "WTF::Detail::CallableWrapper<WebCore::Timer::Timer<WebCore::AXObjectCache, WebCore::AXObjectCache>(WebCore::AXObjectCache&, void (WebCore::AXObjectCache::*)())::'lambda'(), void>"
+          },
+          {
+            "count": 1,
+            "bytes": 160,
+            "name": "WKAccessibilityWebPageObject"
+          },
+          {
+            "count": 1,
+            "bytes": 160,
+            "name": "WebCore::AccessibilityScrollView"
+          },
+          {
+            "count": 2,
+            "bytes": 96,
+            "name": "NSAccessibilityRemoteUIElement"
+          },
+          {
+            "count": 1,
+            "bytes": 96,
+            "name": "AccessibilitySupportOverrides"
+          },
+          {
+            "count": 1,
+            "bytes": 32,
+            "name": "NSAccessibilityNotificationTable"
+          },
+          {
+            "count": 1,
+            "bytes": 32,
+            "name": "WTF::Detail::CallableWrapper<std::__bind<void (WebCore::AXObjectCache::*&)(), WebCore::AXObjectCache*>, void>"
+          },
+          {
+            "count": 1,
+            "bytes": 16,
+            "name": "WKAccessibilityWebPageObject.m_page (struct)"
+          },
+          {
+            "count": 1,
+            "bytes": 16,
+            "name": "WTF::Detail::CallableWrapper<WebKit::WebPage::WebPage(WTF::ObjectIdentifierGeneric<WebCore::PageIdentifierType, WTF::ObjectIdentifierMainThreadAccessTraits<unsigned long long>, unsigned long long>, WebKit::WebPageCreationParameters&&)::$_2, void, WebCore::AccessibilityMode>"
+          }
+        ]
+      }
+    ]
+  },
+  "limits": "Native AX wrapper bytes do not measure full AX payload. Sequential order/GC/query effects remain. Two cycles not a cache bound.",
+  "productChanged": false,
+  "thresholdsChanged": false
+}

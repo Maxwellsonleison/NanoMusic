@@ -1,0 +1,125 @@
+{
+  "soakStartedAt": 1792118002672,
+  "rawOriginalSelectedPoints": [
+    {
+      "at": 1792117966102,
+      "phase": "resource-warmup",
+      "phaseAt": 1792117965689,
+      "phaseAfterAt": 1792117965689,
+      "phaseStable": true,
+      "pid": 18761,
+      "rssKiB": 244432,
+      "cpuTime": "0:13.41"
+    },
+    {
+      "at": 1792117974757,
+      "phase": "resource-round-1",
+      "phaseAt": 1792117974345,
+      "phaseAfterAt": 1792117974345,
+      "phaseStable": true,
+      "pid": 18761,
+      "rssKiB": 227824,
+      "cpuTime": "0:14.08"
+    },
+    {
+      "at": 1792117983408,
+      "phase": "resource-round-2",
+      "phaseAt": 1792117983026,
+      "phaseAfterAt": 1792117983026,
+      "phaseStable": true,
+      "pid": 18761,
+      "rssKiB": 203920,
+      "cpuTime": "0:14.77"
+    },
+    {
+      "at": 1792117992074,
+      "phase": "resource-round-3",
+      "phaseAt": 1792117991677,
+      "phaseAfterAt": 1792117991677,
+      "phaseStable": true,
+      "pid": 18761,
+      "rssKiB": 206752,
+      "cpuTime": "0:15.44"
+    },
+    {
+      "at": 1792118002804,
+      "phase": "resource-round-4",
+      "phaseAt": 1792118000338,
+      "phaseAfterAt": 1792118000338,
+      "phaseStable": true,
+      "pid": 18761,
+      "rssKiB": 207792,
+      "cpuTime": "0:16.28"
+    }
+  ],
+  "strictSelectedPoints": [
+    {
+      "at": 1792117966102,
+      "phase": "resource-warmup",
+      "phaseAt": 1792117965689,
+      "phaseAfterAt": 1792117965689,
+      "phaseStable": true,
+      "pid": 18761,
+      "rssKiB": 244432,
+      "cpuTime": "0:13.41"
+    },
+    {
+      "at": 1792117974757,
+      "phase": "resource-round-1",
+      "phaseAt": 1792117974345,
+      "phaseAfterAt": 1792117974345,
+      "phaseStable": true,
+      "pid": 18761,
+      "rssKiB": 227824,
+      "cpuTime": "0:14.08"
+    },
+    {
+      "at": 1792117983408,
+      "phase": "resource-round-2",
+      "phaseAt": 1792117983026,
+      "phaseAfterAt": 1792117983026,
+      "phaseStable": true,
+      "pid": 18761,
+      "rssKiB": 203920,
+      "cpuTime": "0:14.77"
+    },
+    {
+      "at": 1792117992074,
+      "phase": "resource-round-3",
+      "phaseAt": 1792117991677,
+      "phaseAfterAt": 1792117991677,
+      "phaseStable": true,
+      "pid": 18761,
+      "rssKiB": 206752,
+      "cpuTime": "0:15.44"
+    },
+    {
+      "at": 1792118002597,
+      "phase": "resource-round-4",
+      "phaseAt": 1792118000338,
+      "phaseAfterAt": 1792118000338,
+      "phaseStable": true,
+      "pid": 18761,
+      "rssKiB": 207792,
+      "cpuTime": "0:16.26"
+    }
+  ],
+  "excludedQuietTaggedPoints": [
+    {
+      "at": 1792118002804,
+      "phase": "resource-round-4",
+      "phaseAt": 1792118000338,
+      "phaseAfterAt": 1792118000338,
+      "phaseStable": true,
+      "pid": 18761,
+      "rssKiB": 207792,
+      "cpuTime": "0:16.28"
+    }
+  ],
+  "rawOriginalGrowth": -16.21875,
+  "strictGrowth": -16.21875,
+  "rawOriginalSlope": -9.2140625,
+  "strictSlope": -9.2140625,
+  "thresholdsChanged": false,
+  "reason": "Older QA stage remained quiet through soak setup; reject points at/after independently recorded natural start. Replay uses all original positive samePID stable-phase samples before cutoff; raw reports preserved. New QA code closes quiet stage before takeBaseline/activation."
+}

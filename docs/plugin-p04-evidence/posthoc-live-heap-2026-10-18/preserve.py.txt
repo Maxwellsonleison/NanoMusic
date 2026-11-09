@@ -1,0 +1,29 @@
+import hashlib,json,pathlib,time
+repo=pathlib.Path('/Users/cevil/develop/NanoMusic');here=repo/'docs/plugin-p04-evidence/posthoc-live-heap-2026-10-18';prev=repo/'docs/plugin-p04-evidence/warm-recovery-2026-10-17';results=[]
+def sha(p):
+ h=hashlib.sha256()
+ with p.open('rb')as f:
+  for b in iter(lambda:f.read(4194304),b''):h.update(b)
+ return h.hexdigest()
+def verify(root,inv):
+ v=json.loads(inv.read_text());files=v['files'];n=0
+ for row in files:
+  p=root/row['path'];assert p.stat().st_size==row['bytes']and sha(p)==row['sha256'],str(p);n+=1
+ results.append({'root':str(root),'inventory':str(inv),'filesVerified':n,'allHashesMatch':True})
+previous=json.loads((prev/'preservation-verification.json').read_text())
+for row in previous['verified']:
+ root=pathlib.Path(row['root'])
+ if root.is_relative_to(repo/'docs'):
+  inv=pathlib.Path(row['inventory'])if row.get('inventory')else root/('evidence-inventory.json'if(root/'evidence-inventory.json').exists()else'inventory.json')
+  verify(root,inv)
+ elif row.get('inventory'):verify(root,pathlib.Path(row['inventory']))
+ else:
+  inv=next(p for p in (repo/'docs/plugin-p04-evidence').glob('*/local-raw-inventory.json')if json.loads(p.read_text()).get('localRoot')==str(root));verify(root,inv)
+verify(prev,prev/'inventory.json')
+verify(pathlib.Path(json.loads((here/'local-raw-inventory.json').read_text())['localRoot']),here/'local-raw-inventory.json')
+apps=json.loads((repo/'docs/plugin-p04-evidence/cleanup-preservation-2026-10-17/retained-apps.json').read_text())
+for app in apps:
+ for row in app['files']:
+  p=pathlib.Path(app['root'])/row['path'];assert p.stat().st_size==row['bytes']and sha(p)==row['sha256']
+result={'at':round(time.time()*1000),'verified':results,'historicalAndCurrentFilesAllMatch':True,'oldCompleteAppsVerified':len(apps),'uniqueRawEvidenceMoved':False,'rawEvidenceDeleted':False,'notGitOrOffDeviceBackup':True}
+(here/'preservation-verification.json').write_text(json.dumps(result,indent=2)+'\n');(here/'preserve.py.txt').write_bytes(pathlib.Path(__file__).read_bytes());print(sum(x['filesVerified']for x in results),'files; old Apps',len(apps),flush=True)

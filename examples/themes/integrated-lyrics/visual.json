@@ -1,0 +1,42 @@
+{
+  "formatVersion": 1,
+  "layers": [
+    {
+      "id": "base",
+      "type": "solid",
+      "color": "#111124"
+    },
+    {
+      "id": "image",
+      "type": "image",
+      "asset": "assets/poster.png",
+      "opacity": 0.6
+    },
+    {
+      "id": "wave",
+      "type": "waveform",
+      "rect": [
+        0.05,
+        0.65,
+        0.9,
+        0.3
+      ],
+      "color": "#9187BB",
+      "lineWidth": 2
+    },
+    {
+      "id": "lyrics",
+      "type": "lyrics-template",
+      "template": "centered-v1",
+      "style": {
+        "color": "#F9F7FF",
+        "contextColor": "#D2CBE5",
+        "fontSize": {
+          "setting": "text-size"
+        },
+        "contextLines": 1,
+        "transition": "fade"
+      }
+    }
+  ]
+}

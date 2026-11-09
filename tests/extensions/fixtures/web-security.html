@@ -1,0 +1,13 @@
+<!doctype html><html><head></head><body style="background:#17334b;color:white"><h2>Legacy visual compatibility fixture</h2><script>
+let audio=0,media=0;wallpaperRegisterAudioListener(v=>{if(v.length===128)audio++;});wallpaperRegisterMediaPropertiesListener(v=>{if(v.title==='Native test')media++;});
+const attempt=async(action)=>{try{return {allowed:true,value:await action()};}catch(e){return {allowed:false,error:String(e)};}};
+addEventListener('message',async event=>{if(event.source!==parent||event.data?.test!=='attack')return;
+ const result={own:await attempt(()=>fetch('own.txt').then(r=>{if(!r.ok)throw Error(r.status);return r.text();})),cross:await attempt(()=>fetch(event.data.other).then(r=>r.text())),parent:await attempt(()=>parent.document.title)};
+ for(const request of event.data.raw??[]){try{window.webkit.messageHandlers.ipc.postMessage(JSON.stringify(request));}catch(error){result.rawTransportError=String(error);}}
+ await new Promise(r=>setTimeout(r,1500));
+ const api=window.__TAURI_INTERNALS__;
+ if(api?.invoke){for(const [key,command,args] of [['main','list_library',{}],['settings','plugin:event|emit_to',{target:{kind:'WebviewWindow',label:'main'},event:'nanomusic://settings-command',payload:{action:'preference',key:'language',value:'en'}}],['webSession','open_web_visual_session',{resourceId:event.data.otherId}]])result[key]=await Promise.race([attempt(()=>api.invoke(command,args)),new Promise(r=>setTimeout(()=>r({allowed:false,error:'timeout'}),2000))]);}
+ else result.ipcApi='absent';
+ result.audio=audio;result.media=media;parent.postMessage({testResult:result},'*');
+});
+</script></body></html>

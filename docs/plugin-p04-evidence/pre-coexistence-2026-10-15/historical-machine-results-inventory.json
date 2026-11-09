@@ -1,0 +1,12 @@
+[
+  {
+    "source": "docs/plugin-p04-evidence/validation-summary.json",
+    "snapshot": "validation-summary.json.txt",
+    "sha256": "41be0d0a4c7a687ef4e691a7f8d58de02cdf095a90b89b59e0090e79e7105ba7"
+  },
+  {
+    "source": "docs/plugin-p04-evidence/platform-matrix.json",
+    "snapshot": "platform-matrix.json.txt",
+    "sha256": "8f336dff23d2d9c3e4b631d888e2b5b97b017c5c6f7ae427dc99975d5d763e58"
+  }
+]

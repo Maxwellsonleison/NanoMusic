@@ -1,0 +1,6872 @@
+[
+  {
+    "at": 1792157826366,
+    "phase": "startup",
+    "phaseAt": null,
+    "phaseAfterAt": null,
+    "phaseStable": false,
+    "pid": 15425,
+    "rssKiB": 32,
+    "cpuTime": "0:00.00"
+  },
+  {
+    "at": 1792157827368,
+    "phase": "startup",
+    "phaseAt": null,
+    "phaseAfterAt": null,
+    "phaseStable": false,
+    "pid": 15425,
+    "rssKiB": 184208,
+    "cpuTime": "0:00.26"
+  },
+  {
+    "at": 1792157828376,
+    "phase": "startup",
+    "phaseAt": null,
+    "phaseAfterAt": null,
+    "phaseStable": false,
+    "pid": 15425,
+    "rssKiB": 187376,
+    "cpuTime": "0:00.33"
+  },
+  {
+    "at": 1792157829386,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187408,
+    "cpuTime": "0:00.38"
+  },
+  {
+    "at": 1792157830392,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187536,
+    "cpuTime": "0:00.43"
+  },
+  {
+    "at": 1792157831401,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187536,
+    "cpuTime": "0:00.48"
+  },
+  {
+    "at": 1792157832410,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187264,
+    "cpuTime": "0:00.54"
+  },
+  {
+    "at": 1792157833420,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187216,
+    "cpuTime": "0:00.58"
+  },
+  {
+    "at": 1792157834430,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187216,
+    "cpuTime": "0:00.64"
+  },
+  {
+    "at": 1792157835439,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187216,
+    "cpuTime": "0:00.69"
+  },
+  {
+    "at": 1792157836449,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187216,
+    "cpuTime": "0:00.74"
+  },
+  {
+    "at": 1792157837460,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187168,
+    "cpuTime": "0:00.79"
+  },
+  {
+    "at": 1792157838468,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182288,
+    "cpuTime": "0:00.85"
+  },
+  {
+    "at": 1792157839474,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182288,
+    "cpuTime": "0:00.92"
+  },
+  {
+    "at": 1792157840479,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182272,
+    "cpuTime": "0:01.01"
+  },
+  {
+    "at": 1792157841486,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182352,
+    "cpuTime": "0:01.08"
+  },
+  {
+    "at": 1792157842493,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182352,
+    "cpuTime": "0:01.16"
+  },
+  {
+    "at": 1792157843499,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182352,
+    "cpuTime": "0:01.25"
+  },
+  {
+    "at": 1792157844506,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182448,
+    "cpuTime": "0:01.34"
+  },
+  {
+    "at": 1792157845512,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182448,
+    "cpuTime": "0:01.41"
+  },
+  {
+    "at": 1792157846519,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:01.46"
+  },
+  {
+    "at": 1792157847524,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182512,
+    "cpuTime": "0:01.51"
+  },
+  {
+    "at": 1792157848533,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182512,
+    "cpuTime": "0:01.55"
+  },
+  {
+    "at": 1792157849539,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182544,
+    "cpuTime": "0:01.63"
+  },
+  {
+    "at": 1792157850549,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182544,
+    "cpuTime": "0:01.69"
+  },
+  {
+    "at": 1792157851560,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182448,
+    "cpuTime": "0:01.73"
+  },
+  {
+    "at": 1792157852569,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182448,
+    "cpuTime": "0:01.79"
+  },
+  {
+    "at": 1792157853579,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182448,
+    "cpuTime": "0:01.83"
+  },
+  {
+    "at": 1792157854589,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182432,
+    "cpuTime": "0:01.88"
+  },
+  {
+    "at": 1792157855598,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182432,
+    "cpuTime": "0:01.92"
+  },
+  {
+    "at": 1792157856607,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182432,
+    "cpuTime": "0:01.97"
+  },
+  {
+    "at": 1792157857620,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182432,
+    "cpuTime": "0:02.02"
+  },
+  {
+    "at": 1792157860689,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:02.09"
+  },
+  {
+    "at": 1792157861693,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:02.13"
+  },
+  {
+    "at": 1792157862701,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:02.18"
+  },
+  {
+    "at": 1792157863710,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:02.22"
+  },
+  {
+    "at": 1792157864719,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:02.27"
+  },
+  {
+    "at": 1792157865729,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182464,
+    "cpuTime": "0:02.32"
+  },
+  {
+    "at": 1792157866735,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182464,
+    "cpuTime": "0:02.37"
+  },
+  {
+    "at": 1792157867744,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182464,
+    "cpuTime": "0:02.41"
+  },
+  {
+    "at": 1792157868754,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182464,
+    "cpuTime": "0:02.46"
+  },
+  {
+    "at": 1792157869762,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182480,
+    "cpuTime": "0:02.54"
+  },
+  {
+    "at": 1792157870771,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182480,
+    "cpuTime": "0:02.60"
+  },
+  {
+    "at": 1792157871780,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182480,
+    "cpuTime": "0:02.64"
+  },
+  {
+    "at": 1792157872788,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182480,
+    "cpuTime": "0:02.69"
+  },
+  {
+    "at": 1792157873793,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182512,
+    "cpuTime": "0:02.73"
+  },
+  {
+    "at": 1792157874803,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:02.78"
+  },
+  {
+    "at": 1792157875813,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:02.83"
+  },
+  {
+    "at": 1792157876825,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:02.88"
+  },
+  {
+    "at": 1792157877832,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:02.93"
+  },
+  {
+    "at": 1792157878842,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:02.99"
+  },
+  {
+    "at": 1792157879847,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:03.07"
+  },
+  {
+    "at": 1792157880855,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:03.12"
+  },
+  {
+    "at": 1792157881861,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:03.17"
+  },
+  {
+    "at": 1792157882868,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:03.23"
+  },
+  {
+    "at": 1792157883872,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:03.27"
+  },
+  {
+    "at": 1792157884882,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:03.32"
+  },
+  {
+    "at": 1792157885885,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:03.38"
+  },
+  {
+    "at": 1792157886894,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:03.42"
+  },
+  {
+    "at": 1792157887898,
+    "phase": "control-baseline",
+    "phaseAt": 1792157828547,
+    "phaseAfterAt": 1792157828547,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 182496,
+    "cpuTime": "0:03.48"
+  },
+  {
+    "at": 1792157888901,
+    "phase": "transition-external",
+    "phaseAt": 1792157888557,
+    "phaseAfterAt": 1792157888557,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184112,
+    "cpuTime": "0:03.53"
+  },
+  {
+    "at": 1792157889908,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184192,
+    "cpuTime": "0:03.55"
+  },
+  {
+    "at": 1792157890917,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184192,
+    "cpuTime": "0:03.60"
+  },
+  {
+    "at": 1792157891927,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184192,
+    "cpuTime": "0:03.67"
+  },
+  {
+    "at": 1792157892932,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184192,
+    "cpuTime": "0:03.74"
+  },
+  {
+    "at": 1792157893942,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184192,
+    "cpuTime": "0:03.81"
+  },
+  {
+    "at": 1792157894952,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184176,
+    "cpuTime": "0:03.87"
+  },
+  {
+    "at": 1792157895961,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184176,
+    "cpuTime": "0:03.94"
+  },
+  {
+    "at": 1792157896970,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184176,
+    "cpuTime": "0:03.99"
+  },
+  {
+    "at": 1792157897979,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184176,
+    "cpuTime": "0:04.07"
+  },
+  {
+    "at": 1792157898988,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183120,
+    "cpuTime": "0:04.13"
+  },
+  {
+    "at": 1792157900003,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183120,
+    "cpuTime": "0:04.20"
+  },
+  {
+    "at": 1792157901011,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183120,
+    "cpuTime": "0:04.26"
+  },
+  {
+    "at": 1792157902019,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183120,
+    "cpuTime": "0:04.33"
+  },
+  {
+    "at": 1792157903030,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183120,
+    "cpuTime": "0:04.39"
+  },
+  {
+    "at": 1792157904041,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183120,
+    "cpuTime": "0:04.46"
+  },
+  {
+    "at": 1792157905050,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183376,
+    "cpuTime": "0:04.53"
+  },
+  {
+    "at": 1792157906055,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183376,
+    "cpuTime": "0:04.59"
+  },
+  {
+    "at": 1792157907065,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183376,
+    "cpuTime": "0:04.64"
+  },
+  {
+    "at": 1792157908074,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183376,
+    "cpuTime": "0:04.71"
+  },
+  {
+    "at": 1792157909082,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183376,
+    "cpuTime": "0:04.77"
+  },
+  {
+    "at": 1792157910090,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183376,
+    "cpuTime": "0:04.84"
+  },
+  {
+    "at": 1792157911098,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183376,
+    "cpuTime": "0:04.90"
+  },
+  {
+    "at": 1792157912107,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183376,
+    "cpuTime": "0:04.97"
+  },
+  {
+    "at": 1792157913118,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183376,
+    "cpuTime": "0:05.04"
+  },
+  {
+    "at": 1792157914128,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183376,
+    "cpuTime": "0:05.11"
+  },
+  {
+    "at": 1792157915137,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183376,
+    "cpuTime": "0:05.17"
+  },
+  {
+    "at": 1792157916147,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183376,
+    "cpuTime": "0:05.24"
+  },
+  {
+    "at": 1792157917155,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183376,
+    "cpuTime": "0:05.30"
+  },
+  {
+    "at": 1792157918165,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183376,
+    "cpuTime": "0:05.37"
+  },
+  {
+    "at": 1792157919171,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183376,
+    "cpuTime": "0:05.43"
+  },
+  {
+    "at": 1792157922489,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183520,
+    "cpuTime": "0:05.52"
+  },
+  {
+    "at": 1792157923497,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183520,
+    "cpuTime": "0:05.56"
+  },
+  {
+    "at": 1792157924505,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183520,
+    "cpuTime": "0:05.63"
+  },
+  {
+    "at": 1792157925514,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183520,
+    "cpuTime": "0:05.69"
+  },
+  {
+    "at": 1792157926524,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183520,
+    "cpuTime": "0:05.75"
+  },
+  {
+    "at": 1792157927534,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183520,
+    "cpuTime": "0:05.81"
+  },
+  {
+    "at": 1792157928542,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183536,
+    "cpuTime": "0:05.88"
+  },
+  {
+    "at": 1792157929549,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183536,
+    "cpuTime": "0:05.94"
+  },
+  {
+    "at": 1792157930558,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183536,
+    "cpuTime": "0:06.00"
+  },
+  {
+    "at": 1792157931567,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183536,
+    "cpuTime": "0:06.06"
+  },
+  {
+    "at": 1792157932574,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183536,
+    "cpuTime": "0:06.12"
+  },
+  {
+    "at": 1792157933582,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183536,
+    "cpuTime": "0:06.18"
+  },
+  {
+    "at": 1792157934589,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183600,
+    "cpuTime": "0:06.25"
+  },
+  {
+    "at": 1792157935599,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183600,
+    "cpuTime": "0:06.31"
+  },
+  {
+    "at": 1792157936608,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183616,
+    "cpuTime": "0:06.38"
+  },
+  {
+    "at": 1792157937617,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183616,
+    "cpuTime": "0:06.44"
+  },
+  {
+    "at": 1792157938625,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183616,
+    "cpuTime": "0:06.51"
+  },
+  {
+    "at": 1792157939634,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183616,
+    "cpuTime": "0:06.58"
+  },
+  {
+    "at": 1792157940642,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183616,
+    "cpuTime": "0:06.65"
+  },
+  {
+    "at": 1792157941652,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183632,
+    "cpuTime": "0:06.71"
+  },
+  {
+    "at": 1792157942660,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183632,
+    "cpuTime": "0:06.79"
+  },
+  {
+    "at": 1792157943668,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183632,
+    "cpuTime": "0:06.85"
+  },
+  {
+    "at": 1792157944676,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183616,
+    "cpuTime": "0:06.92"
+  },
+  {
+    "at": 1792157945685,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183616,
+    "cpuTime": "0:06.99"
+  },
+  {
+    "at": 1792157946694,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183616,
+    "cpuTime": "0:07.06"
+  },
+  {
+    "at": 1792157947703,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183616,
+    "cpuTime": "0:07.12"
+  },
+  {
+    "at": 1792157948712,
+    "phase": "control-active-1",
+    "phaseAt": 1792157889478,
+    "phaseAfterAt": 1792157889478,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183616,
+    "cpuTime": "0:07.19"
+  },
+  {
+    "at": 1792157949719,
+    "phase": "transition-wave",
+    "phaseAt": 1792157949484,
+    "phaseAfterAt": 1792157949484,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183648,
+    "cpuTime": "0:07.26"
+  },
+  {
+    "at": 1792157950727,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183840,
+    "cpuTime": "0:07.34"
+  },
+  {
+    "at": 1792157951734,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183840,
+    "cpuTime": "0:07.39"
+  },
+  {
+    "at": 1792157952742,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183840,
+    "cpuTime": "0:07.45"
+  },
+  {
+    "at": 1792157953752,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183840,
+    "cpuTime": "0:07.50"
+  },
+  {
+    "at": 1792157954762,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183824,
+    "cpuTime": "0:07.55"
+  },
+  {
+    "at": 1792157955770,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183824,
+    "cpuTime": "0:07.59"
+  },
+  {
+    "at": 1792157956780,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183824,
+    "cpuTime": "0:07.65"
+  },
+  {
+    "at": 1792157957785,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183824,
+    "cpuTime": "0:07.70"
+  },
+  {
+    "at": 1792157958796,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183824,
+    "cpuTime": "0:07.75"
+  },
+  {
+    "at": 1792157959801,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183840,
+    "cpuTime": "0:07.83"
+  },
+  {
+    "at": 1792157960810,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183840,
+    "cpuTime": "0:07.89"
+  },
+  {
+    "at": 1792157961815,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183840,
+    "cpuTime": "0:07.94"
+  },
+  {
+    "at": 1792157962822,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183840,
+    "cpuTime": "0:07.99"
+  },
+  {
+    "at": 1792157963826,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183840,
+    "cpuTime": "0:08.04"
+  },
+  {
+    "at": 1792157964835,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183840,
+    "cpuTime": "0:08.09"
+  },
+  {
+    "at": 1792157965841,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183952,
+    "cpuTime": "0:08.15"
+  },
+  {
+    "at": 1792157966851,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183952,
+    "cpuTime": "0:08.19"
+  },
+  {
+    "at": 1792157967860,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183952,
+    "cpuTime": "0:08.24"
+  },
+  {
+    "at": 1792157968870,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183952,
+    "cpuTime": "0:08.29"
+  },
+  {
+    "at": 1792157969879,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183952,
+    "cpuTime": "0:08.38"
+  },
+  {
+    "at": 1792157970888,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183952,
+    "cpuTime": "0:08.43"
+  },
+  {
+    "at": 1792157971896,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183952,
+    "cpuTime": "0:08.48"
+  },
+  {
+    "at": 1792157972906,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183952,
+    "cpuTime": "0:08.53"
+  },
+  {
+    "at": 1792157973918,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183952,
+    "cpuTime": "0:08.59"
+  },
+  {
+    "at": 1792157974929,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183952,
+    "cpuTime": "0:08.63"
+  },
+  {
+    "at": 1792157975932,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183952,
+    "cpuTime": "0:08.68"
+  },
+  {
+    "at": 1792157976941,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183952,
+    "cpuTime": "0:08.72"
+  },
+  {
+    "at": 1792157977948,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183952,
+    "cpuTime": "0:08.77"
+  },
+  {
+    "at": 1792157978956,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183968,
+    "cpuTime": "0:08.83"
+  },
+  {
+    "at": 1792157979965,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 183968,
+    "cpuTime": "0:08.92"
+  },
+  {
+    "at": 1792157983122,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184048,
+    "cpuTime": "0:08.98"
+  },
+  {
+    "at": 1792157984132,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184048,
+    "cpuTime": "0:09.02"
+  },
+  {
+    "at": 1792157985141,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184048,
+    "cpuTime": "0:09.06"
+  },
+  {
+    "at": 1792157986150,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184048,
+    "cpuTime": "0:09.11"
+  },
+  {
+    "at": 1792157987161,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184048,
+    "cpuTime": "0:09.16"
+  },
+  {
+    "at": 1792157988168,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184048,
+    "cpuTime": "0:09.22"
+  },
+  {
+    "at": 1792157989176,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184048,
+    "cpuTime": "0:09.28"
+  },
+  {
+    "at": 1792157990186,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184048,
+    "cpuTime": "0:09.36"
+  },
+  {
+    "at": 1792157991195,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184048,
+    "cpuTime": "0:09.41"
+  },
+  {
+    "at": 1792157992203,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184048,
+    "cpuTime": "0:09.46"
+  },
+  {
+    "at": 1792157993212,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184048,
+    "cpuTime": "0:09.51"
+  },
+  {
+    "at": 1792157994221,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184048,
+    "cpuTime": "0:09.55"
+  },
+  {
+    "at": 1792157995232,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184160,
+    "cpuTime": "0:09.60"
+  },
+  {
+    "at": 1792157996241,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184160,
+    "cpuTime": "0:09.65"
+  },
+  {
+    "at": 1792157997250,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184160,
+    "cpuTime": "0:09.70"
+  },
+  {
+    "at": 1792157998259,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184160,
+    "cpuTime": "0:09.75"
+  },
+  {
+    "at": 1792157999264,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184160,
+    "cpuTime": "0:09.82"
+  },
+  {
+    "at": 1792158000274,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184160,
+    "cpuTime": "0:09.89"
+  },
+  {
+    "at": 1792158001279,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184160,
+    "cpuTime": "0:09.94"
+  },
+  {
+    "at": 1792158002287,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184160,
+    "cpuTime": "0:10.00"
+  },
+  {
+    "at": 1792158003291,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184160,
+    "cpuTime": "0:10.04"
+  },
+  {
+    "at": 1792158004298,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184160,
+    "cpuTime": "0:10.07"
+  },
+  {
+    "at": 1792158005307,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184160,
+    "cpuTime": "0:10.12"
+  },
+  {
+    "at": 1792158006318,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184160,
+    "cpuTime": "0:10.17"
+  },
+  {
+    "at": 1792158007327,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184160,
+    "cpuTime": "0:10.22"
+  },
+  {
+    "at": 1792158008336,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184160,
+    "cpuTime": "0:10.27"
+  },
+  {
+    "at": 1792158009343,
+    "phase": "control-recovery-1",
+    "phaseAt": 1792157950021,
+    "phaseAfterAt": 1792157950021,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184176,
+    "cpuTime": "0:10.34"
+  },
+  {
+    "at": 1792158010350,
+    "phase": "transition-external",
+    "phaseAt": 1792158010034,
+    "phaseAfterAt": 1792158010034,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185312,
+    "cpuTime": "0:10.41"
+  },
+  {
+    "at": 1792158011360,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185472,
+    "cpuTime": "0:10.47"
+  },
+  {
+    "at": 1792158012367,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185472,
+    "cpuTime": "0:10.52"
+  },
+  {
+    "at": 1792158013375,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185472,
+    "cpuTime": "0:10.58"
+  },
+  {
+    "at": 1792158014382,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185472,
+    "cpuTime": "0:10.65"
+  },
+  {
+    "at": 1792158015389,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185472,
+    "cpuTime": "0:10.71"
+  },
+  {
+    "at": 1792158016397,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185472,
+    "cpuTime": "0:10.77"
+  },
+  {
+    "at": 1792158017405,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185456,
+    "cpuTime": "0:10.83"
+  },
+  {
+    "at": 1792158018414,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185456,
+    "cpuTime": "0:10.90"
+  },
+  {
+    "at": 1792158019422,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185456,
+    "cpuTime": "0:10.96"
+  },
+  {
+    "at": 1792158020432,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184400,
+    "cpuTime": "0:11.02"
+  },
+  {
+    "at": 1792158021442,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184400,
+    "cpuTime": "0:11.09"
+  },
+  {
+    "at": 1792158022451,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184400,
+    "cpuTime": "0:11.16"
+  },
+  {
+    "at": 1792158023460,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184400,
+    "cpuTime": "0:11.22"
+  },
+  {
+    "at": 1792158024469,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184400,
+    "cpuTime": "0:11.29"
+  },
+  {
+    "at": 1792158025478,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184400,
+    "cpuTime": "0:11.35"
+  },
+  {
+    "at": 1792158026486,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184496,
+    "cpuTime": "0:11.43"
+  },
+  {
+    "at": 1792158027492,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184496,
+    "cpuTime": "0:11.49"
+  },
+  {
+    "at": 1792158028503,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184496,
+    "cpuTime": "0:11.56"
+  },
+  {
+    "at": 1792158029510,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184512,
+    "cpuTime": "0:11.62"
+  },
+  {
+    "at": 1792158030518,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184512,
+    "cpuTime": "0:11.68"
+  },
+  {
+    "at": 1792158031523,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184512,
+    "cpuTime": "0:11.75"
+  },
+  {
+    "at": 1792158032531,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184512,
+    "cpuTime": "0:11.81"
+  },
+  {
+    "at": 1792158033535,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184512,
+    "cpuTime": "0:11.88"
+  },
+  {
+    "at": 1792158034544,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184496,
+    "cpuTime": "0:11.95"
+  },
+  {
+    "at": 1792158035549,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184496,
+    "cpuTime": "0:12.01"
+  },
+  {
+    "at": 1792158036556,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184496,
+    "cpuTime": "0:12.08"
+  },
+  {
+    "at": 1792158037566,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184496,
+    "cpuTime": "0:12.15"
+  },
+  {
+    "at": 1792158038573,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184496,
+    "cpuTime": "0:12.21"
+  },
+  {
+    "at": 1792158039578,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184496,
+    "cpuTime": "0:12.27"
+  },
+  {
+    "at": 1792158040587,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184496,
+    "cpuTime": "0:12.33"
+  },
+  {
+    "at": 1792158043962,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184640,
+    "cpuTime": "0:12.41"
+  },
+  {
+    "at": 1792158044970,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184640,
+    "cpuTime": "0:12.47"
+  },
+  {
+    "at": 1792158045980,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184640,
+    "cpuTime": "0:12.54"
+  },
+  {
+    "at": 1792158046990,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184640,
+    "cpuTime": "0:12.61"
+  },
+  {
+    "at": 1792158048000,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184640,
+    "cpuTime": "0:12.67"
+  },
+  {
+    "at": 1792158049010,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184640,
+    "cpuTime": "0:12.75"
+  },
+  {
+    "at": 1792158050017,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184640,
+    "cpuTime": "0:12.82"
+  },
+  {
+    "at": 1792158051026,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184640,
+    "cpuTime": "0:12.88"
+  },
+  {
+    "at": 1792158052032,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184640,
+    "cpuTime": "0:12.95"
+  },
+  {
+    "at": 1792158053039,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184640,
+    "cpuTime": "0:13.02"
+  },
+  {
+    "at": 1792158054045,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184640,
+    "cpuTime": "0:13.08"
+  },
+  {
+    "at": 1792158055052,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184640,
+    "cpuTime": "0:13.14"
+  },
+  {
+    "at": 1792158056054,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184784,
+    "cpuTime": "0:13.20"
+  },
+  {
+    "at": 1792158057064,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184784,
+    "cpuTime": "0:13.27"
+  },
+  {
+    "at": 1792158058068,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184784,
+    "cpuTime": "0:13.34"
+  },
+  {
+    "at": 1792158059074,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184784,
+    "cpuTime": "0:13.40"
+  },
+  {
+    "at": 1792158060084,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184784,
+    "cpuTime": "0:13.47"
+  },
+  {
+    "at": 1792158061093,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184784,
+    "cpuTime": "0:13.54"
+  },
+  {
+    "at": 1792158062102,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184784,
+    "cpuTime": "0:13.61"
+  },
+  {
+    "at": 1792158063109,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184800,
+    "cpuTime": "0:13.67"
+  },
+  {
+    "at": 1792158064116,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184800,
+    "cpuTime": "0:13.74"
+  },
+  {
+    "at": 1792158065124,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184800,
+    "cpuTime": "0:13.80"
+  },
+  {
+    "at": 1792158066132,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184800,
+    "cpuTime": "0:13.87"
+  },
+  {
+    "at": 1792158067142,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184800,
+    "cpuTime": "0:13.93"
+  },
+  {
+    "at": 1792158068148,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184800,
+    "cpuTime": "0:14.01"
+  },
+  {
+    "at": 1792158069156,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184800,
+    "cpuTime": "0:14.07"
+  },
+  {
+    "at": 1792158070167,
+    "phase": "control-active-2",
+    "phaseAt": 1792158010623,
+    "phaseAfterAt": 1792158010623,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184800,
+    "cpuTime": "0:14.14"
+  },
+  {
+    "at": 1792158071173,
+    "phase": "transition-wave",
+    "phaseAt": 1792158070643,
+    "phaseAfterAt": 1792158070643,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 184912,
+    "cpuTime": "0:14.22"
+  },
+  {
+    "at": 1792158072183,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185296,
+    "cpuTime": "0:14.29"
+  },
+  {
+    "at": 1792158073194,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185296,
+    "cpuTime": "0:14.34"
+  },
+  {
+    "at": 1792158074202,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185296,
+    "cpuTime": "0:14.40"
+  },
+  {
+    "at": 1792158075212,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185296,
+    "cpuTime": "0:14.44"
+  },
+  {
+    "at": 1792158076220,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185280,
+    "cpuTime": "0:14.49"
+  },
+  {
+    "at": 1792158077228,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185280,
+    "cpuTime": "0:14.53"
+  },
+  {
+    "at": 1792158078236,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185280,
+    "cpuTime": "0:14.59"
+  },
+  {
+    "at": 1792158079243,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185280,
+    "cpuTime": "0:14.65"
+  },
+  {
+    "at": 1792158080252,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185280,
+    "cpuTime": "0:14.73"
+  },
+  {
+    "at": 1792158081263,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185280,
+    "cpuTime": "0:14.77"
+  },
+  {
+    "at": 1792158082272,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185280,
+    "cpuTime": "0:14.82"
+  },
+  {
+    "at": 1792158083283,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185280,
+    "cpuTime": "0:14.87"
+  },
+  {
+    "at": 1792158084292,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185280,
+    "cpuTime": "0:14.92"
+  },
+  {
+    "at": 1792158085300,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185280,
+    "cpuTime": "0:14.97"
+  },
+  {
+    "at": 1792158086309,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185504,
+    "cpuTime": "0:15.03"
+  },
+  {
+    "at": 1792158087318,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185504,
+    "cpuTime": "0:15.07"
+  },
+  {
+    "at": 1792158088326,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185504,
+    "cpuTime": "0:15.13"
+  },
+  {
+    "at": 1792158089333,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185536,
+    "cpuTime": "0:15.20"
+  },
+  {
+    "at": 1792158090343,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185536,
+    "cpuTime": "0:15.27"
+  },
+  {
+    "at": 1792158091353,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185536,
+    "cpuTime": "0:15.32"
+  },
+  {
+    "at": 1792158092361,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185536,
+    "cpuTime": "0:15.37"
+  },
+  {
+    "at": 1792158093370,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185536,
+    "cpuTime": "0:15.42"
+  },
+  {
+    "at": 1792158094379,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185520,
+    "cpuTime": "0:15.47"
+  },
+  {
+    "at": 1792158095386,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185520,
+    "cpuTime": "0:15.52"
+  },
+  {
+    "at": 1792158096395,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185520,
+    "cpuTime": "0:15.57"
+  },
+  {
+    "at": 1792158097404,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185520,
+    "cpuTime": "0:15.62"
+  },
+  {
+    "at": 1792158098412,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185200,
+    "cpuTime": "0:15.68"
+  },
+  {
+    "at": 1792158099420,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185216,
+    "cpuTime": "0:15.74"
+  },
+  {
+    "at": 1792158100427,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185216,
+    "cpuTime": "0:15.82"
+  },
+  {
+    "at": 1792158103644,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185376,
+    "cpuTime": "0:15.88"
+  },
+  {
+    "at": 1792158104652,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185360,
+    "cpuTime": "0:15.92"
+  },
+  {
+    "at": 1792158105663,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185360,
+    "cpuTime": "0:15.96"
+  },
+  {
+    "at": 1792158106666,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185360,
+    "cpuTime": "0:15.97"
+  },
+  {
+    "at": 1792158107675,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185360,
+    "cpuTime": "0:16.00"
+  },
+  {
+    "at": 1792158108684,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185360,
+    "cpuTime": "0:16.05"
+  },
+  {
+    "at": 1792158109691,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185424,
+    "cpuTime": "0:16.14"
+  },
+  {
+    "at": 1792158110699,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185424,
+    "cpuTime": "0:16.20"
+  },
+  {
+    "at": 1792158111709,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185424,
+    "cpuTime": "0:16.24"
+  },
+  {
+    "at": 1792158112719,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185424,
+    "cpuTime": "0:16.29"
+  },
+  {
+    "at": 1792158113730,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185424,
+    "cpuTime": "0:16.34"
+  },
+  {
+    "at": 1792158114738,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185376,
+    "cpuTime": "0:16.39"
+  },
+  {
+    "at": 1792158115750,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185376,
+    "cpuTime": "0:16.44"
+  },
+  {
+    "at": 1792158116760,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185632,
+    "cpuTime": "0:16.49"
+  },
+  {
+    "at": 1792158117769,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185632,
+    "cpuTime": "0:16.54"
+  },
+  {
+    "at": 1792158118778,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185632,
+    "cpuTime": "0:16.60"
+  },
+  {
+    "at": 1792158119783,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185648,
+    "cpuTime": "0:16.68"
+  },
+  {
+    "at": 1792158120792,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185648,
+    "cpuTime": "0:16.74"
+  },
+  {
+    "at": 1792158121799,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185648,
+    "cpuTime": "0:16.78"
+  },
+  {
+    "at": 1792158122807,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185648,
+    "cpuTime": "0:16.83"
+  },
+  {
+    "at": 1792158123813,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185648,
+    "cpuTime": "0:16.88"
+  },
+  {
+    "at": 1792158124816,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185648,
+    "cpuTime": "0:16.92"
+  },
+  {
+    "at": 1792158125822,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185648,
+    "cpuTime": "0:16.96"
+  },
+  {
+    "at": 1792158126831,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185648,
+    "cpuTime": "0:17.01"
+  },
+  {
+    "at": 1792158127835,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185648,
+    "cpuTime": "0:17.05"
+  },
+  {
+    "at": 1792158128841,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185648,
+    "cpuTime": "0:17.11"
+  },
+  {
+    "at": 1792158129845,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185648,
+    "cpuTime": "0:17.20"
+  },
+  {
+    "at": 1792158130855,
+    "phase": "control-recovery-2",
+    "phaseAt": 1792158071183,
+    "phaseAfterAt": 1792158071183,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 185648,
+    "cpuTime": "0:17.25"
+  },
+  {
+    "at": 1792158131860,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189040,
+    "cpuTime": "0:17.31"
+  },
+  {
+    "at": 1792158132866,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189040,
+    "cpuTime": "0:17.37"
+  },
+  {
+    "at": 1792158133873,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189040,
+    "cpuTime": "0:17.44"
+  },
+  {
+    "at": 1792158134882,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189040,
+    "cpuTime": "0:17.50"
+  },
+  {
+    "at": 1792158135892,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189040,
+    "cpuTime": "0:17.57"
+  },
+  {
+    "at": 1792158136901,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189024,
+    "cpuTime": "0:17.63"
+  },
+  {
+    "at": 1792158137910,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189024,
+    "cpuTime": "0:17.70"
+  },
+  {
+    "at": 1792158138918,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189024,
+    "cpuTime": "0:17.76"
+  },
+  {
+    "at": 1792158139927,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189024,
+    "cpuTime": "0:17.82"
+  },
+  {
+    "at": 1792158140935,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189024,
+    "cpuTime": "0:17.89"
+  },
+  {
+    "at": 1792158141944,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187968,
+    "cpuTime": "0:17.95"
+  },
+  {
+    "at": 1792158142953,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187968,
+    "cpuTime": "0:18.01"
+  },
+  {
+    "at": 1792158143961,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187968,
+    "cpuTime": "0:18.08"
+  },
+  {
+    "at": 1792158144970,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187968,
+    "cpuTime": "0:18.15"
+  },
+  {
+    "at": 1792158145980,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187968,
+    "cpuTime": "0:18.21"
+  },
+  {
+    "at": 1792158146988,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188144,
+    "cpuTime": "0:18.28"
+  },
+  {
+    "at": 1792158147997,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188144,
+    "cpuTime": "0:18.35"
+  },
+  {
+    "at": 1792158149005,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188144,
+    "cpuTime": "0:18.41"
+  },
+  {
+    "at": 1792158150015,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188160,
+    "cpuTime": "0:18.48"
+  },
+  {
+    "at": 1792158151023,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188160,
+    "cpuTime": "0:18.54"
+  },
+  {
+    "at": 1792158152030,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188176,
+    "cpuTime": "0:18.61"
+  },
+  {
+    "at": 1792158153039,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188176,
+    "cpuTime": "0:18.67"
+  },
+  {
+    "at": 1792158154049,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188176,
+    "cpuTime": "0:18.74"
+  },
+  {
+    "at": 1792158155058,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188176,
+    "cpuTime": "0:18.80"
+  },
+  {
+    "at": 1792158156066,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188176,
+    "cpuTime": "0:18.87"
+  },
+  {
+    "at": 1792158157076,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188176,
+    "cpuTime": "0:18.93"
+  },
+  {
+    "at": 1792158158083,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188176,
+    "cpuTime": "0:19.01"
+  },
+  {
+    "at": 1792158159092,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188176,
+    "cpuTime": "0:19.07"
+  },
+  {
+    "at": 1792158160099,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188176,
+    "cpuTime": "0:19.14"
+  },
+  {
+    "at": 1792158161108,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188192,
+    "cpuTime": "0:19.20"
+  },
+  {
+    "at": 1792158164505,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188304,
+    "cpuTime": "0:19.29"
+  },
+  {
+    "at": 1792158165515,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188304,
+    "cpuTime": "0:19.34"
+  },
+  {
+    "at": 1792158166524,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188304,
+    "cpuTime": "0:19.41"
+  },
+  {
+    "at": 1792158167533,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188304,
+    "cpuTime": "0:19.46"
+  },
+  {
+    "at": 1792158168542,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188304,
+    "cpuTime": "0:19.53"
+  },
+  {
+    "at": 1792158169550,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188304,
+    "cpuTime": "0:19.60"
+  },
+  {
+    "at": 1792158170560,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188304,
+    "cpuTime": "0:19.67"
+  },
+  {
+    "at": 1792158171570,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188304,
+    "cpuTime": "0:19.72"
+  },
+  {
+    "at": 1792158172581,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188304,
+    "cpuTime": "0:19.80"
+  },
+  {
+    "at": 1792158173588,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188320,
+    "cpuTime": "0:19.86"
+  },
+  {
+    "at": 1792158174598,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188320,
+    "cpuTime": "0:19.93"
+  },
+  {
+    "at": 1792158175607,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188320,
+    "cpuTime": "0:19.99"
+  },
+  {
+    "at": 1792158176615,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188320,
+    "cpuTime": "0:20.06"
+  },
+  {
+    "at": 1792158177624,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188480,
+    "cpuTime": "0:20.13"
+  },
+  {
+    "at": 1792158178632,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188480,
+    "cpuTime": "0:20.19"
+  },
+  {
+    "at": 1792158179641,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188480,
+    "cpuTime": "0:20.25"
+  },
+  {
+    "at": 1792158180649,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188480,
+    "cpuTime": "0:20.32"
+  },
+  {
+    "at": 1792158181657,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188480,
+    "cpuTime": "0:20.38"
+  },
+  {
+    "at": 1792158182666,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188480,
+    "cpuTime": "0:20.45"
+  },
+  {
+    "at": 1792158183673,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188480,
+    "cpuTime": "0:20.50"
+  },
+  {
+    "at": 1792158184680,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188480,
+    "cpuTime": "0:20.57"
+  },
+  {
+    "at": 1792158185689,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188480,
+    "cpuTime": "0:20.63"
+  },
+  {
+    "at": 1792158186699,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188480,
+    "cpuTime": "0:20.70"
+  },
+  {
+    "at": 1792158187709,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188480,
+    "cpuTime": "0:20.77"
+  },
+  {
+    "at": 1792158188719,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188480,
+    "cpuTime": "0:20.84"
+  },
+  {
+    "at": 1792158189730,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188496,
+    "cpuTime": "0:20.90"
+  },
+  {
+    "at": 1792158190737,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188496,
+    "cpuTime": "0:20.97"
+  },
+  {
+    "at": 1792158191746,
+    "phase": "control-active-3",
+    "phaseAt": 1792158131798,
+    "phaseAfterAt": 1792158131798,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188496,
+    "cpuTime": "0:21.03"
+  },
+  {
+    "at": 1792158192753,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188896,
+    "cpuTime": "0:21.13"
+  },
+  {
+    "at": 1792158193765,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188896,
+    "cpuTime": "0:21.19"
+  },
+  {
+    "at": 1792158194774,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188896,
+    "cpuTime": "0:21.24"
+  },
+  {
+    "at": 1792158195784,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188896,
+    "cpuTime": "0:21.28"
+  },
+  {
+    "at": 1792158196794,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188896,
+    "cpuTime": "0:21.34"
+  },
+  {
+    "at": 1792158197803,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188880,
+    "cpuTime": "0:21.38"
+  },
+  {
+    "at": 1792158198810,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188896,
+    "cpuTime": "0:21.44"
+  },
+  {
+    "at": 1792158199816,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188912,
+    "cpuTime": "0:21.52"
+  },
+  {
+    "at": 1792158200826,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188912,
+    "cpuTime": "0:21.58"
+  },
+  {
+    "at": 1792158201834,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188912,
+    "cpuTime": "0:21.63"
+  },
+  {
+    "at": 1792158202845,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188912,
+    "cpuTime": "0:21.68"
+  },
+  {
+    "at": 1792158203853,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188912,
+    "cpuTime": "0:21.73"
+  },
+  {
+    "at": 1792158204864,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188896,
+    "cpuTime": "0:21.77"
+  },
+  {
+    "at": 1792158205872,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188896,
+    "cpuTime": "0:21.82"
+  },
+  {
+    "at": 1792158206882,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 188896,
+    "cpuTime": "0:21.87"
+  },
+  {
+    "at": 1792158207888,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189040,
+    "cpuTime": "0:21.92"
+  },
+  {
+    "at": 1792158208895,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189040,
+    "cpuTime": "0:21.98"
+  },
+  {
+    "at": 1792158209901,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189040,
+    "cpuTime": "0:22.06"
+  },
+  {
+    "at": 1792158210909,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189040,
+    "cpuTime": "0:22.11"
+  },
+  {
+    "at": 1792158211914,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189040,
+    "cpuTime": "0:22.16"
+  },
+  {
+    "at": 1792158212922,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189040,
+    "cpuTime": "0:22.21"
+  },
+  {
+    "at": 1792158213926,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189040,
+    "cpuTime": "0:22.26"
+  },
+  {
+    "at": 1792158214934,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189040,
+    "cpuTime": "0:22.31"
+  },
+  {
+    "at": 1792158215938,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189040,
+    "cpuTime": "0:22.35"
+  },
+  {
+    "at": 1792158216949,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189040,
+    "cpuTime": "0:22.40"
+  },
+  {
+    "at": 1792158217958,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189040,
+    "cpuTime": "0:22.45"
+  },
+  {
+    "at": 1792158218963,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189040,
+    "cpuTime": "0:22.51"
+  },
+  {
+    "at": 1792158219971,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189056,
+    "cpuTime": "0:22.59"
+  },
+  {
+    "at": 1792158220981,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189056,
+    "cpuTime": "0:22.64"
+  },
+  {
+    "at": 1792158221991,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189056,
+    "cpuTime": "0:22.69"
+  },
+  {
+    "at": 1792158225214,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189200,
+    "cpuTime": "0:22.75"
+  },
+  {
+    "at": 1792158226218,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189200,
+    "cpuTime": "0:22.79"
+  },
+  {
+    "at": 1792158227226,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189200,
+    "cpuTime": "0:22.84"
+  },
+  {
+    "at": 1792158228228,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189200,
+    "cpuTime": "0:22.88"
+  },
+  {
+    "at": 1792158229236,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189200,
+    "cpuTime": "0:22.95"
+  },
+  {
+    "at": 1792158230246,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189200,
+    "cpuTime": "0:23.03"
+  },
+  {
+    "at": 1792158231255,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189200,
+    "cpuTime": "0:23.07"
+  },
+  {
+    "at": 1792158232265,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189200,
+    "cpuTime": "0:23.12"
+  },
+  {
+    "at": 1792158233272,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189200,
+    "cpuTime": "0:23.17"
+  },
+  {
+    "at": 1792158234280,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189200,
+    "cpuTime": "0:23.22"
+  },
+  {
+    "at": 1792158235290,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189200,
+    "cpuTime": "0:23.27"
+  },
+  {
+    "at": 1792158236299,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189200,
+    "cpuTime": "0:23.32"
+  },
+  {
+    "at": 1792158237308,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189200,
+    "cpuTime": "0:23.36"
+  },
+  {
+    "at": 1792158238315,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189360,
+    "cpuTime": "0:23.41"
+  },
+  {
+    "at": 1792158239321,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189360,
+    "cpuTime": "0:23.49"
+  },
+  {
+    "at": 1792158240331,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189376,
+    "cpuTime": "0:23.56"
+  },
+  {
+    "at": 1792158241339,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189376,
+    "cpuTime": "0:23.60"
+  },
+  {
+    "at": 1792158242348,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189376,
+    "cpuTime": "0:23.66"
+  },
+  {
+    "at": 1792158243357,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189376,
+    "cpuTime": "0:23.70"
+  },
+  {
+    "at": 1792158244367,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189376,
+    "cpuTime": "0:23.75"
+  },
+  {
+    "at": 1792158245375,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189376,
+    "cpuTime": "0:23.80"
+  },
+  {
+    "at": 1792158246385,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189376,
+    "cpuTime": "0:23.85"
+  },
+  {
+    "at": 1792158247395,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189376,
+    "cpuTime": "0:23.90"
+  },
+  {
+    "at": 1792158248404,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189376,
+    "cpuTime": "0:23.95"
+  },
+  {
+    "at": 1792158249411,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189376,
+    "cpuTime": "0:24.02"
+  },
+  {
+    "at": 1792158250419,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189376,
+    "cpuTime": "0:24.09"
+  },
+  {
+    "at": 1792158251430,
+    "phase": "control-recovery-3",
+    "phaseAt": 1792158192355,
+    "phaseAfterAt": 1792158192355,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189376,
+    "cpuTime": "0:24.13"
+  },
+  {
+    "at": 1792158252436,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189648,
+    "cpuTime": "0:24.19"
+  },
+  {
+    "at": 1792158253446,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189648,
+    "cpuTime": "0:24.23"
+  },
+  {
+    "at": 1792158254455,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189648,
+    "cpuTime": "0:24.28"
+  },
+  {
+    "at": 1792158255466,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189648,
+    "cpuTime": "0:24.32"
+  },
+  {
+    "at": 1792158256474,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189648,
+    "cpuTime": "0:24.37"
+  },
+  {
+    "at": 1792158257483,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189648,
+    "cpuTime": "0:24.42"
+  },
+  {
+    "at": 1792158258491,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189648,
+    "cpuTime": "0:24.46"
+  },
+  {
+    "at": 1792158259499,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189664,
+    "cpuTime": "0:24.53"
+  },
+  {
+    "at": 1792158260507,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189664,
+    "cpuTime": "0:24.59"
+  },
+  {
+    "at": 1792158261511,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189664,
+    "cpuTime": "0:24.64"
+  },
+  {
+    "at": 1792158262520,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189664,
+    "cpuTime": "0:24.68"
+  },
+  {
+    "at": 1792158263530,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189664,
+    "cpuTime": "0:24.73"
+  },
+  {
+    "at": 1792158264537,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189648,
+    "cpuTime": "0:24.78"
+  },
+  {
+    "at": 1792158265547,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189648,
+    "cpuTime": "0:24.82"
+  },
+  {
+    "at": 1792158266556,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189648,
+    "cpuTime": "0:24.87"
+  },
+  {
+    "at": 1792158267564,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189808,
+    "cpuTime": "0:24.92"
+  },
+  {
+    "at": 1792158268572,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189808,
+    "cpuTime": "0:24.97"
+  },
+  {
+    "at": 1792158269579,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189824,
+    "cpuTime": "0:25.05"
+  },
+  {
+    "at": 1792158270589,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189824,
+    "cpuTime": "0:25.11"
+  },
+  {
+    "at": 1792158271599,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189824,
+    "cpuTime": "0:25.16"
+  },
+  {
+    "at": 1792158272607,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189824,
+    "cpuTime": "0:25.21"
+  },
+  {
+    "at": 1792158273617,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189824,
+    "cpuTime": "0:25.25"
+  },
+  {
+    "at": 1792158274625,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189808,
+    "cpuTime": "0:25.30"
+  },
+  {
+    "at": 1792158275633,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189808,
+    "cpuTime": "0:25.33"
+  },
+  {
+    "at": 1792158276640,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189808,
+    "cpuTime": "0:25.38"
+  },
+  {
+    "at": 1792158277650,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189808,
+    "cpuTime": "0:25.42"
+  },
+  {
+    "at": 1792158278657,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189808,
+    "cpuTime": "0:25.47"
+  },
+  {
+    "at": 1792158279663,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189824,
+    "cpuTime": "0:25.55"
+  },
+  {
+    "at": 1792158280670,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189824,
+    "cpuTime": "0:25.61"
+  },
+  {
+    "at": 1792158281675,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189824,
+    "cpuTime": "0:25.66"
+  },
+  {
+    "at": 1792158282682,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189984,
+    "cpuTime": "0:25.71"
+  },
+  {
+    "at": 1792158283688,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189984,
+    "cpuTime": "0:25.75"
+  },
+  {
+    "at": 1792158284693,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189968,
+    "cpuTime": "0:25.80"
+  },
+  {
+    "at": 1792158285697,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189968,
+    "cpuTime": "0:25.84"
+  },
+  {
+    "at": 1792158286700,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189968,
+    "cpuTime": "0:25.88"
+  },
+  {
+    "at": 1792158287705,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189968,
+    "cpuTime": "0:25.92"
+  },
+  {
+    "at": 1792158288713,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189968,
+    "cpuTime": "0:25.96"
+  },
+  {
+    "at": 1792158289718,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189968,
+    "cpuTime": "0:26.05"
+  },
+  {
+    "at": 1792158290723,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189968,
+    "cpuTime": "0:26.09"
+  },
+  {
+    "at": 1792158291731,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189968,
+    "cpuTime": "0:26.14"
+  },
+  {
+    "at": 1792158292741,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189968,
+    "cpuTime": "0:26.18"
+  },
+  {
+    "at": 1792158293750,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189968,
+    "cpuTime": "0:26.23"
+  },
+  {
+    "at": 1792158294758,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189968,
+    "cpuTime": "0:26.28"
+  },
+  {
+    "at": 1792158295767,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189968,
+    "cpuTime": "0:26.32"
+  },
+  {
+    "at": 1792158296776,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 189968,
+    "cpuTime": "0:26.37"
+  },
+  {
+    "at": 1792158297785,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190080,
+    "cpuTime": "0:26.42"
+  },
+  {
+    "at": 1792158298796,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190080,
+    "cpuTime": "0:26.46"
+  },
+  {
+    "at": 1792158299802,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190080,
+    "cpuTime": "0:26.56"
+  },
+  {
+    "at": 1792158300811,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190080,
+    "cpuTime": "0:26.60"
+  },
+  {
+    "at": 1792158301819,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190080,
+    "cpuTime": "0:26.65"
+  },
+  {
+    "at": 1792158302828,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190080,
+    "cpuTime": "0:26.70"
+  },
+  {
+    "at": 1792158303838,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190080,
+    "cpuTime": "0:26.75"
+  },
+  {
+    "at": 1792158304848,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190080,
+    "cpuTime": "0:26.80"
+  },
+  {
+    "at": 1792158305856,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190080,
+    "cpuTime": "0:26.86"
+  },
+  {
+    "at": 1792158306863,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190080,
+    "cpuTime": "0:26.90"
+  },
+  {
+    "at": 1792158307871,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190080,
+    "cpuTime": "0:26.95"
+  },
+  {
+    "at": 1792158308877,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190080,
+    "cpuTime": "0:27.00"
+  },
+  {
+    "at": 1792158309884,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190080,
+    "cpuTime": "0:27.09"
+  },
+  {
+    "at": 1792158310888,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190080,
+    "cpuTime": "0:27.13"
+  },
+  {
+    "at": 1792158311897,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190080,
+    "cpuTime": "0:27.17"
+  },
+  {
+    "at": 1792158312906,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190592,
+    "cpuTime": "0:27.21"
+  },
+  {
+    "at": 1792158313916,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190592,
+    "cpuTime": "0:27.26"
+  },
+  {
+    "at": 1792158314926,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190592,
+    "cpuTime": "0:27.31"
+  },
+  {
+    "at": 1792158315935,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190592,
+    "cpuTime": "0:27.36"
+  },
+  {
+    "at": 1792158316940,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190592,
+    "cpuTime": "0:27.40"
+  },
+  {
+    "at": 1792158317950,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190592,
+    "cpuTime": "0:27.46"
+  },
+  {
+    "at": 1792158318957,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190592,
+    "cpuTime": "0:27.51"
+  },
+  {
+    "at": 1792158319966,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190608,
+    "cpuTime": "0:27.59"
+  },
+  {
+    "at": 1792158320975,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190608,
+    "cpuTime": "0:27.63"
+  },
+  {
+    "at": 1792158321981,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190608,
+    "cpuTime": "0:27.68"
+  },
+  {
+    "at": 1792158322985,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190608,
+    "cpuTime": "0:27.73"
+  },
+  {
+    "at": 1792158323997,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190608,
+    "cpuTime": "0:27.77"
+  },
+  {
+    "at": 1792158325005,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190592,
+    "cpuTime": "0:27.82"
+  },
+  {
+    "at": 1792158326016,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190592,
+    "cpuTime": "0:27.87"
+  },
+  {
+    "at": 1792158327023,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 190592,
+    "cpuTime": "0:27.92"
+  },
+  {
+    "at": 1792158328033,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191168,
+    "cpuTime": "0:27.97"
+  },
+  {
+    "at": 1792158329039,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191168,
+    "cpuTime": "0:28.03"
+  },
+  {
+    "at": 1792158330048,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191168,
+    "cpuTime": "0:28.11"
+  },
+  {
+    "at": 1792158331057,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191168,
+    "cpuTime": "0:28.16"
+  },
+  {
+    "at": 1792158332066,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191168,
+    "cpuTime": "0:28.21"
+  },
+  {
+    "at": 1792158333074,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191168,
+    "cpuTime": "0:28.26"
+  },
+  {
+    "at": 1792158334083,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191168,
+    "cpuTime": "0:28.31"
+  },
+  {
+    "at": 1792158335090,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191184,
+    "cpuTime": "0:28.36"
+  },
+  {
+    "at": 1792158336100,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191184,
+    "cpuTime": "0:28.41"
+  },
+  {
+    "at": 1792158337106,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191184,
+    "cpuTime": "0:28.46"
+  },
+  {
+    "at": 1792158338115,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191184,
+    "cpuTime": "0:28.51"
+  },
+  {
+    "at": 1792158339120,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191184,
+    "cpuTime": "0:28.58"
+  },
+  {
+    "at": 1792158340129,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191184,
+    "cpuTime": "0:28.65"
+  },
+  {
+    "at": 1792158341133,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191184,
+    "cpuTime": "0:28.70"
+  },
+  {
+    "at": 1792158342141,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191184,
+    "cpuTime": "0:28.75"
+  },
+  {
+    "at": 1792158343145,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191344,
+    "cpuTime": "0:28.80"
+  },
+  {
+    "at": 1792158344153,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191344,
+    "cpuTime": "0:28.85"
+  },
+  {
+    "at": 1792158345157,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191344,
+    "cpuTime": "0:28.91"
+  },
+  {
+    "at": 1792158346166,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191344,
+    "cpuTime": "0:28.95"
+  },
+  {
+    "at": 1792158347174,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191344,
+    "cpuTime": "0:29.00"
+  },
+  {
+    "at": 1792158348183,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191328,
+    "cpuTime": "0:29.05"
+  },
+  {
+    "at": 1792158349189,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191328,
+    "cpuTime": "0:29.12"
+  },
+  {
+    "at": 1792158350201,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191328,
+    "cpuTime": "0:29.19"
+  },
+  {
+    "at": 1792158351209,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191328,
+    "cpuTime": "0:29.24"
+  },
+  {
+    "at": 1792158352219,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191328,
+    "cpuTime": "0:29.28"
+  },
+  {
+    "at": 1792158353227,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191328,
+    "cpuTime": "0:29.34"
+  },
+  {
+    "at": 1792158354237,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191328,
+    "cpuTime": "0:29.38"
+  },
+  {
+    "at": 1792158355248,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191328,
+    "cpuTime": "0:29.43"
+  },
+  {
+    "at": 1792158356256,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191328,
+    "cpuTime": "0:29.48"
+  },
+  {
+    "at": 1792158357264,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191328,
+    "cpuTime": "0:29.53"
+  },
+  {
+    "at": 1792158358272,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191440,
+    "cpuTime": "0:29.58"
+  },
+  {
+    "at": 1792158359278,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191456,
+    "cpuTime": "0:29.65"
+  },
+  {
+    "at": 1792158360287,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191440,
+    "cpuTime": "0:29.72"
+  },
+  {
+    "at": 1792158361297,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191440,
+    "cpuTime": "0:29.77"
+  },
+  {
+    "at": 1792158362306,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191440,
+    "cpuTime": "0:29.82"
+  },
+  {
+    "at": 1792158363316,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191440,
+    "cpuTime": "0:29.87"
+  },
+  {
+    "at": 1792158364324,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191440,
+    "cpuTime": "0:29.92"
+  },
+  {
+    "at": 1792158365332,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191440,
+    "cpuTime": "0:29.96"
+  },
+  {
+    "at": 1792158366343,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191440,
+    "cpuTime": "0:30.00"
+  },
+  {
+    "at": 1792158367352,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191440,
+    "cpuTime": "0:30.06"
+  },
+  {
+    "at": 1792158368362,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191440,
+    "cpuTime": "0:30.10"
+  },
+  {
+    "at": 1792158369367,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191456,
+    "cpuTime": "0:30.16"
+  },
+  {
+    "at": 1792158370375,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191456,
+    "cpuTime": "0:30.23"
+  },
+  {
+    "at": 1792158371384,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191456,
+    "cpuTime": "0:30.27"
+  },
+  {
+    "at": 1792158372394,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191456,
+    "cpuTime": "0:30.32"
+  },
+  {
+    "at": 1792158373404,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191616,
+    "cpuTime": "0:30.37"
+  },
+  {
+    "at": 1792158374411,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191616,
+    "cpuTime": "0:30.42"
+  },
+  {
+    "at": 1792158375418,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191600,
+    "cpuTime": "0:30.47"
+  },
+  {
+    "at": 1792158376427,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191600,
+    "cpuTime": "0:30.51"
+  },
+  {
+    "at": 1792158377431,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191600,
+    "cpuTime": "0:30.56"
+  },
+  {
+    "at": 1792158378441,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191600,
+    "cpuTime": "0:30.60"
+  },
+  {
+    "at": 1792158379449,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191600,
+    "cpuTime": "0:30.69"
+  },
+  {
+    "at": 1792158380456,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191600,
+    "cpuTime": "0:30.75"
+  },
+  {
+    "at": 1792158381465,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191600,
+    "cpuTime": "0:30.80"
+  },
+  {
+    "at": 1792158382474,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191600,
+    "cpuTime": "0:30.84"
+  },
+  {
+    "at": 1792158383484,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191600,
+    "cpuTime": "0:30.89"
+  },
+  {
+    "at": 1792158384493,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187472,
+    "cpuTime": "0:30.93"
+  },
+  {
+    "at": 1792158385502,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187472,
+    "cpuTime": "0:30.98"
+  },
+  {
+    "at": 1792158386510,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187472,
+    "cpuTime": "0:31.02"
+  },
+  {
+    "at": 1792158387518,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191776,
+    "cpuTime": "0:31.08"
+  },
+  {
+    "at": 1792158388529,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191776,
+    "cpuTime": "0:31.12"
+  },
+  {
+    "at": 1792158389536,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191776,
+    "cpuTime": "0:31.20"
+  },
+  {
+    "at": 1792158390545,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191776,
+    "cpuTime": "0:31.26"
+  },
+  {
+    "at": 1792158391554,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191776,
+    "cpuTime": "0:31.31"
+  },
+  {
+    "at": 1792158392563,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191776,
+    "cpuTime": "0:31.35"
+  },
+  {
+    "at": 1792158393573,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191776,
+    "cpuTime": "0:31.40"
+  },
+  {
+    "at": 1792158394581,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191776,
+    "cpuTime": "0:31.45"
+  },
+  {
+    "at": 1792158395590,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191776,
+    "cpuTime": "0:31.49"
+  },
+  {
+    "at": 1792158396600,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191776,
+    "cpuTime": "0:31.54"
+  },
+  {
+    "at": 1792158397609,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191776,
+    "cpuTime": "0:31.59"
+  },
+  {
+    "at": 1792158398616,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191776,
+    "cpuTime": "0:31.63"
+  },
+  {
+    "at": 1792158399622,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191776,
+    "cpuTime": "0:31.72"
+  },
+  {
+    "at": 1792158400628,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191776,
+    "cpuTime": "0:31.77"
+  },
+  {
+    "at": 1792158401637,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 191776,
+    "cpuTime": "0:31.83"
+  },
+  {
+    "at": 1792158402643,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196144,
+    "cpuTime": "0:31.88"
+  },
+  {
+    "at": 1792158403651,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196144,
+    "cpuTime": "0:31.93"
+  },
+  {
+    "at": 1792158404655,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196144,
+    "cpuTime": "0:31.98"
+  },
+  {
+    "at": 1792158405665,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196144,
+    "cpuTime": "0:32.03"
+  },
+  {
+    "at": 1792158406668,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196144,
+    "cpuTime": "0:32.08"
+  },
+  {
+    "at": 1792158407677,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196144,
+    "cpuTime": "0:32.13"
+  },
+  {
+    "at": 1792158408681,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196144,
+    "cpuTime": "0:32.18"
+  },
+  {
+    "at": 1792158409689,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196176,
+    "cpuTime": "0:32.26"
+  },
+  {
+    "at": 1792158410698,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196176,
+    "cpuTime": "0:32.32"
+  },
+  {
+    "at": 1792158411706,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196176,
+    "cpuTime": "0:32.37"
+  },
+  {
+    "at": 1792158412713,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196176,
+    "cpuTime": "0:32.42"
+  },
+  {
+    "at": 1792158413723,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196176,
+    "cpuTime": "0:32.46"
+  },
+  {
+    "at": 1792158414732,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187584,
+    "cpuTime": "0:32.52"
+  },
+  {
+    "at": 1792158415740,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187584,
+    "cpuTime": "0:32.56"
+  },
+  {
+    "at": 1792158416751,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 187584,
+    "cpuTime": "0:32.62"
+  },
+  {
+    "at": 1792158417760,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192096,
+    "cpuTime": "0:32.67"
+  },
+  {
+    "at": 1792158418770,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192096,
+    "cpuTime": "0:32.72"
+  },
+  {
+    "at": 1792158419779,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192112,
+    "cpuTime": "0:32.80"
+  },
+  {
+    "at": 1792158420788,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192112,
+    "cpuTime": "0:32.86"
+  },
+  {
+    "at": 1792158421799,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192112,
+    "cpuTime": "0:32.91"
+  },
+  {
+    "at": 1792158424975,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192096,
+    "cpuTime": "0:32.97"
+  },
+  {
+    "at": 1792158425984,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192096,
+    "cpuTime": "0:33.01"
+  },
+  {
+    "at": 1792158426994,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192096,
+    "cpuTime": "0:33.05"
+  },
+  {
+    "at": 1792158428003,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192096,
+    "cpuTime": "0:33.10"
+  },
+  {
+    "at": 1792158429010,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192096,
+    "cpuTime": "0:33.16"
+  },
+  {
+    "at": 1792158430018,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192112,
+    "cpuTime": "0:33.23"
+  },
+  {
+    "at": 1792158431027,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192112,
+    "cpuTime": "0:33.28"
+  },
+  {
+    "at": 1792158432037,
+    "phase": "control-final-recovery",
+    "phaseAt": 1792158252384,
+    "phaseAfterAt": 1792158252384,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192112,
+    "cpuTime": "0:33.33"
+  },
+  {
+    "at": 1792158433053,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 201392,
+    "cpuTime": "0:33.39"
+  },
+  {
+    "at": 1792158434063,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 201392,
+    "cpuTime": "0:33.44"
+  },
+  {
+    "at": 1792158435071,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196944,
+    "cpuTime": "0:33.49"
+  },
+  {
+    "at": 1792158436080,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196944,
+    "cpuTime": "0:33.54"
+  },
+  {
+    "at": 1792158437090,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196944,
+    "cpuTime": "0:33.59"
+  },
+  {
+    "at": 1792158438100,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196896,
+    "cpuTime": "0:33.63"
+  },
+  {
+    "at": 1792158439107,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196896,
+    "cpuTime": "0:33.70"
+  },
+  {
+    "at": 1792158440115,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196896,
+    "cpuTime": "0:33.78"
+  },
+  {
+    "at": 1792158441121,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196896,
+    "cpuTime": "0:33.83"
+  },
+  {
+    "at": 1792158442130,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196896,
+    "cpuTime": "0:33.88"
+  },
+  {
+    "at": 1792158443137,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196896,
+    "cpuTime": "0:33.92"
+  },
+  {
+    "at": 1792158444146,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196896,
+    "cpuTime": "0:33.96"
+  },
+  {
+    "at": 1792158445150,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192288,
+    "cpuTime": "0:34.01"
+  },
+  {
+    "at": 1792158446156,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192288,
+    "cpuTime": "0:34.02"
+  },
+  {
+    "at": 1792158447164,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192288,
+    "cpuTime": "0:34.07"
+  },
+  {
+    "at": 1792158448171,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192304,
+    "cpuTime": "0:34.12"
+  },
+  {
+    "at": 1792158449175,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 193616,
+    "cpuTime": "0:34.19"
+  },
+  {
+    "at": 1792158450183,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 193632,
+    "cpuTime": "0:34.26"
+  },
+  {
+    "at": 1792158451191,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 195008,
+    "cpuTime": "0:34.33"
+  },
+  {
+    "at": 1792158452199,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 195664,
+    "cpuTime": "0:34.38"
+  },
+  {
+    "at": 1792158453209,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 195520,
+    "cpuTime": "0:34.43"
+  },
+  {
+    "at": 1792158454216,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 196960,
+    "cpuTime": "0:34.51"
+  },
+  {
+    "at": 1792158455220,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192432,
+    "cpuTime": "0:34.57"
+  },
+  {
+    "at": 1792158456225,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192560,
+    "cpuTime": "0:34.63"
+  },
+  {
+    "at": 1792158457229,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 192496,
+    "cpuTime": "0:34.68"
+  },
+  {
+    "at": 1792158458233,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 205488,
+    "cpuTime": "0:34.79"
+  },
+  {
+    "at": 1792158459237,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 207312,
+    "cpuTime": "0:34.85"
+  },
+  {
+    "at": 1792158460243,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 207360,
+    "cpuTime": "0:34.92"
+  },
+  {
+    "at": 1792158461246,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 207360,
+    "cpuTime": "0:34.96"
+  },
+  {
+    "at": 1792158462252,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 207360,
+    "cpuTime": "0:35.00"
+  },
+  {
+    "at": 1792158463261,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 207264,
+    "cpuTime": "0:35.05"
+  },
+  {
+    "at": 1792158464265,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 207184,
+    "cpuTime": "0:35.09"
+  },
+  {
+    "at": 1792158465271,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208816,
+    "cpuTime": "0:35.17"
+  },
+  {
+    "at": 1792158466277,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208816,
+    "cpuTime": "0:35.23"
+  },
+  {
+    "at": 1792158467285,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208816,
+    "cpuTime": "0:35.28"
+  },
+  {
+    "at": 1792158468289,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208896,
+    "cpuTime": "0:35.33"
+  },
+  {
+    "at": 1792158469295,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208720,
+    "cpuTime": "0:35.38"
+  },
+  {
+    "at": 1792158470302,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208704,
+    "cpuTime": "0:35.45"
+  },
+  {
+    "at": 1792158471310,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208704,
+    "cpuTime": "0:35.51"
+  },
+  {
+    "at": 1792158472317,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208704,
+    "cpuTime": "0:35.55"
+  },
+  {
+    "at": 1792158473320,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208720,
+    "cpuTime": "0:35.60"
+  },
+  {
+    "at": 1792158474324,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208720,
+    "cpuTime": "0:35.65"
+  },
+  {
+    "at": 1792158475332,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208720,
+    "cpuTime": "0:35.70"
+  },
+  {
+    "at": 1792158476335,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208720,
+    "cpuTime": "0:35.75"
+  },
+  {
+    "at": 1792158477340,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208752,
+    "cpuTime": "0:35.80"
+  },
+  {
+    "at": 1792158478347,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208752,
+    "cpuTime": "0:35.85"
+  },
+  {
+    "at": 1792158479353,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208752,
+    "cpuTime": "0:35.91"
+  },
+  {
+    "at": 1792158480360,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208768,
+    "cpuTime": "0:35.98"
+  },
+  {
+    "at": 1792158481365,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208784,
+    "cpuTime": "0:36.04"
+  },
+  {
+    "at": 1792158482369,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208784,
+    "cpuTime": "0:36.08"
+  },
+  {
+    "at": 1792158483376,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208768,
+    "cpuTime": "0:36.13"
+  },
+  {
+    "at": 1792158484386,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208768,
+    "cpuTime": "0:36.19"
+  },
+  {
+    "at": 1792158485391,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208784,
+    "cpuTime": "0:36.24"
+  },
+  {
+    "at": 1792158486398,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208768,
+    "cpuTime": "0:36.29"
+  },
+  {
+    "at": 1792158487405,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 208768,
+    "cpuTime": "0:36.34"
+  },
+  {
+    "at": 1792158488409,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 217312,
+    "cpuTime": "0:36.39"
+  },
+  {
+    "at": 1792158489415,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 217296,
+    "cpuTime": "0:36.46"
+  },
+  {
+    "at": 1792158490422,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 217296,
+    "cpuTime": "0:36.52"
+  },
+  {
+    "at": 1792158491430,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 217296,
+    "cpuTime": "0:36.57"
+  },
+  {
+    "at": 1792158492433,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 217296,
+    "cpuTime": "0:36.62"
+  },
+  {
+    "at": 1792158493441,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 217296,
+    "cpuTime": "0:36.67"
+  },
+  {
+    "at": 1792158494448,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 217296,
+    "cpuTime": "0:36.72"
+  },
+  {
+    "at": 1792158495455,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 217296,
+    "cpuTime": "0:36.77"
+  },
+  {
+    "at": 1792158496463,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 217296,
+    "cpuTime": "0:36.83"
+  },
+  {
+    "at": 1792158497469,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 217344,
+    "cpuTime": "0:36.87"
+  },
+  {
+    "at": 1792158498476,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 217360,
+    "cpuTime": "0:36.92"
+  },
+  {
+    "at": 1792158499483,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 217360,
+    "cpuTime": "0:36.98"
+  },
+  {
+    "at": 1792158500489,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 217360,
+    "cpuTime": "0:37.05"
+  },
+  {
+    "at": 1792158501492,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 222112,
+    "cpuTime": "0:37.10"
+  },
+  {
+    "at": 1792158502495,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 219376,
+    "cpuTime": "0:37.17"
+  },
+  {
+    "at": 1792158503502,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 219360,
+    "cpuTime": "0:37.21"
+  },
+  {
+    "at": 1792158504509,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 219360,
+    "cpuTime": "0:37.26"
+  },
+  {
+    "at": 1792158505516,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 219360,
+    "cpuTime": "0:37.30"
+  },
+  {
+    "at": 1792158506520,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 219968,
+    "cpuTime": "0:37.36"
+  },
+  {
+    "at": 1792158507527,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 219872,
+    "cpuTime": "0:37.42"
+  },
+  {
+    "at": 1792158508533,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 219872,
+    "cpuTime": "0:37.47"
+  },
+  {
+    "at": 1792158509537,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 219968,
+    "cpuTime": "0:37.53"
+  },
+  {
+    "at": 1792158510544,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 220016,
+    "cpuTime": "0:37.59"
+  },
+  {
+    "at": 1792158511549,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 220016,
+    "cpuTime": "0:37.64"
+  },
+  {
+    "at": 1792158512554,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 220000,
+    "cpuTime": "0:37.72"
+  },
+  {
+    "at": 1792158513561,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 220016,
+    "cpuTime": "0:37.76"
+  },
+  {
+    "at": 1792158514568,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 216160,
+    "cpuTime": "0:37.80"
+  },
+  {
+    "at": 1792158515575,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 216160,
+    "cpuTime": "0:37.85"
+  },
+  {
+    "at": 1792158516584,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 216176,
+    "cpuTime": "0:37.90"
+  },
+  {
+    "at": 1792158517591,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 219024,
+    "cpuTime": "0:37.97"
+  },
+  {
+    "at": 1792158518598,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 218944,
+    "cpuTime": "0:38.03"
+  },
+  {
+    "at": 1792158519603,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 218944,
+    "cpuTime": "0:38.10"
+  },
+  {
+    "at": 1792158520609,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 218944,
+    "cpuTime": "0:38.16"
+  },
+  {
+    "at": 1792158521618,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 218944,
+    "cpuTime": "0:38.20"
+  },
+  {
+    "at": 1792158522625,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 218944,
+    "cpuTime": "0:38.25"
+  },
+  {
+    "at": 1792158523628,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 218944,
+    "cpuTime": "0:38.29"
+  },
+  {
+    "at": 1792158524631,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 218896,
+    "cpuTime": "0:38.30"
+  },
+  {
+    "at": 1792158525634,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 218896,
+    "cpuTime": "0:38.30"
+  },
+  {
+    "at": 1792158526637,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 218896,
+    "cpuTime": "0:38.31"
+  },
+  {
+    "at": 1792158527642,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 218896,
+    "cpuTime": "0:38.35"
+  },
+  {
+    "at": 1792158528649,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 218896,
+    "cpuTime": "0:38.39"
+  },
+  {
+    "at": 1792158529653,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 220176,
+    "cpuTime": "0:38.49"
+  },
+  {
+    "at": 1792158530660,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 220128,
+    "cpuTime": "0:38.54"
+  },
+  {
+    "at": 1792158531664,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 220128,
+    "cpuTime": "0:38.59"
+  },
+  {
+    "at": 1792158532671,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 220128,
+    "cpuTime": "0:38.64"
+  },
+  {
+    "at": 1792158533675,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 220128,
+    "cpuTime": "0:38.68"
+  },
+  {
+    "at": 1792158534683,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 220128,
+    "cpuTime": "0:38.73"
+  },
+  {
+    "at": 1792158535685,
+    "phase": "control-diagnostic-hold",
+    "phaseAt": 1792158432434,
+    "phaseAfterAt": 1792158432434,
+    "phaseStable": true,
+    "pid": 15425,
+    "rssKiB": 217184,
+    "cpuTime": "0:38.79"
+  }
+]

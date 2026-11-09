@@ -1,0 +1,5 @@
+{
+  "error": "ps output contained a non-UTF8 command byte; strict decoding stopped before deleting any directory",
+  "correction": "Decode process names with replacement; preserve active process checks and lsof guard",
+  "deletedBeforeFailure": []
+}

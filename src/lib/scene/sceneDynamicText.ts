@@ -139,7 +139,9 @@ export function recognizeDynamicTextBinding(scriptSource: unknown, scriptPropert
       kind: "clock",
       use24Hour,
       showSeconds,
-      delimiter: stringProperty(properties, "delimiter", ":"),
+      delimiter: scriptSource.includes("getDelimiter(scriptProperties.delimiter)")
+        ? stringProperty(properties, "delimiter", ":").replace(/^\{(.*)\}$/, "$1")
+        : stringProperty(properties, "delimiter", ":"),
       layout: vertical ? "lines" : "inline",
       leadingZero: /padStart\s*\(\s*2|slice\s*\(\s*-2/.test(scriptSource),
       prefix: wrapped ? "-" : "",
@@ -200,7 +202,7 @@ export function recognizeDynamicTextBinding(scriptSource: unknown, scriptPropert
     return { kind: "ymd-vertical", refreshMs: 60_000 };
   }
 
-  if (has("getDay") && /return\s+day\s*\[[^\]]*\.getDay\s*\(\s*\)\s*\]/.test(scriptSource)
+  if (has("getDay") && /return\s+day\s*\[[^\]]*\.getDay\s*\(\s*\)\s*\]\s*(?:;|})/.test(scriptSource)
     && booleanProperty(properties, "showDay", false)) {
     const longEnglish = stringProperty(properties, "dayFormat", "1") === "2" || /Sunday/.test(scriptSource);
     return {

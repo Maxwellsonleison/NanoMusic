@@ -1,0 +1,12 @@
+{
+  "scope": "Full product entry and embedded production assets in signed .app; unique app identifier/data store",
+  "normalRun": {
+    "inspector": false,
+    "stackLogging": false,
+    "cacheRelief": false,
+    "forcedGc": false
+  },
+  "diagnostics": "Separate inspected .app/stack logging runs, not uninstrumented acceptance",
+  "windows": "pending",
+  "p5Started": false
+}

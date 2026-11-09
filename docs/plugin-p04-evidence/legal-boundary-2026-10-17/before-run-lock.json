@@ -1,0 +1,38 @@
+{
+  "baseProductCommit": "5ab54b178fc2f6de2bdb7163321dc25a2b162084",
+  "qaParentCommit": "8b82a2c417df8e544f081b13f801f5cecdfe1866",
+  "question": "At reachable legal contribution/layer/particle/image-inspection maxima, do activation/revisit/release recover, and what decoded/cache payload and eviction evidence is observed?",
+  "scope": "128 unique 1024-square images: 512MiB nominal decoded inspection maximum. Format2 preflight media decode is authorized. External web independently loads128+repeats32 under unchanged no-store protocol. Not all max CPU/video/lyric-byte dimensions.",
+  "nativeObservationPlan": {
+    "flag": "--boundary",
+    "activeMs": [
+      60000,
+      210000,
+      450000,
+      590000
+    ],
+    "recoveryMs": [
+      1000,
+      60000,
+      170000
+    ],
+    "forcedGc": false,
+    "cacheRelief": false
+  },
+  "sha256": {
+    "scripts/extensions/theme-native-coexistence.mjs": "02e3adacd126b3c32d9c81461c66e707a6e0c04fb7d50008704c696c6abc6b8a",
+    "scripts/extensions/theme-native-soak-observe.mjs": "4a2075e0ec8d5500281be866142da33b4e62c3fae92fa5ac6afae00cbdb9b034",
+    "src/dev/NativeBoundaryReceipts.ts": "d1138c0c8b749506e13d5b89f318f9e62cea211a6987987b6c1f152452dc644d",
+    "scripts/extensions/generate-coexistence-boundary-fixtures.py": "622dcbdf612d9049fd3f9b001ceb5ae2d929e8c4b2f7250214f77831bcab99c4",
+    "scripts/extensions/boundary-native.html": "2f5496c4f8d5eaa7b44704e2cc39834c5fc3b52b3704a615c375a5f6fcb9cc15",
+    "src/dev/NativeCoexistenceBootstrap.ts": "83bd6f997ea2bdb5d3e1cbcfd19834eabbbfa9a07b23a58cd10fa1c5a4d7a40d",
+    "src/dev/nativeIdentitySnapshot.ts": "b1c33078f3b9cff28fea5aa32b11d2eeacf45f0144ba2b808dea0986f8d6b414",
+    "src/dev/nativeCoexistenceProbe.ts": "81f8eb33090b18b910c580758842c37f4e03dd733eef749be2a0689812514bc6",
+    "src/dev/nativeControlWitness.ts": "1330bbeaa74535e6620bcbc3ce5c250d7421a1dc2da39881f81fb9a9207abe62"
+  },
+  "fixtureArchiveSha256": "80605bed24b3df507fea96458bf0ad887964ce3beecbfe3068e6f0f6ce1aeb7e",
+  "thresholdsChanged": false,
+  "releaseAcceptance": "pending",
+  "windows": "pending",
+  "restoration": "Use restore-candidate-fixtures.py with this archive and inventory, never direct tar extraction: content aliases must be materialized as independent files."
+}

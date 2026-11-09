@@ -1,0 +1,32 @@
+{
+  "policyVersion": 1,
+  "frozenBeforeMeasurement": "2026-10-15",
+  "scope": "Same host/device, frozen P0 renderer versus current host; full product P0 process/GPU comparison remains a separate release gate",
+  "viewport": {"width": 1280, "height": 820, "scaleFactor": 1},
+  "quality": "quality, playing, 60 fps host policy; no clock acceleration or renderer throttling",
+  "performance": {
+    "themes": ["wave", "spatial", "earth"],
+    "rounds": 3,
+    "warmupMs": 1500,
+    "sampleMs": 2500,
+    "minimumFrames": 30,
+    "callbackP95Ratio": 1.20,
+    "callbackP95SlackMs": 0.50,
+    "frameGapP95Ratio": 1.20,
+    "frameGapP95SlackMs": 4.0
+  },
+  "resources": {
+    "rounds": 4,
+    "switchesPerRound": 25,
+    "settleMs": 300,
+    "themeObjectUrlsAfterCore": 0,
+    "themePendingReadsAfterCore": 0,
+    "nativeInstancesAfterCore": 0,
+    "themeVideosWithSourceAfterCore": 0,
+    "timerGrowthAfterWarmup": 0,
+    "rafGrowthAfterWarmup": 0,
+    "hostRssTailGrowthMiB": 32,
+    "hostRssTailSlopeMiBPerRound": 4
+  },
+  "releaseRule": "Any failure or unavailable mandatory platform/metric leaves release acceptance incomplete; no adjusting thresholds after measurements. Host RSS excludes WebContent/GPU and must never stand in for them."
+}

@@ -1,4 +1,4 @@
-import type { SceneManifest, SceneTextureDescriptor, SceneUserPropertyDefinition } from "../visualLibrary";
+import type { SceneManifest, SceneTextureDescriptor, SceneUserPropertyDefinition, SceneMaterialDependency } from "../visualLibrary";
 import { recognizeDynamicTextBinding } from "./sceneDynamicText.ts";
 import type { DynamicTextBindingIR } from "./sceneDynamicText.ts";
 import { scanSceneScriptInventory } from "./sceneScriptInventory.ts";
@@ -446,6 +446,7 @@ export type ParticleNodeIR = {
   /** Object-level particle modifiers multiply, rather than replace, preset values. */
   instanceOverride: {
     alpha: number;
+    alphaProperty?: RuntimeProperty<number>;
     color: [number, number, number];
     colorProperty?: RuntimeProperty<[number, number, number]>;
     count: number;
@@ -558,10 +559,25 @@ export type EvaluatedSceneParticleEnvironment = {
   gravity: [number, number, number];
   wind: [number, number, number];
 };
-export type SceneNodeIR = ImageNodeIR | SolidLayerNodeIR | SceneCompositeNodeIR | ParticleNodeIR | GroupNodeIR | AudioNodeIR | UnsupportedNodeIR;
+export type ModelNodeIR = Pick<ImageNodeIR, "id" | "name" | "parentId" | "visible" | "position" | "scale" | "rotation" | "opacity" | "color" | "brightness" | "zIndex"> & {
+  kind: "model"; modelPath: string; materials: SceneMaterialDependency[];
+  perspective: boolean; castShadow: boolean;
+};
+export type ModelCameraIR = Pick<ModelNodeIR, "id" | "name" | "parentId" | "visible" | "position" | "rotation"> & { fov: RuntimeProperty<number>; zoom: RuntimeProperty<number>; path?: string };
+export type ModelLightIR = Pick<ModelNodeIR, "id" | "name" | "parentId" | "visible" | "position" | "rotation" | "color"> & {
+  kind: "point" | "directional" | "spot"; intensity: RuntimeProperty<number>; radius: RuntimeProperty<number>;
+  exponent: RuntimeProperty<number>; innerCone: RuntimeProperty<number>; outerCone: RuntimeProperty<number>; castShadow: boolean;
+};
+export type ModelSceneIR = {
+  full3D: boolean; eye: [number, number, number]; center: [number, number, number]; up: [number, number, number];
+  fov: number; near: number; far: number; cameras: ModelCameraIR[]; lights: ModelLightIR[];
+  scriptObjects?: Record<string, unknown>[]; hdr: boolean; skylightColor: [number, number, number];
+};
+export type SceneNodeIR = ImageNodeIR | ModelNodeIR | SolidLayerNodeIR | SceneCompositeNodeIR | ParticleNodeIR | GroupNodeIR | AudioNodeIR | UnsupportedNodeIR;
 export type SceneIR = {
   version?: number;
   designSize: [number, number];
+  modelScene?: ModelSceneIR;
   particlePerspective?: { fov: number; near: number; far: number; distance: number };
   clearColor: [number, number, number, number];
   /** `general.ambientcolor`: a material-lighting input, not a clear colour. */
@@ -797,7 +813,7 @@ function decodeUserPropertyValue<T>(value: unknown, fallback: T): T {
   return fallback;
 }
 
-function runtimeProperty<T>(value: unknown, fallback: T, decode: (value: unknown, fallback: T) => T): RuntimeProperty<T> {
+export function runtimeProperty<T>(value: unknown, fallback: T, decode: (value: unknown, fallback: T) => T): RuntimeProperty<T> {
   if (!isRecord(value)) return { kind: "constant", value: decode(value, fallback) };
   const defaultValue = decode(value.value, fallback);
   const tracks = parseTimeline(value.timeline ?? value.animation, defaultValue, decode);
@@ -2508,10 +2524,10 @@ export function parseSceneIr(
   manifest?: SceneManifest,
   particlePresets: Record<string, unknown> = {},
   userProperties: Record<string, SceneUserPropertyDefinition> = {},
-  options: { macSceneCompatibility?: boolean } = {},
+  options: { macSceneCompatibility?: boolean; standaloneModels?: boolean } = {},
 ): SceneIR {
   const diagnostics: SceneDiagnostic[] = [];
-  const scriptInventory = scanSceneScriptInventory(source);
+  let scriptInventory = scanSceneScriptInventory(source);
   const userPropertyValues = Object.fromEntries(Object.entries(userProperties).map(([name, definition]) => [name, definition.value]));
   if (!isRecord(source)) {
     return {
@@ -2606,6 +2622,19 @@ export function parseSceneIr(
     const name = typeof object.name === "string" ? object.name : undefined;
     const parentId = object.parent === undefined || object.parent === null ? undefined : String(object.parent);
     const imageOriginFallback: [number, number, number] = parentId ? [0, 0, 0] : [designSize[0] / 2, designSize[1] / 2, 0];
+    if (options.standaloneModels && typeof object.model === "string") {
+      const dependency = dependencyByNode.get(id);
+      return {
+        kind: "model", id, name, parentId, modelPath: object.model,
+        materials: (dependency?.materials ?? []).flatMap(path => materialByPath.get(path.toLowerCase()) ?? []),
+        visible: runtimeProperty(object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
+        position: runtimeProperty(object.origin ?? object.position, [0, 0, 0], vec3), scale: runtimeProperty(object.scale, [1, 1, 1], vec3),
+        rotation: runtimeProperty(object.angles ?? object.rotation, [0, 0, 0], vec3),
+        opacity: runtimeProperty(object.alpha, 1, finite), color: runtimeProperty(object.color, [1, 1, 1], vec3),
+        brightness: runtimeProperty(object.brightness, 1, finite), zIndex: index,
+        perspective: object.perspective === true || !isRecord(general.orthogonalprojection), castShadow: object.castshadow !== false,
+      };
+    }
     const conflictingProperties = Object.entries(object).slice(0, 128).flatMap(([propertyName, value]) => componentTimelineWithScript(value) ? [propertyName] : []);
     if (conflictingProperties.length > 0) {
       diagnostics.push({
@@ -2734,6 +2763,8 @@ export function parseSceneIr(
       }
       if (!textureId) diagnostics.push({ code: "ParticleTextureUnresolved", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 未解析到 Sprite TEX，将使用软圆点降级。` });
       const instanceOverride = isRecord(object.instanceoverride) ? object.instanceoverride : {};
+      const instanceAlphaProperty = runtimeProperty(instanceOverride.alpha, 1,
+        (value, fallback) => Math.min(8, Math.max(0, finite(value, fallback))));
       const instanceRateProperty = runtimeProperty(
         instanceOverride.rate,
         1,
@@ -2757,7 +2788,8 @@ export function parseSceneIr(
         blendMode: particleMaterial?.blendMode === "additive" ? "additive" : particleMaterial?.blendMode === "translucent" ? "translucent" : "normal",
         spawnMode: "independent",
         instanceOverride: {
-          alpha: Math.min(8, Math.max(0, finite(instanceOverride.alpha, 1))),
+          alpha: evaluateProperty(instanceAlphaProperty, 0, userPropertyValues),
+          ...(instanceAlphaProperty.kind !== "constant" ? { alphaProperty: instanceAlphaProperty } : {}),
           color: boundedVec3(instanceOverride.colorn ?? instanceOverride.color, [1, 1, 1], 8),
           ...(options.macSceneCompatibility ? { colorProperty: runtimeProperty(instanceOverride.colorn ?? instanceOverride.color, [1, 1, 1] as [number, number, number], (value, fallback) => boundedVec3(value, fallback, 8)) } : {}),
           count: Math.min(100, Math.max(0, finite(instanceOverride.count, 1))),
@@ -3316,6 +3348,7 @@ export function parseSceneIr(
         // relation scale is an additional child-local size multiplier.
         instanceOverride: {
           alpha: parent.instanceOverride.alpha,
+          ...(parent.instanceOverride.alphaProperty ? { alphaProperty: parent.instanceOverride.alphaProperty } : {}),
           color: [...parent.instanceOverride.color],
           ...(parent.instanceOverride.colorProperty ? { colorProperty: parent.instanceOverride.colorProperty } : {}),
           count: parent.instanceOverride.count,
@@ -3364,7 +3397,43 @@ export function parseSceneIr(
     const area = Math.max(0, node.size[0]) * Math.max(0, node.size[1]);
     return !best || area > best.area ? { id: node.id, area } : best;
   }, undefined)?.id;
-  return { version: typeof source.version === "number" ? source.version : undefined, designSize, particlePerspective, clearColor, ambientColor, particleEnvironment, cameraParallax, cameraShake, primaryLayerId, nodes: expandedNodes, lights, diagnostics, scriptInventory, userProperties, userPropertyValues };
+  let modelScene: ModelSceneIR | undefined;
+  if (options.standaloneModels && expandedNodes.some(node => node.kind === "model")) {
+    // Retain the actual external material script source in the same bounded
+    // inventory as layer scripts. The source scene itself is never mutated.
+    const modelScriptObjects = rawObjects.map(object => {
+      if (!isRecord(object)) return object;
+      const node = expandedNodes.find(node => node.id === String(object.id) && node.kind === "model");
+      return node?.kind === "model" ? { ...object, modelmaterials: node.materials.map(material => ({ passes: material.passes?.map(pass => ({ constants: pass.constants })) })) } : object;
+    }).filter(isRecord);
+    scriptInventory = scanSceneScriptInventory({ ...source, objects: modelScriptObjects });
+    const camera = isRecord(source.camera) ? source.camera : {};
+    const identity = (object: JsonRecord, index: number) => ({
+      id: String(object.id ?? `model-input-${index}`), name: typeof object.name === "string" ? object.name : undefined,
+      parentId: object.parent === undefined ? undefined : String(object.parent),
+      visible: runtimeProperty(object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
+      position: runtimeProperty(object.origin ?? object.position, [0, 0, 0], vec3), rotation: runtimeProperty(object.angles ?? object.rotation, [0, 0, 0], vec3),
+    });
+    modelScene = {
+      hdr: general.hdr === true, skylightColor: vec3(general.skylightcolor, [0, 0, 0]),
+      full3D: !isRecord(general.orthogonalprojection), eye: vec3(camera.eye, [0, 0, 10]), center: vec3(camera.center, [0, 0, 0]), up: vec3(camera.up, [0, 1, 0]),
+      fov: finite(general.perspectiveoverridefov, finite(general.fov, 50)), near: perspectiveNear, far: particlePerspective.far,
+      scriptObjects: modelScriptObjects,
+      cameras: rawObjects.flatMap((object, index) => isRecord(object) && typeof object.camera === "string" ? [{ ...identity(object, index),
+        fov: runtimeProperty(object.fov, 50, finite), zoom: runtimeProperty(object.zoom, 1, finite), path: typeof object.path === "string" ? object.path : undefined,
+      }] : []),
+      lights: rawObjects.flatMap((object, index): ModelLightIR[] => {
+        if (!isRecord(object) || typeof object.light !== "string") return [];
+        const type = object.light.toLowerCase(); const kind = /^(?:lpoint|point)$/.test(type) ? "point" : /^(?:ldirectional|ldir|directional)$/.test(type) ? "directional" : /^(?:lspot|spot)$/.test(type) ? "spot" : undefined;
+        if (!kind) return [];
+        return [{ ...identity(object, index), kind, color: runtimeProperty(object.color, [1, 1, 1], vec3), intensity: runtimeProperty(object.intensity, 1, finite),
+          radius: runtimeProperty(object.radius, 1000, finite), exponent: runtimeProperty(object.exponent, 2, finite),
+          innerCone: runtimeProperty(object.innercone, 30, finite), outerCone: runtimeProperty(object.outercone, 45, finite), castShadow: object.castshadow === true,
+        }];
+      }),
+    };
+  }
+  return { version: typeof source.version === "number" ? source.version : undefined, designSize, ...(modelScene ? { modelScene } : {}), particlePerspective, clearColor, ambientColor, particleEnvironment, cameraParallax, cameraShake, primaryLayerId, nodes: expandedNodes, lights, diagnostics, scriptInventory, userProperties, userPropertyValues };
 }
 
 export function isBuiltinEffectEnabled(effect: BuiltinEffectIR, userPropertyValues: Readonly<Record<string, unknown>>) {

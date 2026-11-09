@@ -1,0 +1,586 @@
+{
+  "status": "passed within reviewed native UI phases; not whole P4 acceptance",
+  "scope": "103 capture-phase action observations plus AX/screenshots and separate Inspector-armed loop diagnostics",
+  "phases": [
+    {
+      "name": "initial-earth-plugin-transactions",
+      "historyIndicesInclusive": [
+        1,
+        14
+      ],
+      "checks": {
+        "backgroundIdentity": true,
+        "backgroundPreference": true,
+        "mediaIdentityAndSource": true,
+        "volumeAndPlaying": true,
+        "mediaEventsUnchanged": true,
+        "timeMonotonic": true
+      },
+      "background": {
+        "root": 7,
+        "ids": [
+          7,
+          5
+        ],
+        "main": 2
+      },
+      "startTime": 10.71994062433364,
+      "endTime": 176.0670651249989
+    },
+    {
+      "name": "wave-permission-and-enable",
+      "historyIndicesInclusive": [
+        15,
+        27
+      ],
+      "checks": {
+        "backgroundIdentity": true,
+        "backgroundPreference": true,
+        "mediaIdentityAndSource": true,
+        "volumeAndPlaying": true,
+        "mediaEventsUnchanged": true,
+        "timeMonotonic": true
+      },
+      "background": {
+        "root": 7,
+        "ids": [
+          7,
+          30
+        ],
+        "main": 2
+      },
+      "startTime": 232.66867087466989,
+      "endTime": 346.00302833333524
+    },
+    {
+      "name": "stellar-blade-effect-and-safe",
+      "historyIndicesInclusive": [
+        51,
+        58
+      ],
+      "checks": {
+        "backgroundIdentity": true,
+        "backgroundPreference": true,
+        "mediaIdentityAndSource": true,
+        "volumeAndPlaying": true,
+        "mediaEventsUnchanged": true,
+        "timeMonotonic": true
+      },
+      "background": {
+        "root": 60,
+        "ids": [
+          60,
+          57
+        ],
+        "main": 2
+      },
+      "startTime": 527.3626952713357,
+      "endTime": 605.778271730993
+    },
+    {
+      "name": "ellen-safe",
+      "historyIndicesInclusive": [
+        59,
+        64
+      ],
+      "checks": {
+        "backgroundIdentity": true,
+        "backgroundPreference": true,
+        "mediaIdentityAndSource": true,
+        "volumeAndPlaying": true,
+        "mediaEventsUnchanged": true,
+        "timeMonotonic": true
+      },
+      "background": {
+        "root": 60,
+        "ids": [
+          60,
+          83
+        ],
+        "main": 2
+      },
+      "startTime": 611.9600629803335,
+      "endTime": 777.4052477306677
+    },
+    {
+      "name": "external-video-safe-after-window-reopen",
+      "historyIndicesInclusive": [
+        67,
+        70
+      ],
+      "checks": {
+        "backgroundIdentity": true,
+        "backgroundPreference": true,
+        "mediaIdentityAndSource": true,
+        "volumeAndPlaying": true,
+        "mediaEventsUnchanged": true,
+        "timeMonotonic": true
+      },
+      "background": {
+        "root": 60,
+        "ids": [
+          60,
+          96
+        ],
+        "main": 2
+      },
+      "startTime": 960.1167596879978,
+      "endTime": 979.9834639396609
+    },
+    {
+      "name": "song-video-safe-after-loop",
+      "historyIndicesInclusive": [
+        75,
+        78
+      ],
+      "checks": {
+        "backgroundIdentity": true,
+        "backgroundPreference": true,
+        "mediaIdentityAndSource": true,
+        "volumeAndPlaying": true,
+        "mediaEventsUnchanged": true,
+        "timeMonotonic": true
+      },
+      "background": {
+        "root": 1,
+        "ids": [
+          1
+        ],
+        "main": 1
+      },
+      "startTime": 12.937826374999169,
+      "endTime": 33.25454354133729
+    },
+    {
+      "name": "web-uninstall-reimport-reauthorize",
+      "historyIndicesInclusive": [
+        89,
+        102
+      ],
+      "checks": {
+        "backgroundIdentity": true,
+        "backgroundPreference": true,
+        "mediaIdentityAndSource": true,
+        "volumeAndPlaying": true,
+        "mediaEventsUnchanged": true,
+        "timeMonotonic": true
+      },
+      "background": {
+        "root": 104,
+        "ids": [
+          104,
+          113
+        ],
+        "main": 2
+      },
+      "startTime": 28.636508690662964,
+      "endTime": 358.7948190239977
+    }
+  ],
+  "loops": {
+    "video-loop-diagnostic": {
+      "durationMs": 180003,
+      "sampleCount": 327,
+      "wraps": [
+        {
+          "beforeAt": 1792203590487,
+          "afterAt": 1792203590990,
+          "before": {
+            "id": 2,
+            "source": 1,
+            "connected": true,
+            "time": 119.88798212500157,
+            "duration": 120,
+            "paused": false,
+            "loop": true,
+            "readyState": 4,
+            "error": null
+          },
+          "after": {
+            "id": 2,
+            "source": 1,
+            "connected": true,
+            "time": 0.35404754099562513,
+            "duration": 120,
+            "paused": false,
+            "loop": true,
+            "readyState": 4,
+            "error": null
+          }
+        }
+      ],
+      "events": [
+        {
+          "at": 1792203494352,
+          "kind": "pause",
+          "video": {
+            "id": 2,
+            "source": 1,
+            "connected": true,
+            "time": 56.33494108333504,
+            "duration": 120,
+            "paused": true,
+            "loop": true,
+            "readyState": 4,
+            "error": null
+          }
+        },
+        {
+          "at": 1792203526989,
+          "kind": "play",
+          "video": {
+            "id": 2,
+            "source": 1,
+            "connected": true,
+            "time": 56.396282875,
+            "duration": 120,
+            "paused": false,
+            "loop": true,
+            "readyState": 4,
+            "error": null
+          }
+        },
+        {
+          "at": 1792203590600,
+          "kind": "seeking",
+          "video": {
+            "id": 2,
+            "source": 1,
+            "connected": true,
+            "time": 0,
+            "duration": 120,
+            "paused": false,
+            "loop": true,
+            "readyState": 4,
+            "error": null
+          }
+        },
+        {
+          "at": 1792203590629,
+          "kind": "seeked",
+          "video": {
+            "id": 2,
+            "source": 1,
+            "connected": true,
+            "time": 0,
+            "duration": 120,
+            "paused": false,
+            "loop": true,
+            "readyState": 4,
+            "error": null
+          }
+        }
+      ]
+    },
+    "video-loop-song-diagnostic": {
+      "durationMs": 60002,
+      "sampleCount": 121,
+      "wraps": [
+        {
+          "beforeAt": 1792203777554,
+          "afterAt": 1792203778059,
+          "before": {
+            "id": 1,
+            "source": 1,
+            "connected": true,
+            "time": 119.83005060800488,
+            "duration": 120,
+            "paused": false,
+            "loop": false,
+            "readyState": 4,
+            "error": null
+          },
+          "after": {
+            "id": 1,
+            "source": 1,
+            "connected": true,
+            "time": 0.25668037467253946,
+            "duration": 120,
+            "paused": false,
+            "loop": false,
+            "readyState": 4,
+            "error": null
+          }
+        }
+      ],
+      "events": [
+        {
+          "at": 1792203773802,
+          "kind": "seeking",
+          "video": {
+            "id": 1,
+            "source": 1,
+            "connected": true,
+            "time": 116.09756097560977,
+            "duration": 120,
+            "paused": false,
+            "loop": false,
+            "readyState": 4,
+            "error": null
+          }
+        },
+        {
+          "at": 1792203773823,
+          "kind": "seeked",
+          "video": {
+            "id": 1,
+            "source": 1,
+            "connected": true,
+            "time": 116.09786593394175,
+            "duration": 120,
+            "paused": false,
+            "loop": false,
+            "readyState": 4,
+            "error": null
+          }
+        },
+        {
+          "at": 1792203777725,
+          "kind": "pause",
+          "video": {
+            "id": 1,
+            "source": 1,
+            "connected": true,
+            "time": 120,
+            "duration": 120,
+            "paused": true,
+            "loop": false,
+            "readyState": 4,
+            "error": null
+          }
+        },
+        {
+          "at": 1792203777730,
+          "kind": "ended",
+          "video": {
+            "id": 1,
+            "source": 1,
+            "connected": true,
+            "time": 120,
+            "duration": 120,
+            "paused": true,
+            "loop": false,
+            "readyState": 4,
+            "error": null
+          }
+        },
+        {
+          "at": 1792203777736,
+          "kind": "emptied",
+          "video": {
+            "id": 1,
+            "source": 1,
+            "connected": true,
+            "time": 0,
+            "duration": null,
+            "paused": false,
+            "loop": false,
+            "readyState": 0,
+            "error": null
+          }
+        },
+        {
+          "at": 1792203777736,
+          "kind": "play",
+          "video": {
+            "id": 1,
+            "source": 1,
+            "connected": true,
+            "time": 0,
+            "duration": null,
+            "paused": false,
+            "loop": false,
+            "readyState": 0,
+            "error": null
+          }
+        },
+        {
+          "at": 1792203777742,
+          "kind": "loadstart",
+          "video": {
+            "id": 1,
+            "source": 1,
+            "connected": true,
+            "time": 0,
+            "duration": null,
+            "paused": false,
+            "loop": false,
+            "readyState": 0,
+            "error": null
+          }
+        },
+        {
+          "at": 1792203777783,
+          "kind": "loadedmetadata",
+          "video": {
+            "id": 1,
+            "source": 1,
+            "connected": true,
+            "time": 0,
+            "duration": 120,
+            "paused": false,
+            "loop": false,
+            "readyState": 1,
+            "error": null
+          }
+        }
+      ]
+    }
+  },
+  "transactionChecks": "legacy settings retained; real upgrade/rollback pointers; uninstall cleanup; reimport grants empty",
+  "initialSafeMode": true,
+  "legacyBackup": {
+    "automatic": false,
+    "lyrics": null,
+    "preset": null,
+    "schemaVersion": 1,
+    "skin": null,
+    "visual": {
+      "id": "lyrics",
+      "kind": "visual",
+      "packageId": "dev.nanomusic.examples.integrated-lyrics"
+    }
+  },
+  "finalResources": {
+    "timers": 1,
+    "intervals": 2,
+    "raf": 3,
+    "objectUrls": 0,
+    "activeLegacyPorts": 1,
+    "activeSessions": 1,
+    "pending": 0,
+    "assetBytes": 0,
+    "sessionObjectUrls": 0,
+    "weakLiveDisposedSessions": 0,
+    "sourcedVideos": [
+      {
+        "id": 1,
+        "connected": true,
+        "paused": true,
+        "source": 7
+      }
+    ],
+    "videosWithSource": 1,
+    "detachedPlayingVideos": 0,
+    "retiredCanvases": [],
+    "retiredEffectCanvases": [],
+    "removedEffects": [
+      {
+        "id": 10,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 11,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 13,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 15,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 17,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 19,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 21,
+        "width": 0,
+        "height": 0
+      },
+      {
+        "id": 32,
+        "width": 0,
+        "height": 0
+      },
+      {
+        "id": 34,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 35,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 38,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 42,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 45,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 48,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 72,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 74,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 87,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 98,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 100,
+        "width": 667,
+        "height": 165
+      },
+      {
+        "id": 102,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 116,
+        "width": 1685,
+        "height": 1080
+      }
+    ]
+  },
+  "limitations": [
+    "Native select option changes are corroborated by later state/AX, not all logged as click actions",
+    "Initial actual resolved background is earth although raw visualMode is wave",
+    "Song single-loop reload and explicit seek/track/window operations are not plugin-caused restarts",
+    "Progress keyboard focus and VoiceOver acceptance remain incomplete",
+    "Two actual Scenes are representative coexistence smoke, not full corpus fidelity",
+    "No formal performance or natural RSS conclusions from this functional QA"
+  ],
+  "windows": "pending",
+  "thresholdsChanged": false,
+  "releaseAcceptance": "pending"
+}

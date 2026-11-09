@@ -1,0 +1,306 @@
+// Test-only full-App production probe. No clocks, playback, API responses or
+// application state are mocked. Never imported by the ordinary product entry.
+import { ThemeSession } from "../extensions/runtime/themeSession";
+export function installNativeCoexistenceProbe() {
+  const later = window.setTimeout.bind(window),
+    clear = window.clearTimeout.bind(window);
+  const request = window.requestAnimationFrame.bind(window),
+    cancel = window.cancelAnimationFrame.bind(window);
+  const timers = new Set<number>(),
+    intervals = new Set<number>(),
+    frames = new Set<number>(),
+    urls = new Set<string>();
+  const errors: string[] = [],
+    ipc: Record<string, { calls: number; completed: number; failed: number }> =
+      {};
+  const ids = new WeakMap<object, number>();
+  let nextId = 0;
+  const id = (value: object) => {
+    let n = ids.get(value);
+    if (!n) {
+      n = ++nextId;
+      ids.set(value, n);
+    }
+    return n;
+  };
+  const sources = new Map<string, number>();
+  const sourceId = (src: string) => {
+    if (!sources.has(src)) sources.set(src, sources.size + 1);
+    return sources.get(src);
+  };
+  const media = new Map<
+    number,
+    { weak: WeakRef<HTMLMediaElement>; events: Record<string, number> }
+  >();
+  const canvases = new Map<number, WeakRef<HTMLCanvasElement>>(),
+    removedEffects: { id: number; width: number; height: number }[] = [];
+  const sessions = new Map<number, WeakRef<ThemeSession>>();
+  let fault = false,
+    faults = 0;
+  window.addEventListener("error", (e) => errors.push(e.message));
+  window.addEventListener("unhandledrejection", (e) =>
+    errors.push(String(e.reason)),
+  );
+  window.setTimeout = ((
+    handler: TimerHandler,
+    delay?: number,
+    ...args: unknown[]
+  ) => {
+    if (typeof handler !== "function") return later(handler, delay, ...args);
+    const token = later(() => {
+      timers.delete(token);
+      handler(...args);
+    }, delay);
+    timers.add(token);
+    return token;
+  }) as typeof setTimeout;
+  window.clearTimeout = (token) => {
+    if (token !== undefined) timers.delete(token);
+    clear(token);
+  };
+  const interval = window.setInterval.bind(window),
+    clearInterval = window.clearInterval.bind(window);
+  window.setInterval = ((
+    handler: TimerHandler,
+    delay?: number,
+    ...args: unknown[]
+  ) => {
+    const token = interval(handler, delay, ...args);
+    intervals.add(token);
+    return token;
+  }) as typeof setInterval;
+  window.clearInterval = (token) => {
+    if (token !== undefined) intervals.delete(token);
+    clearInterval(token);
+  };
+  window.requestAnimationFrame = (fn) => {
+    const token = request((time) => {
+      frames.delete(token);
+      fn(time);
+    });
+    frames.add(token);
+    return token;
+  };
+  window.cancelAnimationFrame = (token) => {
+    frames.delete(token);
+    cancel(token);
+  };
+  const create = URL.createObjectURL.bind(URL),
+    revoke = URL.revokeObjectURL.bind(URL);
+  URL.createObjectURL = (blob) => {
+    const url = create(blob);
+    urls.add(url);
+    return url;
+  };
+  URL.revokeObjectURL = (url) => {
+    urls.delete(url);
+    revoke(url);
+  };
+  const register = (element: HTMLMediaElement) => {
+    const n = id(element);
+    if (media.has(n)) return;
+    const events: Record<string, number> = {};
+    media.set(n, { weak: new WeakRef(element), events });
+    for (const name of [
+      "loadstart",
+      "loadedmetadata",
+      "emptied",
+      "play",
+      "pause",
+      "seeking",
+      "seeked",
+      "ended",
+      "error",
+    ])
+      element.addEventListener(name, () => {
+        events[name] = (events[name] ?? 0) + 1;
+      });
+  };
+  const AudioConstructor = window.Audio;
+  window.Audio = new Proxy(AudioConstructor, {
+    construct(Target, args, newTarget) {
+      const audio = Reflect.construct(
+        Target,
+        args,
+        newTarget,
+      ) as HTMLAudioElement;
+      register(audio);
+      return audio;
+    },
+  });
+  const load = HTMLMediaElement.prototype.load;
+  HTMLMediaElement.prototype.load = function () {
+    register(this);
+    const entry = media.get(id(this))!;
+    entry.events.explicitLoad = (entry.events.explicitLoad ?? 0) + 1;
+    return load.call(this);
+  };
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (
+    this: HTMLCanvasElement,
+    ...args: unknown[]
+  ) {
+    canvases.set(id(this), new WeakRef(this));
+    if (fault && this.closest("[data-plugin-effect]")) {
+      fault = false;
+      faults++;
+      return null;
+    }
+    return (getContext as (...args: unknown[]) => unknown).apply(this, args);
+  } as typeof getContext;
+  const restore = ThemeSession.prototype.restoreSettings;
+  ThemeSession.prototype.restoreSettings = function (values) {
+    const result = restore.call(this, values);
+    sessions.set(id(this), new WeakRef(this));
+    return result;
+  };
+  const internals = (
+    window as unknown as {
+      __TAURI_INTERNALS__: { invoke: (...args: unknown[]) => Promise<unknown> };
+    }
+  ).__TAURI_INTERNALS__;
+  const invoke = internals.invoke.bind(internals);
+  const observed = new Set([
+    "open_web_visual_session",
+    "close_web_visual_session",
+    "renew_web_visual_session",
+    "prepare_scene_wallpaper",
+    "prepare_macos_visual_video",
+    "open_macos_visual_video",
+  ]);
+  internals.invoke = async (...args) => {
+    const command = String(args[0]);
+    if (!observed.has(command)) return invoke(...args);
+    const stats = (ipc[command] ??= { calls: 0, completed: 0, failed: 0 });
+    stats.calls++;
+    try {
+      const value = await invoke(...args);
+      stats.completed++;
+      return value;
+    } catch (error) {
+      stats.failed++;
+      throw error;
+    }
+  };
+  new MutationObserver((records) => {
+    for (const record of records)
+      for (const node of record.removedNodes) {
+        if (!(node instanceof Element)) continue;
+        const list = [
+          ...(node.matches("canvas") ? [node] : []),
+          ...node.querySelectorAll("canvas"),
+        ];
+        for (const el of list)
+          if (
+            el instanceof HTMLCanvasElement &&
+            el.closest("[data-plugin-effect]")
+          )
+            removedEffects.push({
+              id: id(el),
+              width: el.width,
+              height: el.height,
+            });
+      }
+    for (const element of document.querySelectorAll("video,audio"))
+      register(element as HTMLMediaElement);
+  }).observe(document, { childList: true, subtree: true });
+  const mediaInfo = (element: HTMLMediaElement) => {
+    register(element);
+    return {
+      id: id(element),
+      source: sourceId(element.currentSrc || element.src),
+      time: element.currentTime,
+      duration: Number.isFinite(element.duration) ? element.duration : null,
+      volume: element.volume,
+      muted: element.muted,
+      paused: element.paused,
+      readyState: element.readyState,
+      connected: element.isConnected,
+      events: { ...media.get(id(element))!.events },
+    };
+  };
+  return {
+    id,
+    errors,
+    ipc,
+    removedEffects,
+    delay: (ms: number) => new Promise<void>((resolve) => later(resolve, ms)),
+    injectEffectContextFailure() {
+      fault = true;
+    },
+    get faults() {
+      return faults;
+    },
+    mediaInfo,
+    mainMedia() {
+      const video = document.querySelector<HTMLVideoElement>(
+        ".video-player:not(.is-hidden)",
+      );
+      return (
+        video ??
+        [...media.values()]
+          .map((x) => x.weak.deref())
+          .find(
+            (x): x is HTMLMediaElement =>
+              !!x && x instanceof HTMLAudioElement && !!x.src && !x.paused,
+          )
+      );
+    },
+    resources() {
+      const live = [...sessions.values()]
+        .map((r) => r.deref())
+        .filter((x): x is ThemeSession => !!x);
+      const sessionStats = live.map((s) => s.statistics);
+      const retiredCanvases = [...canvases].flatMap(([n, r]) => {
+        const c = r.deref();
+        return c && !c.isConnected
+          ? [{ id: n, width: c.width, height: c.height }]
+          : [];
+      });
+      return {
+        timers: timers.size,
+        intervals: intervals.size,
+        raf: frames.size,
+        objectUrls: urls.size,
+        activeSessions: sessionStats.filter((s) => !s.disposed).length,
+        pending: sessionStats.reduce((n, s) => n + s.pending, 0),
+        assetBytes: sessionStats.reduce((n, s) => n + s.assetBytes, 0),
+        sessionObjectUrls: sessionStats.reduce((n, s) => n + s.objectUrls, 0),
+        weakLiveDisposedSessions: sessionStats.filter((s) => s.disposed).length,
+        videosWithSource: [...media.values()]
+          .map((x) => x.weak.deref())
+          .filter(
+            (v) => v instanceof HTMLVideoElement && !!v.getAttribute("src"),
+          ).length,
+        detachedPlayingVideos: [...media.values()]
+          .map((x) => x.weak.deref())
+          .filter(
+            (v) => v instanceof HTMLVideoElement && !v.isConnected && !v.paused,
+          ).length,
+        retiredCanvases,
+        removedEffects: removedEffects.slice(),
+      };
+    },
+    identity() {
+      const root = document.querySelector(".visual-layer"),
+        songVideo = document.querySelector<HTMLVideoElement>(
+          ".video-player:not(.is-hidden)",
+        );
+      const nodes = root
+        ? [root, ...root.querySelectorAll("canvas,video,iframe")]
+        : songVideo
+          ? [songVideo]
+          : [];
+      return {
+        root: root ?? songVideo,
+        nodes,
+        ids: nodes.map(id),
+        main: this.mainMedia(),
+      };
+    },
+    sourceId,
+  };
+}
+export type NativeCoexistenceProbe = ReturnType<
+  typeof installNativeCoexistenceProbe
+>;

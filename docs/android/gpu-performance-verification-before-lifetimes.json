@@ -1,0 +1,3941 @@
+{
+  "status": "NANO_ANDROID_M3_PARTIAL",
+  "iterationStatus": "NANO_ANDROID_M3_ORDINARY_PARTIAL",
+  "capturedAt": "2026-10-27T19:25:25.381994+00:00",
+  "iterationComplete": false,
+  "ordinarySmoothnessGoalComplete": false,
+  "scope": "Ordinary scenes first; special model optimization deferred. Android clock separation and fractional phase are verified changes; corpus smoothness and audio non-regression gates remain unmet.",
+  "apk": {
+    "path": "tests/.android-m3-ordinary/artifacts/NanoMusic-Android-M3-Ordinary-debug.apk",
+    "sha256": "3bf55486d18f7ab85e4de4a2d3838a8c14b944d666f00dff97b0999ae4ebf9ed",
+    "bytes": 354647586,
+    "sourceSnapshot": "source-at-build.json",
+    "sourceArchive": "artifacts/source-at-build.tgz",
+    "sourceArchiveSha256": "d92b7d2f33b15c5b8d0b163e1936caadc68f3cd33efc01c666603b2046c237ed",
+    "head": "92db5e93c3d02832e9fe486b1aed2ff8b9a15fe8",
+    "branch": "codex/android-mobile-integration",
+    "appSourceFrozenAfterFinalBuild": true,
+    "rejectedBatchNotIncluded": true,
+    "guardProbe": "guard-probe.json"
+  },
+  "device": {
+    "ro.product.model": "PLU110",
+    "ro.product.manufacturer": "OnePlus",
+    "ro.product.cpu.abi": "arm64-v8a",
+    "ro.build.version.release": "16",
+    "ro.build.version.sdk": "36",
+    "ro.build.version.oplusrom": "V16.1.0",
+    "ro.build.version.oplusrom.display": "16.0.10",
+    "ro.build.version.ota": "PLU110_11.A.55_0550_202609111240",
+    "ro.build.display.id": "PLU110_16.0.10.600(CN01)",
+    "ro.build.version.security_patch": "2026-09-01",
+    "ro.kernel.qemu": ""
+  },
+  "source": {
+    "checkedAt": "2026-10-27T19:08:38.539551+00:00",
+    "head": "92db5e93c3d02832e9fe486b1aed2ff8b9a15fe8",
+    "branch": "codex/android-mobile-integration",
+    "files": 389,
+    "changed": [],
+    "missing": [],
+    "compiledApplicationSourceChangedAfterBuild": false,
+    "sourceAtBuild": "source-at-build.json",
+    "sourceArchive": "artifacts/source-at-build.tgz",
+    "hostScriptsAndDocsAfterBuild": "Root evidence helpers/analysis/docs were corrected or added after building; these are not APK inputs. Exact executed main/sweep/post helper versions are archived separately. All 389 files in the build manifest, including the production capture CLI, currently still match."
+  },
+  "criteria": "docs/android/ordinary-scene-acceptance.json",
+  "gates": {
+    "ordinaryCorpusAtLeast90Percent": {
+      "status": "FAIL",
+      "actual": 0.4393939393939394,
+      "required": 0.9
+    },
+    "representativeMedianAtLeast1_5": {
+      "status": "PASS",
+      "actual": 1.9514786690606423
+    },
+    "representativeFpsRegressionAtMost5Percent": {
+      "status": "PASS"
+    },
+    "representativeBridgeTailRatioAtMost1_1": {
+      "status": "FAIL",
+      "primaryFailures": [
+        {
+          "scene": "we-71fc60a5d3f5e898",
+          "pose": 1,
+          "ratios": {
+            "p50": 1.0406147093098077,
+            "p95": 1.0855148345744587,
+            "p99": 1.2327868853516233
+          }
+        },
+        {
+          "scene": "we-eb75de9acd757b26",
+          "pose": 0,
+          "ratios": {
+            "p50": 1.2041984736004632,
+            "p95": 0.9038327525301677,
+            "p99": 1.1172241325283143
+          }
+        },
+        {
+          "scene": "we-9f48880fc7b7df16",
+          "pose": 1,
+          "ratios": {
+            "p50": 0.983257230373869,
+            "p95": 1.0754214729449787,
+            "p99": 1.4578313253498731
+          }
+        }
+      ],
+      "followupNote": "Chisa longer P99 still >1.1; passing follow-ups do not erase primary failures."
+    },
+    "corpusPcmAtLeast99AndNoBridgeDelay": {
+      "status": "FAIL",
+      "evidence": "sweep.pcmIssuesExpanded"
+    },
+    "frozenOrdinaryRgba": {
+      "status": "PASS",
+      "scope": "16 frozen ordinary windows; not special per-model/feedback completeness"
+    },
+    "specialPerModelAndFeedbackPixels": {
+      "status": "NOT_VERIFIED",
+      "reason": "Special deep optimization and long tests deferred; old APK pixels are historical only."
+    },
+    "clockPhaseOn90HzFinalPackage": {
+      "status": "NOT_VERIFIED",
+      "reason": "Final independent phase-only windows did not reproduce the historical 90 Hz lock; algorithm also covered by unit tests."
+    },
+    "androidBuildInstallAndSourceHash": {
+      "status": "PASS"
+    },
+    "uniqueScenePresentation": {
+      "status": "NOT_VERIFIED",
+      "evidence": "surface-presentation.json reports window surface only"
+    },
+    "endToEndAv": {
+      "status": "NOT_VERIFIED"
+    },
+    "controlledPower": {
+      "status": "NOT_VERIFIED"
+    },
+    "ordinaryHeavy20Minutes": {
+      "status": "FAIL",
+      "seconds": 1201.505599999994,
+      "actualFps": 3.2317785285395417,
+      "requiredMinFps": 27,
+      "bridgeStaleDiscards": 17
+    },
+    "noSustainedSeriousThermal": {
+      "status": "PASS",
+      "statuses": [
+        1
+      ],
+      "limits": "Observed OS thermal status on USB full-battery phone; controlled thermal/power benchmark not established."
+    }
+  },
+  "previousReport": "docs/android/gpu-performance-verification-before-ordinary.json",
+  "evidenceRoot": "tests/.android-m3-ordinary",
+  "report": "docs/android/ORDINARY-SCENE-PERFORMANCE.md",
+  "representative": {
+    "windows": 48,
+    "pairs": 16,
+    "medianFpsRatio": 1.9514786690606423,
+    "fpsRegressionsOver5Percent": [],
+    "rttTailRatiosOver1_1": [
+      {
+        "scene": "we-71fc60a5d3f5e898",
+        "pose": 1,
+        "ratios": {
+          "p50": 1.0406147093098077,
+          "p95": 1.0855148345744587,
+          "p99": 1.2327868853516233
+        }
+      },
+      {
+        "scene": "we-eb75de9acd757b26",
+        "pose": 0,
+        "ratios": {
+          "p50": 1.2041984736004632,
+          "p95": 0.9038327525301677,
+          "p99": 1.1172241325283143
+        }
+      },
+      {
+        "scene": "we-9f48880fc7b7df16",
+        "pose": 1,
+        "ratios": {
+          "p50": 0.983257230373869,
+          "p95": 1.0754214729449787,
+          "p99": 1.4578313253498731
+        }
+      }
+    ],
+    "onRttPooled": {
+      "samples": 1903,
+      "p50": 41.5,
+      "p95": 68.90000000596046,
+      "p99": 114.80000001192093,
+      "max": 194.69999998807907
+    },
+    "offRttPooled": {
+      "samples": 3766,
+      "p50": 43.69999998807907,
+      "p95": 91.2000000178814,
+      "p99": 137.5,
+      "max": 211.59999999403954
+    },
+    "onPcmValid": 1.0,
+    "resolvedBridgeDelays": 0,
+    "trueTimeouts": "NOT_VERIFIED",
+    "note": "Per-case ratios use means of bracket-window percentiles, not a pooled percentile. Separately supplied pooled distributions are computed from raw commands."
+  },
+  "ordinaryCorpus": {
+    "windows": 140,
+    "ordinaryWindows": 132,
+    "ordinaryValidWindows": 132,
+    "minimumPass": 58,
+    "minimumPassFraction": 0.4393939393939394,
+    "smooth60Pass": 28,
+    "smooth60Fraction": 0.21212121212121213,
+    "renderFailures": [],
+    "slowestOrdinary": [
+      {
+        "id": "we-e6357b557da27048",
+        "title": "【4K】 Bilibili拜年纪 良辰美景不问天",
+        "pose": 1,
+        "fps": 3.1508822470164874,
+        "p95": 348.5,
+        "budget": 30,
+        "cpu": {
+          "p50": 10,
+          "p95": 14.800000011920929
+        },
+        "fenceDeferrals": 33,
+        "seconds": 4.443200000017882,
+        "scriptHealth": "healthy"
+      },
+      {
+        "id": "we-e6357b557da27048",
+        "title": "【4K】 Bilibili拜年纪 良辰美景不问天",
+        "pose": 0,
+        "fps": 3.2110828230180872,
+        "p95": 348.39999999990687,
+        "budget": 30,
+        "cpu": {
+          "p50": 9.099999994039536,
+          "p95": 12.800000011920929
+        },
+        "fenceDeferrals": 40,
+        "seconds": 4.359899999976158,
+        "scriptHealth": "healthy"
+      },
+      {
+        "id": "we-19bdfa1f9ba70915",
+        "title": "[秋枫·塔诺卡]4K 初音未来-云天 随时间变化 高度自定义",
+        "pose": 0,
+        "fps": 3.3539789370033355,
+        "p95": 331.8000000002794,
+        "budget": 30,
+        "cpu": {
+          "p50": 26.19999998807907,
+          "p95": 33.69999998807907
+        },
+        "fenceDeferrals": 42,
+        "seconds": 4.472300000011921,
+        "scriptHealth": "healthy"
+      },
+      {
+        "id": "we-19bdfa1f9ba70915",
+        "title": "[秋枫·塔诺卡]4K 初音未来-云天 随时间变化 高度自定义",
+        "pose": 1,
+        "fps": 3.756648278848652,
+        "p95": 564.1999999997206,
+        "budget": 30,
+        "cpu": {
+          "p50": 23.599999994039536,
+          "p95": 32.39999997615814
+        },
+        "fenceDeferrals": 22,
+        "seconds": 5.057700000017881,
+        "scriptHealth": "healthy"
+      },
+      {
+        "id": "we-897f32eefd2cd72a",
+        "title": "麻匪 月半与鬼哭 所有元素自定义",
+        "pose": 0,
+        "fps": 3.8164701891224775,
+        "p95": 448,
+        "budget": 30,
+        "cpu": {
+          "p50": 97.30000001192093,
+          "p95": 131
+        },
+        "fenceDeferrals": 22,
+        "seconds": 4.716400000005961,
+        "scriptHealth": "healthy"
+      },
+      {
+        "id": "we-897f32eefd2cd72a",
+        "title": "麻匪 月半与鬼哭 所有元素自定义",
+        "pose": 1,
+        "fps": 3.9205737874833435,
+        "p95": 464.70000000018626,
+        "budget": 30,
+        "cpu": {
+          "p50": 96.59999999403954,
+          "p95": 120.80000001192093
+        },
+        "fenceDeferrals": 22,
+        "seconds": 4.336100000023841,
+        "scriptHealth": "healthy"
+      },
+      {
+        "id": "we-0e319055388a0fa5",
+        "title": "[鸣潮]_憩",
+        "pose": 0,
+        "fps": 4.7279088459307745,
+        "p95": 248.53599999984726,
+        "budget": 30,
+        "cpu": {
+          "p50": 5.5999999940395355,
+          "p95": 9
+        },
+        "fenceDeferrals": 84,
+        "seconds": 4.230199999988079,
+        "scriptHealth": "healthy"
+      },
+      {
+        "id": "we-45a5c1b7957de48f",
+        "title": "Chosen of the Wolf Katarina (Adjustable; 4k)",
+        "pose": 0,
+        "fps": 4.969473235822982,
+        "p95": 248.90000000037253,
+        "budget": 30,
+        "cpu": {
+          "p50": 21.799999982118607,
+          "p95": 29
+        },
+        "fenceDeferrals": 59,
+        "seconds": 4.225800000011921,
+        "scriptHealth": "isolated"
+      },
+      {
+        "id": "we-0e319055388a0fa5",
+        "title": "[鸣潮]_憩",
+        "pose": 1,
+        "fps": 5.058290779429473,
+        "p95": 232.39999999990687,
+        "budget": 30,
+        "cpu": {
+          "p50": 5.5999999940395355,
+          "p95": 8.200000017881393
+        },
+        "fenceDeferrals": 78,
+        "seconds": 4.1516000000238416,
+        "scriptHealth": "healthy"
+      },
+      {
+        "id": "we-ed9136e1a599b362",
+        "title": "Hitori Gotou Bocchi the Rock! 2.0",
+        "pose": 0,
+        "fps": 5.406135964312244,
+        "p95": 315.39999999990687,
+        "budget": 30,
+        "cpu": {
+          "p50": 56.400000005960464,
+          "p95": 83.2999999821186
+        },
+        "fenceDeferrals": 28,
+        "seconds": 4.439400000005961,
+        "scriptHealth": "healthy"
+      },
+      {
+        "id": "we-ccfc8f86f56a06ff",
+        "title": "余白",
+        "pose": 0,
+        "fps": 5.796681399881868,
+        "p95": 215.6999999997206,
+        "budget": 30,
+        "cpu": {
+          "p50": 17.099999994039536,
+          "p95": 20.099999994039536
+        },
+        "fenceDeferrals": 72,
+        "seconds": 4.140300000011921,
+        "scriptHealth": "healthy"
+      },
+      {
+        "id": "we-ccfc8f86f56a06ff",
+        "title": "余白",
+        "pose": 1,
+        "fps": 5.877023287721934,
+        "p95": 215.79999999981374,
+        "budget": 30,
+        "cpu": {
+          "p50": 16.099999994039536,
+          "p95": 18.799999982118607
+        },
+        "fenceDeferrals": 75,
+        "seconds": 4.083699999988079,
+        "scriptHealth": "healthy"
+      },
+      {
+        "id": "we-283d42d871657dfa",
+        "title": "孤独摇滚 【虹夏】--🐟渊",
+        "pose": 0,
+        "fps": 6.050192396083287,
+        "p95": 265.5,
+        "budget": 30,
+        "cpu": {
+          "p50": 16.200000017881393,
+          "p95": 19.099999994039536
+        },
+        "fenceDeferrals": 69,
+        "seconds": 4.132100000023842,
+        "scriptHealth": "healthy"
+      },
+      {
+        "id": "we-283d42d871657dfa",
+        "title": "孤独摇滚 【虹夏】--🐟渊",
+        "pose": 1,
+        "fps": 6.05664171327657,
+        "p95": 282.1000000005588,
+        "budget": 30,
+        "cpu": {
+          "p50": 15.899999976158142,
+          "p95": 19.600000023841858
+        },
+        "fenceDeferrals": 81,
+        "seconds": 4.127700000017882,
+        "scriptHealth": "healthy"
+      },
+      {
+        "id": "we-ed9136e1a599b362",
+        "title": "Hitori Gotou Bocchi the Rock! 2.0",
+        "pose": 1,
+        "fps": 6.7486141238852735,
+        "p95": 249,
+        "budget": 30,
+        "cpu": {
+          "p50": 58.79999998211861,
+          "p95": 65.40000000596046
+        },
+        "fenceDeferrals": 36,
+        "seconds": 4.149,
+        "scriptHealth": "healthy"
+      },
+      {
+        "id": "we-45a5c1b7957de48f",
+        "title": "Chosen of the Wolf Katarina (Adjustable; 4k)",
+        "pose": 1,
+        "fps": 7.084921332963075,
+        "p95": 232.3000000002794,
+        "budget": 30,
+        "cpu": {
+          "p50": 21,
+          "p95": 27
+        },
+        "fenceDeferrals": 77,
+        "seconds": 4.093199999988079,
+        "scriptHealth": "isolated"
+      },
+      {
+        "id": "we-73fecf03dbe4a1fa",
+        "title": "Akali (League of Legends; Adjustable; 4k) 带有中文翻译 MX",
+        "pose": 0,
+        "fps": 7.7321399282911765,
+        "p95": 215.79999999981374,
+        "budget": 30,
+        "cpu": {
+          "p50": 51.400000005960464,
+          "p95": 67.19999998807907
+        },
+        "fenceDeferrals": 40,
+        "seconds": 4.267900000005961,
+        "scriptHealth": "isolated"
+      },
+      {
+        "id": "we-28be7f6b25115862",
+        "title": "麻匪 音频识别 Media Player",
+        "pose": 0,
+        "fps": 7.734133308366527,
+        "p95": 232.3000000002794,
+        "budget": 30,
+        "cpu": {
+          "p50": 46.19999998807907,
+          "p95": 63.599999994039536
+        },
+        "fenceDeferrals": 38,
+        "seconds": 4.266799999982118,
+        "scriptHealth": "healthy"
+      },
+      {
+        "id": "we-28be7f6b25115862",
+        "title": "麻匪 音频识别 Media Player",
+        "pose": 1,
+        "fps": 7.741935483870968,
+        "p95": 215.70000000018626,
+        "budget": 30,
+        "cpu": {
+          "p50": 54.79999998211861,
+          "p95": 65
+        },
+        "fenceDeferrals": 49,
+        "seconds": 4.2625,
+        "scriptHealth": "healthy"
+      },
+      {
+        "id": "we-73fecf03dbe4a1fa",
+        "title": "Akali (League of Legends; Adjustable; 4k) 带有中文翻译 MX",
+        "pose": 1,
+        "fps": 8.268172261416662,
+        "p95": 199.10000000009313,
+        "budget": 30,
+        "cpu": {
+          "p50": 57.30000001192093,
+          "p95": 66.80000001192093
+        },
+        "fenceDeferrals": 46,
+        "seconds": 4.233100000023842,
+        "scriptHealth": "isolated"
+      }
+    ],
+    "sampleGaps": 0,
+    "pcmBelow99": [
+      {
+        "id": "we-ecc8644465001264",
+        "pose": 0,
+        "pcm": 0.85
+      },
+      {
+        "id": "we-897f32eefd2cd72a",
+        "pose": 0,
+        "pcm": 0.5
+      },
+      {
+        "id": "we-897f32eefd2cd72a",
+        "pose": 1,
+        "pcm": 0.25
+      },
+      {
+        "id": "we-bce57b04c89fdd13",
+        "pose": 0,
+        "pcm": 0.8780487804878049
+      },
+      {
+        "id": "we-19bdfa1f9ba70915",
+        "pose": 1,
+        "pcm": 0.2222222222222222
+      },
+      {
+        "id": "we-5353f14a0396025b",
+        "pose": 1,
+        "pcm": 0.85
+      }
+    ]
+  },
+  "scriptWarnings": [
+    {
+      "id": "we-45a5c1b7957de48f",
+      "title": "Chosen of the Wolf Katarina (Adjustable; 4k)",
+      "pose": 0,
+      "health": {
+        "schemaVersion": 1,
+        "status": "isolated",
+        "activeBindings": 19,
+        "disabledBindings": 1,
+        "isolatedHandlers": 0,
+        "faultedBindings": 1,
+        "totalFaultEvents": 3,
+        "budgets": {
+          "activeBindings": {
+            "used": 19,
+            "limit": 128
+          },
+          "opcodeCount": {
+            "used": 93,
+            "limit": 77824
+          },
+          "moduleStateKeys": {
+            "used": 1,
+            "limit": 1216
+          },
+          "sharedStateKeys": {
+            "used": 0,
+            "limit": 64
+          },
+          "sceneQueryLayers": {
+            "used": 44,
+            "limit": 64
+          }
+        },
+        "capabilities": {
+          "audioHostBindings": 0,
+          "sceneAudioActionBindings": 0,
+          "writableLayerBindings": 0
+        },
+        "recentFaults": [
+          {
+            "bindingId": "429:15:ee4aceb7",
+            "nodeId": "429",
+            "targetProperty": "color",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 1,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "429:15:ee4aceb7",
+            "nodeId": "429",
+            "targetProperty": "color",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "429:15:ee4aceb7",
+            "nodeId": "429",
+            "targetProperty": "color",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "we-45a5c1b7957de48f",
+      "title": "Chosen of the Wolf Katarina (Adjustable; 4k)",
+      "pose": 1,
+      "health": {
+        "schemaVersion": 1,
+        "status": "isolated",
+        "activeBindings": 19,
+        "disabledBindings": 1,
+        "isolatedHandlers": 0,
+        "faultedBindings": 1,
+        "totalFaultEvents": 3,
+        "budgets": {
+          "activeBindings": {
+            "used": 19,
+            "limit": 128
+          },
+          "opcodeCount": {
+            "used": 93,
+            "limit": 77824
+          },
+          "moduleStateKeys": {
+            "used": 1,
+            "limit": 1216
+          },
+          "sharedStateKeys": {
+            "used": 0,
+            "limit": 64
+          },
+          "sceneQueryLayers": {
+            "used": 44,
+            "limit": 64
+          }
+        },
+        "capabilities": {
+          "audioHostBindings": 0,
+          "sceneAudioActionBindings": 0,
+          "writableLayerBindings": 0
+        },
+        "recentFaults": [
+          {
+            "bindingId": "429:15:ee4aceb7",
+            "nodeId": "429",
+            "targetProperty": "color",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 1,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "429:15:ee4aceb7",
+            "nodeId": "429",
+            "targetProperty": "color",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "429:15:ee4aceb7",
+            "nodeId": "429",
+            "targetProperty": "color",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "we-41208bf9a7f84d16",
+      "title": "Tsukatsuki Rio. Blue Archive.",
+      "pose": 0,
+      "health": {
+        "schemaVersion": 1,
+        "status": "isolated",
+        "activeBindings": 19,
+        "disabledBindings": 1,
+        "isolatedHandlers": 0,
+        "faultedBindings": 1,
+        "totalFaultEvents": 3,
+        "budgets": {
+          "activeBindings": {
+            "used": 19,
+            "limit": 128
+          },
+          "opcodeCount": {
+            "used": 93,
+            "limit": 77824
+          },
+          "moduleStateKeys": {
+            "used": 1,
+            "limit": 1216
+          },
+          "sharedStateKeys": {
+            "used": 0,
+            "limit": 64
+          },
+          "sceneQueryLayers": {
+            "used": 64,
+            "limit": 64
+          }
+        },
+        "capabilities": {
+          "audioHostBindings": 0,
+          "sceneAudioActionBindings": 0,
+          "writableLayerBindings": 0
+        },
+        "recentFaults": [
+          {
+            "bindingId": "16868:19:ee4aceb7",
+            "nodeId": "16868",
+            "targetProperty": "color",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 1,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "16868:19:ee4aceb7",
+            "nodeId": "16868",
+            "targetProperty": "color",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "16868:19:ee4aceb7",
+            "nodeId": "16868",
+            "targetProperty": "color",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "we-41208bf9a7f84d16",
+      "title": "Tsukatsuki Rio. Blue Archive.",
+      "pose": 1,
+      "health": {
+        "schemaVersion": 1,
+        "status": "isolated",
+        "activeBindings": 19,
+        "disabledBindings": 1,
+        "isolatedHandlers": 0,
+        "faultedBindings": 1,
+        "totalFaultEvents": 3,
+        "budgets": {
+          "activeBindings": {
+            "used": 19,
+            "limit": 128
+          },
+          "opcodeCount": {
+            "used": 93,
+            "limit": 77824
+          },
+          "moduleStateKeys": {
+            "used": 1,
+            "limit": 1216
+          },
+          "sharedStateKeys": {
+            "used": 0,
+            "limit": 64
+          },
+          "sceneQueryLayers": {
+            "used": 64,
+            "limit": 64
+          }
+        },
+        "capabilities": {
+          "audioHostBindings": 0,
+          "sceneAudioActionBindings": 0,
+          "writableLayerBindings": 0
+        },
+        "recentFaults": [
+          {
+            "bindingId": "16868:19:ee4aceb7",
+            "nodeId": "16868",
+            "targetProperty": "color",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 1,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "16868:19:ee4aceb7",
+            "nodeId": "16868",
+            "targetProperty": "color",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "16868:19:ee4aceb7",
+            "nodeId": "16868",
+            "targetProperty": "color",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "we-73fecf03dbe4a1fa",
+      "title": "Akali (League of Legends; Adjustable; 4k) 带有中文翻译 MX",
+      "pose": 0,
+      "health": {
+        "schemaVersion": 1,
+        "status": "isolated",
+        "activeBindings": 21,
+        "disabledBindings": 1,
+        "isolatedHandlers": 0,
+        "faultedBindings": 1,
+        "totalFaultEvents": 3,
+        "budgets": {
+          "activeBindings": {
+            "used": 21,
+            "limit": 128
+          },
+          "opcodeCount": {
+            "used": 139,
+            "limit": 86016
+          },
+          "moduleStateKeys": {
+            "used": 5,
+            "limit": 1344
+          },
+          "sharedStateKeys": {
+            "used": 0,
+            "limit": 64
+          },
+          "sceneQueryLayers": {
+            "used": 64,
+            "limit": 64
+          }
+        },
+        "capabilities": {
+          "audioHostBindings": 0,
+          "sceneAudioActionBindings": 0,
+          "writableLayerBindings": 2
+        },
+        "recentFaults": [
+          {
+            "bindingId": "396:20:ee4aceb7",
+            "nodeId": "396",
+            "targetProperty": "color",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 1,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "396:20:ee4aceb7",
+            "nodeId": "396",
+            "targetProperty": "color",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "396:20:ee4aceb7",
+            "nodeId": "396",
+            "targetProperty": "color",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "we-73fecf03dbe4a1fa",
+      "title": "Akali (League of Legends; Adjustable; 4k) 带有中文翻译 MX",
+      "pose": 1,
+      "health": {
+        "schemaVersion": 1,
+        "status": "isolated",
+        "activeBindings": 21,
+        "disabledBindings": 1,
+        "isolatedHandlers": 0,
+        "faultedBindings": 1,
+        "totalFaultEvents": 3,
+        "budgets": {
+          "activeBindings": {
+            "used": 21,
+            "limit": 128
+          },
+          "opcodeCount": {
+            "used": 139,
+            "limit": 86016
+          },
+          "moduleStateKeys": {
+            "used": 5,
+            "limit": 1344
+          },
+          "sharedStateKeys": {
+            "used": 0,
+            "limit": 64
+          },
+          "sceneQueryLayers": {
+            "used": 64,
+            "limit": 64
+          }
+        },
+        "capabilities": {
+          "audioHostBindings": 0,
+          "sceneAudioActionBindings": 0,
+          "writableLayerBindings": 2
+        },
+        "recentFaults": [
+          {
+            "bindingId": "396:20:ee4aceb7",
+            "nodeId": "396",
+            "targetProperty": "color",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 1,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "396:20:ee4aceb7",
+            "nodeId": "396",
+            "targetProperty": "color",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "396:20:ee4aceb7",
+            "nodeId": "396",
+            "targetProperty": "color",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "we-fa76074e4573b2c0",
+      "title": "LIFE x DEATH",
+      "pose": 0,
+      "health": {
+        "schemaVersion": 1,
+        "status": "isolated",
+        "activeBindings": 5,
+        "disabledBindings": 2,
+        "isolatedHandlers": 0,
+        "faultedBindings": 2,
+        "totalFaultEvents": 6,
+        "budgets": {
+          "activeBindings": {
+            "used": 5,
+            "limit": 128
+          },
+          "opcodeCount": {
+            "used": 140,
+            "limit": 20480
+          },
+          "moduleStateKeys": {
+            "used": 6,
+            "limit": 320
+          },
+          "sharedStateKeys": {
+            "used": 0,
+            "limit": 64
+          },
+          "sceneQueryLayers": {
+            "used": 20,
+            "limit": 64
+          }
+        },
+        "capabilities": {
+          "audioHostBindings": 0,
+          "sceneAudioActionBindings": 0,
+          "writableLayerBindings": 3
+        },
+        "recentFaults": [
+          {
+            "bindingId": "125:5:455911cd",
+            "nodeId": "125",
+            "targetProperty": "text",
+            "domain": "update",
+            "handler": "update",
+            "message": "text mutation must be a string",
+            "occurrence": 1,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "126:6:9c0bf3c2",
+            "nodeId": "126",
+            "targetProperty": "text",
+            "domain": "update",
+            "handler": "update",
+            "message": "text mutation must be a string",
+            "occurrence": 1,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "125:5:455911cd",
+            "nodeId": "125",
+            "targetProperty": "text",
+            "domain": "update",
+            "handler": "update",
+            "message": "text mutation must be a string",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "126:6:9c0bf3c2",
+            "nodeId": "126",
+            "targetProperty": "text",
+            "domain": "update",
+            "handler": "update",
+            "message": "text mutation must be a string",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "125:5:455911cd",
+            "nodeId": "125",
+            "targetProperty": "text",
+            "domain": "update",
+            "handler": "update",
+            "message": "text mutation must be a string",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "126:6:9c0bf3c2",
+            "nodeId": "126",
+            "targetProperty": "text",
+            "domain": "update",
+            "handler": "update",
+            "message": "text mutation must be a string",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "we-fa76074e4573b2c0",
+      "title": "LIFE x DEATH",
+      "pose": 1,
+      "health": {
+        "schemaVersion": 1,
+        "status": "isolated",
+        "activeBindings": 5,
+        "disabledBindings": 2,
+        "isolatedHandlers": 0,
+        "faultedBindings": 2,
+        "totalFaultEvents": 6,
+        "budgets": {
+          "activeBindings": {
+            "used": 5,
+            "limit": 128
+          },
+          "opcodeCount": {
+            "used": 140,
+            "limit": 20480
+          },
+          "moduleStateKeys": {
+            "used": 6,
+            "limit": 320
+          },
+          "sharedStateKeys": {
+            "used": 0,
+            "limit": 64
+          },
+          "sceneQueryLayers": {
+            "used": 20,
+            "limit": 64
+          }
+        },
+        "capabilities": {
+          "audioHostBindings": 0,
+          "sceneAudioActionBindings": 0,
+          "writableLayerBindings": 3
+        },
+        "recentFaults": [
+          {
+            "bindingId": "125:5:455911cd",
+            "nodeId": "125",
+            "targetProperty": "text",
+            "domain": "update",
+            "handler": "update",
+            "message": "text mutation must be a string",
+            "occurrence": 1,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "126:6:9c0bf3c2",
+            "nodeId": "126",
+            "targetProperty": "text",
+            "domain": "update",
+            "handler": "update",
+            "message": "text mutation must be a string",
+            "occurrence": 1,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "125:5:455911cd",
+            "nodeId": "125",
+            "targetProperty": "text",
+            "domain": "update",
+            "handler": "update",
+            "message": "text mutation must be a string",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "126:6:9c0bf3c2",
+            "nodeId": "126",
+            "targetProperty": "text",
+            "domain": "update",
+            "handler": "update",
+            "message": "text mutation must be a string",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "125:5:455911cd",
+            "nodeId": "125",
+            "targetProperty": "text",
+            "domain": "update",
+            "handler": "update",
+            "message": "text mutation must be a string",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "126:6:9c0bf3c2",
+            "nodeId": "126",
+            "targetProperty": "text",
+            "domain": "update",
+            "handler": "update",
+            "message": "text mutation must be a string",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "we-e9765c6edff16d9f",
+      "title": "水墨天南 踏雪驭龙 32:9—16:9——夜莺Night【原画师：Wlop-】Ghost Blade",
+      "pose": 0,
+      "health": {
+        "schemaVersion": 1,
+        "status": "isolated",
+        "activeBindings": 38,
+        "disabledBindings": 19,
+        "isolatedHandlers": 0,
+        "faultedBindings": 19,
+        "totalFaultEvents": 57,
+        "budgets": {
+          "activeBindings": {
+            "used": 38,
+            "limit": 128
+          },
+          "opcodeCount": {
+            "used": 1273,
+            "limit": 155648
+          },
+          "moduleStateKeys": {
+            "used": 57,
+            "limit": 2432
+          },
+          "sharedStateKeys": {
+            "used": 0,
+            "limit": 64
+          },
+          "sceneQueryLayers": {
+            "used": 64,
+            "limit": 64
+          }
+        },
+        "capabilities": {
+          "audioHostBindings": 19,
+          "sceneAudioActionBindings": 0,
+          "writableLayerBindings": 0
+        },
+        "recentFaults": [
+          {
+            "bindingId": "6259:25:a0f98b93",
+            "nodeId": "6259",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "4786:28:a0f98b93",
+            "nodeId": "4786",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "286:31:a0f98b93",
+            "nodeId": "286",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "266:34:a0f98b93",
+            "nodeId": "266",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "6404:37:a0f98b93",
+            "nodeId": "6404",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "1509:40:a0f98b93",
+            "nodeId": "1509",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "1140:43:a0f98b93",
+            "nodeId": "1140",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "278:46:a0f98b93",
+            "nodeId": "278",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "265:49:a0f98b93",
+            "nodeId": "265",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "504:52:a0f98b93",
+            "nodeId": "504",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "4995:0:a0f98b93",
+            "nodeId": "4995",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "1054:1:a0f98b93",
+            "nodeId": "1054",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "471:4:a0f98b93",
+            "nodeId": "471",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "394:7:a0f98b93",
+            "nodeId": "394",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "639:10:a0f98b93",
+            "nodeId": "639",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "267:13:a0f98b93",
+            "nodeId": "267",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "8183:16:a0f98b93",
+            "nodeId": "8183",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "7186:19:a0f98b93",
+            "nodeId": "7186",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "2894:22:a0f98b93",
+            "nodeId": "2894",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "6259:25:a0f98b93",
+            "nodeId": "6259",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "4786:28:a0f98b93",
+            "nodeId": "4786",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "286:31:a0f98b93",
+            "nodeId": "286",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "266:34:a0f98b93",
+            "nodeId": "266",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "6404:37:a0f98b93",
+            "nodeId": "6404",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "1509:40:a0f98b93",
+            "nodeId": "1509",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "1140:43:a0f98b93",
+            "nodeId": "1140",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "278:46:a0f98b93",
+            "nodeId": "278",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "265:49:a0f98b93",
+            "nodeId": "265",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "504:52:a0f98b93",
+            "nodeId": "504",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "4995:0:a0f98b93",
+            "nodeId": "4995",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "1054:1:a0f98b93",
+            "nodeId": "1054",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "471:4:a0f98b93",
+            "nodeId": "471",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "we-e9765c6edff16d9f",
+      "title": "水墨天南 踏雪驭龙 32:9—16:9——夜莺Night【原画师：Wlop-】Ghost Blade",
+      "pose": 1,
+      "health": {
+        "schemaVersion": 1,
+        "status": "isolated",
+        "activeBindings": 38,
+        "disabledBindings": 19,
+        "isolatedHandlers": 0,
+        "faultedBindings": 19,
+        "totalFaultEvents": 57,
+        "budgets": {
+          "activeBindings": {
+            "used": 38,
+            "limit": 128
+          },
+          "opcodeCount": {
+            "used": 1273,
+            "limit": 155648
+          },
+          "moduleStateKeys": {
+            "used": 57,
+            "limit": 2432
+          },
+          "sharedStateKeys": {
+            "used": 0,
+            "limit": 64
+          },
+          "sceneQueryLayers": {
+            "used": 64,
+            "limit": 64
+          }
+        },
+        "capabilities": {
+          "audioHostBindings": 19,
+          "sceneAudioActionBindings": 0,
+          "writableLayerBindings": 0
+        },
+        "recentFaults": [
+          {
+            "bindingId": "6259:25:a0f98b93",
+            "nodeId": "6259",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "4786:28:a0f98b93",
+            "nodeId": "4786",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "286:31:a0f98b93",
+            "nodeId": "286",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "266:34:a0f98b93",
+            "nodeId": "266",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "6404:37:a0f98b93",
+            "nodeId": "6404",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "1509:40:a0f98b93",
+            "nodeId": "1509",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "1140:43:a0f98b93",
+            "nodeId": "1140",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "278:46:a0f98b93",
+            "nodeId": "278",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "265:49:a0f98b93",
+            "nodeId": "265",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "504:52:a0f98b93",
+            "nodeId": "504",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "4995:0:a0f98b93",
+            "nodeId": "4995",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "1054:1:a0f98b93",
+            "nodeId": "1054",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "471:4:a0f98b93",
+            "nodeId": "471",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "394:7:a0f98b93",
+            "nodeId": "394",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "639:10:a0f98b93",
+            "nodeId": "639",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "267:13:a0f98b93",
+            "nodeId": "267",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "8183:16:a0f98b93",
+            "nodeId": "8183",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "7186:19:a0f98b93",
+            "nodeId": "7186",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "2894:22:a0f98b93",
+            "nodeId": "2894",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "6259:25:a0f98b93",
+            "nodeId": "6259",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "4786:28:a0f98b93",
+            "nodeId": "4786",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "286:31:a0f98b93",
+            "nodeId": "286",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "266:34:a0f98b93",
+            "nodeId": "266",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "6404:37:a0f98b93",
+            "nodeId": "6404",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "1509:40:a0f98b93",
+            "nodeId": "1509",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "1140:43:a0f98b93",
+            "nodeId": "1140",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "278:46:a0f98b93",
+            "nodeId": "278",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "265:49:a0f98b93",
+            "nodeId": "265",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "504:52:a0f98b93",
+            "nodeId": "504",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "4995:0:a0f98b93",
+            "nodeId": "4995",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "1054:1:a0f98b93",
+            "nodeId": "1054",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "471:4:a0f98b93",
+            "nodeId": "471",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "we-811cc7af055191d8",
+      "title": "Chisa Wuthering Waves 《鸣潮》中的千咲 [4K]",
+      "pose": 0,
+      "health": {
+        "schemaVersion": 1,
+        "status": "isolated",
+        "activeBindings": 4,
+        "disabledBindings": 4,
+        "isolatedHandlers": 0,
+        "faultedBindings": 4,
+        "totalFaultEvents": 12,
+        "budgets": {
+          "activeBindings": {
+            "used": 4,
+            "limit": 128
+          },
+          "opcodeCount": {
+            "used": 64,
+            "limit": 16384
+          },
+          "moduleStateKeys": {
+            "used": 0,
+            "limit": 256
+          },
+          "sharedStateKeys": {
+            "used": 0,
+            "limit": 64
+          },
+          "sceneQueryLayers": {
+            "used": 19,
+            "limit": 64
+          }
+        },
+        "capabilities": {
+          "audioHostBindings": 0,
+          "sceneAudioActionBindings": 0,
+          "writableLayerBindings": 0
+        },
+        "recentFaults": [
+          {
+            "bindingId": "324:2:3cbe8e0b",
+            "nodeId": "324",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 1,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "330:5:3cbe8e0b",
+            "nodeId": "330",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 1,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "317:8:3cbe8e0b",
+            "nodeId": "317",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 1,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "41:0:3cbe8e0b",
+            "nodeId": "41",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 1,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "324:2:3cbe8e0b",
+            "nodeId": "324",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "330:5:3cbe8e0b",
+            "nodeId": "330",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "317:8:3cbe8e0b",
+            "nodeId": "317",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "41:0:3cbe8e0b",
+            "nodeId": "41",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "324:2:3cbe8e0b",
+            "nodeId": "324",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "330:5:3cbe8e0b",
+            "nodeId": "330",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "317:8:3cbe8e0b",
+            "nodeId": "317",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "41:0:3cbe8e0b",
+            "nodeId": "41",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "we-811cc7af055191d8",
+      "title": "Chisa Wuthering Waves 《鸣潮》中的千咲 [4K]",
+      "pose": 1,
+      "health": {
+        "schemaVersion": 1,
+        "status": "isolated",
+        "activeBindings": 4,
+        "disabledBindings": 4,
+        "isolatedHandlers": 0,
+        "faultedBindings": 4,
+        "totalFaultEvents": 12,
+        "budgets": {
+          "activeBindings": {
+            "used": 4,
+            "limit": 128
+          },
+          "opcodeCount": {
+            "used": 64,
+            "limit": 16384
+          },
+          "moduleStateKeys": {
+            "used": 0,
+            "limit": 256
+          },
+          "sharedStateKeys": {
+            "used": 0,
+            "limit": 64
+          },
+          "sceneQueryLayers": {
+            "used": 19,
+            "limit": 64
+          }
+        },
+        "capabilities": {
+          "audioHostBindings": 0,
+          "sceneAudioActionBindings": 0,
+          "writableLayerBindings": 0
+        },
+        "recentFaults": [
+          {
+            "bindingId": "324:2:3cbe8e0b",
+            "nodeId": "324",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 1,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "330:5:3cbe8e0b",
+            "nodeId": "330",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 1,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "317:8:3cbe8e0b",
+            "nodeId": "317",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 1,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "41:0:3cbe8e0b",
+            "nodeId": "41",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 1,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "324:2:3cbe8e0b",
+            "nodeId": "324",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "330:5:3cbe8e0b",
+            "nodeId": "330",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "317:8:3cbe8e0b",
+            "nodeId": "317",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "41:0:3cbe8e0b",
+            "nodeId": "41",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 2,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "324:2:3cbe8e0b",
+            "nodeId": "324",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "330:5:3cbe8e0b",
+            "nodeId": "330",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "317:8:3cbe8e0b",
+            "nodeId": "317",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          },
+          {
+            "bindingId": "41:0:3cbe8e0b",
+            "nodeId": "41",
+            "targetProperty": "origin",
+            "domain": "update",
+            "handler": "update",
+            "message": "numeric result is outside the VM limit",
+            "occurrence": 3,
+            "runtimeSeconds": 0,
+            "disabled": true
+          }
+        ]
+      }
+    }
+  ],
+  "pcmIssues": [
+    {
+      "id": "we-ecc8644465001264",
+      "title": "[4K] 俠&忍 XiaKe&Ninja <by XiaoGuang>",
+      "pose": 0,
+      "pcmValid": 0.85,
+      "reasons": {
+        "pcm": 34,
+        "waiting-for-pcm": 6
+      },
+      "resolvedRttMs": {
+        "samples": 40,
+        "p50": 23.899999976158142,
+        "p95": 31.200000017881393,
+        "p99": 33,
+        "max": 33
+      },
+      "nativeHandlingMs": {
+        "samples": 40,
+        "p50": 14.278645992279053,
+        "p95": 19.324687957763672,
+        "p99": 24.216718912124634,
+        "max": 24.216718912124634
+      },
+      "serviceHandlingMs": {
+        "samples": 40,
+        "p50": 5.967707872390747,
+        "p95": 11.938488960266113,
+        "p99": 12.715573072433472,
+        "max": 12.715573072433472
+      },
+      "outsideNativeHandlingMs": {
+        "samples": 40,
+        "p50": 8.32005199790001,
+        "p95": 14.780104875564575,
+        "p99": 17.66000008583069,
+        "max": 17.66000008583069
+      },
+      "fftLatestWindowMs": {
+        "samples": 40,
+        "p50": 1.412969,
+        "p95": 4.322916,
+        "p99": 4.998229,
+        "max": 4.998229
+      }
+    },
+    {
+      "id": "we-897f32eefd2cd72a",
+      "title": "麻匪 月半与鬼哭 所有元素自定义",
+      "pose": 0,
+      "pcmValid": 0.5,
+      "reasons": {
+        "pcm": 4,
+        "bridge-delay": 4
+      },
+      "resolvedRttMs": {
+        "samples": 8,
+        "p50": 525.5,
+        "p95": 602.6999999880791,
+        "p99": 602.6999999880791,
+        "max": 602.6999999880791
+      },
+      "nativeHandlingMs": {
+        "samples": 8,
+        "p50": 38.279947996139526,
+        "p95": 56.65062499046326,
+        "p99": 56.65062499046326,
+        "max": 56.65062499046326
+      },
+      "serviceHandlingMs": {
+        "samples": 8,
+        "p50": 11.38578200340271,
+        "p95": 35.64677095413208,
+        "p99": 35.64677095413208,
+        "max": 35.64677095413208
+      },
+      "outsideNativeHandlingMs": {
+        "samples": 8,
+        "p50": 487.2200520038605,
+        "p95": 555.5039591193199,
+        "p99": 555.5039591193199,
+        "max": 555.5039591193199
+      },
+      "fftLatestWindowMs": {
+        "samples": 8,
+        "p50": 3.275468,
+        "p95": 7.606979,
+        "p99": 7.606979,
+        "max": 7.606979
+      }
+    },
+    {
+      "id": "we-897f32eefd2cd72a",
+      "title": "麻匪 月半与鬼哭 所有元素自定义",
+      "pose": 1,
+      "pcmValid": 0.25,
+      "reasons": {
+        "pcm": 2,
+        "bridge-delay": 6
+      },
+      "resolvedRttMs": {
+        "samples": 8,
+        "p50": 512.5,
+        "p95": 569.5999999940395,
+        "p99": 569.5999999940395,
+        "max": 569.5999999940395
+      },
+      "nativeHandlingMs": {
+        "samples": 8,
+        "p50": 32.13453197479248,
+        "p95": 37.66812491416931,
+        "p99": 37.66812491416931,
+        "max": 37.66812491416931
+      },
+      "serviceHandlingMs": {
+        "samples": 8,
+        "p50": 9.056874990463257,
+        "p95": 12.426146030426025,
+        "p99": 12.426146030426025,
+        "max": 12.426146030426025
+      },
+      "outsideNativeHandlingMs": {
+        "samples": 8,
+        "p50": 480.3654680252075,
+        "p95": 531.9318750798702,
+        "p99": 531.9318750798702,
+        "max": 531.9318750798702
+      },
+      "fftLatestWindowMs": {
+        "samples": 8,
+        "p50": 1.873073,
+        "p95": 2.344323,
+        "p99": 2.344323,
+        "max": 2.344323
+      }
+    },
+    {
+      "id": "we-bce57b04c89fdd13",
+      "title": "Ayanami Rei-凌波丽『night』",
+      "pose": 0,
+      "pcmValid": 0.8780487804878049,
+      "reasons": {
+        "waiting-for-pcm": 5,
+        "pcm": 36
+      },
+      "resolvedRttMs": {
+        "samples": 41,
+        "p50": 34.79999998211861,
+        "p95": 43.599999994039536,
+        "p99": 45.599999994039536,
+        "max": 45.599999994039536
+      },
+      "nativeHandlingMs": {
+        "samples": 41,
+        "p50": 22.188698053359985,
+        "p95": 28.603489875793457,
+        "p99": 31.16640615463257,
+        "max": 31.16640615463257
+      },
+      "serviceHandlingMs": {
+        "samples": 41,
+        "p50": 9.312707901000977,
+        "p95": 13.316094160079956,
+        "p99": 13.743072986602783,
+        "max": 13.743072986602783
+      },
+      "outsideNativeHandlingMs": {
+        "samples": 41,
+        "p50": 11.791821897029877,
+        "p95": 17.681718945503235,
+        "p99": 20.704063028097153,
+        "max": 20.704063028097153
+      },
+      "fftLatestWindowMs": {
+        "samples": 41,
+        "p50": 2.051822,
+        "p95": 3.869427,
+        "p99": 4.528125,
+        "max": 4.528125
+      }
+    },
+    {
+      "id": "we-19bdfa1f9ba70915",
+      "title": "[秋枫·塔诺卡]4K 初音未来-云天 随时间变化 高度自定义",
+      "pose": 1,
+      "pcmValid": 0.2222222222222222,
+      "reasons": {
+        "bridge-delay": 7,
+        "pcm": 2
+      },
+      "resolvedRttMs": {
+        "samples": 9,
+        "p50": 534.6999999880791,
+        "p95": 571.7000000178814,
+        "p99": 571.7000000178814,
+        "max": 571.7000000178814
+      },
+      "nativeHandlingMs": {
+        "samples": 9,
+        "p50": 14.101040840148926,
+        "p95": 33.617655992507935,
+        "p99": 33.617655992507935,
+        "max": 33.617655992507935
+      },
+      "serviceHandlingMs": {
+        "samples": 9,
+        "p50": 6.806718826293945,
+        "p95": 11.466562032699585,
+        "p99": 11.466562032699585,
+        "max": 11.466562032699585
+      },
+      "outsideNativeHandlingMs": {
+        "samples": 9,
+        "p50": 513.9179691672325,
+        "p95": 557.5989591777325,
+        "p99": 557.5989591777325,
+        "max": 557.5989591777325
+      },
+      "fftLatestWindowMs": {
+        "samples": 9,
+        "p50": 1.552864,
+        "p95": 2.463437,
+        "p99": 2.463437,
+        "max": 2.463437
+      }
+    },
+    {
+      "id": "we-5353f14a0396025b",
+      "title": "just a girl",
+      "pose": 1,
+      "pcmValid": 0.85,
+      "reasons": {
+        "pcm": 34,
+        "waiting-for-pcm": 6
+      },
+      "resolvedRttMs": {
+        "samples": 40,
+        "p50": 19.900000005960464,
+        "p95": 30.099999994039536,
+        "p99": 38.19999998807907,
+        "max": 38.19999998807907
+      },
+      "nativeHandlingMs": {
+        "samples": 40,
+        "p50": 10.970207929611206,
+        "p95": 16.33427095413208,
+        "p99": 22.6964590549469,
+        "max": 22.6964590549469
+      },
+      "serviceHandlingMs": {
+        "samples": 40,
+        "p50": 5.086561918258667,
+        "p95": 6.538177967071533,
+        "p99": 7.321771144866943,
+        "max": 7.321771144866943
+      },
+      "outsideNativeHandlingMs": {
+        "samples": 40,
+        "p50": 7.403540939092636,
+        "p95": 18.302709102630615,
+        "p99": 26.23182314634323,
+        "max": 26.23182314634323
+      },
+      "fftLatestWindowMs": {
+        "samples": 40,
+        "p50": 1.080573,
+        "p95": 2.602135,
+        "p99": 2.670105,
+        "max": 2.670105
+      }
+    },
+    {
+      "id": "we-da682dc534445c7a",
+      "title": "三体实时演算 | Three-Body problem - SYKM",
+      "pose": 0,
+      "pcmValid": 0.8620689655172413,
+      "reasons": {
+        "pcm": 25,
+        "waiting-for-pcm": 4
+      },
+      "resolvedRttMs": {
+        "samples": 29,
+        "p50": 50.29999998211861,
+        "p95": 69,
+        "p99": 72.59999999403954,
+        "max": 72.59999999403954
+      },
+      "nativeHandlingMs": {
+        "samples": 29,
+        "p50": 12.808593988418579,
+        "p95": 17.32182288169861,
+        "p99": 18.88208293914795,
+        "max": 18.88208293914795
+      },
+      "serviceHandlingMs": {
+        "samples": 29,
+        "p50": 5.605572938919067,
+        "p95": 9.91854190826416,
+        "p99": 9.935729026794434,
+        "max": 9.935729026794434
+      },
+      "outsideNativeHandlingMs": {
+        "samples": 29,
+        "p50": 38.195884972810745,
+        "p95": 55.79833394289017,
+        "p99": 61.03796920180321,
+        "max": 61.03796920180321
+      },
+      "fftLatestWindowMs": {
+        "samples": 29,
+        "p50": 1.169531,
+        "p95": 2.12276,
+        "p99": 2.434427,
+        "max": 2.434427
+      }
+    }
+  ],
+  "followups": {
+    "cases": [
+      {
+        "id": "we-71fc60a5d3f5e898",
+        "pose": 1,
+        "fps": [
+          30.08257767179718,
+          59.73783019993247,
+          30.096894080169896
+        ],
+        "ratio": 1.985322518155199,
+        "pcmValid": 1.0,
+        "bridgeDelayResolved": 0,
+        "rtt": [
+          {
+            "samples": 300,
+            "p50": 45.099999994039536,
+            "p95": 55.900000005960464,
+            "p99": 61.900000005960464
+          },
+          {
+            "samples": 301,
+            "p50": 43,
+            "p95": 56.70000001788139,
+            "p99": 62.60000002384186
+          },
+          {
+            "samples": 301,
+            "p50": 46.70000001788139,
+            "p95": 57.19999998807907,
+            "p99": 73.19999998807907
+          }
+        ],
+        "rttRatios": {
+          "p50": 0.9368191719916367,
+          "p95": 1.0026525202629448,
+          "p99": 0.9267209478401732
+        },
+        "frameIntervals": [
+          {
+            "samples": 904,
+            "p50": 33.200000000186265,
+            "p95": 33.299999999813735,
+            "p99": 33.30000000074506,
+            "max": 49.799999999813735
+          },
+          {
+            "samples": 1794,
+            "p50": 16.59999999962747,
+            "p95": 16.700000000186265,
+            "p99": 16.700000000186265,
+            "max": 33.30000000074506
+          },
+          {
+            "samples": 904,
+            "p50": 33.200000000186265,
+            "p95": 33.299999999813735,
+            "p99": 33.30000000074506,
+            "max": 33.30000000074506
+          }
+        ],
+        "intervalGaps": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "we-eb75de9acd757b26",
+        "pose": 0,
+        "fps": [
+          15.728487808775268,
+          15.52466070837471,
+          14.51714776075762
+        ],
+        "ratio": 1.0265719609485113,
+        "pcmValid": 1.0,
+        "bridgeDelayResolved": 0,
+        "rtt": [
+          {
+            "samples": 269,
+            "p50": 59.69999998807907,
+            "p95": 140.09999999403954,
+            "p99": 165.59999999403954
+          },
+          {
+            "samples": 270,
+            "p50": 58.30000001192093,
+            "p95": 141.59999999403954,
+            "p99": 174
+          },
+          {
+            "samples": 256,
+            "p50": 66.2999999821186,
+            "p95": 158,
+            "p99": 238.09999999403954
+          }
+        ],
+        "rttRatios": {
+          "p50": 0.9253968258049272,
+          "p95": 0.9500167728740074,
+          "p99": 0.8620262571470799
+        },
+        "frameIntervals": [
+          {
+            "samples": 471,
+            "p50": 66.3999999994412,
+            "p95": 116.09999999962747,
+            "p99": 116.20000000018626,
+            "max": 132.80000000074506
+          },
+          {
+            "samples": 467,
+            "p50": 66.3999999994412,
+            "p95": 116.09999999962747,
+            "p99": 116.29999999981374,
+            "max": 132.80000000074506
+          },
+          {
+            "samples": 436,
+            "p50": 66.40000000037253,
+            "p95": 116.19999999925494,
+            "p99": 149.29999999981374,
+            "max": 166
+          }
+        ],
+        "intervalGaps": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "we-9f48880fc7b7df16",
+        "pose": 1,
+        "fps": [
+          17.712911518368024,
+          17.67012886264358,
+          17.572536446424845
+        ],
+        "ratio": 1.001553324774252,
+        "pcmValid": 1.0,
+        "bridgeDelayResolved": 0,
+        "rtt": [
+          {
+            "samples": 294,
+            "p50": 36.5,
+            "p95": 76.80000001192093,
+            "p99": 108.80000001192093
+          },
+          {
+            "samples": 292,
+            "p50": 36.30000001192093,
+            "p95": 75.7999999821186,
+            "p99": 123.80000001192093
+          },
+          {
+            "samples": 293,
+            "p50": 35.400000005960464,
+            "p95": 76.5,
+            "p99": 113.7000000178814
+          }
+        ],
+        "rttRatios": {
+          "p50": 1.0097357443369035,
+          "p95": 0.9889106324360631,
+          "p99": 1.1128089887221464
+        },
+        "frameIntervals": [
+          {
+            "samples": 532,
+            "p50": 66.29999999981374,
+            "p95": 66.5,
+            "p99": 99.59999999962747,
+            "max": 116.20000000018626
+          },
+          {
+            "samples": 530,
+            "p50": 66.29999999981374,
+            "p95": 83,
+            "p99": 99.59999999962747,
+            "max": 116.1000000005588
+          },
+          {
+            "samples": 526,
+            "p50": 66.30000000074506,
+            "p95": 82.8999999994412,
+            "p99": 99.59999999962747,
+            "max": 99.70000000018626
+          }
+        ],
+        "intervalGaps": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "method": "Independent 30 s OFF/ON/OFF cases, all resolved native state samples streamed at 1 Hz. Follow-ups do not replace primary short-window failures."
+  },
+  "resourceDiagnostic": [
+    {
+      "id": "we-b3631499e68a661e",
+      "seconds": 8.02820000001788,
+      "frames": 478,
+      "logicalPerFrame": {
+        "creates": 0,
+        "reuses": 5,
+        "disposals": 0
+      },
+      "issuedWebGlPerFrame": {
+        "graphStorageRequests": 0,
+        "graphDeleteCalls": 0
+      },
+      "storageBytesRequestedPerFrame": 0.0,
+      "evictionsPerFrame": 0.0,
+      "admissionRejectsPerFrame": 0.0,
+      "descriptorRejectsPerFrame": 0.0,
+      "poolMiB": 61.4,
+      "poolPeakMiB": 84.2,
+      "poolBudgetMiB": 256,
+      "estimatedPeakDeclaredAttachmentMiB": 84.24659729003906,
+      "estimatedPeakObservedGraphColorMiB": 84.24659729003906,
+      "actualFenceReadinessCpuMs": {
+        "samples": 481,
+        "p50": 0,
+        "p95": 0.10000002384185791,
+        "p99": 0.19999998807907104,
+        "max": 0.20000001788139343
+      },
+      "fenceRetirementAgeMs": {
+        "samples": 475,
+        "p50": 27.099999994039536,
+        "p95": 30,
+        "p99": 42.5,
+        "max": 46.5
+      },
+      "physicalGpuAllocations": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED",
+      "limits": "CPU wall time in the actual delegated readiness check, including driver/IPC; not precise GPU execution time. Fence retirement ages include the existing two-frame queue plus polling delay; they are pressure indicators, not single-Pass GPU timings",
+      "diagnosticOnly": true,
+      "normativeFps": false
+    },
+    {
+      "id": "we-eb75de9acd757b26",
+      "seconds": 8.032800000011921,
+      "frames": 124,
+      "logicalPerFrame": {
+        "creates": 2,
+        "reuses": 2,
+        "disposals": 2
+      },
+      "issuedWebGlPerFrame": {
+        "graphStorageRequests": 2,
+        "graphDeleteCalls": 2
+      },
+      "storageBytesRequestedPerFrame": 376106432.0,
+      "evictionsPerFrame": 0.0,
+      "admissionRejectsPerFrame": 2.0,
+      "descriptorRejectsPerFrame": 0.0,
+      "poolMiB": 179.3,
+      "poolPeakMiB": 192.9,
+      "poolBudgetMiB": 256,
+      "estimatedPeakDeclaredAttachmentMiB": 551.5748291015625,
+      "estimatedPeakObservedGraphColorMiB": 551.5748291015625,
+      "actualFenceReadinessCpuMs": {
+        "samples": 217,
+        "p50": 0.09999999403953552,
+        "p95": 0.19999998807907104,
+        "p99": 0.20000001788139343,
+        "max": 0.4000000059604645
+      },
+      "fenceRetirementAgeMs": {
+        "samples": 123,
+        "p50": 114.09999999403954,
+        "p95": 148,
+        "p99": 169.09999999403954,
+        "max": 176.80000001192093
+      },
+      "physicalGpuAllocations": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED",
+      "limits": "CPU wall time in the actual delegated readiness check, including driver/IPC; not precise GPU execution time. Fence retirement ages include the existing two-frame queue plus polling delay; they are pressure indicators, not single-Pass GPU timings",
+      "diagnosticOnly": true,
+      "normativeFps": false
+    },
+    {
+      "id": "we-9f48880fc7b7df16",
+      "seconds": 8.03970000001788,
+      "frames": 168,
+      "logicalPerFrame": {
+        "creates": 21,
+        "reuses": 68,
+        "disposals": 21
+      },
+      "issuedWebGlPerFrame": {
+        "graphStorageRequests": 5,
+        "graphDeleteCalls": 5
+      },
+      "storageBytesRequestedPerFrame": 88399312.0,
+      "evictionsPerFrame": 0.0,
+      "admissionRejectsPerFrame": 5.0,
+      "descriptorRejectsPerFrame": 0.0,
+      "poolMiB": 255.8,
+      "poolPeakMiB": 255.8,
+      "poolBudgetMiB": 256,
+      "estimatedPeakDeclaredAttachmentMiB": 347.4945297241211,
+      "estimatedPeakObservedGraphColorMiB": 340.0820083618164,
+      "actualFenceReadinessCpuMs": {
+        "samples": 241,
+        "p50": 0,
+        "p95": 0.10000002384185791,
+        "p99": 0.20000001788139343,
+        "max": 0.20000001788139343
+      },
+      "fenceRetirementAgeMs": {
+        "samples": 166,
+        "p50": 81.7999999821186,
+        "p95": 92.69999998807907,
+        "p99": 98.10000002384186,
+        "max": 111.2999999821186
+      },
+      "physicalGpuAllocations": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED",
+      "limits": "CPU wall time in the actual delegated readiness check, including driver/IPC; not precise GPU execution time. Fence retirement ages include the existing two-frame queue plus polling delay; they are pressure indicators, not single-Pass GPU timings",
+      "diagnosticOnly": true,
+      "normativeFps": false
+    },
+    {
+      "id": "we-e6357b557da27048",
+      "seconds": 8.405799999982118,
+      "frames": 28,
+      "logicalPerFrame": {
+        "creates": 42,
+        "reuses": 7,
+        "disposals": 42
+      },
+      "issuedWebGlPerFrame": {
+        "graphStorageRequests": 42,
+        "graphDeleteCalls": 42
+      },
+      "storageBytesRequestedPerFrame": 2786918400.0,
+      "evictionsPerFrame": 0.0,
+      "admissionRejectsPerFrame": 42.0,
+      "descriptorRejectsPerFrame": 0.0,
+      "poolMiB": 219,
+      "poolPeakMiB": 232.3,
+      "poolBudgetMiB": 256,
+      "estimatedPeakDeclaredAttachmentMiB": 2890.0634765625,
+      "estimatedPeakObservedGraphColorMiB": 2890.0634765625,
+      "actualFenceReadinessCpuMs": {
+        "samples": 97,
+        "p50": 0,
+        "p95": 0.10000002384185791,
+        "p99": 0.30000001192092896,
+        "max": 0.30000001192092896
+      },
+      "fenceRetirementAgeMs": {
+        "samples": 25,
+        "p50": 600.0999999940395,
+        "p95": 881.8000000119209,
+        "p99": 901.1000000238419,
+        "max": 901.1000000238419
+      },
+      "physicalGpuAllocations": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED",
+      "limits": "CPU wall time in the actual delegated readiness check, including driver/IPC; not precise GPU execution time. Fence retirement ages include the existing two-frame queue plus polling delay; they are pressure indicators, not single-Pass GPU timings",
+      "diagnosticOnly": true,
+      "normativeFps": false
+    },
+    {
+      "id": "we-ccfc8f86f56a06ff",
+      "seconds": 8.02169999998808,
+      "frames": 51,
+      "logicalPerFrame": {
+        "creates": 35,
+        "reuses": 17,
+        "disposals": 35
+      },
+      "issuedWebGlPerFrame": {
+        "graphStorageRequests": 35,
+        "graphDeleteCalls": 35
+      },
+      "storageBytesRequestedPerFrame": 1207287424.0,
+      "evictionsPerFrame": 0.0,
+      "admissionRejectsPerFrame": 34.0,
+      "descriptorRejectsPerFrame": 0.0,
+      "poolMiB": 255.8,
+      "poolPeakMiB": 255.8,
+      "poolBudgetMiB": 256,
+      "estimatedPeakDeclaredAttachmentMiB": 1138.3111724853516,
+      "estimatedPeakObservedGraphColorMiB": 1075.0299224853516,
+      "actualFenceReadinessCpuMs": {
+        "samples": 227,
+        "p50": 0,
+        "p95": 0.10000002384185791,
+        "p99": 0.19999998807907104,
+        "max": 0.20000001788139343
+      },
+      "fenceRetirementAgeMs": {
+        "samples": 49,
+        "p50": 293.30000001192093,
+        "p95": 348.10000002384186,
+        "p99": 385,
+        "max": 385
+      },
+      "physicalGpuAllocations": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED",
+      "limits": "CPU wall time in the actual delegated readiness check, including driver/IPC; not precise GPU execution time. Fence retirement ages include the existing two-frame queue plus polling delay; they are pressure indicators, not single-Pass GPU timings",
+      "diagnosticOnly": true,
+      "normativeFps": false
+    },
+    {
+      "id": "we-897f32eefd2cd72a",
+      "seconds": 8.29280000001192,
+      "frames": 36,
+      "logicalPerFrame": {
+        "creates": 140,
+        "reuses": 67,
+        "disposals": 140
+      },
+      "issuedWebGlPerFrame": {
+        "graphStorageRequests": 102,
+        "graphDeleteCalls": 102
+      },
+      "storageBytesRequestedPerFrame": 1314550640.0,
+      "evictionsPerFrame": 0.0,
+      "admissionRejectsPerFrame": 102.0,
+      "descriptorRejectsPerFrame": 0.0,
+      "poolMiB": 256,
+      "poolPeakMiB": 256,
+      "poolBudgetMiB": 256,
+      "estimatedPeakDeclaredAttachmentMiB": 1097.730728149414,
+      "estimatedPeakObservedGraphColorMiB": 1074.6265258789062,
+      "actualFenceReadinessCpuMs": {
+        "samples": 81,
+        "p50": 0,
+        "p95": 0.10000002384185791,
+        "p99": 1.4000000059604645,
+        "max": 1.4000000059604645
+      },
+      "fenceRetirementAgeMs": {
+        "samples": 35,
+        "p50": 339.69999998807907,
+        "p95": 388.60000002384186,
+        "p99": 403.60000002384186,
+        "max": 403.60000002384186
+      },
+      "physicalGpuAllocations": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED",
+      "limits": "CPU wall time in the actual delegated readiness check, including driver/IPC; not precise GPU execution time. Fence retirement ages include the existing two-frame queue plus polling delay; they are pressure indicators, not single-Pass GPU timings",
+      "diagnosticOnly": true,
+      "normativeFps": false
+    },
+    {
+      "id": "we-19bdfa1f9ba70915",
+      "seconds": 8.20879999998212,
+      "frames": 31,
+      "logicalPerFrame": {
+        "creates": 85,
+        "reuses": 10,
+        "disposals": 85
+      },
+      "issuedWebGlPerFrame": {
+        "graphStorageRequests": 80,
+        "graphDeleteCalls": 80
+      },
+      "storageBytesRequestedPerFrame": 1998423988.0,
+      "evictionsPerFrame": 0.0,
+      "admissionRejectsPerFrame": 80.0,
+      "descriptorRejectsPerFrame": 0.0,
+      "poolMiB": 255.9,
+      "poolPeakMiB": 255.9,
+      "poolBudgetMiB": 256,
+      "estimatedPeakDeclaredAttachmentMiB": 1553.4148406982422,
+      "estimatedPeakObservedGraphColorMiB": 1520.6998443603516,
+      "actualFenceReadinessCpuMs": {
+        "samples": 103,
+        "p50": 0,
+        "p95": 0.10000002384185791,
+        "p99": 0.20000001788139343,
+        "max": 0.4000000059604645
+      },
+      "fenceRetirementAgeMs": {
+        "samples": 28,
+        "p50": 512.7999999821186,
+        "p95": 767.7000000178814,
+        "p99": 769.5999999940395,
+        "max": 769.5999999940395
+      },
+      "physicalGpuAllocations": "NOT_VERIFIED",
+      "physicalGpuResidentBytes": "NOT_VERIFIED",
+      "limits": "CPU wall time in the actual delegated readiness check, including driver/IPC; not precise GPU execution time. Fence retirement ages include the existing two-frame queue plus polling delay; they are pressure indicators, not single-Pass GPU timings",
+      "diagnosticOnly": true,
+      "normativeFps": false
+    }
+  ],
+  "frozen": {
+    "windows": 16,
+    "maxRgb": 0,
+    "maxAlpha": 0,
+    "maxOffOff": 0,
+    "allPopulated": true,
+    "allResume": true,
+    "scope": "8 ordinary scenes × 2 poses, frozen timing and OFF/ON/OFF cadence comparison; no claim of fresh per-model special-scene pixel completeness or feedback pixel equivalence."
+  },
+  "stability": {
+    "rawSummary": "stability/summary.json",
+    "seconds": 1201.505599999994,
+    "fps": 3.2317785285395417,
+    "rtt": {
+      "samples": 4758,
+      "p50": 273.5,
+      "p95": 339.40000000596046,
+      "p99": 423.39999997615814,
+      "max": 974.4000000059605
+    },
+    "pcm": 0.9930643127364439,
+    "intervals": {
+      "samples": 3882,
+      "p50": 305.39999997615814,
+      "p95": 358.7000000178814,
+      "p99": 551.2000000178814,
+      "max": 639.6999999880791
+    },
+    "frameSampleGaps": [],
+    "appPssSlopeMiBPerMinute5to20": -6.921375106485831,
+    "playbackPssSlopeMiBPerMinute5to20": 0.15319823279115577,
+    "thermalStatuses": [
+      1
+    ],
+    "sourceActiveFraction": 0.9928721174004193,
+    "fullRenderingHealthy": true,
+    "scene": "we-e6357b557da27048",
+    "firstQuarterFps": 3.1572350160924105,
+    "lastQuarterFps": 3.290570379994198,
+    "lastVsFirst": 1.0422316879238251,
+    "appPssPlateauGrowthMiB": -62.8447265625,
+    "playbackPssPlateauGrowthMiB": 0.830078125,
+    "batterySamples": [
+      {
+        "elapsedSeconds": 2.103699999988079,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 36.2
+      },
+      {
+        "elapsedSeconds": 33.47459999999404,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 36.1
+      },
+      {
+        "elapsedSeconds": 64.7,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 36.1
+      },
+      {
+        "elapsedSeconds": 95.80819999998808,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 36.0
+      },
+      {
+        "elapsedSeconds": 126.29719999998808,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 36.0
+      },
+      {
+        "elapsedSeconds": 157.08509999999404,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 36.0
+      },
+      {
+        "elapsedSeconds": 188.43519999998807,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 36.0
+      },
+      {
+        "elapsedSeconds": 219.443,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.9
+      },
+      {
+        "elapsedSeconds": 250.3872999999821,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.9
+      },
+      {
+        "elapsedSeconds": 281.240099999994,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.8
+      },
+      {
+        "elapsedSeconds": 312.46889999997614,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.8
+      },
+      {
+        "elapsedSeconds": 343.7691999999881,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.7
+      },
+      {
+        "elapsedSeconds": 374.6725,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.6
+      },
+      {
+        "elapsedSeconds": 405.7165,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.6
+      },
+      {
+        "elapsedSeconds": 437.43279999998214,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.6
+      },
+      {
+        "elapsedSeconds": 468.75289999997614,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.6
+      },
+      {
+        "elapsedSeconds": 499.17139999997613,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.5
+      },
+      {
+        "elapsedSeconds": 530.229199999988,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.5
+      },
+      {
+        "elapsedSeconds": 561.3656999999881,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.4
+      },
+      {
+        "elapsedSeconds": 591.797,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.3
+      },
+      {
+        "elapsedSeconds": 622.133099999994,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.3
+      },
+      {
+        "elapsedSeconds": 652.701,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.3
+      },
+      {
+        "elapsedSeconds": 683.4451999999881,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.2
+      },
+      {
+        "elapsedSeconds": 713.960699999988,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.2
+      },
+      {
+        "elapsedSeconds": 744.1307999999822,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.2
+      },
+      {
+        "elapsedSeconds": 774.7275,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.1
+      },
+      {
+        "elapsedSeconds": 805.1561999999881,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.1
+      },
+      {
+        "elapsedSeconds": 835.401099999994,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.1
+      },
+      {
+        "elapsedSeconds": 866.1613999999762,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.0
+      },
+      {
+        "elapsedSeconds": 896.7442999999821,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.0
+      },
+      {
+        "elapsedSeconds": 927.3008999999762,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.0
+      },
+      {
+        "elapsedSeconds": 957.9223999999762,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 35.0
+      },
+      {
+        "elapsedSeconds": 988.4602999999821,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 34.9
+      },
+      {
+        "elapsedSeconds": 1018.828599999994,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 34.9
+      },
+      {
+        "elapsedSeconds": 1049.309199999988,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 34.9
+      },
+      {
+        "elapsedSeconds": 1080.006399999976,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 34.8
+      },
+      {
+        "elapsedSeconds": 1110.614699999988,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 34.8
+      },
+      {
+        "elapsedSeconds": 1140.850099999994,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 34.8
+      },
+      {
+        "elapsedSeconds": 1171.201599999994,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 34.8
+      },
+      {
+        "elapsedSeconds": 1201.505599999994,
+        "usbPowered": "true",
+        "status": "5",
+        "level": "100",
+        "temperatureC": 34.8
+      }
+    ],
+    "freshHalSkinTemperatureC": {
+      "samples": 40,
+      "p50": 44.824,
+      "p95": 46.0,
+      "p99": 46.092,
+      "max": 46.092
+    },
+    "appPssMiB": {
+      "samples": 40,
+      "p50": 312.916015625,
+      "p95": 2647.0625,
+      "p99": 2663.5322265625,
+      "max": 2663.5322265625
+    },
+    "playbackPssMiB": {
+      "samples": 40,
+      "p50": 66.51953125,
+      "p95": 69.2666015625,
+      "p99": 69.3671875,
+      "max": 69.3671875
+    },
+    "glMtrackMiB": {
+      "samples": 40,
+      "p50": 9.8671875,
+      "p95": 2360.625,
+      "p99": 2360.65625,
+      "max": 2360.65625
+    },
+    "memoryLimit": "Process PSS and GL mtrack are Android-accounted snapshots at 30-second cadence, not an exact physical GPU residency or peak bound. Spikes can be missed; endpoint/slope alone cannot establish absence of allocation pressure.",
+    "thermalLimit": "Fresh HAL skin samples only; thermal service cached values are stale and not used. Thermal Status 3 is severe and fails the no-sustained-serious-thermal gate.",
+    "observedAudioAndCpu": {
+      "resolvedStateRequests": 4758,
+      "resolvedRequestsPerSecond": 3.9600314805024825,
+      "fftRunsDelta": 4741,
+      "observedFftRunsPerSecond": 3.946816460880233,
+      "fftLatestSampleMs": {
+        "samples": 4758,
+        "p50": 1.447083,
+        "p95": 6.180208,
+        "p99": 15.078698,
+        "max": 69.134167
+      },
+      "nativeHandlingMs": {
+        "samples": 4758,
+        "p50": 18.414062976837158,
+        "p95": 98.56036496162415,
+        "p99": 119.75791692733765,
+        "max": 143.1599988937378
+      },
+      "outsideMeasuredNativeHandlingMs": {
+        "samples": 4758,
+        "p50": 230.7059369981289,
+        "p95": 318.9897390305996,
+        "p99": 401.7367709875107,
+        "max": 941.373801857233
+      },
+      "cpuApplyMs": {
+        "samples": 3883,
+        "p50": 0.5,
+        "p95": 0.8999999761581421,
+        "p99": 1.300000011920929,
+        "max": 3
+      },
+      "cpuRenderSubmissionMs": {
+        "samples": 3883,
+        "p50": 7.5999999940395355,
+        "p95": 12.800000011920929,
+        "p99": 15.700000017881393,
+        "max": 24.299999982118607
+      },
+      "note": "Analysis remains on demand. The configured mobile analysis request ceiling is 10 Hz; observed completed requests and FFT run-counter delta are about 4 Hz under this workload. No frequency setting was reduced by the optimization. Latest FFT cost values sampled in state responses do not cover every individual FFT execution."
+    },
+    "trueTimeouts": "NOT_VERIFIED",
+    "actualScenePresentationFps": "NOT_VERIFIED",
+    "endToEndAv": "NOT_VERIFIED",
+    "controlledPower": "NOT_VERIFIED"
+  },
+  "sourceAssets": {
+    "scenePackages": "all-scene-package-hashes.json",
+    "specialRawAssets": "final-original-asset-hashes.json",
+    "embeddedFrontend": "embedded-frontend.json"
+  },
+  "recovery": {
+    "sameInstance": "lifecycle.json",
+    "context": "context-and-disposal.json",
+    "originalUserState": "restored-state.json"
+  },
+  "videos": {
+    "totalVideos": 76,
+    "tested": [
+      {
+        "id": "we-42c2a5a0ac961b4d",
+        "title": "Cyberpunk Anime Girl"
+      },
+      {
+        "id": "we-6e36261f6104c400",
+        "title": "Aeolian by WLOP"
+      },
+      {
+        "id": "we-e7a3a5969de35b1b",
+        "title": "2AM Cyberpunk High Rise Apartment | Skeor | V2 | Updated!"
+      }
+    ],
+    "fullLibraryRetested": false
+  },
+  "surface": {
+    "apkSha256": "3bf55486d18f7ab85e4de4a2d3838a8c14b944d666f00dff97b0999ae4ebf9ed",
+    "status": "SURFACE_ONLY_OBSERVED",
+    "surface": "com.nanomusic.player/com.nanomusic.player.MainActivity#35696",
+    "refreshPeriodNs": 16666667,
+    "timestamps": [
+      268194440479356,
+      268194457073366,
+      268194473667168,
+      268194490261543,
+      268194506855397,
+      268194523449043,
+      268194540043261,
+      268194556636855,
+      268194573230918,
+      268194589824928,
+      268194606418626,
+      268194623013001,
+      268194639607220,
+      268194656200710,
+      268194672794512,
+      268194689388366,
+      268194705982325,
+      268194722575970,
+      268194739170449,
+      268194755763782,
+      268194772357898,
+      268194788951804,
+      268194805546022,
+      268194822139563,
+      268194838733886,
+      268194855328470,
+      268194871921178,
+      268194888515449,
+      268194905109355,
+      268194921703522,
+      268194938297064,
+      268194954891178,
+      268194971484980,
+      268194988078730,
+      268195004672741,
+      268195021266699,
+      268195037860970,
+      268195054454616,
+      268195071048782,
+      268195087642220,
+      268195104236542,
+      268195120830032,
+      268195137424772,
+      268195154018574,
+      268195170612168,
+      268195187205710,
+      268195203800345,
+      268195220393834,
+      268195236987845,
+      268195253581490,
+      268195270175397,
+      268195286769355,
+      268195303363262,
+      268195319957063,
+      268195336551178,
+      268195353144876,
+      268195369738939,
+      268195386333470,
+      268195402926751,
+      268195419520709,
+      268195436114616,
+      268195452708730,
+      268195469302532,
+      268195485896230,
+      268195502490189,
+      268195519084042,
+      268195535678886,
+      268195552272011,
+      268195568865814,
+      268195585459771,
+      268195602054147,
+      268195618647793,
+      268195635241491,
+      268195651835813,
+      268195668429303,
+      268195685023938,
+      268195701617949,
+      268195718211647,
+      268195734805761,
+      268195751399616,
+      268195767993105,
+      268195784586698,
+      268195801180866,
+      268195817774824,
+      268195834368470,
+      268195850962688,
+      268195867556438,
+      268195884150240,
+      268195900744355,
+      268195917338313,
+      268195933932167,
+      268195950525969,
+      268195967120084,
+      268195983713730,
+      268196000308157,
+      268196016903053,
+      268196033495553,
+      268196050089563,
+      268196066683314,
+      268196083277688,
+      268196099871230,
+      268196116465032,
+      268196133058990,
+      268196149653210,
+      268196166246855,
+      268196182841074,
+      268196199434771,
+      268196216029251,
+      268196232622949,
+      268196249216646,
+      268196265810605,
+      268196282404563,
+      268196298998365,
+      268196315592011,
+      268196332185917,
+      268196348780136,
+      268196365373938,
+      268196381967740,
+      268196398561595,
+      268196415155604,
+      268196431749876,
+      268196448343677,
+      268196464938782,
+      268196481531490,
+      268196498125552,
+      268196514719407,
+      268196531313209,
+      268196547907271,
+      268196564501490,
+      268196581094771,
+      268196597688678,
+      268196614282844,
+      268196630876698,
+      268196647470553,
+      268196664064355,
+      268196680658522,
+      268196697252324,
+      268196713846073,
+      268196730440032,
+      268196747034094,
+      268196763627897,
+      268196780221907,
+      268196796816021,
+      268196813409615,
+      268196830003781,
+      268196846597688,
+      268196863191490,
+      268196879785657,
+      268196896379719,
+      268196912973104,
+      268196929567376,
+      268196946161021,
+      268196962755188,
+      268196979348834,
+      268196995942844,
+      268197012537011,
+      268197029130552,
+      268197045724615,
+      268197062318521,
+      268197078912480,
+      268197095506386,
+      268197112100240,
+      268197128693938,
+      268197145287896,
+      268197161882115,
+      268197178476022,
+      268197195069875,
+      268197211663626,
+      268197228257584,
+      268197244851750,
+      268197261445604,
+      268197278039615,
+      268197294633365,
+      268197311227479,
+      268197327821281,
+      268197344414979,
+      268197361009146,
+      268197377603157,
+      268197394196699,
+      268197410790969,
+      268197427384719,
+      268197443978886,
+      268197460572479,
+      268197477166698,
+      268197493760136,
+      268197510354510,
+      268197526949146,
+      268197543541906,
+      268197560136073,
+      268197576729979,
+      268197593323677,
+      268197609917792,
+      268197626511542,
+      268197643105449,
+      268197659699615,
+      268197676293521,
+      268197692887427,
+      268197709482062,
+      268197726075501,
+      268197742669094,
+      268197759263261,
+      268197775857740,
+      268197792450813,
+      268197809044719,
+      268197825638625,
+      268197842232584,
+      268197858827584,
+      268197875420292,
+      268197892014302,
+      268197908608209,
+      268197925202063,
+      268197941796125,
+      268197958390084,
+      268197974983834,
+      268197991578312,
+      268198008171698,
+      268198024765604,
+      268198041359511,
+      268198057953313,
+      268198074547792,
+      268198091141333,
+      268198107735448,
+      268198124329094,
+      268198140923365,
+      268198157516906,
+      268198174111021,
+      268198190704719,
+      268198207298833,
+      268198223892584,
+      268198240486698,
+      268198257080448,
+      268198273675031,
+      268198290268364,
+      268198306862531,
+      268198323456073,
+      268198340050292,
+      268198356644458,
+      268198373238625,
+      268198389832167,
+      268198406425969,
+      268198423019771,
+      268198439613573,
+      268198456207375,
+      268198472802270,
+      268198489395500,
+      268198505989771,
+      268198522583572,
+      268198539176958,
+      268198555771333,
+      268198572365083,
+      268198588959354,
+      268198605552947,
+      268198622146854,
+      268198638740552,
+      268198655334354,
+      268198671928677,
+      268198688522948,
+      268198705116333,
+      268198721710292,
+      268198738304354,
+      268198754899458,
+      268198771491854,
+      268198788085864,
+      268198804680084,
+      268198821273520,
+      268198837867791,
+      268198854462010,
+      268198871055916,
+      268198887650291,
+      268198904243260
+    ],
+    "surfaceRate": 60.26304387625605,
+    "sceneSubmittedRate": 60.16379192012659,
+    "attempts": [
+      {
+        "name": "cb9fcb5 com.nanomusic.player/com.nanomusic.player.MainActivity#34259",
+        "text": "16666667\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n0\t0\t0\n\n",
+        "validTimestamps": 0
+      },
+      {
+        "name": "com.nanomusic.player/com.nanomusic.player.MainActivity#34259",
+        "text": "16666667\n",
+        "validTimestamps": 0
+      },
+      {
+        "name": "com.nanomusic.player/com.nanomusic.player.MainActivity",
+        "text": "16666667\n",
+        "validTimestamps": 0
+      },
+      {
+        "name": "com.nanomusic.player/com.nanomusic.player.MainActivity#35696",
+        "text": "16666667\n268192313570659\t268192366240085\t268192338326076\n268192347121909\t268192382833887\t268192346520971\n268192356706961\t268192399428575\t268192357306076\n268192365069044\t268192416021700\t268192371126596\n268192378613471\t268192432615711\t268192385374513\n268192393757326\t268192449209356\t268192402073055\n268192415213680\t268192465803367\t268192420369409\n268192434379149\t268192482397534\t268192437663159\n268192449542117\t268192498991231\t268192453232013\n268192464522013\t268192515585086\t268192469253940\n268192483245086\t268192532179148\t268192485793263\n268192496722846\t268192548773054\t268192502135763\n268192511612898\t268192565366805\t268192518577794\n268192527768836\t268192581960711\t268192535211023\n268192545850190\t268192598554616\t268192551423888\n268192569734513\t268192615148627\t268192573718367\n268192580843315\t268192631742793\t268192587103523\n268192596137221\t268192648336543\t268192601242586\n268192615210815\t268192664930815\t268192618249773\n268192630983419\t268192681524565\t268192634797534\n268192647000346\t268192698118054\t268192651332065\n268192662479982\t268192714712168\t268192668505086\n268192680340086\t268192731306439\t268192684565138\n268192696590242\t268192747900190\t268192701074773\n268192713146909\t268192764493888\t268192717844409\n268192730571805\t268192781087742\t268192734101544\n268192747727325\t268192797681856\t268192751201753\n268192764827013\t268192814275866\t268192767989305\n268192782055815\t268192830869512\t268192788445346\n268192797283628\t268192847463418\t268192800633784\n268192810129669\t268192864057325\t268192817263888\n268192828784200\t268192880651596\t268192833548992\n268192844448784\t268192897245138\t268192850260919\n268192861348263\t268192913839252\t268192867230346\n268192880479721\t268192930433002\t268192883534200\n268192897649930\t268192947027117\t268192900346648\n268192913580815\t268192963621231\t268192916614825\n268192927604148\t268192980215034\t268192934336961\n268192947090138\t268192996808836\t268192951600086\n268192963388002\t268193013403262\t268192967995555\n268192978885867\t268193029996596\t268192983195294\n268192994568419\t268193046590554\t268192999670034\n268193013946388\t268193063184304\t268193016315971\n268193028183315\t268193079778418\t268193034175242\n268193044571752\t268193096372220\t268193049564617\n268193062402950\t268193112966387\t268193065908159\n268193079638992\t268193129560294\t268193083271023\n268193097549669\t268193146154512\t268193099139877\n268193113489096\t268193162747846\t268193115627221\n268193129771388\t268193179342272\t268193132278992\n268193144598159\t268193195935815\t268193149156544\n268193158868679\t268193212529565\t268193170752013\n268193179215815\t268193229123523\t268193184594825\n268193194161336\t268193245717429\t268193199310919\n268193210185086\t268193262311231\t268193215639513\n268193229171388\t268193278905137\t268193232250138\n268193244942065\t268193295499096\t268193248849825\n268193261448315\t268193312093366\t268193265299513\n268193272772221\t268193328687064\t268193281544982\n268193289841700\t268193345281908\t268193298138107\n268193308471127\t268193361874825\t268193314789096\n268193325815763\t268193378468887\t268193331719565\n268193343776440\t268193395062689\t268193348350450\n268193363382794\t268193411656700\t268193365430138\n268193377720711\t268193428251075\t268193381434617\n268193396948523\t268193444844772\t268193397698784\n268193412465502\t268193461438835\t268193414515398\n268193426623940\t268193478034356\t268193431058992\n268193443302169\t268193494626960\t268193447699617\n268193459572481\t268193511220398\t268193464889929\n268193479448836\t268193527814408\t268193485690398\n268193494481336\t268193544407897\t268193499037325\n268193509670086\t268193561001856\t268193514609148\n268193525621909\t268193577595814\t268193531948836\n268193541215138\t268193594189877\t268193547101961\n268193559825554\t268193610784095\t268193563674408\n268193583745711\t268193627377949\t268193584523523\n268193591808783\t268193643971700\t268193596866492\n268193608295971\t268193660565710\t268193613493836\n268193623289721\t268193677159251\t268193630102586\n268193642496596\t268193693753210\t268193648155919\n268193655301388\t268193710347481\t268193663332690\n268193673900919\t268193726941283\t268193679844252\n268193691988731\t268193743535085\t268193697616388\n268193711067065\t268193760129044\t268193718165086\n268193728862950\t268193776723106\t268193731067429\n268193742751283\t268193793317116\t268193746615763\n268193760301908\t268193809910918\t268193762991700\n268193775991492\t268193826504721\t268193780954304\n268193792507690\t268193843098835\t268193796363888\n268193806492481\t268193859692533\t268193812429669\n268193825724096\t268193876286440\t268193829369096\n268193841864773\t268193892880450\t268193846360554\n268193859872533\t268193909474928\t268193862828419\n268193875964252\t268193926067949\t268193878777585\n268193894032794\t268193942661960\t268193895934617\n268193908687325\t268193959255970\t268193914755815\n268193925252169\t268193975850554\t268193929289825\n268193941805346\t268193992444668\t268193945380554\n268193961128731\t268194009038210\t268193962003158\n268193975065710\t268194025632428\t268193978800815\n268193990166492\t268194042225606\t268193995636179\n268194013271335\t268194058819460\t268194014991283\n268194029722273\t268194075413887\t268194030147221\n268194040758575\t268194092007272\t268194045069252\n268194055492169\t268194108601752\t268194061438419\n268194073317065\t268194125195189\t268194078197533\n268194091226179\t268194141789460\t268194094958835\n268194107020606\t268194158383471\t268194112175137\n268194125263940\t268194174976907\t268194132392637\n268194141643940\t268194191570762\t268194149865606\n268194154263419\t268194208164668\t268194162007117\n268194170882117\t268194224759043\t268194177457325\n268194186428210\t268194241352481\t268194194488367\n268194207000762\t268194257946491\t268194210958992\n268194224376544\t268194274540449\t268194227968575\n268194239340919\t268194291134460\t268194244207846\n268194254773887\t268194307728106\t268194260453106\n268194272477117\t268194324322168\t268194277392637\n268194289241856\t268194340916491\t268194295041231\n268194302967742\t268194357509929\t268194310423262\n268194318376335\t268194374103783\t268194327080762\n268194340584877\t268194390698106\t268194343930554\n268194355152117\t268194407291699\t268194360255554\n268194372496804\t268194423885657\t268194379768731\n268194387759825\t9223372036854775807\t268194393805971\n268194407208367\t9223372036854775807\t268194410124512\n\n",
+        "validTimestamps": 125
+      }
+    ],
+    "limits": "Window Surface timestamps include UI and can repeat the same Scene content. This is NOT a verified unique-Scene presentation rate or end-to-end AV timing; no pixel readback, hardware optical correlation or GPU Pass timer was used."
+  },
+  "validation": {
+    "androidBuild": "PASS",
+    "apkSignature": "PASS v2",
+    "deviceInstallation": "PASS",
+    "macArm64Build": "PASS",
+    "macSignature": "PASS strict deep ad-hoc hardened; NOT Developer ID/notarized",
+    "core": {
+      "pass": 687,
+      "fail": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "ocr": {
+      "apkSha256": "3bf55486d18f7ab85e4de4a2d3838a8c14b944d666f00dff97b0999ae4ebf9ed",
+      "images": 162,
+      "expected": 162,
+      "flags": [],
+      "status": "NO_KNOWN_NOTICE_DETECTED",
+      "limits": "Known loading/error notice OCR on saved physical screenshots after all performance captures. This does not verify every model or compare author pixels; representative manual review is separate."
+    }
+  },
+  "notVerified": [
+    "unique Scene presentation rate",
+    "end-to-end audio/video latency",
+    "controlled power",
+    "exact physical GPU residency",
+    "precise per-Pass GPU timing",
+    "true timeout/rejection totals",
+    "all 76 videos this package",
+    "new special model per-model pixels and long runs",
+    "Bluetooth headset",
+    "Windows build",
+    "full desktop GUI corpus",
+    "complete Rust/Kotlin unit suites"
+  ],
+  "rawEvidence": "analysis-final.json, cohort.json, sweep.json, stability/{chunks,system}.ndjson, source-at-build.json, artifacts/source-at-build.tgz",
+  "notes": [
+    "All normative new results match APK 3bf55486d18f7ab85e4de4a2d3838a8c14b944d666f00dff97b0999ae4ebf9ed.",
+    "Submissions are not unique presentations. RTT is not acoustic-to-display latency.",
+    "Resource API requests/logical objects and byte estimates do not measure physical committed VRAM.",
+    "Earlier candidate and rejected batching artifacts are historical diagnostics, never final-package acceptance."
+  ]
+}

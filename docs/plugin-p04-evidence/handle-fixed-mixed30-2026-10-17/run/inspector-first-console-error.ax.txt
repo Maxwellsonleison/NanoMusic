@@ -1,0 +1,390 @@
+Window: "NanoMusic P4 Matrix r1792211449074", App: NanoMusic P4 Matrix r1792211449074.
+0 standard window NanoMusic P4 Matrix r1792211449074, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content inspector-resource:///Main.html
+			3 button Close
+			4 button Dock to left of window
+			5 button Dock to right of window
+			6 button Detach into separate window
+			7 button Start element selection (⇧⌘C)
+			8 button Device Settings
+			9 tab group (selectable)
+				10 tab (selected) Elements
+				11 tab (selectable) Console
+				12 tab (selectable) Sources
+				13 tab (selectable) Network
+				14 tab (selectable) Timelines
+				15 tab (selectable) Storage
+				16 tab (selectable) Graphics
+				17 tab (selectable) Layers
+				18 tab (selectable) Audit
+				19 tab (selectable) Search (⇧⌘F)
+				20 tab (selectable) Settings (⌘,)
+			21 container Elements
+				22 image
+				23 text html
+				24 pop up button (collapsed) Secondary Actions: Expand
+				25 image
+				26 text body
+				27 pop up button (collapsed) Secondary Actions: Expand
+				28 button Badges, Help: Choose which badges are shown in the DOM tree
+				29 toggle button Show rulers, Value: off
+				30 toggle button Force print media styles, Value: off
+				31 toggle button Override user preferences, Value: off
+				32 toggle button Show compositing borders, Value: off
+				33 toggle button Enable paint flashing, Value: off
+				34 toggle button Hide the details sidebar (⌥⌘0), Value: on
+				35 outline (selectable)
+					36 row (selectable) Description: <!DOCTYPE html>, Value: <!DOCTYPE html>
+<!DOCTYPE html>
+>
+					37 row (selectable, expanded) Description: <html lang=​"en">, Secondary Actions: Collapse, Value: <html lang=​"en">
+<html lang=​"en">
+html
+lang
+=
+"
+en
+"
+>
+					38 row (selectable) Description: <head>​…​</head>, Value: <head>​…​</head>
+<head>​…​</head>
+head
+>
+…
+<
+/head
+>
+					39 row (selected, expanded) Description: <body>​ = $0, Secondary Actions: Collapse, Value: <body>​ = $0
+<body>
+body
+>
+=
+$
+0
+					40 row (selectable) Description: <div id=​"root">​…​</div>​Event, Value: <div id=​"root">​…​</div>​Event
+<div id=​"root">​…​</div>
+div
+id
+=
+"
+root
+"
+>
+…
+<
+/div
+>
+Event
+					41 row (selectable) Description: <button style=​"position:​ fixed;​ right:​ 8px;​ top:​ 8px;​ z-index:​ 99999;​ padding:​ 8px;​">​Finish QA memory diagnostics​</button>​Event, Value: <button style=​"position:​ fixed;​ right:​ 8px;​ top:​ 8px;​ z-index:​ 99999;​ padding:​ 8px;​">​Finish QA memory diagnostics​</button>​Event
+<button style=​"position:​ fixed;​ right:​ 8px;​ top:​ 8px;​ z-index:​ 99999;​ padding:​ 8px;​">​Finish QA memory diagnostics​</button>
+button
+style
+=
+"
+position:​ fixed;​ right:​ 8px;​ top:​ 8px;​ z-index:​ 99999;​ padding:​ 8px;
+"
+>
+Finish QA memory diagnostics
+<
+/button
+>
+Event
+					42 row (selectable) Description: </body>, Value: </body>
+</body>
+/body
+>
+					43 row (selectable) Description: </html>, Value: </html>
+</html>
+/html
+>
+				44 link ?, Help: https://webkit.org/web-inspector/elements-tab/#dom-tree, Value: webkit.org/web-inspector/elements-tab/#dom-tree
+				45 container Details
+					46 container Details
+						47 tab group (selectable)
+							48 tab (selected) Computed
+							49 tab (selectable) Layout
+							50 tab (selectable) Font
+							51 tab (selectable) Changes
+							52 tab (selectable) Node
+							53 tab (selectable) Layers
+						54 container Computed
+							55 text Box Model
+							56 container
+								57 text position ‒ ‒
+								58 text margin
+								59 text ‒
+								60 text ‒
+								61 container
+									62 text border ‒ ‒ ‒ ‒
+									63 text padding
+									64 text ‒
+									65 text ‒
+									66 text 1280 × 320
+									67 text ‒
+									68 text ‒
+									69 text ‒ ‒ ‒ ‒
+								70 text ‒
+								71 text ‒
+								72 text ‒ ‒
+							73 container
+								74 image
+								75 text Properties
+							76 container
+								77 button (collapsed) Secondary Actions: Expand
+								78 text box-sizing: border-box;
+							79 container
+								80 button (collapsed) Secondary Actions: Expand
+								81 text color:  rgb(248, 247, 255);
+							82 container
+								83 button (collapsed) Secondary Actions: Expand
+								84 text display: block;
+							85 container
+								86 button (collapsed) Secondary Actions: Expand
+								87 text font-family: Inter, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif;
+							88 container
+								89 button (collapsed) Secondary Actions: Expand
+								90 text font-synthesis-small-caps: none;
+							91 container
+								92 button (collapsed) Secondary Actions: Expand
+								93 text font-synthesis-style: none;
+							94 container
+								95 button (collapsed) Secondary Actions: Expand
+								96 text font-synthesis-weight: none;
+							97 container
+								98 button (collapsed) Secondary Actions: Expand
+								99 text height: 320px;
+							100 container
+								101 button (collapsed) Secondary Actions: Expand
+								102 text margin-bottom: 0px;
+							103 container
+								104 button (collapsed) Secondary Actions: Expand
+								105 text margin-left: 0px;
+							106 container
+								107 button (collapsed) Secondary Actions: Expand
+								108 text margin-right: 0px;
+							109 container
+								110 button (collapsed) Secondary Actions: Expand
+								111 text margin-top: 0px;
+							112 container
+								113 button (collapsed) Secondary Actions: Expand
+								114 text min-height: 100%;
+							115 container
+								116 button (collapsed) Secondary Actions: Expand
+								117 text min-width: 320px;
+							118 container
+								119 button (collapsed) Secondary Actions: Expand
+								120 text overflow-x: hidden;
+							121 container
+								122 button (collapsed) Secondary Actions: Expand
+								123 text overflow-y: hidden;
+							124 container
+								125 button (collapsed) Secondary Actions: Expand
+								126 text width: 1280px;
+							127 search text field (settable) Filter
+								128 text Filter
+					129 container Styles
+						130 container Styles
+							131 container
+								132 image
+								133 text Style Attribute {
+							134 text }
+							135 container
+								136 link main-pqzqrd9z.css:1:104243, Help: tauri://localhost/assets/main-pqzqrd9z.css:1:104243
+									137 text main-pqzqrd9z.css:1:104243
+								138 image
+								139 text :is(html:has(.player-shell.is-macos),body:has(.player-shell.is-macos)) {
+							140 container
+								141 text height
+								142 text : 
+								143 text 100%
+								144 text ;
+							145 container
+								146 text overflow
+								147 text : 
+								148 text hidden
+								149 text ;
+							150 text }
+							151 container
+								152 link main-pqzqrd9z.css:1:218, Help: tauri://localhost/assets/main-pqzqrd9z.css:1:218
+									153 text main-pqzqrd9z.css:1:218
+								154 image
+								155 text body  {
+							156 container
+								157 text overflow
+								158 text : 
+								159 text hidden
+								160 text ;
+							161 text }
+							162 container
+								163 link main-pqzqrd9z.css:1:150, Help: tauri://localhost/assets/main-pqzqrd9z.css:1:150
+									164 text main-pqzqrd9z.css:1:150
+								165 image
+								166 text html, body, #root  {
+							167 container
+								168 text width
+								169 text : 
+								170 text 100%
+								171 text ;
+							172 container
+								173 text min-width
+								174 text : 
+								175 text 320px
+								176 text ;
+							177 container
+								178 text min-height
+								179 text : 
+								180 text 100%
+								181 text ;
+							182 container
+								183 text margin
+								184 text : 
+								185 text 0
+								186 text ;
+							187 text }
+							188 container
+								189 link main-pqzqrd9z.css:1:126, Help: tauri://localhost/assets/main-pqzqrd9z.css:1:126
+									190 text main-pqzqrd9z.css:1:126
+								191 image
+								192 text *  {
+							193 container
+								194 text box-sizing
+								195 text : 
+								196 text border-box
+								197 text ;
+							198 text }
+							199 container
+								200 text User Agent Style Sheet
+								201 image
+								202 image
+								203 text body {
+							204 text display: block;
+							205 text margin-top: 8px;
+							206 text }
+							207 heading Inherited From html, Value: 2
+								208 text Inherited From 
+								209 link html
+									210 text html
+							211 container
+								212 link main-pqzqrd9z.css:1, Help: tauri://localhost/assets/main-pqzqrd9z.css:1
+									213 text main-pqzqrd9z.css:1
+								214 image
+								215 text :root  {
+							216 container
+								217 text color
+								218 text : 
+								219 text #f8f7ff
+								220 text ;
+							221 container
+								222 text font-synthesis
+								223 text : 
+								224 text none
+								225 text ;
+							226 container
+								227 text font-family
+								228 text : 
+								229 text Inter,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif
+								230 text ;
+							231 text }
+							232 container
+								233 text User Agent Style Sheet
+								234 image
+								235 image
+								236 text html {
+							237 text color: canvastext;
+							238 text }
+							239 container
+								240 checkbox :active, Value: 0
+								241 text :active
+							242 container
+								243 checkbox :focus, Value: 0
+								244 text :focus
+							245 container
+								246 checkbox :focus-visible, Value: 0
+								247 text :focus-visible
+							248 container
+								249 checkbox :focus-within, Value: 0
+								250 text :focus-within
+							251 container
+								252 checkbox :hover, Value: 0
+								253 text :hover
+							254 container
+								255 checkbox :target, Value: 0
+								256 text :target
+							257 container
+								258 checkbox :visited, Value: 0
+								259 text :visited
+							260 image Add new rule
+							261 search text field (settable) Filter
+								262 text Filter
+							263 button Classes, Help: Toggle Classes
+							264 button Pseudo, Help: Toggle Pseudo Classes
+			265 button Hide Console (⎋)
+			266 search text field (settable)  
+			267 button (disabled) Find Previous (⇧⌘G)
+			268 button (disabled) Find Next (⌘G)
+			269 text All
+			270 text Evaluations
+			271 text Errors
+			272 text Warnings
+			273 text Logs
+			274 button Other filter options…
+			275 checkbox (settable, integer) Emulate User Gesture, Help: Run console commands as if inside a user gesture, Value: 0
+			276 button Run Console Snippet…
+			277 button Collect garbage
+			278 button Clear log (⌘K or ⌃L)
+			279 button Show Console Tab
+			280 container
+				281 text Console opened at 13:07:18
+				282 image
+				283 text window.TAURIINTERNALS.invoke'pluginwindowsetalwaysontop'label'main'valuefalse
+				284 image
+				285 text SyntaxError: Unexpected string literal 'pluginwindowsetalwaysontop'
+			286 text entry area (settable) Console prompt, Value: [text entry area: Console prompt], Secondary Actions: Show Writing Tools
+			287 container
+	288 scroll area
+		289 HTML content Description: Native coexistence · soak-diagnostic-hold, URL: tauri://localhost/scripts/extensions/coexistence-native.html
+			290 container
+				291 button Themes / parameters
+				292 image 波形特效
+				293 container
+					294 text N a t i v e c o e x i s t e n c e l i n e 2 0 7
+				295 container
+					296 heading Coex Audio, Value: 1
+						297 text Coex Audio
+					298 text 未知艺术家
+					299 button Home
+					300 button (expanded) Queue, Help: Queue (2), Secondary Actions: Collapse
+					301 button (collapsed) More options, Secondary Actions: Expand
+					302 button Fullscreen
+				303 container Queue
+					304 container
+						305 text Queue
+						306 button Close queue
+					307 text 2 2 songs · Loop all
+					308 button Coex Audio 未知艺术家
+					309 button 2 Coex Movie 未知艺术家
+					310 button Locate currently playing song
+				311 text Switched to Wave visual
+				312 container Playback controls
+					313 button Previous
+					314 button Pause
+					315 button Next
+					316 slider (settable, float) 2063.476
+					317 button (collapsed) Offset 0.0s, Secondary Actions: Expand
+					318 button Switch：Loop all, Help: Loop all
+					319 button (collapsed) Effect switcher (T), Secondary Actions: Expand
+					320 button (collapsed) Volume, Help: Volume 8%, Secondary Actions: Expand
+					321 text 34:23 / 60:00
+			322 button Finish QA memory diagnostics
+	323 close button
+	324 zoom button
+	325 minimize button
+326 menu bar
+	327 NanoMusic P4 Matrix r1792211449074
+	328 File
+	329 Edit
+	330 Playback
+	331 Window
+
+The focused UI element is 286 text entry area (settable) Console prompt, Value: [text entry area: Console prompt], Secondary Actions: Show Writing Tools

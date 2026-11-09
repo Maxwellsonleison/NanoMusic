@@ -1,0 +1,12 @@
+{
+  "at": 1792290311925,
+  "actions": [
+    "Inspector docked1280x320 then detached1280x820",
+    "Window menu Show NanoMusic and Cmd-grave did not select main",
+    "Minimized Inspector; clicked main invariant button; CmdAltI closed then reopened Inspector detached",
+    "CUA foreground/user-changed interruptions while configuring; no accepted time-window data altered",
+    "Rebound after interruption; reopened Inspector; configured Memory and JS allocations only; recording remained stopped"
+  ],
+  "exactEarlierActionWallTimes": "Only initial boundary and saved QA invariant times available; individual earlier UI action timestamps not independently captured",
+  "naturalDataUnchanged": true
+}

@@ -1,0 +1,8 @@
+======================================================================
+com.apple.WebKit.WebContent [90359]: 64-bit    Footprint: 168 MB (16384 bytes per page)
+======================================================================
+
+Auxiliary data:
+    phys_footprint: 168 MB
+    phys_footprint_peak: 422 MB
+

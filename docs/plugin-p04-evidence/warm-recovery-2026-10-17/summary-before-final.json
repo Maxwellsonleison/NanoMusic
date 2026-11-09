@@ -1,0 +1,84 @@
+{
+  "at": 1792225179509,
+  "scope": "Two-arm diagnostic implementation; A completed, B invalid before warm baseline. No valid paired difference.",
+  "candidateBuildSource": "3d80030edeab72d7afcba5e90e142234c481a51e",
+  "productSource": "04721827c8bcba4312af8fe685666bc3307ba1a5",
+  "handleFix": "94096bc",
+  "productChanged": false,
+  "binaries": {
+    "A": "3010967aa0c5db0ffffad1ce08f451d0bbcba0d6405a847c722d3564cfd919db",
+    "B": "f3523af8a9db49ae805158bceddd00eb425ec58b3060c9106d4c0a278d9416ab"
+  },
+  "fixtureSha256": "d1af9bb6c07f2cc0c54a32c28fc41b3105b4300309692e89b133b1da86d0e340",
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "A": {
+    "status": "valid bounded diagnostic control; not release acceptance",
+    "wallMs": 688081,
+    "loadWindowTotalMs": 660000,
+    "samples": 50,
+    "validNativePoints": 7,
+    "strictRows": {
+      "total": 2735,
+      "eligible": 2716,
+      "quiet": 2674,
+      "rejected": 19,
+      "probeOverlap": 42
+    },
+    "mallocMiB": [
+      43.426273345947266,
+      43.83072280883789
+    ],
+    "allocatorAllocatedMiB": [
+      38.1,
+      38.5
+    ],
+    "allocatorResidentMiB": [
+      98.8,
+      104.9
+    ],
+    "rssBeforeNativeMiB": {
+      "host": [
+        188.46875,
+        192.765625
+      ],
+      "renderer": [
+        147,
+        156.859375
+      ],
+      "gpu": [
+        76.578125,
+        71.0546875
+      ]
+    },
+    "sixteenKiBBlocks": [
+      708,
+      486
+    ],
+    "allNativeGLContextCountsZero": true,
+    "remainingOwnedProcesses": []
+  },
+  "B": {
+    "status": "failed warm-baseline at195s; no plugin activation or native warm query",
+    "observedWallMs": 195002,
+    "successfulSamples": 13,
+    "lastSuccessfulOffsetMs": 180000,
+    "errors": [
+      "Error: Fixed-wave viewport/visibility changed"
+    ],
+    "actualFailingViewport": "not captured; assertion combined dimension/DPR/visibility; cannot identify which",
+    "startupAndPostFailureConsoleLocked": false,
+    "logEvidence": "No selected loginwindow/ScreenSaverEngine lines near failure; does not prove no occlusion/visibility change",
+    "remainingOwnedProcesses": []
+  },
+  "pairDifference": "unavailable; B failed before warmed baseline",
+  "attribution": "A alone separates mostly recovered allocation from increased resident/RSS; no B-specific owner/GC event/live-heap proof. No product fix justified.",
+  "rawCache": "/Users/cevil/develop/NanoMusic/.p4-warm-recovery-evidence.local/20261017-run3",
+  "rawCacheNotGitOrOffDeviceBackup": true,
+  "next": "Resolve external window condition; reuse valid same-candidate A and resume same B binary with reversible fresh QA isolation only if appropriate. If unexplained, short viewport/visibility failure telemetry diagnostic before another full B; do not blindly repeat A/B.",
+  "thresholdsChanged": false,
+  "windows": "pending",
+  "releaseAcceptance": "pending",
+  "p5Started": false,
+  "onlineStore": false,
+  "automaticUpdates": false
+}

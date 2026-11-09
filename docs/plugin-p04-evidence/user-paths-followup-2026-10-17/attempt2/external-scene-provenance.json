@@ -1,0 +1,22 @@
+[
+  {
+    "id": "3014351069",
+    "title": "Stellar Blade",
+    "type": "scene",
+    "entry": "scene.json",
+    "projectSha256": "383d1aeca96e2fbaad3d42bba770d9f9ed6cb4ef7cb5ed7134e7f6d6e8f29f4f",
+    "pkgBytes": 4622525,
+    "pkgSha256": "755a5f9ca68cad4139d576d08a90ebb5e344ffbfd4639d9f4e58cc0f879073ef",
+    "scope": "Metadata/hash only; actual external Scene assets remain outside repository"
+  },
+  {
+    "id": "3403771915",
+    "title": "绝区零艾莲",
+    "type": "scene",
+    "entry": "scene.json",
+    "projectSha256": "33f7353531b9f667add96757cbdcddefa06d892fdcd0949f3c19342049cf2c74",
+    "pkgBytes": 16260491,
+    "pkgSha256": "54cd7712e5ecfdbd1157fe1377dda4d7a293c735a69baa194f52d6c65a0dd7d6",
+    "scope": "Metadata/hash only; actual external Scene assets remain outside repository"
+  }
+]

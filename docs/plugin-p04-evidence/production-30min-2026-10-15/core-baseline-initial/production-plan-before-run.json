@@ -1,0 +1,10 @@
+{
+  "protocol": "production-core-native-leaks-baseline-v1",
+  "runtime": "same production renderer and optimized native fixture, same startup functional checks",
+  "durationMs": 120000,
+  "checkpointsMs": [60000, 120000],
+  "nativeScanAfterMs": 85000,
+  "workload": "core view and original looped test audio; no sustained package playback",
+  "performanceGates": "not run; not counted as 30min or P4 acceptance",
+  "purpose": "Compare the 4 native unreachable allocations / 1664 bytes seen after the production 30min soak with a short startup/core baseline"
+}

@@ -1,0 +1,1605 @@
+{
+  "startedAt": 1792223862836,
+  "plan": {
+    "intervalMs": 100,
+    "bsdInfoBytes": 136,
+    "responsibilitySymbolAvailable": true,
+    "responsibilityScope": "Optional non-public OS export, diagnostic-only, not product/API contract",
+    "LSFields": "Allowlisted display/bundle/coalition/ASN/PID; no audit token or environment",
+    "limits": "Polling can miss births shorter than interval; PPID/coalition alone are not ownership. LS registration may lag; missing/reused PID is unresolved."
+  },
+  "processes": {
+    "831:1792167662:361541": {
+      "pid": 831,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2772452400,
+      "birthSec": 1792167662,
+      "birthUsec": 361541,
+      "birthKey": "831:1792167662:361541",
+      "executable": "/System/Volumes/Preboot/Cryptexes/Incoming/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking",
+      "firstSeenAt": 1792223862837,
+      "lastSeenAt": 1792223863456,
+      "preexisting": true,
+      "sampleCount": 7,
+      "responsiblePid": 700,
+      "responsibleIdentity": {
+        "pid": 700,
+        "ppid": 1,
+        "status": 2,
+        "flags": 2906670096,
+        "birthSec": 1792167660,
+        "birthUsec": 952039,
+        "birthKey": "700:1792167660:952039",
+        "executable": "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/MacOS/Safari"
+      },
+      "ls": [
+        {
+          "at": 1792223862867,
+          "endedAt": 1792223862880,
+          "fields": {
+            "pid": 831,
+            "LSDisplayName": "Safari浏览器 Networking",
+            "CFBundleIdentifier": "com.apple.WebKit.Networking",
+            "LSApplicationMemberCoalitionIDKey": 736,
+            "LSASN": "ASN:0x0-0x29029:",
+            "LSCheckInTime*": "2026/10/17 00:21:02"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792223863380,
+          "endedAt": 1792223863385,
+          "fields": {
+            "pid": 831,
+            "LSDisplayName": "Safari浏览器 Networking",
+            "CFBundleIdentifier": "com.apple.WebKit.Networking",
+            "LSApplicationMemberCoalitionIDKey": 736,
+            "LSASN": "ASN:0x0-0x29029:",
+            "LSCheckInTime*": "2026/10/17 00:21:02"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    "1396:1792167719:745806": {
+      "pid": 1396,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2768258096,
+      "birthSec": 1792167719,
+      "birthUsec": 745806,
+      "birthKey": "1396:1792167719:745806",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU",
+      "firstSeenAt": 1792223862837,
+      "lastSeenAt": 1792223863456,
+      "preexisting": true,
+      "sampleCount": 7,
+      "responsiblePid": 1380,
+      "responsibleIdentity": {
+        "pid": 1380,
+        "ppid": 1,
+        "status": 2,
+        "flags": 20988944,
+        "birthSec": 1792167719,
+        "birthUsec": 254837,
+        "birthKey": "1380:1792167719:254837",
+        "executable": "/Applications/Clash Verge.app/Contents/MacOS/clash-verge"
+      },
+      "ls": [
+        {
+          "at": 1792223862868,
+          "endedAt": 1792223862880,
+          "fields": {
+            "pid": 1396,
+            "LSDisplayName": "Clash Verge Graphics and Media",
+            "CFBundleIdentifier": "com.apple.WebKit.GPU",
+            "LSApplicationMemberCoalitionIDKey": 1324,
+            "LSASN": "ASN:0x0-0x4a04a:",
+            "LSCheckInTime*": "2026/10/17 00:21:59"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792223863381,
+          "endedAt": 1792223863386,
+          "fields": {
+            "pid": 1396,
+            "LSDisplayName": "Clash Verge Graphics and Media",
+            "CFBundleIdentifier": "com.apple.WebKit.GPU",
+            "LSApplicationMemberCoalitionIDKey": 1324,
+            "LSASN": "ASN:0x0-0x4a04a:",
+            "LSCheckInTime*": "2026/10/17 00:21:59"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    "1398:1792167719:751596": {
+      "pid": 1398,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792167719,
+      "birthUsec": 751596,
+      "birthKey": "1398:1792167719:751596",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+      "firstSeenAt": 1792223862837,
+      "lastSeenAt": 1792223863456,
+      "preexisting": true,
+      "sampleCount": 7,
+      "responsiblePid": 1380,
+      "responsibleIdentity": {
+        "pid": 1380,
+        "ppid": 1,
+        "status": 2,
+        "flags": 20988944,
+        "birthSec": 1792167719,
+        "birthUsec": 254837,
+        "birthKey": "1380:1792167719:254837",
+        "executable": "/Applications/Clash Verge.app/Contents/MacOS/clash-verge"
+      },
+      "ls": [
+        {
+          "at": 1792223862870,
+          "endedAt": 1792223862881,
+          "fields": {
+            "pid": 1398,
+            "LSDisplayName": "Clash Verge Web Content",
+            "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+            "LSApplicationMemberCoalitionIDKey": 1324,
+            "LSASN": "ASN:0x0-0x4c04c:",
+            "LSCheckInTime*": "2026/10/17 00:21:59"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792223863382,
+          "endedAt": 1792223863389,
+          "fields": {
+            "pid": 1398,
+            "LSDisplayName": "Clash Verge Web Content",
+            "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+            "LSApplicationMemberCoalitionIDKey": 1324,
+            "LSASN": "ASN:0x0-0x4c04c:",
+            "LSCheckInTime*": "2026/10/17 00:21:59"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    "1402:1792167719:893385": {
+      "pid": 1402,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2768258096,
+      "birthSec": 1792167719,
+      "birthUsec": 893385,
+      "birthKey": "1402:1792167719:893385",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking",
+      "firstSeenAt": 1792223862837,
+      "lastSeenAt": 1792223863456,
+      "preexisting": true,
+      "sampleCount": 7,
+      "responsiblePid": 1380,
+      "responsibleIdentity": {
+        "pid": 1380,
+        "ppid": 1,
+        "status": 2,
+        "flags": 20988944,
+        "birthSec": 1792167719,
+        "birthUsec": 254837,
+        "birthKey": "1380:1792167719:254837",
+        "executable": "/Applications/Clash Verge.app/Contents/MacOS/clash-verge"
+      },
+      "ls": [
+        {
+          "at": 1792223862871,
+          "endedAt": 1792223862880,
+          "fields": {
+            "pid": 1402,
+            "LSDisplayName": "Clash Verge Networking",
+            "CFBundleIdentifier": "com.apple.WebKit.Networking",
+            "LSApplicationMemberCoalitionIDKey": 1324,
+            "LSASN": "ASN:0x0-0x4b04b:",
+            "LSCheckInTime*": "2026/10/17 00:21:59"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792223863382,
+          "endedAt": 1792223863388,
+          "fields": {
+            "pid": 1402,
+            "LSDisplayName": "Clash Verge Networking",
+            "CFBundleIdentifier": "com.apple.WebKit.Networking",
+            "LSApplicationMemberCoalitionIDKey": 1324,
+            "LSASN": "ASN:0x0-0x4b04b:",
+            "LSCheckInTime*": "2026/10/17 00:21:59"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    "1471:1792167728:820831": {
+      "pid": 1471,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2772452400,
+      "birthSec": 1792167728,
+      "birthUsec": 820831,
+      "birthKey": "1471:1792167728:820831",
+      "executable": "/System/Volumes/Preboot/Cryptexes/Incoming/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU",
+      "firstSeenAt": 1792223862837,
+      "lastSeenAt": 1792223863456,
+      "preexisting": true,
+      "sampleCount": 7,
+      "responsiblePid": 700,
+      "responsibleIdentity": {
+        "pid": 700,
+        "ppid": 1,
+        "status": 2,
+        "flags": 2906670096,
+        "birthSec": 1792167660,
+        "birthUsec": 952039,
+        "birthKey": "700:1792167660:952039",
+        "executable": "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/MacOS/Safari"
+      },
+      "ls": [
+        {
+          "at": 1792223862880,
+          "endedAt": 1792223862887,
+          "fields": {
+            "pid": 1471,
+            "LSDisplayName": "Safari浏览器 Graphics and Media",
+            "CFBundleIdentifier": "com.apple.WebKit.GPU",
+            "LSApplicationMemberCoalitionIDKey": 736,
+            "LSASN": "ASN:0x0-0x4d04d:",
+            "LSCheckInTime*": "2026/10/17 00:22:08"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792223863385,
+          "endedAt": 1792223863391,
+          "fields": {
+            "pid": 1471,
+            "LSDisplayName": "Safari浏览器 Graphics and Media",
+            "CFBundleIdentifier": "com.apple.WebKit.GPU",
+            "LSApplicationMemberCoalitionIDKey": 736,
+            "LSASN": "ASN:0x0-0x4d04d:",
+            "LSCheckInTime*": "2026/10/17 00:22:08"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    "25585:1792219033:50285": {
+      "pid": 25585,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2910863408,
+      "birthSec": 1792219033,
+      "birthUsec": 50285,
+      "birthKey": "25585:1792219033:50285",
+      "executable": "/System/Volumes/Preboot/Cryptexes/Incoming/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+      "firstSeenAt": 1792223862837,
+      "lastSeenAt": 1792223863456,
+      "preexisting": true,
+      "sampleCount": 7,
+      "responsiblePid": 700,
+      "responsibleIdentity": {
+        "pid": 700,
+        "ppid": 1,
+        "status": 2,
+        "flags": 2906670096,
+        "birthSec": 1792167660,
+        "birthUsec": 952039,
+        "birthKey": "700:1792167660:952039",
+        "executable": "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/MacOS/Safari"
+      },
+      "ls": [
+        {
+          "at": 1792223862880,
+          "endedAt": 1792223862888,
+          "fields": {
+            "pid": 25585,
+            "LSDisplayName": "“Safari浏览器”网页内容",
+            "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+            "LSApplicationMemberCoalitionIDKey": 736,
+            "LSASN": "ASN:0x0-0x3c93c9:",
+            "LSCheckInTime*": "2026/10/17 14:37:16"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792223863386,
+          "endedAt": 1792223863391,
+          "fields": {
+            "pid": 25585,
+            "LSDisplayName": "“Safari浏览器”网页内容",
+            "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+            "LSApplicationMemberCoalitionIDKey": 736,
+            "LSASN": "ASN:0x0-0x3c93c9:",
+            "LSCheckInTime*": "2026/10/17 14:37:16"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    "32356:1792221850:29207": {
+      "pid": 32356,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2910863408,
+      "birthSec": 1792221850,
+      "birthUsec": 29207,
+      "birthKey": "32356:1792221850:29207",
+      "executable": "/System/Volumes/Preboot/Cryptexes/Incoming/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+      "firstSeenAt": 1792223862837,
+      "lastSeenAt": 1792223863456,
+      "preexisting": true,
+      "sampleCount": 7,
+      "responsiblePid": 700,
+      "responsibleIdentity": {
+        "pid": 700,
+        "ppid": 1,
+        "status": 2,
+        "flags": 2906670096,
+        "birthSec": 1792167660,
+        "birthUsec": 952039,
+        "birthKey": "700:1792167660:952039",
+        "executable": "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/MacOS/Safari"
+      },
+      "ls": [
+        {
+          "at": 1792223862880,
+          "endedAt": 1792223862886,
+          "fields": {
+            "pid": 32356,
+            "LSDisplayName": "“Safari浏览器”网页内容（已缓存）",
+            "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+            "LSApplicationMemberCoalitionIDKey": 736,
+            "LSASN": "ASN:0x0-0x44c44c:",
+            "LSCheckInTime*": "2026/10/17 15:26:43"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792223863388,
+          "endedAt": 1792223863393,
+          "fields": {
+            "pid": 32356,
+            "LSDisplayName": "“Safari浏览器”网页内容（已缓存）",
+            "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+            "LSApplicationMemberCoalitionIDKey": 736,
+            "LSASN": "ASN:0x0-0x44c44c:",
+            "LSCheckInTime*": "2026/10/17 15:26:43"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    "32673:1792222003:755268": {
+      "pid": 32673,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2910863408,
+      "birthSec": 1792222003,
+      "birthUsec": 755268,
+      "birthKey": "32673:1792222003:755268",
+      "executable": "/System/Volumes/Preboot/Cryptexes/Incoming/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+      "firstSeenAt": 1792223862837,
+      "lastSeenAt": 1792223863456,
+      "preexisting": true,
+      "sampleCount": 7,
+      "responsiblePid": 700,
+      "responsibleIdentity": {
+        "pid": 700,
+        "ppid": 1,
+        "status": 2,
+        "flags": 2906670096,
+        "birthSec": 1792167660,
+        "birthUsec": 952039,
+        "birthKey": "700:1792167660:952039",
+        "executable": "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/MacOS/Safari"
+      },
+      "ls": [
+        {
+          "at": 1792223862881,
+          "endedAt": 1792223862889,
+          "fields": {
+            "pid": 32673,
+            "LSDisplayName": "“Safari浏览器”网页内容（已缓存）",
+            "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+            "LSApplicationMemberCoalitionIDKey": 736,
+            "LSASN": "ASN:0x0-0x450450:",
+            "LSCheckInTime*": "2026/10/17 15:26:49"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792223863389,
+          "endedAt": 1792223863393,
+          "fields": {
+            "pid": 32673,
+            "LSDisplayName": "“Safari浏览器”网页内容（已缓存）",
+            "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+            "LSApplicationMemberCoalitionIDKey": 736,
+            "LSASN": "ASN:0x0-0x450450:",
+            "LSCheckInTime*": "2026/10/17 15:26:49"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    "36771:1792207019:506589": {
+      "pid": 36771,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2772452400,
+      "birthSec": 1792207019,
+      "birthUsec": 506589,
+      "birthKey": "36771:1792207019:506589",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU",
+      "firstSeenAt": 1792223862837,
+      "lastSeenAt": 1792223863456,
+      "preexisting": true,
+      "sampleCount": 7,
+      "responsiblePid": 36770,
+      "responsibleIdentity": {
+        "pid": 36770,
+        "ppid": 1,
+        "status": 2,
+        "flags": 2755739696,
+        "birthSec": 1792207019,
+        "birthUsec": 400204,
+        "birthKey": "36770:1792207019:400204",
+        "executable": "/System/Library/ExtensionKit/Extensions/WebThumbnailExtension.appex/Contents/MacOS/WebThumbnailExtension"
+      },
+      "ls": [
+        {
+          "at": 1792223862886,
+          "endedAt": 1792223862892,
+          "fields": {
+            "pid": 36771,
+            "LSDisplayName": "WebThumbnailExtension Graphics and Media",
+            "CFBundleIdentifier": "com.apple.WebKit.GPU",
+            "LSApplicationMemberCoalitionIDKey": 893,
+            "LSASN": "ASN:0x0-0xe30e3:",
+            "LSCheckInTime*": "2026/10/17 11:16:59"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792223863391,
+          "endedAt": 1792223863396,
+          "fields": {
+            "pid": 36771,
+            "LSDisplayName": "WebThumbnailExtension Graphics and Media",
+            "CFBundleIdentifier": "com.apple.WebKit.GPU",
+            "LSApplicationMemberCoalitionIDKey": 893,
+            "LSASN": "ASN:0x0-0xe30e3:",
+            "LSCheckInTime*": "2026/10/17 11:16:59"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    "36989:1792223585:815280": {
+      "pid": 36989,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2910863408,
+      "birthSec": 1792223585,
+      "birthUsec": 815280,
+      "birthKey": "36989:1792223585:815280",
+      "executable": "/System/Volumes/Preboot/Cryptexes/Incoming/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+      "firstSeenAt": 1792223862837,
+      "lastSeenAt": 1792223863456,
+      "preexisting": true,
+      "sampleCount": 7,
+      "responsiblePid": 700,
+      "responsibleIdentity": {
+        "pid": 700,
+        "ppid": 1,
+        "status": 2,
+        "flags": 2906670096,
+        "birthSec": 1792167660,
+        "birthUsec": 952039,
+        "birthKey": "700:1792167660:952039",
+        "executable": "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/MacOS/Safari"
+      },
+      "ls": [
+        {
+          "at": 1792223862887,
+          "endedAt": 1792223862892,
+          "fields": {},
+          "valid": false,
+          "exitCode": 0
+        },
+        {
+          "at": 1792223863391,
+          "endedAt": 1792223863397,
+          "fields": {},
+          "valid": false,
+          "exitCode": 0
+        }
+      ]
+    },
+    "42411:1792211022:343187": {
+      "pid": 42411,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792211022,
+      "birthUsec": 343187,
+      "birthKey": "42411:1792211022:343187",
+      "executable": "/System/Volumes/Preboot/Cryptexes/Incoming/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+      "firstSeenAt": 1792223862837,
+      "lastSeenAt": 1792223863456,
+      "preexisting": true,
+      "sampleCount": 7,
+      "responsiblePid": 700,
+      "responsibleIdentity": {
+        "pid": 700,
+        "ppid": 1,
+        "status": 2,
+        "flags": 2906670096,
+        "birthSec": 1792167660,
+        "birthUsec": 952039,
+        "birthKey": "700:1792167660:952039",
+        "executable": "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/MacOS/Safari"
+      },
+      "ls": [
+        {
+          "at": 1792223862888,
+          "endedAt": 1792223862894,
+          "fields": {
+            "pid": 42411,
+            "LSDisplayName": "“Safari浏览器”网页内容",
+            "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+            "LSApplicationMemberCoalitionIDKey": 736,
+            "LSASN": "ASN:0x0-0x1fe1fe:",
+            "LSCheckInTime*": "2026/10/17 12:27:22"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792223863393,
+          "endedAt": 1792223863398,
+          "fields": {
+            "pid": 42411,
+            "LSDisplayName": "“Safari浏览器”网页内容",
+            "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+            "LSApplicationMemberCoalitionIDKey": 736,
+            "LSASN": "ASN:0x0-0x1fe1fe:",
+            "LSCheckInTime*": "2026/10/17 12:27:22"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    "42412:1792211022:426806": {
+      "pid": 42412,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2772451376,
+      "birthSec": 1792211022,
+      "birthUsec": 426806,
+      "birthKey": "42412:1792211022:426806",
+      "executable": "/System/Volumes/Preboot/Cryptexes/Incoming/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.EnhancedSecurity.xpc/Contents/MacOS/com.apple.WebKit.WebContent.EnhancedSecurity",
+      "firstSeenAt": 1792223862837,
+      "lastSeenAt": 1792223863456,
+      "preexisting": true,
+      "sampleCount": 7,
+      "responsiblePid": 700,
+      "responsibleIdentity": {
+        "pid": 700,
+        "ppid": 1,
+        "status": 2,
+        "flags": 2906670096,
+        "birthSec": 1792167660,
+        "birthUsec": 952039,
+        "birthKey": "700:1792167660:952039",
+        "executable": "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/MacOS/Safari"
+      },
+      "ls": [
+        {
+          "at": 1792223862889,
+          "endedAt": 1792223862896,
+          "fields": {
+            "pid": 42412,
+            "LSDisplayName": "“Safari浏览器”网页内容",
+            "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+            "LSApplicationMemberCoalitionIDKey": 736,
+            "LSASN": "ASN:0x0-0x1f21f2:",
+            "LSCheckInTime*": "2026/10/17 12:23:42"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792223863393,
+          "endedAt": 1792223863399,
+          "fields": {
+            "pid": 42412,
+            "LSDisplayName": "“Safari浏览器”网页内容",
+            "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+            "LSApplicationMemberCoalitionIDKey": 736,
+            "LSASN": "ASN:0x0-0x1f21f2:",
+            "LSCheckInTime*": "2026/10/17 12:23:42"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    "44315:1792201190:437368": {
+      "pid": 44315,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2768258096,
+      "birthSec": 1792201190,
+      "birthUsec": 437368,
+      "birthKey": "44315:1792201190:437368",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU",
+      "firstSeenAt": 1792223862837,
+      "lastSeenAt": 1792223863456,
+      "preexisting": true,
+      "sampleCount": 7,
+      "responsiblePid": 44306,
+      "responsibleIdentity": {
+        "pid": 44306,
+        "ppid": 1,
+        "status": 2,
+        "flags": 25183248,
+        "birthSec": 1792201190,
+        "birthUsec": 266781,
+        "birthKey": "44306:1792201190:266781",
+        "executable": "/Applications/Nava.app/Contents/MacOS/nava"
+      },
+      "ls": [
+        {
+          "at": 1792223862892,
+          "endedAt": 1792223862898,
+          "fields": {
+            "pid": 44315,
+            "LSDisplayName": "Nava Graphics and Media",
+            "CFBundleIdentifier": "com.apple.WebKit.GPU",
+            "LSApplicationMemberCoalitionIDKey": 3168,
+            "LSASN": "ASN:0x0-0x9e09e:",
+            "LSCheckInTime*": "2026/10/17 09:39:50"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792223863396,
+          "endedAt": 1792223863400,
+          "fields": {
+            "pid": 44315,
+            "LSDisplayName": "Nava Graphics and Media",
+            "CFBundleIdentifier": "com.apple.WebKit.GPU",
+            "LSApplicationMemberCoalitionIDKey": 3168,
+            "LSASN": "ASN:0x0-0x9e09e:",
+            "LSCheckInTime*": "2026/10/17 09:39:50"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    "44316:1792201190:443830": {
+      "pid": 44316,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2910863408,
+      "birthSec": 1792201190,
+      "birthUsec": 443830,
+      "birthKey": "44316:1792201190:443830",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+      "firstSeenAt": 1792223862837,
+      "lastSeenAt": 1792223863456,
+      "preexisting": true,
+      "sampleCount": 7,
+      "responsiblePid": 44306,
+      "responsibleIdentity": {
+        "pid": 44306,
+        "ppid": 1,
+        "status": 2,
+        "flags": 25183248,
+        "birthSec": 1792201190,
+        "birthUsec": 266781,
+        "birthKey": "44306:1792201190:266781",
+        "executable": "/Applications/Nava.app/Contents/MacOS/nava"
+      },
+      "ls": [
+        {
+          "at": 1792223862892,
+          "endedAt": 1792223862897,
+          "fields": {
+            "pid": 44316,
+            "LSDisplayName": "Nava Web Content",
+            "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+            "LSApplicationMemberCoalitionIDKey": 3168,
+            "LSASN": "ASN:0x0-0x9f09f:",
+            "LSCheckInTime*": "2026/10/17 09:39:50"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792223863397,
+          "endedAt": 1792223863400,
+          "fields": {
+            "pid": 44316,
+            "LSDisplayName": "Nava Web Content",
+            "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+            "LSApplicationMemberCoalitionIDKey": 3168,
+            "LSASN": "ASN:0x0-0x9f09f:",
+            "LSCheckInTime*": "2026/10/17 09:39:50"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    "44317:1792201190:461005": {
+      "pid": 44317,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2768258096,
+      "birthSec": 1792201190,
+      "birthUsec": 461005,
+      "birthKey": "44317:1792201190:461005",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking",
+      "firstSeenAt": 1792223862837,
+      "lastSeenAt": 1792223863456,
+      "preexisting": true,
+      "sampleCount": 7,
+      "responsiblePid": 44306,
+      "responsibleIdentity": {
+        "pid": 44306,
+        "ppid": 1,
+        "status": 2,
+        "flags": 25183248,
+        "birthSec": 1792201190,
+        "birthUsec": 266781,
+        "birthKey": "44306:1792201190:266781",
+        "executable": "/Applications/Nava.app/Contents/MacOS/nava"
+      },
+      "ls": [
+        {
+          "at": 1792223862894,
+          "endedAt": 1792223862899,
+          "fields": {
+            "pid": 44317,
+            "LSDisplayName": "Nava Networking",
+            "CFBundleIdentifier": "com.apple.WebKit.Networking",
+            "LSApplicationMemberCoalitionIDKey": 3168,
+            "LSASN": "ASN:0x0-0x9d09d:",
+            "LSCheckInTime*": "2026/10/17 09:39:50"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792223863398,
+          "endedAt": 1792223863401,
+          "fields": {
+            "pid": 44317,
+            "LSDisplayName": "Nava Networking",
+            "CFBundleIdentifier": "com.apple.WebKit.Networking",
+            "LSApplicationMemberCoalitionIDKey": 3168,
+            "LSASN": "ASN:0x0-0x9d09d:",
+            "LSCheckInTime*": "2026/10/17 09:39:50"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    }
+  },
+  "samples": [
+    {
+      "psStartedAt": 1792223862837,
+      "at": 1792223862873,
+      "processes": [
+        {
+          "pid": 831,
+          "birthKey": "831:1792167662:361541",
+          "stat": "Ss",
+          "rssKiB": 40832,
+          "cpuTime": "1:27.76"
+        },
+        {
+          "pid": 1396,
+          "birthKey": "1396:1792167719:745806",
+          "stat": "Ss",
+          "rssKiB": 16768,
+          "cpuTime": "0:16.81"
+        },
+        {
+          "pid": 1398,
+          "birthKey": "1398:1792167719:751596",
+          "stat": "Ss",
+          "rssKiB": 17568,
+          "cpuTime": "0:02.28"
+        },
+        {
+          "pid": 1402,
+          "birthKey": "1402:1792167719:893385",
+          "stat": "Ss",
+          "rssKiB": 6464,
+          "cpuTime": "0:00.51"
+        },
+        {
+          "pid": 1471,
+          "birthKey": "1471:1792167728:820831",
+          "stat": "Ss",
+          "rssKiB": 150544,
+          "cpuTime": "2:34.09"
+        },
+        {
+          "pid": 25585,
+          "birthKey": "25585:1792219033:50285",
+          "stat": "Ss",
+          "rssKiB": 1266912,
+          "cpuTime": "2:38.57"
+        },
+        {
+          "pid": 32356,
+          "birthKey": "32356:1792221850:29207",
+          "stat": "Ss",
+          "rssKiB": 173888,
+          "cpuTime": "0:02.16"
+        },
+        {
+          "pid": 32673,
+          "birthKey": "32673:1792222003:755268",
+          "stat": "Ss",
+          "rssKiB": 61632,
+          "cpuTime": "0:00.40"
+        },
+        {
+          "pid": 36771,
+          "birthKey": "36771:1792207019:506589",
+          "stat": "Ss",
+          "rssKiB": 6976,
+          "cpuTime": "0:00.36"
+        },
+        {
+          "pid": 36989,
+          "birthKey": "36989:1792223585:815280",
+          "stat": "Ss",
+          "rssKiB": 41120,
+          "cpuTime": "0:00.17"
+        },
+        {
+          "pid": 42411,
+          "birthKey": "42411:1792211022:343187",
+          "stat": "Ss",
+          "rssKiB": 2314016,
+          "cpuTime": "21:57.01"
+        },
+        {
+          "pid": 42412,
+          "birthKey": "42412:1792211022:426806",
+          "stat": "Ss",
+          "rssKiB": 41792,
+          "cpuTime": "0:08.48"
+        },
+        {
+          "pid": 44315,
+          "birthKey": "44315:1792201190:437368",
+          "stat": "Ss",
+          "rssKiB": 19888,
+          "cpuTime": "0:03.08"
+        },
+        {
+          "pid": 44316,
+          "birthKey": "44316:1792201190:443830",
+          "stat": "Ss",
+          "rssKiB": 25216,
+          "cpuTime": "0:08.41"
+        },
+        {
+          "pid": 44317,
+          "birthKey": "44317:1792201190:461005",
+          "stat": "Ss",
+          "rssKiB": 6672,
+          "cpuTime": "0:00.51"
+        }
+      ]
+    },
+    {
+      "psStartedAt": 1792223862942,
+      "at": 1792223862971,
+      "processes": [
+        {
+          "pid": 831,
+          "birthKey": "831:1792167662:361541",
+          "stat": "Ss",
+          "rssKiB": 40832,
+          "cpuTime": "1:27.76"
+        },
+        {
+          "pid": 1396,
+          "birthKey": "1396:1792167719:745806",
+          "stat": "Ss",
+          "rssKiB": 16768,
+          "cpuTime": "0:16.81"
+        },
+        {
+          "pid": 1398,
+          "birthKey": "1398:1792167719:751596",
+          "stat": "Ss",
+          "rssKiB": 17568,
+          "cpuTime": "0:02.28"
+        },
+        {
+          "pid": 1402,
+          "birthKey": "1402:1792167719:893385",
+          "stat": "Ss",
+          "rssKiB": 6464,
+          "cpuTime": "0:00.51"
+        },
+        {
+          "pid": 1471,
+          "birthKey": "1471:1792167728:820831",
+          "stat": "Ss",
+          "rssKiB": 150544,
+          "cpuTime": "2:34.09"
+        },
+        {
+          "pid": 25585,
+          "birthKey": "25585:1792219033:50285",
+          "stat": "Ss",
+          "rssKiB": 1266912,
+          "cpuTime": "2:38.57"
+        },
+        {
+          "pid": 32356,
+          "birthKey": "32356:1792221850:29207",
+          "stat": "Ss",
+          "rssKiB": 173888,
+          "cpuTime": "0:02.16"
+        },
+        {
+          "pid": 32673,
+          "birthKey": "32673:1792222003:755268",
+          "stat": "Ss",
+          "rssKiB": 61632,
+          "cpuTime": "0:00.40"
+        },
+        {
+          "pid": 36771,
+          "birthKey": "36771:1792207019:506589",
+          "stat": "Ss",
+          "rssKiB": 6976,
+          "cpuTime": "0:00.36"
+        },
+        {
+          "pid": 36989,
+          "birthKey": "36989:1792223585:815280",
+          "stat": "Ss",
+          "rssKiB": 41120,
+          "cpuTime": "0:00.17"
+        },
+        {
+          "pid": 42411,
+          "birthKey": "42411:1792211022:343187",
+          "stat": "Ss",
+          "rssKiB": 2314016,
+          "cpuTime": "21:57.01"
+        },
+        {
+          "pid": 42412,
+          "birthKey": "42412:1792211022:426806",
+          "stat": "Ss",
+          "rssKiB": 41792,
+          "cpuTime": "0:08.48"
+        },
+        {
+          "pid": 44315,
+          "birthKey": "44315:1792201190:437368",
+          "stat": "Ss",
+          "rssKiB": 19888,
+          "cpuTime": "0:03.08"
+        },
+        {
+          "pid": 44316,
+          "birthKey": "44316:1792201190:443830",
+          "stat": "Ss",
+          "rssKiB": 25216,
+          "cpuTime": "0:08.41"
+        },
+        {
+          "pid": 44317,
+          "birthKey": "44317:1792201190:461005",
+          "stat": "Ss",
+          "rssKiB": 6672,
+          "cpuTime": "0:00.51"
+        }
+      ]
+    },
+    {
+      "psStartedAt": 1792223863044,
+      "at": 1792223863074,
+      "processes": [
+        {
+          "pid": 831,
+          "birthKey": "831:1792167662:361541",
+          "stat": "Ss",
+          "rssKiB": 40832,
+          "cpuTime": "1:27.76"
+        },
+        {
+          "pid": 1396,
+          "birthKey": "1396:1792167719:745806",
+          "stat": "Ss",
+          "rssKiB": 16768,
+          "cpuTime": "0:16.81"
+        },
+        {
+          "pid": 1398,
+          "birthKey": "1398:1792167719:751596",
+          "stat": "Ss",
+          "rssKiB": 17568,
+          "cpuTime": "0:02.28"
+        },
+        {
+          "pid": 1402,
+          "birthKey": "1402:1792167719:893385",
+          "stat": "Ss",
+          "rssKiB": 6464,
+          "cpuTime": "0:00.51"
+        },
+        {
+          "pid": 1471,
+          "birthKey": "1471:1792167728:820831",
+          "stat": "Ss",
+          "rssKiB": 150544,
+          "cpuTime": "2:34.09"
+        },
+        {
+          "pid": 25585,
+          "birthKey": "25585:1792219033:50285",
+          "stat": "Ss",
+          "rssKiB": 1266912,
+          "cpuTime": "2:38.57"
+        },
+        {
+          "pid": 32356,
+          "birthKey": "32356:1792221850:29207",
+          "stat": "Ss",
+          "rssKiB": 173888,
+          "cpuTime": "0:02.16"
+        },
+        {
+          "pid": 32673,
+          "birthKey": "32673:1792222003:755268",
+          "stat": "Ss",
+          "rssKiB": 61632,
+          "cpuTime": "0:00.40"
+        },
+        {
+          "pid": 36771,
+          "birthKey": "36771:1792207019:506589",
+          "stat": "Ss",
+          "rssKiB": 6976,
+          "cpuTime": "0:00.36"
+        },
+        {
+          "pid": 36989,
+          "birthKey": "36989:1792223585:815280",
+          "stat": "Ss",
+          "rssKiB": 41120,
+          "cpuTime": "0:00.17"
+        },
+        {
+          "pid": 42411,
+          "birthKey": "42411:1792211022:343187",
+          "stat": "Ss",
+          "rssKiB": 2314016,
+          "cpuTime": "21:57.02"
+        },
+        {
+          "pid": 42412,
+          "birthKey": "42412:1792211022:426806",
+          "stat": "Ss",
+          "rssKiB": 41792,
+          "cpuTime": "0:08.48"
+        },
+        {
+          "pid": 44315,
+          "birthKey": "44315:1792201190:437368",
+          "stat": "Ss",
+          "rssKiB": 19888,
+          "cpuTime": "0:03.08"
+        },
+        {
+          "pid": 44316,
+          "birthKey": "44316:1792201190:443830",
+          "stat": "Ss",
+          "rssKiB": 25216,
+          "cpuTime": "0:08.41"
+        },
+        {
+          "pid": 44317,
+          "birthKey": "44317:1792201190:461005",
+          "stat": "Ss",
+          "rssKiB": 6672,
+          "cpuTime": "0:00.51"
+        }
+      ]
+    },
+    {
+      "psStartedAt": 1792223863149,
+      "at": 1792223863175,
+      "processes": [
+        {
+          "pid": 831,
+          "birthKey": "831:1792167662:361541",
+          "stat": "Ss",
+          "rssKiB": 40832,
+          "cpuTime": "1:27.77"
+        },
+        {
+          "pid": 1396,
+          "birthKey": "1396:1792167719:745806",
+          "stat": "Ss",
+          "rssKiB": 16768,
+          "cpuTime": "0:16.81"
+        },
+        {
+          "pid": 1398,
+          "birthKey": "1398:1792167719:751596",
+          "stat": "Ss",
+          "rssKiB": 17568,
+          "cpuTime": "0:02.28"
+        },
+        {
+          "pid": 1402,
+          "birthKey": "1402:1792167719:893385",
+          "stat": "Ss",
+          "rssKiB": 6464,
+          "cpuTime": "0:00.51"
+        },
+        {
+          "pid": 1471,
+          "birthKey": "1471:1792167728:820831",
+          "stat": "Ss",
+          "rssKiB": 150544,
+          "cpuTime": "2:34.09"
+        },
+        {
+          "pid": 25585,
+          "birthKey": "25585:1792219033:50285",
+          "stat": "Ss",
+          "rssKiB": 1266912,
+          "cpuTime": "2:38.57"
+        },
+        {
+          "pid": 32356,
+          "birthKey": "32356:1792221850:29207",
+          "stat": "Ss",
+          "rssKiB": 173888,
+          "cpuTime": "0:02.16"
+        },
+        {
+          "pid": 32673,
+          "birthKey": "32673:1792222003:755268",
+          "stat": "Ss",
+          "rssKiB": 61632,
+          "cpuTime": "0:00.40"
+        },
+        {
+          "pid": 36771,
+          "birthKey": "36771:1792207019:506589",
+          "stat": "Ss",
+          "rssKiB": 6976,
+          "cpuTime": "0:00.36"
+        },
+        {
+          "pid": 36989,
+          "birthKey": "36989:1792223585:815280",
+          "stat": "Ss",
+          "rssKiB": 41120,
+          "cpuTime": "0:00.17"
+        },
+        {
+          "pid": 42411,
+          "birthKey": "42411:1792211022:343187",
+          "stat": "Ss",
+          "rssKiB": 2314016,
+          "cpuTime": "21:57.03"
+        },
+        {
+          "pid": 42412,
+          "birthKey": "42412:1792211022:426806",
+          "stat": "Ss",
+          "rssKiB": 41792,
+          "cpuTime": "0:08.48"
+        },
+        {
+          "pid": 44315,
+          "birthKey": "44315:1792201190:437368",
+          "stat": "Ss",
+          "rssKiB": 19888,
+          "cpuTime": "0:03.08"
+        },
+        {
+          "pid": 44316,
+          "birthKey": "44316:1792201190:443830",
+          "stat": "Ss",
+          "rssKiB": 25216,
+          "cpuTime": "0:08.41"
+        },
+        {
+          "pid": 44317,
+          "birthKey": "44317:1792201190:461005",
+          "stat": "Ss",
+          "rssKiB": 6672,
+          "cpuTime": "0:00.51"
+        }
+      ]
+    },
+    {
+      "psStartedAt": 1792223863250,
+      "at": 1792223863276,
+      "processes": [
+        {
+          "pid": 831,
+          "birthKey": "831:1792167662:361541",
+          "stat": "Ss",
+          "rssKiB": 40832,
+          "cpuTime": "1:27.77"
+        },
+        {
+          "pid": 1396,
+          "birthKey": "1396:1792167719:745806",
+          "stat": "Ss",
+          "rssKiB": 16768,
+          "cpuTime": "0:16.81"
+        },
+        {
+          "pid": 1398,
+          "birthKey": "1398:1792167719:751596",
+          "stat": "Ss",
+          "rssKiB": 17568,
+          "cpuTime": "0:02.28"
+        },
+        {
+          "pid": 1402,
+          "birthKey": "1402:1792167719:893385",
+          "stat": "Ss",
+          "rssKiB": 6464,
+          "cpuTime": "0:00.51"
+        },
+        {
+          "pid": 1471,
+          "birthKey": "1471:1792167728:820831",
+          "stat": "Ss",
+          "rssKiB": 150544,
+          "cpuTime": "2:34.09"
+        },
+        {
+          "pid": 25585,
+          "birthKey": "25585:1792219033:50285",
+          "stat": "Ss",
+          "rssKiB": 1266912,
+          "cpuTime": "2:38.57"
+        },
+        {
+          "pid": 32356,
+          "birthKey": "32356:1792221850:29207",
+          "stat": "Ss",
+          "rssKiB": 173888,
+          "cpuTime": "0:02.16"
+        },
+        {
+          "pid": 32673,
+          "birthKey": "32673:1792222003:755268",
+          "stat": "Ss",
+          "rssKiB": 61632,
+          "cpuTime": "0:00.40"
+        },
+        {
+          "pid": 36771,
+          "birthKey": "36771:1792207019:506589",
+          "stat": "Ss",
+          "rssKiB": 6976,
+          "cpuTime": "0:00.36"
+        },
+        {
+          "pid": 36989,
+          "birthKey": "36989:1792223585:815280",
+          "stat": "Ss",
+          "rssKiB": 41120,
+          "cpuTime": "0:00.17"
+        },
+        {
+          "pid": 42411,
+          "birthKey": "42411:1792211022:343187",
+          "stat": "Ss",
+          "rssKiB": 2314016,
+          "cpuTime": "21:57.04"
+        },
+        {
+          "pid": 42412,
+          "birthKey": "42412:1792211022:426806",
+          "stat": "Ss",
+          "rssKiB": 41792,
+          "cpuTime": "0:08.48"
+        },
+        {
+          "pid": 44315,
+          "birthKey": "44315:1792201190:437368",
+          "stat": "Ss",
+          "rssKiB": 19888,
+          "cpuTime": "0:03.08"
+        },
+        {
+          "pid": 44316,
+          "birthKey": "44316:1792201190:443830",
+          "stat": "Ss",
+          "rssKiB": 25216,
+          "cpuTime": "0:08.41"
+        },
+        {
+          "pid": 44317,
+          "birthKey": "44317:1792201190:461005",
+          "stat": "Ss",
+          "rssKiB": 6672,
+          "cpuTime": "0:00.51"
+        }
+      ]
+    },
+    {
+      "psStartedAt": 1792223863355,
+      "at": 1792223863385,
+      "processes": [
+        {
+          "pid": 831,
+          "birthKey": "831:1792167662:361541",
+          "stat": "Ss",
+          "rssKiB": 40832,
+          "cpuTime": "1:27.77"
+        },
+        {
+          "pid": 1396,
+          "birthKey": "1396:1792167719:745806",
+          "stat": "Ss",
+          "rssKiB": 16768,
+          "cpuTime": "0:16.81"
+        },
+        {
+          "pid": 1398,
+          "birthKey": "1398:1792167719:751596",
+          "stat": "Ss",
+          "rssKiB": 17568,
+          "cpuTime": "0:02.28"
+        },
+        {
+          "pid": 1402,
+          "birthKey": "1402:1792167719:893385",
+          "stat": "Ss",
+          "rssKiB": 6464,
+          "cpuTime": "0:00.51"
+        },
+        {
+          "pid": 1471,
+          "birthKey": "1471:1792167728:820831",
+          "stat": "Ss",
+          "rssKiB": 150544,
+          "cpuTime": "2:34.09"
+        },
+        {
+          "pid": 25585,
+          "birthKey": "25585:1792219033:50285",
+          "stat": "Ss",
+          "rssKiB": 1266912,
+          "cpuTime": "2:38.57"
+        },
+        {
+          "pid": 32356,
+          "birthKey": "32356:1792221850:29207",
+          "stat": "Ss",
+          "rssKiB": 173888,
+          "cpuTime": "0:02.16"
+        },
+        {
+          "pid": 32673,
+          "birthKey": "32673:1792222003:755268",
+          "stat": "Ss",
+          "rssKiB": 61632,
+          "cpuTime": "0:00.40"
+        },
+        {
+          "pid": 36771,
+          "birthKey": "36771:1792207019:506589",
+          "stat": "Ss",
+          "rssKiB": 6976,
+          "cpuTime": "0:00.36"
+        },
+        {
+          "pid": 36989,
+          "birthKey": "36989:1792223585:815280",
+          "stat": "Ss",
+          "rssKiB": 41120,
+          "cpuTime": "0:00.17"
+        },
+        {
+          "pid": 42411,
+          "birthKey": "42411:1792211022:343187",
+          "stat": "Ss",
+          "rssKiB": 2314016,
+          "cpuTime": "21:57.04"
+        },
+        {
+          "pid": 42412,
+          "birthKey": "42412:1792211022:426806",
+          "stat": "Ss",
+          "rssKiB": 41792,
+          "cpuTime": "0:08.48"
+        },
+        {
+          "pid": 44315,
+          "birthKey": "44315:1792201190:437368",
+          "stat": "Ss",
+          "rssKiB": 19888,
+          "cpuTime": "0:03.08"
+        },
+        {
+          "pid": 44316,
+          "birthKey": "44316:1792201190:443830",
+          "stat": "Ss",
+          "rssKiB": 25216,
+          "cpuTime": "0:08.41"
+        },
+        {
+          "pid": 44317,
+          "birthKey": "44317:1792201190:461005",
+          "stat": "Ss",
+          "rssKiB": 6672,
+          "cpuTime": "0:00.51"
+        }
+      ]
+    },
+    {
+      "psStartedAt": 1792223863456,
+      "at": 1792223863482,
+      "processes": [
+        {
+          "pid": 831,
+          "birthKey": "831:1792167662:361541",
+          "stat": "Ss",
+          "rssKiB": 40832,
+          "cpuTime": "1:27.77"
+        },
+        {
+          "pid": 1396,
+          "birthKey": "1396:1792167719:745806",
+          "stat": "Ss",
+          "rssKiB": 16768,
+          "cpuTime": "0:16.81"
+        },
+        {
+          "pid": 1398,
+          "birthKey": "1398:1792167719:751596",
+          "stat": "Ss",
+          "rssKiB": 17568,
+          "cpuTime": "0:02.28"
+        },
+        {
+          "pid": 1402,
+          "birthKey": "1402:1792167719:893385",
+          "stat": "Ss",
+          "rssKiB": 6464,
+          "cpuTime": "0:00.51"
+        },
+        {
+          "pid": 1471,
+          "birthKey": "1471:1792167728:820831",
+          "stat": "Ss",
+          "rssKiB": 150640,
+          "cpuTime": "2:34.09"
+        },
+        {
+          "pid": 25585,
+          "birthKey": "25585:1792219033:50285",
+          "stat": "Ss",
+          "rssKiB": 1266912,
+          "cpuTime": "2:38.57"
+        },
+        {
+          "pid": 32356,
+          "birthKey": "32356:1792221850:29207",
+          "stat": "Ss",
+          "rssKiB": 173888,
+          "cpuTime": "0:02.16"
+        },
+        {
+          "pid": 32673,
+          "birthKey": "32673:1792222003:755268",
+          "stat": "Ss",
+          "rssKiB": 61632,
+          "cpuTime": "0:00.40"
+        },
+        {
+          "pid": 36771,
+          "birthKey": "36771:1792207019:506589",
+          "stat": "Ss",
+          "rssKiB": 6976,
+          "cpuTime": "0:00.36"
+        },
+        {
+          "pid": 36989,
+          "birthKey": "36989:1792223585:815280",
+          "stat": "Ss",
+          "rssKiB": 41120,
+          "cpuTime": "0:00.17"
+        },
+        {
+          "pid": 42411,
+          "birthKey": "42411:1792211022:343187",
+          "stat": "Ss",
+          "rssKiB": 2314032,
+          "cpuTime": "21:57.06"
+        },
+        {
+          "pid": 42412,
+          "birthKey": "42412:1792211022:426806",
+          "stat": "Ss",
+          "rssKiB": 41792,
+          "cpuTime": "0:08.48"
+        },
+        {
+          "pid": 44315,
+          "birthKey": "44315:1792201190:437368",
+          "stat": "Ss",
+          "rssKiB": 19888,
+          "cpuTime": "0:03.08"
+        },
+        {
+          "pid": 44316,
+          "birthKey": "44316:1792201190:443830",
+          "stat": "Ss",
+          "rssKiB": 25216,
+          "cpuTime": "0:08.41"
+        },
+        {
+          "pid": 44317,
+          "birthKey": "44317:1792201190:461005",
+          "stat": "Ss",
+          "rssKiB": 6672,
+          "cpuTime": "0:00.51"
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "endedAt": 1792223863556
+}

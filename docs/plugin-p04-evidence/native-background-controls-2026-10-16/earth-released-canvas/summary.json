@@ -1,0 +1,42 @@
+{
+  "before": {
+    "at": 1792157772885,
+    "host": {
+      "pid": 2800,
+      "coalition": 736,
+      "identifier": "com.nanomusic.p4control.earthr1792156645287"
+    },
+    "page": {
+      "pid": 2822,
+      "coalition": 736,
+      "identifier": "com.apple.WebKit.WebContent"
+    }
+  },
+  "after": {
+    "at": 1792157773710,
+    "host": {
+      "pid": 2800,
+      "coalition": 736,
+      "identifier": "com.nanomusic.p4control.earthr1792156645287"
+    },
+    "page": {
+      "pid": 2822,
+      "coalition": 736,
+      "identifier": "com.apple.WebKit.WebContent"
+    }
+  },
+  "arm": "earth",
+  "count": 0,
+  "objects": [],
+  "commands": [
+    {
+      "label": "context-addresses",
+      "at": 1792157772885,
+      "endedAt": 1792157773703,
+      "exitCode": 0
+    }
+  ],
+  "complete": true,
+  "scope": "Post-natural/recovery; pointer candidates, not reference-count strong ownership or leak count. Pseudonyms preserve pointer equality within scan; hashed tokens compare same-process scans only. Raw addresses/content not persisted. Queries can pause/touch memory.",
+  "thresholdsChanged": false
+}

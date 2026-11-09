@@ -1,0 +1,33 @@
+{
+  "plan": {
+    "writtenAt": 1792061615623,
+    "mode": "soak-late",
+    "actions": [
+      "footprint -p PID --noCategories -j FILE",
+      "heap --sortBySize --noContent --quiet PID"
+    ],
+    "gc": "none forced",
+    "pauseWarning": "Heap walking may briefly pause/touch the target; duration recorded. Not performed during timed render comparisons."
+  },
+  "samples": [
+    {
+      "label": "soak-late",
+      "at": 1792062656331,
+      "durationMs": 1069,
+      "pid": 56743,
+      "coalitionId": 35763,
+      "rssKiB": 327824,
+      "rssAt": 1792062656139,
+      "footprintBytes": 176588048,
+      "performanceMeasureObjects": 46805,
+      "performanceMeasureObjectBytes": 2246640,
+      "mallocNodes": 541714,
+      "mallocBytes": 152148336,
+      "footprintSource": "soak-late-footprint.json",
+      "heapSource": "soak-late-heap.txt"
+    }
+  ],
+  "errors": [],
+  "stopReason": "planned snapshots complete",
+  "endedAt": 1792062657401
+}

@@ -185,8 +185,8 @@ test("two size windows grow petals after birth and shrink them before death", ()
 
 // Exercise the actual CPU simulation and Three attributes without needing a
 // WebGL context. No alternate lifecycle implementation is used by this test.
-function particleSimulation(preset: Record<string, unknown>) {
-  const ir = parseSceneIr({ objects: [{ id: "probe", particle: "particles/probe.json" }] }, undefined, {
+function particleSimulation(preset: Record<string, unknown>, instanceoverride: Record<string, unknown> = {}) {
+  const ir = parseSceneIr({ objects: [{ id: "probe", particle: "particles/probe.json", instanceoverride }] }, undefined, {
     "particles/probe.json": {
       emitter: [{ name: "boxrandom", rate: 2, min: "0 0 0", max: "0 0 0" }],
       initializer: [{ name: "lifetimerandom", min: 0.4, max: 0.4 }],
@@ -212,6 +212,21 @@ function particleSimulation(preset: Record<string, unknown>) {
   };
   return { runtime, node, advance };
 }
+
+test("particle opacity follows linked settings for living sprites without multiplying twice", () => {
+  const { runtime, node, advance } = particleSimulation({
+    emitter: [{ name: "boxrandom", rate: 0, instantaneous: 1 }],
+    initializer: [{ name: "lifetimerandom", min: 10, max: 10 }],
+    operator: [{ name: "movement" }],
+  }, { alpha: { user: "lightOpacity", value: 0.16 } });
+  assert.equal(node.source.instanceOverride.alpha, 0.16);
+  advance(0.1);
+  const alphas = node.points.geometry.getAttribute("particleAlpha");
+  assert.ok(Math.abs(alphas.array[0] - node.baseAlphas[0] * 0.16) < 1e-6);
+  runtime.userPropertyValues = { lightOpacity: 0.4 };
+  advance(0.1);
+  assert.ok(Math.abs(alphas.array[0] - node.baseAlphas[0] * 0.4) < 1e-6);
+});
 
 test("a low-rate emitter stays at rate times lifetime instead of accumulating immortal respawns", () => {
   const { node, advance } = particleSimulation({});

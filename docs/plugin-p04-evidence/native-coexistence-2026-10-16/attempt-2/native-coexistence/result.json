@@ -1,0 +1,1119 @@
+{
+  "schemaVersion": 1,
+  "startedAt": 1792084181898,
+  "scope": "Complete packaged App, production React, real native backend, explicit QA observation/fault probes; not uninstrumented performance or all Scene material corpus",
+  "thresholdsChanged": false,
+  "windows": "pending",
+  "p5Started": false,
+  "results": [
+    {
+      "case": "spatial",
+      "name": "select-skin",
+      "at": 1792084185229,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 1.7181604163297446,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "select-effect",
+      "at": 1792084185540,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 2.0284902922885055,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "select-lyrics",
+      "at": 1792084185852,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 2.336898791005003,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "select-skin+effect+lyrics",
+      "at": 1792084186167,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 2.6535650416658556,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "disable-skin",
+      "at": 1792084186483,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 2.97029954164188,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "enable-skin",
+      "at": 1792084186802,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 3.2870288336758953,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "disable-effect",
+      "at": 1792084187119,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 3.60364254099886,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "enable-effect",
+      "at": 1792084187432,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 3.918563873986552,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "disable-lyrics",
+      "at": 1792084187744,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 4.22910866602452,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "enable-lyrics",
+      "at": 1792084188064,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 4.547982083328854,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "disable-package",
+      "at": 1792084188374,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 4.861087166713249,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "enable-package",
+      "at": 1792084188682,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 5.169646499703441,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "revoke-lyrics",
+      "at": 1792084188987,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 5.475400707656811,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "restore-grants",
+      "at": 1792084189292,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 5.77982445796851,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "enter-safe",
+      "at": 1792084189600,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 6.087028374652169,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "leave-safe",
+      "at": 1792084189908,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 6.394621999645858,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "upgrade",
+      "at": 1792084190230,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 6.715647124998979,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "rollback",
+      "at": 1792084190545,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 7.031786916643914,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "single-effect-context-fault",
+      "at": 1792084191174,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 7.659004041039399,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "manual-retry",
+      "at": 1792084191482,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 7.970172832674182,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    },
+    {
+      "case": "spatial",
+      "name": "uninstall-retain-settings",
+      "at": 1792084191788,
+      "checks": {
+        "sameRoot": true,
+        "originalNodesConnected": true,
+        "sameNodes": true,
+        "sameMedia": true,
+        "sameVolume": true,
+        "playing": true,
+        "forward": true,
+        "sameMediaLifecycle": true,
+        "sameQueue": true,
+        "sameControls": true,
+        "sameVisualPreference": true,
+        "sameNativeBackgroundCalls": true,
+        "externalVideoContinuous": true,
+        "visible": true
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 8.275254749993392,
+        "duration": 600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "background": null
+    }
+  ],
+  "cases": [
+    {
+      "name": "spatial",
+      "lyricsAllowed": false,
+      "baseline": {
+        "ids": [
+          19,
+          12
+        ],
+        "main": {
+          "id": 2,
+          "source": 1,
+          "time": 1.4032746250463017,
+          "duration": 600,
+          "volume": 0.08,
+          "muted": false,
+          "paused": false,
+          "readyState": 4,
+          "connected": false,
+          "events": {
+            "explicitLoad": 1,
+            "emptied": 1,
+            "play": 1,
+            "loadstart": 1,
+            "loadedmetadata": 1
+          }
+        },
+        "background": null,
+        "resources": {
+          "timers": 1,
+          "intervals": 1,
+          "raf": 2,
+          "objectUrls": 0,
+          "activeSessions": 0,
+          "pending": 0,
+          "assetBytes": 0,
+          "sessionObjectUrls": 0,
+          "weakLiveDisposedSessions": 0,
+          "videosWithSource": 0,
+          "detachedPlayingVideos": 0,
+          "retiredCanvases": [
+            {
+              "id": 13,
+              "width": 2821,
+              "height": 160
+            },
+            {
+              "id": 14,
+              "width": 1840,
+              "height": 160
+            },
+            {
+              "id": 15,
+              "width": 1595,
+              "height": 160
+            },
+            {
+              "id": 16,
+              "width": 1472,
+              "height": 160
+            },
+            {
+              "id": 17,
+              "width": 1595,
+              "height": 160
+            },
+            {
+              "id": 18,
+              "width": 1349,
+              "height": 160
+            }
+          ],
+          "removedEffects": []
+        },
+        "scheduler": {
+          "subscribers": 3
+        },
+        "native": {}
+      }
+    }
+  ],
+  "runtime": {
+    "production": true,
+    "development": false,
+    "reactVersion": "19.2.7",
+    "viewport": {
+      "width": 1280,
+      "height": 820,
+      "dpr": 2
+    },
+    "measureEntries": 0
+  },
+  "status": "failed",
+  "error": "Error: case spatial resource release: {\"value\":{\"nativeInstances\":true,\"staging\":true,\"sessions\":true,\"pending\":true,\"assetBytes\":true,\"sessionUrls\":true,\"urls\":true,\"timers\":true,\"intervals\":true,\"raf\":true,\"scheduler\":true,\"detachedPlayingVideos\":true,\"retiredEffectsCleared\":false,\"videoSources\":true},\"resources\":{\"timers\":0,\"intervals\":1,\"raf\":2,\"objectUrls\":0,\"activeSessions\":0,\"pending\":0,\"assetBytes\":0,\"sessionObjectUrls\":0,\"weakLiveDisposedSessions\":2,\"videosWithSource\":0,\"detachedPlayingVideos\":0,\"retiredCanvases\":[{\"id\":13,\"width\":2821,\"height\":160},{\"id\":14,\"width\":1840,\"height\":160},{\"id\":15,\"width\":1595,\"height\":160},{\"id\":16,\"width\":1472,\"height\":160},{\"id\":17,\"width\":1595,\"height\":160},{\"id\":18,\"width\":1349,\"height\":160},{\"id\":59,\"width\":0,\"height\":0}],\"removedEffects\":[{\"id\":21,\"width\":1685,\"height\":1080},{\"id\":23,\"width\":1685,\"height\":1080},{\"id\":24,\"width\":1685,\"height\":1080},{\"id\":26,\"width\":1685,\"height\":1080},{\"id\":27,\"width\":1685,\"height\":1080},{\"id\":29,\"width\":1685,\"height\":1080},{\"id\":31,\"width\":1685,\"height\":1080},{\"id\":32,\"width\":1685,\"height\":1080},{\"id\":34,\"width\":1685,\"height\":1080},{\"id\":35,\"width\":1685,\"height\":1080},{\"id\":37,\"width\":1685,\"height\":1080},{\"id\":39,\"width\":1685,\"height\":1080},{\"id\":40,\"width\":1685,\"height\":1080},{\"id\":42,\"width\":1685,\"height\":1080},{\"id\":43,\"width\":1685,\"height\":1080},{\"id\":45,\"width\":1685,\"height\":1080},{\"id\":47,\"width\":1685,\"height\":1080},{\"id\":49,\"width\":1685,\"height\":1080},{\"id\":51,\"width\":1685,\"height\":1080},{\"id\":53,\"width\":1685,\"height\":1080},{\"id\":55,\"width\":1685,\"height\":1080},{\"id\":57,\"width\":300,\"height\":150},{\"id\":59,\"width\":1685,\"height\":1080}]},\"baseline\":{\"timers\":1,\"intervals\":1,\"raf\":2,\"objectUrls\":0,\"activeSessions\":0,\"pending\":0,\"assetBytes\":0,\"sessionObjectUrls\":0,\"weakLiveDisposedSessions\":0,\"videosWithSource\":0,\"detachedPlayingVideos\":0,\"retiredCanvases\":[{\"id\":13,\"width\":2821,\"height\":160},{\"id\":14,\"width\":1840,\"height\":160},{\"id\":15,\"width\":1595,\"height\":160},{\"id\":16,\"width\":1472,\"height\":160},{\"id\":17,\"width\":1595,\"height\":160},{\"id\":18,\"width\":1349,\"height\":160}],\"removedEffects\":[]}}",
+  "stack": "v@tauri://localhost/assets/coexistence-native-DBsahXnL.js:2:5927\n@tauri://localhost/assets/coexistence-native-DBsahXnL.js:2:10059\n@tauri://localhost/assets/coexistence-native-DBsahXnL.js:2:13255\nasync R@tauri://localhost/assets/coexistence-native-DBsahXnL.js",
+  "resourcesAtFailure": {
+    "timers": 0,
+    "intervals": 1,
+    "raf": 2,
+    "objectUrls": 0,
+    "activeSessions": 0,
+    "pending": 0,
+    "assetBytes": 0,
+    "sessionObjectUrls": 0,
+    "weakLiveDisposedSessions": 2,
+    "videosWithSource": 0,
+    "detachedPlayingVideos": 0,
+    "retiredCanvases": [
+      {
+        "id": 13,
+        "width": 2821,
+        "height": 160
+      },
+      {
+        "id": 14,
+        "width": 1840,
+        "height": 160
+      },
+      {
+        "id": 15,
+        "width": 1595,
+        "height": 160
+      },
+      {
+        "id": 16,
+        "width": 1472,
+        "height": 160
+      },
+      {
+        "id": 17,
+        "width": 1595,
+        "height": 160
+      },
+      {
+        "id": 18,
+        "width": 1349,
+        "height": 160
+      },
+      {
+        "id": 59,
+        "width": 0,
+        "height": 0
+      }
+    ],
+    "removedEffects": [
+      {
+        "id": 21,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 23,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 24,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 26,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 27,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 29,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 31,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 32,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 34,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 35,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 37,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 39,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 40,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 42,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 43,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 45,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 47,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 49,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 51,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 53,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 55,
+        "width": 1685,
+        "height": 1080
+      },
+      {
+        "id": 57,
+        "width": 300,
+        "height": 150
+      },
+      {
+        "id": 59,
+        "width": 1685,
+        "height": 1080
+      }
+    ]
+  },
+  "nativeAtFailure": {
+    "instances": 0,
+    "staging": 0
+  },
+  "nativeBackgroundCalls": {},
+  "errors": [],
+  "endedAt": 1792084192098
+}

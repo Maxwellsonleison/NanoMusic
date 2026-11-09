@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/Users/cevil/develop/NanoMusic/scripts/extensions/theme-warm-recovery-run.py", line 154, in <module>
+    if __name__=='__main__': main()
+  File "/Users/cevil/develop/NanoMusic/scripts/extensions/theme-warm-recovery-run.py", line 150, in main
+    for manifest in pair['arms']:results.append(run_arm(manifest,output/manifest['arm'],source))
+  File "/Users/cevil/develop/NanoMusic/scripts/extensions/theme-warm-recovery-run.py", line 39, in run_arm
+    assert observer.poll() is None; time.sleep(.1)
+AssertionError

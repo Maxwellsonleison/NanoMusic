@@ -184,6 +184,14 @@ function staticModuleInitializer(value: unknown, allowVectorInitializers = false
   if (!value) return undefined;
   const node = ast(value);
   if (allowVectorInitializers && node.type === "Identifier" && Object.hasOwn(previousState, node.name)) return cloneValue(previousState[node.name]);
+  if (allowVectorInitializers && node.type === "BinaryExpression" && ["+", "-", "*", "/"].includes(node.operator)) {
+    const left = staticModuleInitializer(node.left, true, previousState);
+    const right = staticModuleInitializer(node.right, true, previousState);
+    if (typeof left !== "number" || typeof right !== "number") throw new VmFault("static arithmetic requires numbers");
+    const result = node.operator === "+" ? left + right : node.operator === "-" ? left - right : node.operator === "*" ? left * right : left / right;
+    if (!Number.isFinite(result)) throw new VmFault("static arithmetic must be finite");
+    return result;
+  }
   if (allowVectorInitializers && node.type === "NewExpression") {
     const callee = ast(node.callee);
     if (callee.type !== "Identifier" || !["Vec2", "Vec3"].includes(callee.name)) throw new VmFault("only literal Vec2/Vec3 module initializers are allowed");
@@ -198,13 +206,15 @@ function staticModuleInitializer(value: unknown, allowVectorInitializers = false
     const calleeObject = callee.type === "MemberExpression" ? ast(callee.object) : undefined;
     const argumentObject = argument.type === "MemberExpression" ? ast(argument.object) : undefined;
     const resolutionName = argument.type === "MemberExpression" ? staticMemberName(argument) : undefined;
-    const resolution = resolutionName === "AUDIO_RESOLUTION_16" ? 16
+    const literalResolution = allowVectorInitializers && (argument.type === "Literal" || argument.type === "Identifier")
+      ? staticModuleInitializer(argument, true, previousState) : undefined;
+    const resolution = literalResolution === 16 || literalResolution === 32 || literalResolution === 64 ? literalResolution : resolutionName === "AUDIO_RESOLUTION_16" ? 16
       : resolutionName === "AUDIO_RESOLUTION_32" ? 32
         : resolutionName === "AUDIO_RESOLUTION_64" ? 64
           : undefined;
     if (callee.type === "MemberExpression" && staticMemberName(callee) === "registerAudioBuffers"
       && calleeObject?.type === "Identifier" && calleeObject.name === "engine"
-      && argumentObject?.type === "Identifier" && argumentObject.name === "engine" && resolution) {
+      && (literalResolution !== undefined || (argumentObject?.type === "Identifier" && argumentObject.name === "engine")) && resolution) {
       return { __vmKind: "audio-buffer", resolution };
     }
   }

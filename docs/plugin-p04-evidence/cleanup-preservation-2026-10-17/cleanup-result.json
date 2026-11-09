@@ -1,0 +1,36 @@
+{
+  "startedAt": 1792221664.466306,
+  "plan": "cleanup-plan.json",
+  "openFileCheck": {
+    "exitCode": 1,
+    "stdout": "",
+    "stderr": ""
+  },
+  "activeBuildTestProcesses": [],
+  "deleted": [
+    "/Users/cevil/develop/NanoMusic/src-tauri/target/debug/deps",
+    "/Users/cevil/develop/NanoMusic/src-tauri/target/debug/build",
+    "/Users/cevil/develop/NanoMusic/src-tauri/target/debug/incremental",
+    "/Users/cevil/develop/NanoMusic/src-tauri/target/debug/.fingerprint",
+    "/Users/cevil/develop/NanoMusic/src-tauri/target/release/deps",
+    "/Users/cevil/develop/NanoMusic/src-tauri/target/release/build",
+    "/Users/cevil/develop/NanoMusic/src-tauri/target/release/incremental",
+    "/Users/cevil/develop/NanoMusic/src-tauri/target/release/.fingerprint",
+    "/Users/cevil/develop/NanoMusic/src-tauri/target/aarch64-apple-darwin/release/deps",
+    "/Users/cevil/develop/NanoMusic/src-tauri/target/aarch64-apple-darwin/release/build",
+    "/Users/cevil/develop/NanoMusic/src-tauri/target/aarch64-apple-darwin/release/incremental",
+    "/Users/cevil/develop/NanoMusic/src-tauri/target/aarch64-apple-darwin/release/.fingerprint",
+    "/Users/cevil/develop/NanoMusic/src-tauri/target/x86_64-apple-darwin/release/deps",
+    "/Users/cevil/develop/NanoMusic/src-tauri/target/x86_64-apple-darwin/release/build",
+    "/Users/cevil/develop/NanoMusic/src-tauri/target/x86_64-apple-darwin/release/incremental",
+    "/Users/cevil/develop/NanoMusic/src-tauri/target/x86_64-apple-darwin/release/.fingerprint"
+  ],
+  "scope": "Generated compiler caches only; all bundles/root binaries/raw originals retained",
+  "beforeTargetDu": "20245364\t/Users/cevil/develop/NanoMusic/src-tauri/target\n",
+  "beforeDf": "Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on\n/dev/disk3s5   482746452 181938800 274371220    40%  960047 2743712200    0%   /System/Volumes/Data\n",
+  "finishedAt": 1792221668.9733949,
+  "afterTargetDu": "1595916\t/Users/cevil/develop/NanoMusic/src-tauri/target\n",
+  "afterDf": "Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on\n/dev/disk3s5   482746452 163993244 292316776    36%  922373 2923167760    0%   /System/Volumes/Data\n",
+  "targetDuReductionBytes": 19097034752,
+  "note": "du/stat allocation is not exclusive APFS extents; df is system-wide and includes concurrent unrelated writes. Rebuild costs increase; product/source/candidate unchanged."
+}

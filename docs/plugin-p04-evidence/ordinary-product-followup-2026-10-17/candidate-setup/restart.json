@@ -1,0 +1,6 @@
+{
+  "hostPid": 35525,
+  "startedAt": 1792205278265,
+  "binarySha256": "35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a",
+  "reason": "Setup-only native popup AX read timeout; no performance window started"
+}

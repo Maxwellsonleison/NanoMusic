@@ -1,0 +1,18 @@
+{
+  "status": "setup blocked; no valid performance measurement",
+  "IOConsoleLocked": false,
+  "qualityConfirmed": false,
+  "ordinaryMediaImported": 2,
+  "offlinePreferencesEdited": false,
+  "runtimeJsInjected": false,
+  "xctraceRun": false,
+  "attemptHostPids": [
+    35019,
+    35525,
+    35599
+  ],
+  "termination": "Own test processes ended with SIGTERM after recording setup stall; never count as app crash",
+  "evidence": "Two /usr/bin/sample files, same binary identity and UI tool state conflicts/timeouts",
+  "windows": "pending",
+  "thresholdsChanged": false
+}

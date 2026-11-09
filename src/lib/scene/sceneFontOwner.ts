@@ -1,4 +1,4 @@
-/** Per-scene Mac font ownership: reuse exact URLs and discard late loads. */
+/** Per-scene font ownership: reuse exact URLs and discard late loads. */
 export class SceneFontOwner {
   private generation = 0;
   private readonly pending = new Map<string, Promise<FontFace>>();

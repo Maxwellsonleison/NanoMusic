@@ -1,0 +1,31 @@
+{
+  "at": 1792068228.8678532,
+  "durationMs": 1027,
+  "exitCode": 1,
+  "rendererPid": 62612,
+  "attribution": {
+    "at": 1792068227729,
+    "host": {
+      "pid": 62603,
+      "coalitionId": 40256
+    },
+    "members": [
+      {
+        "pid": 62603,
+        "coalitionId": 40256,
+        "kind": "host"
+      },
+      {
+        "pid": 62611,
+        "coalitionId": 40256,
+        "kind": "gpu"
+      },
+      {
+        "pid": 62612,
+        "coalitionId": 40256,
+        "kind": "renderer"
+      }
+    ]
+  },
+  "rendererLoggingEnvironmentKeys": []
+}

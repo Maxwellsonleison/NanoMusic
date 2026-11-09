@@ -1,0 +1,41 @@
+{
+  "at": "2026-10-15T11:18:45.794834+00:00",
+  "productSourceComparisons": {
+    "src/extensions/runtime/themeSession.ts": {
+      "sha256": "3ffc365579bd2083d424bb2dabda79c4eb5b0e3ed9be6186704bf8257f29f554",
+      "sameAsPreviousFollowup": true
+    },
+    "src/lib/macVisualPolicy.ts": {
+      "sha256": "4ef8c365fbf772a9586718e044632172ee75b3339176f8eddb716e9dca62320c",
+      "sameAsPreviousFollowup": true
+    },
+    "src/themes/MatrixEarthTheme.tsx": {
+      "sha256": "2966ea09ec45f87f1e5a1a65ed332a0511befaeb4082546358bae2fad6072c17",
+      "sameAsPreviousFollowup": true
+    },
+    "src/themes/matrixEarth/EarthBallisticSystem.ts": {
+      "sha256": "30d33b9f5732e49c045e1db6b27d9efa13187784b6dcb405ef65c76047b0b7fe",
+      "sameAsPreviousFollowup": true
+    },
+    "src-tauri/src/extensions/package.rs": {
+      "sha256": "82f69f7d0c27f796a417dae65ff7d52904b6f974274a646c8510cd0c552dfdf6",
+      "sameAsPreviousFollowup": true
+    },
+    "src-tauri/src/extensions/repository.rs": {
+      "sha256": "45699531caa6c6a833bd97b34f27d74ac1b2ac35d1c4511d0f71974e94330bb1",
+      "sameAsPreviousFollowup": true
+    },
+    "src-tauri/src/extensions/mod.rs": {
+      "sha256": "1fd7119d046c1c2288355947c64f0f6262fbd63bc7d8a63e59668cb009e17ada",
+      "sameAsPreviousFollowup": true
+    }
+  },
+  "productDistDiagnosticMarkers": {
+    "themeMemoryControl": [],
+    "memory-control-before-clear": [],
+    "react-dev-user-timing-retention-control-v1": [],
+    "theme-acceptance": [],
+    "VITE_THEME_P4_FOLLOWUP": []
+  },
+  "scope": "Targeted source comparison and frontend build only; no new release native binary claim."
+}

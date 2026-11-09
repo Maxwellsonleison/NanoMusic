@@ -1,0 +1,16 @@
+[
+  {
+    "file": "snapshots/coexistence-soak-snapshot-1.json.gz",
+    "rawBytes": 3727626,
+    "rawSha256": "f133fc507d6ad9c0491a255f32136423d0c2cc9a25cb59b375258b98f5a8845f",
+    "compressedSha256": "7b1bc3ac40846fbeef2ac0488adaea263bdfea9431d121c2d3e610aa5944828d",
+    "sanitization": "none; Inspector v3 snapshot of only isolated QA page, node IDs are snapshot IDs"
+  },
+  {
+    "file": "snapshots/coexistence-soak-snapshot-2.json.gz",
+    "rawBytes": 3281565,
+    "rawSha256": "2ae2bb20a7e54e2c47961cfddc695198d711263b14b5bae15d28db80a2459047",
+    "compressedSha256": "f6caaaab3de7980a8b554f50752abf8959fd05504176a6454456de29172cc24c",
+    "sanitization": "none; Inspector v3 snapshot of only isolated QA page, node IDs are snapshot IDs"
+  }
+]

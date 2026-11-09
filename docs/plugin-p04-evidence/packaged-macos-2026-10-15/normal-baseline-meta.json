@@ -1,0 +1,19 @@
+{
+  "at": 1792068201.0646322,
+  "hostPid": 61757,
+  "rendererPid": 61762,
+  "coalitionId": 40151,
+  "desktop": "locked per CUA; no theme interaction asserted",
+  "normal-baseline-leaks": {
+    "exitCode": 1,
+    "durationMs": 1206
+  },
+  "normal-baseline-heap": {
+    "exitCode": 0,
+    "durationMs": 795
+  },
+  "normal-baseline-vmmap": {
+    "exitCode": 0,
+    "durationMs": 555
+  }
+}

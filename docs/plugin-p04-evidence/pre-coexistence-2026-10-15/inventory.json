@@ -1,0 +1,25 @@
+{
+  "scope": "verbatim historical replacement architecture; not current coexistence acceptance",
+  "files": [
+    {
+      "source": "docs/Plugin_Architecture_Design.md",
+      "snapshot": "Plugin_Architecture_Design.md.txt",
+      "sha256": "333d0dd429c2784e2387238888ee6efd7ddff70ff33dd23aceb7f2f063001571"
+    },
+    {
+      "source": "docs/Plugin_P2_Theme_Development.md",
+      "snapshot": "Plugin_P2_Theme_Development.md.txt",
+      "sha256": "a438df24b065725035b8cc4da3c4f7649c236e0961da9ae356512916d91ab172"
+    },
+    {
+      "source": "docs/Plugin_Implementation_Plan.md",
+      "snapshot": "Plugin_Implementation_Plan.md.txt",
+      "sha256": "57b5a1b98d20618821b7ec977805d83fb08cbc6d1ca0d229ee42eb565a337765"
+    },
+    {
+      "source": "docs/Plugin_P4_Acceptance.md",
+      "snapshot": "Plugin_P4_Acceptance.md.txt",
+      "sha256": "e74375e26b9817eb1990f2c2a8cb086b519a17849a49ca7d1b469b070d52a235"
+    }
+  ]
+}

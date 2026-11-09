@@ -1,0 +1,1 @@
+{"status":"passed within native byte-read/release scope","assets":128}

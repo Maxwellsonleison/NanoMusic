@@ -1,0 +1,64 @@
+{
+  "attempts": {
+    "1": {
+      "hostPid": 18038,
+      "hostExited": true,
+      "monitorExited": true,
+      "temporaryAwakeProcessStopped": true,
+      "fixtureRootRetained": true,
+      "qaStoreRetained": true,
+      "ordinaryApplicationStoreTouched": false
+    },
+    "2": {
+      "hostPid": 24510,
+      "hostExited": true,
+      "monitorExited": true,
+      "temporaryAwakeProcessStopped": true,
+      "fixtureRootRetained": true,
+      "qaStoreRetained": true,
+      "ordinaryApplicationStoreTouched": false
+    },
+    "3": {
+      "hostPid": 25374,
+      "hostExited": true,
+      "monitorExited": true,
+      "temporaryAwakeProcessStopped": true,
+      "fixtureRootRetained": true,
+      "qaStoreRetained": true,
+      "ordinaryApplicationStoreTouched": false
+    },
+    "4": {
+      "hostPid": 31776,
+      "hostExited": true,
+      "monitorExited": true,
+      "temporaryAwakeProcessStopped": true,
+      "fixtureRootRetained": true,
+      "qaStoreRetained": true,
+      "ordinaryApplicationStoreTouched": false
+    },
+    "6": {
+      "hostPid": 51863,
+      "hostExited": true,
+      "monitorExited": true,
+      "temporaryAwakeProcessStopped": true,
+      "fixtureRootRetained": true,
+      "qaStoreRetained": true,
+      "ordinaryApplicationStoreTouched": false
+    },
+    "7": {
+      "hostPid": 58214,
+      "hostExited": true,
+      "monitorExited": true,
+      "temporaryAwakeProcessStopped": true,
+      "fixtureRootRetained": true,
+      "qaStoreRetained": true,
+      "ordinaryApplicationStoreTouched": false
+    }
+  },
+  "attempt5": "preflight locked; no app/monitor started",
+  "ordinaryRelease": "built and verified, not launched this run",
+  "ordinaryStoreTouched": false,
+  "fixturesAndQaStoresRetained": true,
+  "sharedWebKitServicesNotKilled": true,
+  "latestOwnedProcessExitObservation": "followup-process-exit-observations.json"
+}

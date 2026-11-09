@@ -1,0 +1,75 @@
+warning: nanomusic@0.1.0: src/macos_media.m:106:129: warning: unused parameter 'size' [-Wunused-parameter]
+warning: nanomusic@0.1.0:   106 |             if (image) nanoArtwork = [[MPMediaItemArtwork alloc] initWithBoundsSize:image.size requestHandler:^NSImage *(CGSize size) { return image; }];
+warning: nanomusic@0.1.0:       |                                                                                                                                 ^
+warning: nanomusic@0.1.0: 1 warning generated.
+   Compiling nanomusic v0.1.0 (/Users/cevil/develop/NanoMusic/src-tauri)
+warning: type `DownloadManagerState` is more private than the item `get_manager`
+   --> src/bilibili.rs:249:1
+    |
+249 | pub fn get_manager() -> DownloadManager {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `get_manager` is reachable at visibility `pub(crate)`
+    |
+note: but type `DownloadManagerState` is only usable at visibility `pub(self)`
+   --> src/bilibili.rs:188:1
+    |
+188 | struct DownloadManagerState {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: `#[warn(private_interfaces)]` on by default
+
+warning: fields `id` and `backup_url` are never read
+   --> src/bilibili.rs:173:5
+    |
+172 | struct AudioStream {
+    |        ----------- fields in this struct
+173 |     id: i64,
+    |     ^^
+...
+179 |     backup_url: Vec<String>,
+    |     ^^^^^^^^^^
+    |
+    = note: `AudioStream` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `cache_dir` is never read
+   --> src/bilibili.rs:191:5
+    |
+188 | struct DownloadManagerState {
+    |        -------------------- field in this struct
+...
+191 |     cache_dir: PathBuf,
+    |     ^^^^^^^^^
+
+warning: `nanomusic` (lib test) generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.75s
+     Running unittests src/lib.rs (src-tauri/target/debug/deps/nanomusic_lib-7152ffe8badfd0f9)
+
+running 26 tests
+test extensions::tests::archive_crc_and_unix_backslash_names_are_rejected ... ok
+test extensions::tests::archive_case_conflicts_including_implicit_directories_and_special_files ... ok
+test extensions::tests::local_revision_conflict_cannot_overwrite_selection ... ok
+test extensions::tests::disallowed_nested_archives_scripts_and_corrupt_media ... ok
+test extensions::tests::local_install_storage_failure_rolls_back_files_and_index ... ok
+test extensions::tests::local_install_is_inactive_idempotent_and_does_not_modify_source ... ok
+test extensions::tests::local_corrupted_installed_bytes_are_rejected_before_instance_open ... ok
+test extensions::tests::coexistence_activation_refuses_legacy_without_losing_installed_versions ... ok
+test extensions::tests::coexistence_runtime_fault_releases_only_failed_instance_until_quarantine ... ok
+test extensions::tests::local_same_version_digest_cannot_be_reused_after_uninstall ... ok
+test extensions::tests::local_recovery_only_marks_unfinished_activation_and_preserves_desired ... ok
+test extensions::tests::local_stable_activation_resets_failures_without_replacing_instance ... ok
+test extensions::tests::local_optional_retained_settings_never_restore_permissions ... ok
+test extensions::tests::local_candidate_grants_preserve_current_authority_until_version_commit ... ok
+test extensions::tests::local_unknown_state_is_read_only_and_does_not_erase_newer_data ... ok
+test extensions::tests::local_three_failures_quarantine_until_explicit_retry ... ok
+test extensions::tests::local_revocation_invalidates_native_instances_before_next_access ... ok
+test extensions::tests::native_authority_rate_and_session_limits ... ok
+test extensions::tests::native_asset_cleanup_preserves_handle_and_read_limits ... ok
+test extensions::tests::native_authority_binds_caller_digest_grants_and_owned_handles ... ok
+test extensions::tests::examples_inspect_and_archive_digest_is_content_based ... ok
+test extensions::tests::unsafe_paths_and_links_are_rejected ... ok
+test extensions::tests::staging_is_an_immutable_snapshot_and_never_half_installed ... ok
+test extensions::tests::local_trial_commit_failure_recovers_complete_old_version ... ok
+test extensions::tests::local_version_permissions_settings_and_rollback_keep_snapshots ... ok
+test extensions::tests::zip_count_text_and_expansion_limits ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 85 filtered out; finished in 0.62s
+

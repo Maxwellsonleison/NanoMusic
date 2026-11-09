@@ -1,0 +1,11 @@
+{
+  "src/dev/NativeCoexistenceBootstrap.ts": "fe4deb69387455f505c0137ccaefdcb251c02440c0e765399356a5e1434b4298",
+  "src/dev/nativeCoexistenceProbe.ts": "81f8eb33090b18b910c580758842c37f4e03dd733eef749be2a0689812514bc6",
+  "src/dev/nativeObservedCore.ts": "f5f848a1d3b9dd149ab9944b7c575393076d5dbbfd315a4bbd0b08347c799c18",
+  "scripts/extensions/theme-native-coexistence.mjs": "c58b896da94b6b71c711771385d558f25b8180e94abfc47e571df081cf443ee4",
+  "scripts/extensions/theme-native-soak-observe.mjs": "52dd87f37f79fef831c3cd74dfc2441e715c8e1eaf191fae033853d2f8ec8cd0",
+  "scripts/extensions/native-coexistence-soak-plan.v1.json": "33ed9e064410786aabd100480ce57ef81bc1f601d348853e4a6c7eba04efbb6f",
+  "scripts/extensions/native-coexistence-soak-evaluate.mjs": "f9f547309185bf95fc0f484e1ffdc2f562db4d854bbf96d6e5e005778f95760b",
+  "scripts/extensions/native-coexistence-evaluate.mjs": "66a81ae17e477a5b259e34bf80dba1771fe7b72011a656c5b1b0d01a878d174a",
+  "tests/extensions/nativeCoexistenceSoak.test.ts": "710df0980d398d3f24c80bbf6e6f3c2f3536f59d56f714a88be936a9f61fb6bb"
+}

@@ -1,0 +1,116 @@
+{
+  "6": {
+    "scope": "whole short functional run, not quiet tail; coalition verified, RSS only, no heap/VRAM/leak verdict",
+    "monitorErrors": [],
+    "kinds": {
+      "host": {
+        "pids": [
+          51863
+        ],
+        "first": {
+          "at": 1792110814416,
+          "pid": 51863,
+          "rssMiB": 182.265625
+        },
+        "last": {
+          "at": 1792110964175,
+          "pid": 51863,
+          "rssMiB": 201.21875
+        },
+        "minimumMiB": 182.125,
+        "maximumMiB": 239.375
+      },
+      "gpu": {
+        "pids": [
+          51900
+        ],
+        "first": {
+          "at": 1792110814416,
+          "pid": 51900,
+          "rssMiB": 123.203125
+        },
+        "last": {
+          "at": 1792110964175,
+          "pid": 51900,
+          "rssMiB": 101.8125
+        },
+        "minimumMiB": 83.90625,
+        "maximumMiB": 126.40625
+      },
+      "renderer": {
+        "pids": [
+          51908
+        ],
+        "first": {
+          "at": 1792110814416,
+          "pid": 51908,
+          "rssMiB": 121.3125
+        },
+        "last": {
+          "at": 1792110964175,
+          "pid": 51908,
+          "rssMiB": 276.09375
+        },
+        "minimumMiB": 121.3125,
+        "maximumMiB": 276.09375
+      }
+    }
+  },
+  "7": {
+    "scope": "whole short functional run, not quiet tail; coalition verified, RSS only, no heap/VRAM/leak verdict",
+    "monitorErrors": [],
+    "kinds": {
+      "host": {
+        "pids": [
+          58214
+        ],
+        "first": {
+          "at": 1792110998071,
+          "pid": 58214,
+          "rssMiB": 182.71875
+        },
+        "last": {
+          "at": 1792111149938,
+          "pid": 58214,
+          "rssMiB": 230.125
+        },
+        "minimumMiB": 177.90625,
+        "maximumMiB": 235.828125
+      },
+      "gpu": {
+        "pids": [
+          58254
+        ],
+        "first": {
+          "at": 1792110998071,
+          "pid": 58254,
+          "rssMiB": 114.203125
+        },
+        "last": {
+          "at": 1792111149938,
+          "pid": 58254,
+          "rssMiB": 101.921875
+        },
+        "minimumMiB": 83.125,
+        "maximumMiB": 127.53125
+      },
+      "renderer": {
+        "pids": [
+          58255
+        ],
+        "first": {
+          "at": 1792110998071,
+          "pid": 58255,
+          "rssMiB": 121.109375
+        },
+        "last": {
+          "at": 1792111149938,
+          "pid": 58255,
+          "rssMiB": 317.453125
+        },
+        "minimumMiB": 121.109375,
+        "maximumMiB": 317.453125
+      }
+    }
+  }
+}

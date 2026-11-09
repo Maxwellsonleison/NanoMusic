@@ -1,0 +1,14 @@
+{
+  "isolatedQAHostRunning": false,
+  "ownedTestRunnersRunning": false,
+  "testPortListeners": [],
+  "ports": [
+    1433,
+    1490,
+    1491,
+    1492
+  ],
+  "officialApplicationStoreTouched": false,
+  "qaStoreRetainedForReproduction": true,
+  "scope": "only this run; shared system WebContent/GPU processes not killed"
+}

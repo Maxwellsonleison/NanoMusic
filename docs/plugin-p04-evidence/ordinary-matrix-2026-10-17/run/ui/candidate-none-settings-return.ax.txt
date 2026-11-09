@@ -1,0 +1,109 @@
+Window: "NanoMusic P4 Product r1792172770904", App: NanoMusic P4 Product r1792172770904.
+0 standard window NanoMusic P4 Product r1792172770904, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content Description: NanoMusic, URL: tauri://localhost
+			3 container
+				4 button Themes / parameters
+				5 container
+					6 text NanoMusic Settings Your music space
+					7 text field (settable) Search songs and artists; use spaces to combine terms, Placeholder: Search Music
+					8 text ⌘F
+					9 button Add Music, Help: Add Music Files or Folders
+				10 container Main navigation
+					11 text Library
+					12 button Home
+					13 button Songs 2
+					14 text Playlists
+					15 text Your playlists will appear here
+					16 text Tools
+					17 button Downloads
+					18 button Stats
+					19 button Opened files
+					20 button Settings
+					21 text Your music. Your space.
+					22 button Search Music
+				23 container
+					24 text PREFERENCES
+					25 heading Make the player yours, Value: 1
+						26 text Make the player yours
+					27 container Performance & System
+						28 heading Performance & System, Value: 2
+							29 text Performance & System
+						30 container
+							31 text Visual Rendering Auto follows Low Power Mode; music continues when the window hides
+							32 pop up button (collapsed) Visual Rendering Auto follows Low Power Mode; music continues when the window hides, Value: High Quality, Secondary Actions: Expand
+						33 container
+							34 text Visual rendering is suspended; music playback is unaffected System Reduce Motion: off  ·  System Low Power Mode: off
+					35 container Video Compatibility
+						36 heading Video Compatibility, Value: 2
+							37 text Video Compatibility
+						38 container
+							39 text Prepare Compatible Videos in Background Off by default: known risky videos stay hidden. When enabled, cache copies are prepared one at a time and become selectable after success. Preparation uses processing power and disk space.
+							40 checkbox Value: 0, Prepare Compatible Videos in Background Off by default: known risky videos stay hidden. When enabled, cache copies are prepared one at a time and become selectable after success. Preparation uses processing power and disk space.
+						41 container
+							42 text 0 risky videos hidden Turning this off cancels preparation and hides compatible videos. Existing cache copies remain for reuse. Music and Scene rendering are unaffected.
+					43 heading Library Folders, Value: 2
+						44 text Library Folders
+					45 button Add Folder
+					46 button Scan
+					47 text /private/tmp/nanomusic-p4-materialized-fixtures-20261017/media Accessible · LRC files with matching names are auto-linked
+					48 button Remove
+					49 heading Third-Party Visual Resources, Value: 2
+						50 text Third-Party Visual Resources
+					51 button Add Resource Folder
+					52 button (disabled) Scan
+					53 summary Scan & Display Types Video · Scene · Web, Value: off
+						54 text Scan & Display Types
+						55 text Video · Scene · Web
+					56 text Manually select a Wallpaper Engine project folder or its parent. Video, Web, and Scene projects are supported; Scene can play supported image layers, timelines, and music response, while complex materials safely fall back to the preview. macOS, Windows and Android require manually adding the folder; NanoMusic will not read the Steam library automatically.
+					57 heading Wallpaper Engine Asset Roots, Value: 2
+						58 text Wallpaper Engine Asset Roots
+					59 button Add Asset Root
+					60 text Scene packages take priority. NanoMusic then reads locally installed Wallpaper Engine assets and folders added here, read-only. It never downloads, copies, or uploads official assets. No Wallpaper Engine assets were found. Select an assets folder, wallpaper_engine folder, or Steam library root manually.
+					61 heading Appearance & Player, Value: 2
+						62 text Appearance & Player
+					63 text Visual Playback Mode
+					64 text Always use the selected visual
+					65 pop up button (collapsed) Visual Playback Mode Always use the selected visual, Value: Spatial Lyrics, Secondary Actions: Expand
+					66 text Scene Music Response
+					67 text Controls low-frequency scale, brightness, and safe built-in effect response
+					68 pop up button (collapsed) Scene Music Response Controls low-frequency scale, brightness, and safe built-in effect response, Value: Balanced, Secondary Actions: Expand
+					69 text Auto-hide Player Controls
+					70 text Hide overlay controls during playback when inactive
+					71 pop up button (collapsed) Auto-hide Player Controls Hide overlay controls during playback when inactive, Value: Always show, Secondary Actions: Expand
+					72 text Reduce motion
+					73 text Use static lyrics and disable visual motion; always follow system Reduce Motion
+					74 checkbox Reduce motion Use static lyrics and disable visual motion; always follow system Reduce Motion, Value: 0
+					75 heading Network & Metadata, Value: 2
+						76 text Network & Metadata
+					77 text Fetch artist images online
+					78 text Background fetch and cache a small number of artist images for the home page; empty avatars remain when no reliable result is found
+					79 checkbox Value: 0, Fetch artist images online Background fetch and cache a small number of artist images for the home page; empty avatars remain when no reliable result is found
+					80 text Last.fm API Key
+					81 text Prioritize auto-corrected artist photos; the key is only stored locally
+					82 secure text field (settable) Last.fm API Key Prioritize auto-corrected artist photos; the key is only stored locally, Value: Skip Last.fm if not configured
+					83 text Fanart.tv API Key
+					84 text Add high-definition artist images after MusicBrainz identification; the key is only stored locally
+					85 secure text field (settable) Value: Skip Fanart.tv if not configured, Fanart.tv API Key Add high-definition artist images after MusicBrainz identification; the key is only stored locally
+					86 heading Playback & Language, Value: 2
+						87 text Playback & Language
+					88 text Sleep Timer
+					89 text Pause playback when the timer ends; a remaining-time chip appears on the player
+					90 pop up button (collapsed) Sleep Timer Pause playback when the timer ends; a remaining-time chip appears on the player, Value: Off, Secondary Actions: Expand
+					91 text Interface Language
+					92 text More language packs will be added over time
+					93 pop up button (collapsed) Interface Language More language packs will be added over time, Value: English, Secondary Actions: Expand
+					94 heading About NanoMusic, Value: 2
+						95 text About NanoMusic
+					96 text NanoMusic Desktop Local media library, synced lyrics, and real-time visuals v0.1.0
+	97 close button
+	98 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	99 minimize button
+100 menu bar
+	101 NanoMusic P4 Product r1792172770904
+	102 File
+	103 Edit
+	104 Playback
+	105 Window
+
+The focused UI element is 2 HTML content Description: NanoMusic, URL: tauri://localhost

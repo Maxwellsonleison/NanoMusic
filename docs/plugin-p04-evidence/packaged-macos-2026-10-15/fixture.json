@@ -1,0 +1,7 @@
+{
+  "path": "/tmp/nanomusic-p4-packaged-20261015/fixtures/P4-220Hz-180s.wav",
+  "sha256": "7661cf6ea663ab741cf8efd149f817a46656d1e30e995a5fd6b69c4bc4a71842",
+  "bytes": 2880044,
+  "generated": "mono PCM16, 8000Hz, 180s, sine220Hz amplitude128/32768",
+  "scope": "Passed to LaunchServices file-open; UI/playback not asserted while locked"
+}

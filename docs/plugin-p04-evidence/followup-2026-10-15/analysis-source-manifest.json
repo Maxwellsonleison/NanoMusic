@@ -1,0 +1,11 @@
+{
+  "at": "2026-10-15T10:23:02.006Z",
+  "sha256": {
+    "scripts/extensions/theme-acceptance-evaluate.mjs": "730426abf23a79c6853e4f3b810ab14bf48df5649ff1b5d74e551cc258913523",
+    "scripts/extensions/theme-followup-evaluate.mjs": "cca24229544d7052b8db93d944d11064adac8dfe6ddf1e71d00ed8ca4bd5ade5",
+    "scripts/extensions/theme-native-acceptance.mjs": "66b35be5bd51d93b30b895741472e38ea6b94a3761006f819e93d8901a6c8502",
+    "src/dev/ThemeAcceptanceHarness.tsx": "524024df164b5e36dac5c910db07a3b265ed26b3d28a77f5ff53a76b82e60165",
+    "src/dev/themeAcceptanceFollowup.ts": "6338679d1a9e52c86da019cf80b4d96c987ba7fc88a35530903858f5bda791e6",
+    "src/dev/themeAcceptanceProbe.ts": "a3fa3805202a4bb4b44a66b42de134a29d92dfb64c10bd22776de52bfa010164"
+  }
+}

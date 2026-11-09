@@ -1,0 +1,23 @@
+{
+  "scope": "ordinary production dist; no new QA entry/probe/control",
+  "markers": [
+    "runNativeSoak",
+    "native-coexistence-received",
+    "nano-coexistence-received",
+    "p4matrix.r",
+    "Finish QA memory diagnostics",
+    "Native coexistence"
+  ],
+  "hits": [],
+  "files": {
+    "dist/assets/index-DnjE21o5.js": "5873715b51810a558c035ebcc215ee3e4ad602108e4f4f042a8e904964ca16f3",
+    "dist/assets/dist-js-B5XyVyC9.js": "f313f1997605ee6482a0a2e606c7f5dbd1d9b828478d0de746adbfc267352906",
+    "dist/assets/acceptanceCapture-DQHE4A4G.js": "926c609bb2df972ca121dbed59ac91b18b150d7968969b0ec51ce84e15ed369d",
+    "dist/assets/core-4szGmq9_.js": "32b275ff4bae5f01bb852ce17c3054832f6200830db9320458b768abc932dfd0",
+    "dist/assets/sceneRenderExecutor-DR8RGLLM.js": "43b2822d0d7c99e0001ae42a38b8fcac6289681928893907233594c30bbc5744",
+    "dist/assets/b3cSentinel-CMZ9TpRu.js": "87bf84857d82d93a76ffc1c3d6818f9d43ef0d8a1e28c92c51cb751f48963433",
+    "dist/assets/sceneGraphBackend-CEtXkz_S.js": "e2b5c92d430fcba8d37906810bc894cd3e3704b3973f3c5aa3b81b0429d24d5c",
+    "dist/assets/sentinelGraphCheck-Bxp73HEa.js": "3618736c138867b771fbcbc8177833eab47da524b67a72cdadeb5036884d5e90",
+    "dist/index.html": "024748971eece6e01c3c06fc683efef1fa88dc97807fb6388cee32fecc30536e"
+  }
+}

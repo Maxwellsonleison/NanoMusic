@@ -1,0 +1,1 @@
+2026-10-16 11:12:48.635 nanomusic[18761:7416943] Warning: Window move completed without beginning

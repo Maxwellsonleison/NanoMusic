@@ -1,0 +1,1 @@
+2026-10-17 10:18:03.479 nanomusic[67435:525650] TSM AdjustCapsLockLEDForKeyTransitionHandling - _ISSetPhysicalKeyboardCapsLockLED Inhibit

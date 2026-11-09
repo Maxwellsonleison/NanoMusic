@@ -2,7 +2,14 @@
 pub mod macos_import;
 #[cfg(target_os = "macos")]
 pub mod macos_external;
+#[cfg(any(target_os = "android", test))]
+mod android_duration;
 
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+use crate::extensions::{
+    package::{fault as extension_fault, Result as ExtensionResult, ThemeFault},
+    repository::audio::VerifiedImport,
+};
 use std::{
     collections::{HashMap, HashSet},
     fs,
@@ -246,6 +253,7 @@ pub(crate) fn database(app: &AppHandle) -> Result<Connection, String> {
     );
     let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN lyric_path TEXT", []);
     let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN lyric_cache TEXT", []);
+    let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN plugin_lyric TEXT", []);
     let _ = connection.execute("ALTER TABLE library_tracks ADD COLUMN cover_path TEXT", []);
     let _ = connection.execute(
         "ALTER TABLE library_tracks ADD COLUMN file_size INTEGER",
@@ -514,15 +522,27 @@ fn metadata_from_path(
     source_size: i64,
     source_modified_ms: i64,
 ) -> TrackMetadata {
+    track_metadata(
+        path, cache_directory, source_size, source_modified_ms,
+        Probe::open(path).and_then(Probe::read).ok(),
+    )
+}
+
+fn track_metadata(
+    path: &Path,
+    cache_directory: &Path,
+    source_size: i64,
+    source_modified_ms: i64,
+    parsed: Option<lofty::file::TaggedFile>,
+) -> TrackMetadata {
     let fallback_title = path
         .file_stem()
         .and_then(|name| name.to_str())
         .unwrap_or("未知歌曲")
         .to_string();
     let kind = media_kind(path).to_string();
-    let parsed = Probe::open(path).and_then(|probe| probe.read());
     let filename_meta = filename_metadata(&fallback_title);
-    let Ok(tagged_file) = parsed else {
+    let Some(tagged_file) = parsed else {
         let lyric_path = (kind == "audio").then(|| paired_lyric(path)).flatten();
         return TrackMetadata {
             title: filename_meta.1,
@@ -732,7 +752,7 @@ fn sync_root(
         transaction.execute(
             "INSERT INTO library_tracks (path, library_root, title, artist, album, cover_path, duration_ms, lyric_path, lyric_cache, quality_label, media_kind, quality_profiled, file_size, file_modified_ms, indexed_at_ms, added_at_ms)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 1, ?12, ?13, ?14, ?15)
-             ON CONFLICT(path) DO UPDATE SET library_root=excluded.library_root, title=excluded.title, artist=excluded.artist, album=excluded.album, cover_path=excluded.cover_path, duration_ms=excluded.duration_ms, lyric_path=excluded.lyric_path, lyric_cache=excluded.lyric_cache, quality_label=excluded.quality_label, media_kind=excluded.media_kind, quality_profiled=excluded.quality_profiled, file_size=excluded.file_size, file_modified_ms=excluded.file_modified_ms, indexed_at_ms=excluded.indexed_at_ms",
+             ON CONFLICT(path) DO UPDATE SET library_root=excluded.library_root, title=excluded.title, artist=excluded.artist, album=excluded.album, cover_path=excluded.cover_path, duration_ms=excluded.duration_ms, lyric_path=excluded.lyric_path, lyric_cache=excluded.lyric_cache, plugin_lyric=CASE WHEN library_tracks.file_size=excluded.file_size AND library_tracks.file_modified_ms=excluded.file_modified_ms THEN library_tracks.plugin_lyric ELSE NULL END, quality_label=excluded.quality_label, media_kind=excluded.media_kind, quality_profiled=excluded.quality_profiled, file_size=excluded.file_size, file_modified_ms=excluded.file_modified_ms, indexed_at_ms=excluded.indexed_at_ms",
             params![track.path, root_path, metadata.title, metadata.artist, metadata.album, metadata.cover_path, metadata.duration_ms.map(|value| value as i64), metadata.lyric_path, metadata.lyric_cache, metadata.quality_label, metadata.media_kind, track.file_size, track.file_modified_ms, now_ms(), now_ms()],
         ).map_err(|error| error.to_string())?;
     }
@@ -857,7 +877,9 @@ pub async fn scan_media_directory(
     app: AppHandle,
     directory: String,
 ) -> Result<Vec<LibraryTrack>, String> {
-    run_blocking(move || {
+    #[cfg(target_os = "android")]
+    let native_app = app.clone();
+    let result = run_blocking(move || {
         let root = normalized_root(directory)?;
         let root_path = normalized_path_string(&root);
         let mut connection = database(&app)?;
@@ -870,12 +892,18 @@ pub async fn scan_media_directory(
         sync_root(&mut connection, &root, &cover_cache_directory(&app)?)?;
         query_tracks(&connection)
     })
-    .await
+    .await;
+    #[cfg(target_os = "android")]
+    { android_duration::complete(native_app, result?).await }
+    #[cfg(not(target_os = "android"))]
+    { result }
 }
 
 #[tauri::command]
 pub async fn sync_media_library(app: AppHandle) -> Result<Vec<LibraryTrack>, String> {
-    run_blocking(move || {
+    #[cfg(target_os = "android")]
+    let native_app = app.clone();
+    let result = run_blocking(move || {
         let mut connection = database(&app)?;
         let cache_directory = cover_cache_directory(&app)?;
         for root_path in folder_paths(&connection)? {
@@ -893,7 +921,11 @@ pub async fn sync_media_library(app: AppHandle) -> Result<Vec<LibraryTrack>, Str
         }
         query_tracks(&connection)
     })
-    .await
+    .await;
+    #[cfg(target_os = "android")]
+    { android_duration::complete(native_app, result?).await }
+    #[cfg(not(target_os = "android"))]
+    { result }
 }
 
 #[tauri::command]
@@ -1000,7 +1032,10 @@ pub fn reveal_library_track(path: String) -> Result<(), String> {
         .arg(Path::new(&path).parent().unwrap_or(Path::new(".")))
         .spawn()
         .map_err(|error| format!("无法打开文件位置：{error}"))?;
-    Ok(())
+    #[cfg(desktop)]
+    { Ok(()) }
+    #[cfg(mobile)]
+    { Err("Revealing files in a desktop file manager is unavailable on mobile".into()) }
 }
 
 #[tauri::command]
@@ -1011,6 +1046,8 @@ pub async fn set_track_cover(
 ) -> Result<Option<LibraryTrack>, String> {
     let app_for_copy = app.clone();
     let source = PathBuf::from(cover_source_path);
+    #[cfg(target_os = "android")]
+    let source = android_cover_pick(&app, source)?;
     let cached_cover = run_blocking(move || {
         if !source.is_file() {
             return Err("封面图片不存在".to_string());
@@ -1047,13 +1084,156 @@ pub async fn set_track_cover(
     .await
 }
 
+#[cfg(target_os = "macos")]
+fn import_file(connection: &Connection, path: &Path, cache: &Path) -> Result<(), String> {
+    let filesystem = fs::metadata(path).map_err(|error| error.to_string())?;
+    let size = filesystem.len() as i64;
+    let modified = file_modified_ms(&filesystem);
+    let metadata = metadata_from_path(path, cache, size, modified);
+    write_imported_file(connection, &normalized_path_string(path), metadata, size, modified)
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn write_imported_file(
+    connection: &Connection,
+    path: &str,
+    metadata: TrackMetadata,
+    size: i64,
+    modified: i64,
+) -> Result<(), String> {
+    connection.execute(
+        "INSERT INTO library_tracks (path, library_root, title, artist, album, cover_path, duration_ms, lyric_path, lyric_cache, quality_label, media_kind, quality_profiled, file_size, file_modified_ms, indexed_at_ms, added_at_ms)
+         VALUES (?1, '', ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 1, ?11, ?12, ?13, ?13)
+         ON CONFLICT(path) DO UPDATE SET title=excluded.title, artist=excluded.artist, album=excluded.album, cover_path=COALESCE(library_tracks.cover_path, excluded.cover_path), duration_ms=excluded.duration_ms, lyric_path=excluded.lyric_path, lyric_cache=excluded.lyric_cache, quality_label=excluded.quality_label, media_kind=excluded.media_kind, quality_profiled=1, file_size=excluded.file_size, file_modified_ms=excluded.file_modified_ms, indexed_at_ms=excluded.indexed_at_ms",
+        params![path, metadata.title, metadata.artist, metadata.album, metadata.cover_path, metadata.duration_ms.map(|value| value as i64), metadata.lyric_path, metadata.lyric_cache, metadata.quality_label, metadata.media_kind, size, modified, now_ms()],
+    ).map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+struct DownloadImport {
+    target: VerifiedImport,
+    size: i64,
+    modified: i64,
+    metadata: TrackMetadata,
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+impl DownloadImport {
+    fn prepare(mut target: VerifiedImport, cache: &Path) -> ExtensionResult<Self> {
+        if !supported_media(target.path()) {
+            return Err(extension_fault("INTEGRITY_ERROR", "task", "已下载文件不可用"));
+        }
+        let size = target.metadata().len() as i64;
+        let modified = file_modified_ms(target.metadata());
+        let parsed = Probe::new(target.file()).guess_file_type().ok()
+            .and_then(|probe| probe.read().ok());
+        let metadata = track_metadata(target.path(), cache, size, modified, parsed);
+        Ok(Self { target, size, modified, metadata })
+    }
+
+    fn write(
+        self,
+        transaction: &Connection,
+        grant_file: impl FnOnce(&Path) -> ExtensionResult<()>,
+    ) -> ExtensionResult<String> {
+        self.target.check_path()?;
+        let normalized = normalized_path_string(self.target.path());
+        let already_present: bool = transaction.query_row(
+            "SELECT EXISTS(SELECT 1 FROM library_tracks WHERE path=?1)", [&normalized], |row| row.get(0),
+        ).map_err(download_import_storage)?;
+        if !already_present {
+            write_imported_file(transaction, &normalized, self.metadata, self.size, self.modified)
+                .map_err(download_import_storage)?;
+        }
+        self.target.check_path()?;
+        grant_file(self.target.path())?;
+        self.target.check_path()?;
+        Ok(normalized)
+    }
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+pub(crate) fn import_downloaded_audio(
+    app: &AppHandle,
+    task_id: &str,
+    operation_id: &str,
+    verified_target: impl FnOnce() -> ExtensionResult<VerifiedImport>,
+) -> ExtensionResult<String> {
+    let mut db = database(app).map_err(download_import_storage)?;
+    commit_download_import(
+        &mut db, task_id, operation_id,
+        || {
+            let target = verified_target()?;
+            let cache = cover_cache_directory(app).map_err(download_import_storage)?;
+            DownloadImport::prepare(target, &cache)
+        },
+        |transaction, prepared| prepared.write(transaction, |path| {
+            app.asset_protocol_scope().allow_file(path).map_err(download_import_storage)
+        }),
+    )
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn download_import_storage(error: impl std::fmt::Display) -> ThemeFault {
+    extension_fault("STORAGE_FAILED", "library", error.to_string())
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn download_import_receipt(db: &Connection, task_id: &str, operation_id: &str) -> ExtensionResult<Option<String>> {
+    let existing: Option<(String, String)> = db.query_row(
+        "SELECT task_id,path FROM audio_import_operations WHERE operation_id=?1",
+        [operation_id], |row| Ok((row.get(0)?, row.get(1)?)),
+    ).optional().map_err(download_import_storage)?;
+    if let Some((known_task, known_path)) = existing {
+        if known_task != task_id {
+            return Err(extension_fault("REVISION_CONFLICT", "operation", "入库操作已用于另一项任务"));
+        }
+        return Ok(Some(known_path));
+    }
+    Ok(None)
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn commit_download_import<T>(
+    db: &mut Connection,
+    task_id: &str,
+    operation_id: &str,
+    prepare: impl FnOnce() -> ExtensionResult<T>,
+    write: impl FnOnce(&Connection, T) -> ExtensionResult<String>,
+) -> ExtensionResult<String> {
+    db.execute_batch("CREATE TABLE IF NOT EXISTS audio_import_operations (
+        operation_id TEXT PRIMARY KEY, task_id TEXT NOT NULL, path TEXT NOT NULL
+    )").map_err(download_import_storage)?;
+    if let Some(path) = download_import_receipt(db, task_id, operation_id)? {
+        return Ok(path);
+    }
+    let prepared = match prepare() {
+        Ok(target) => target,
+        Err(error) => return download_import_receipt(db, task_id, operation_id)?.ok_or(error),
+    };
+    let transaction = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(download_import_storage)?;
+    // Another request may have recorded the receipt while this file was verified.
+    if let Some(path) = download_import_receipt(&transaction, task_id, operation_id)? {
+        return Ok(path);
+    }
+    let normalized = write(&transaction, prepared)?;
+    transaction.execute(
+        "INSERT INTO audio_import_operations(operation_id,task_id,path) VALUES(?1,?2,?3)",
+        params![operation_id, task_id, normalized],
+    ).map_err(download_import_storage)?;
+    transaction.commit().map_err(download_import_storage)?;
+    Ok(normalized)
+}
+
 #[tauri::command]
 pub async fn load_track_lyrics(app: AppHandle, path: String) -> Result<Option<String>, String> {
     run_blocking(move || {
         let connection = database(&app)?;
         let lyric_cache: Option<String> = connection
             .query_row(
-                "SELECT lyric_cache FROM library_tracks WHERE path=?1",
+                "SELECT COALESCE(plugin_lyric, lyric_cache) FROM library_tracks WHERE path=?1",
                 params![path],
                 |row| row.get(0),
             )
@@ -1069,6 +1249,84 @@ pub async fn load_track_lyrics(app: AppHandle, path: String) -> Result<Option<St
             .map(|bytes| decode_lyric(&bytes)))
     })
     .await
+}
+
+// Source plugins never receive this local target or the current lyric revision.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+pub(crate) mod plugin_lyrics {
+    use super::*;
+    use rusqlite::{OptionalExtension, TransactionBehavior};
+
+    pub struct Target {
+        path: String,
+        revision: blake3::Hash,
+    }
+
+    impl Target {
+        pub fn capture(db: &Connection, path: String) -> Result<Self, String> {
+            if path.len() > 8192 {
+                return Err("曲目路径过长".into());
+            }
+            let revision = revision(db, &path)?;
+            Ok(Self { path, revision })
+        }
+
+        pub fn apply(&self, mut db: Connection, lyric: &str) -> Result<(), String> {
+            let transaction = db.transaction_with_behavior(TransactionBehavior::Immediate)
+                .map_err(|error| error.to_string())?;
+            if revision(&transaction, &self.path)? != self.revision {
+                return Err("曲目或歌词已更改，请重新搜索".into());
+            }
+            transaction.execute(
+                "UPDATE library_tracks SET plugin_lyric=?1 WHERE path=?2",
+                params![lyric, self.path],
+            ).map_err(|error| error.to_string())?;
+            transaction.commit().map_err(|error| error.to_string())
+        }
+    }
+
+    fn revision(db: &Connection, path: &str) -> Result<blake3::Hash, String> {
+        let row: Option<(Option<String>, Option<String>, Option<String>)> = db.query_row(
+            "SELECT lyric_path, lyric_cache, plugin_lyric FROM library_tracks WHERE path=?1",
+            [path],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        ).optional().map_err(|error| error.to_string())?;
+        let row = row.ok_or_else(|| "请先将这首歌加入音乐库".to_owned())?;
+        let unavailable = |_| "曲目文件已不可用".to_owned();
+        let canonical = fs::canonicalize(path).map_err(unavailable)?;
+        let mut options = fs::OpenOptions::new();
+        options.read(true);
+        #[cfg(target_os = "macos")]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+        }
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            use windows_sys::Win32::Storage::FileSystem::FILE_READ_ATTRIBUTES;
+            options.access_mode(FILE_READ_ATTRIBUTES);
+        }
+        let file = options.open(&canonical).map_err(unavailable)?;
+        let metadata = file.metadata().map_err(unavailable)?;
+        if !metadata.is_file() {
+            return Err("曲目文件已不可用".into());
+        }
+        let identity = crate::desktop::native_file_identity(&file).map_err(unavailable)?;
+        let sidecar = paired_lyric(&canonical).map(|sidecar| {
+            use std::io::Read;
+            let mut bytes = Vec::new();
+            let max = crate::extensions::worker::limits().lyrics_bytes;
+            fs::File::open(&sidecar).and_then(|file| file.take((max + 1) as u64).read_to_end(&mut bytes))
+                .map_err(|_| "现有歌词文件无法读取".to_owned())?;
+            if bytes.len() > max { return Err("现有歌词文件超出大小限制".to_owned()); }
+            Ok((sidecar, blake3::hash(&bytes).to_hex().to_string()))
+        }).transpose()?;
+        let fingerprint = serde_json::to_vec(&(
+            canonical, identity, metadata.len(), metadata.modified().ok(), row, sidecar,
+        )).map_err(|error| error.to_string())?;
+        Ok(blake3::hash(&fingerprint))
+    }
 }
 
 #[derive(Deserialize)]
@@ -1332,6 +1590,13 @@ pub async fn download_online_lyrics(
     source: String,
     song_id: String,
 ) -> Result<String, String> {
+    #[cfg(target_os = "android")]
+    {
+        let root = app.path().app_data_dir().map_err(|e| e.to_string())?.join("files/imported-music")
+            .canonicalize().map_err(|e| e.to_string())?;
+        let file = PathBuf::from(&path).canonicalize().map_err(|e| e.to_string())?;
+        if !file.is_file() || !file.starts_with(root) { return Err("只能为已导入的音乐保存歌词".into()); }
+    }
     let lyric = if source == "netease" {
         netease_client()?
             .get("https://music.163.com/api/song/lyric")
@@ -1394,7 +1659,7 @@ pub async fn download_online_lyrics(
         let connection = database(&app)?;
         connection
             .execute(
-                "UPDATE library_tracks SET lyric_path=?1, lyric_cache=?2 WHERE path=?3",
+                "UPDATE library_tracks SET lyric_path=?1, lyric_cache=?2, plugin_lyric=NULL WHERE path=?3",
                 params![cached_lyric_path, lyric, path],
             )
             .map_err(|error| error.to_string())?;
@@ -2222,6 +2487,17 @@ fn query_playlists(connection: &Connection) -> Result<Vec<LibraryPlaylist>, Stri
         .map_err(|error| error.to_string())
 }
 
+#[cfg(target_os = "android")]
+fn android_cover_pick(app: &AppHandle, source: PathBuf) -> Result<PathBuf, String> {
+    let root = app.path().app_cache_dir().map_err(|error| error.to_string())?
+        .join("playlist-cover-picks").canonicalize().map_err(|error| error.to_string())?;
+    let source = source.canonicalize().map_err(|error| error.to_string())?;
+    if !source.starts_with(root) {
+        return Err("选择的封面不在 Android 应用缓存目录中".to_string());
+    }
+    Ok(source)
+}
+
 fn copy_playlist_cover(
     app: &AppHandle,
     source_path: Option<String>,
@@ -2230,6 +2506,8 @@ fn copy_playlist_cover(
         return Ok(None);
     };
     let source = PathBuf::from(source_path);
+    #[cfg(target_os = "android")]
+    let source = android_cover_pick(app, source)?;
     if !source.is_file() {
         return Err("选择的歌单封面文件不可读取".to_string());
     }

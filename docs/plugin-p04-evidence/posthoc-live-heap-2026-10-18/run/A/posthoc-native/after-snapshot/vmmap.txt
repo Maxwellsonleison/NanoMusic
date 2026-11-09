@@ -1,0 +1,88 @@
+Process:         com.apple.WebKit.WebContent [19071]
+Path:            /System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent
+Load Address:    [address]
+Identifier:      com.apple.WebKit.WebContent
+Version:         22625 (22625.1.29.11.28)
+Code Type:       ARM64E.X1
+Platform:        macOS
+Parent Process:  launchd [1]
+Target Type:     live task (MTE Enabled, Roots Present)
+
+Date/Time:       2026-10-18 10:25:24.413 +0800
+Launch Time:     2026-10-18 10:10:01.505 +0800
+OS Version:      macOS 27.0.1 (26A434)
+Report Version:  7
+Analysis Tool:   /usr/bin/vmmap
+
+Physical footprint:         161.8M
+Physical footprint (peak):  423.4M
+Idle exit:                  clean
+----
+
+ReadOnly portion of Libraries: Total=2.4G resident=575.0M(24%) swapped_out_or_unallocated=1.8G(76%)
+Writable regions: Total=69.1G written=466.3M(1%) resident=506.6M(1%) swapped_out=0K(0%) unallocated=68.6G(99%)
+
+                                VIRTUAL RESIDENT    DIRTY  SWAPPED VOLATILE   NONVOL    EMPTY   REGION 
+REGION TYPE                        SIZE     SIZE     SIZE     SIZE     SIZE     SIZE     SIZE    COUNT (non-coalesced) 
+===========                     ======= ========    =====  ======= ========   ======    =====  ======= 
+App-Specific Tag 1                  32K       0K       0K       0K       0K       0K      32K        1 
+App-Specific Tag 2                 320K      80K      80K       0K       0K       0K       0K        4 
+ColorSync                           32K      32K      32K       0K       0K       0K       0K        2 
+CoreServices                        16K      16K      16K       0K       0K       0K       0K        1 
+Dyld Private Memory                172K      12K      12K       0K       0K       0K       0K        5 
+Foundation                          16K      16K      16K       0K       0K       0K       0K        1 
+Guard                            385.3G       0K       0K       0K       0K       0K       0K       95 
+JS JIT Generated Code            512.0M    14.0M    4400K       0K       0K       0K       0K        3 
+JS VM Reservations               867.4M    2048K     912K       0K       0K       0K       0K        3 
+JS VM Reservations (reserved)     67.2G       0K       0K       0K       0K       0K       0K        3         reserved VM address space (unallocated)
+Malloc                            10.0M      32K      32K       0K       0K       0K       0K        2         see MALLOC ZONE table below
+Malloc (empty)                     128K     128K     128K       0K       0K       0K       0K        8         see MALLOC ZONE table below
+Malloc Guard Page                 3760K       0K       0K       0K       0K       0K       0K        4         see MALLOC ZONE table below
+Malloc Metadata                    112K     112K     112K       0K       0K       0K       0K        3         see MALLOC ZONE table below
+Malloc Metadata metadata          1616K     352K     352K       0K       0K       0K       0K        3         see MALLOC ZONE table below
+Malloc Small                      26.7M    8512K    7200K       0K       0K       0K       0K      441         see MALLOC ZONE table below
+Malloc Small (empty)             145.3M    3744K      80K       0K       0K       0K       0K      100         see MALLOC ZONE table below
+Malloc Tiny                       4096K     256K     256K       0K       0K       0K       0K        1         see MALLOC ZONE table below
+OS Alloc Once                       32K      16K      16K       0K       0K       0K       0K        1 
+Stack                             14.4M     512K     448K       0K       0K       0K       0K       13 
+Stack (reserved)                   544K       0K       0K       0K       0K       0K       0K        1         reserved VM address space (unallocated)
+Stack Guard                       56.2M       0K       0K       0K       0K       0K       0K       14 
+Untagged                          19.8M    6160K    6160K       0K       0K    3264K       0K       42 
+Untagged (media)                    48K      48K      48K       0K       0K      48K       0K        1 
+WebKit Malloc                    380.4M   265.9M    76.2M       0K       0K       0K       0K       17 
+WebKit Malloc (reserved)          16.9M       0K       0K       0K       0K       0K       0K        1         reserved VM address space (unallocated)
+WebKit Malloc metadata           131.8M    4416K     848K       0K       0K       0K       0K        3 
+__AUTH                            3936K    1144K     205K       0K       0K       0K       0K      380 
+__AUTH_CONST                      63.2M    17.0M       0K       0K       0K       0K       0K      623 
+__CTF                               824      824       0K       0K       0K       0K       0K        1 
+__DATA                            21.7M    8504K     906K       0K       0K       0K       0K      630 
+__DATA_CONST                      29.4M    16.9M      96K       0K       0K       0K       0K      624 
+__DATA_DIRTY                      9472K    2151K    1380K       0K       0K       0K       0K      555 
+__FONT_DATA                        2352     2352       0K       0K       0K       0K       0K        1 
+__LINKEDIT                         1.5G    74.6M       0K       0K       0K       0K       0K        4 
+__OBJC_RO                        118.0M    76.4M       0K       0K       0K       0K       0K        1 
+__OBJC_RW                         2735K    2303K      47K       0K       0K       0K       0K        1 
+__TEXT                           892.6M   500.3M       0K       0K       0K       0K       0K      704 
+__TPRO_CONST                       132K      52K      52K       0K       0K       0K       0K        4 
+mapped file                      212.0M    12.3M       0K       0K       0K       0K       0K       48 
+owned unmapped (graphics)        448.7M   200.1M    97.1M       0K       0K       0K       0K      341 
+page table in kernel               913K     913K     913K       0K       0K       0K       0K        1 
+shared memory                       48K      48K      48K       0K       0K       0K       0K        2 
+unused but dirty shlib __DATA      326K     326K     326K       0K       0K       0K       0K      225 
+===========                     ======= ========    =====  ======= ========   ======    =====  ======= 
+TOTAL                            457.8G     1.2G   197.9M       0K       0K    3312K      32K     4918 
+TOTAL, minus reserved VM space   390.7G     1.2G   197.9M       0K       0K    3312K      32K     4918 
+
+                                              VIRTUAL   RESIDENT      DIRTY    SWAPPED ALLOCATION      BYTES DIRTY+SWAP          REGION
+MALLOC ZONE                                      SIZE       SIZE       SIZE       SIZE      COUNT  ALLOCATED  FRAG SIZE  % FRAG   COUNT
+===========                                   =======  =========  =========  =========  =========  =========  =========  ======  ======
+WebKit Malloc_[address]                        1.2G     282.2M      82.2M         0K     146149      50.2M      32.0M     39%      19
+DefaultMallocZone_[address]                  177.5M      12.5M      7840K         0K      30951      5632K      2208K     29%     543
+caulk::audio_buffer_resource_[address]       10.0M        32K        32K         0K          4         9K        23K     72%       2
+caulk::global_page_cache_[address]            128K       128K       128K         0K          0         0K       128K    100%       8
+objc-class_rw_t_[address]                       48K        48K        48K         0K       1270        30K        18K     38%       2
+caulk::realtime_safe_resource_[address]         0K         0K         0K         0K          0         0K         0K      0%       0
+WebKit Using System Malloc_[address]             0K         0K         0K         0K          0         0K         0K      0%       0
+===========                                   =======  =========  =========  =========  =========  =========  =========  ======  ======
+TOTAL                                            1.4G     294.9M      90.1M         0K     178374      55.8M      34.3M     39%     574
+

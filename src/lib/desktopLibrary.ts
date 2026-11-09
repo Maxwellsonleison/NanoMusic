@@ -1,5 +1,6 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
+import { requireDesktopFileAccess } from "./platform.ts";
 
 export type DesktopLibraryTrack = {
   path: string;
@@ -50,6 +51,7 @@ export async function listDesktopPlaylists() {
 }
 
 export async function choosePlaylistCover(title?: string, filterName?: string) {
+  requireDesktopFileAccess();
   const selected = await open({ multiple: false, directory: false, title, filters: [{ name: filterName ?? "图片", extensions: ["jpg", "jpeg", "png", "gif", "bmp"] }] });
   return !selected || Array.isArray(selected) ? undefined : selected;
 }
@@ -79,6 +81,7 @@ export async function getDailyRecommendations() {
 }
 
 export async function chooseAndScanDesktopDirectory(title?: string) {
+  requireDesktopFileAccess();
   const directory = await open({ multiple: false, directory: true, title });
   if (!directory || Array.isArray(directory)) return null;
   return invoke<DesktopLibraryTrack[]>("scan_media_directory", { directory });

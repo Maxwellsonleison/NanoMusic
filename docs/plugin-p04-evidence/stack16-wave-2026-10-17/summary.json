@@ -1,0 +1,598 @@
+{
+  "date": "2026-10-17",
+  "evidence": "stack16-wave-2026-10-17/README.md",
+  "sourceCommit": "da970fbb150b947a5990f367422834dc6bf9a20b",
+  "binarySha256": "d5b27c9c0ba107e551384305d5cefe710e8d225106f64c183c4b1eb06621bf6e",
+  "productSource": "04721827c8bcba4312af8fe685666bc3307ba1a5",
+  "qaSource": "98d2b297e2b0202f230bd9351340feda1bd51f9a",
+  "durationMs": 300024,
+  "checkpoints": 22,
+  "status": "completed scoped allocation-origin diagnostic; no product fix or memory/performance pass",
+  "stackCapability": "WebContent full stacks available; same birth and host-specific LS labels",
+  "actual16KiBBlockCounts": {
+    "anchor60": 631,
+    "endpoint300": 503,
+    "calibration": 528,
+    "endpoint-fresh": 501
+  },
+  "filteredLiveGroups": [
+    {
+      "point": "anchor60",
+      "at": 1792218479178,
+      "requestedAddressCount": 631,
+      "returnedLiveCalls": 629,
+      "families": {
+        "CoreText/font": {
+          "groups": 1,
+          "count": 24,
+          "requestedBytes": 393216
+        },
+        "JavaScriptCore": {
+          "groups": 502,
+          "count": 602,
+          "requestedBytes": 9862828
+        },
+        "media/network-platform": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 16384
+        },
+        "WebCore": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 15360
+        },
+        "WTF/shared-engine": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 4096
+        }
+      },
+      "requestedBytes": 10291884,
+      "sizeDifferenceBytes": 13652
+    },
+    {
+      "point": "endpoint300",
+      "at": 1792218687671,
+      "requestedAddressCount": 503,
+      "returnedLiveCalls": 463,
+      "families": {
+        "CoreText/font": {
+          "groups": 1,
+          "count": 25,
+          "requestedBytes": 409600
+        },
+        "JavaScriptCore": {
+          "groups": 373,
+          "count": 435,
+          "requestedBytes": 7126700
+        },
+        "media/network-platform": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 16384
+        },
+        "WebCore": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 15360
+        },
+        "WTF/shared-engine": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 4096
+        }
+      },
+      "requestedBytes": 7572140,
+      "sizeDifferenceBytes": 13652
+    },
+    {
+      "point": "calibration",
+      "at": 1792218586730,
+      "requestedAddressCount": 528,
+      "returnedLiveCalls": 528,
+      "families": {
+        "CoreText/font": {
+          "groups": 1,
+          "count": 24,
+          "requestedBytes": 393216
+        },
+        "JavaScriptCore": {
+          "groups": 424,
+          "count": 501,
+          "requestedBytes": 8208044
+        },
+        "media/network-platform": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 16384
+        },
+        "WebCore": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 15360
+        },
+        "WTF/shared-engine": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 4096
+        }
+      },
+      "requestedBytes": 8637100,
+      "sizeDifferenceBytes": 13652
+    },
+    {
+      "point": "endpoint-fresh",
+      "at": 1792218691599,
+      "requestedAddressCount": 501,
+      "returnedLiveCalls": 501,
+      "families": {
+        "CoreText/font": {
+          "groups": 1,
+          "count": 25,
+          "requestedBytes": 409600
+        },
+        "JavaScriptCore": {
+          "groups": 404,
+          "count": 473,
+          "requestedBytes": 7749292
+        },
+        "media/network-platform": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 16384
+        },
+        "WebCore": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 15360
+        },
+        "WTF/shared-engine": {
+          "groups": 1,
+          "count": 1,
+          "requestedBytes": 4096
+        }
+      },
+      "requestedBytes": 8194732,
+      "sizeDifferenceBytes": 13652
+    }
+  ],
+  "naturalRunComparison": "Full logging631→503 is opposite prior no-stack-log654→896; origin grouping cannot assign all earlier+242 blocks or establish natural trend",
+  "currentNativeUnreachable": {
+    "scans": 2,
+    "blocksEach": 4,
+    "bytesEach": 1664,
+    "lastLiveAllocations": 8,
+    "allCurrentLastAllocationsIncludeHIServicesRegistration": true,
+    "scope": "Current process only; nonzero finding retained, historical no-stack scans not retrospectively assigned"
+  },
+  "memory": {
+    "scope": "Full MallocStackLogging diagnostic, not natural curve or performance. Raw birth stream never coalition-aggregated.",
+    "rss": {
+      "host": {
+        "pid": 15938,
+        "birthKey": "15938:1792218351:21246",
+        "samples": 2856,
+        "firstAt": 1792218354646,
+        "lastAt": 1792218654625,
+        "firstMiB": 231.15625,
+        "lastMiB": 227.75,
+        "peakMiB": 231.296875,
+        "growthMiB": -3.40625
+      },
+      "renderer": {
+        "pid": 15971,
+        "birthKey": "15971:1792218351:733634",
+        "samples": 2856,
+        "firstAt": 1792218354646,
+        "lastAt": 1792218654625,
+        "firstMiB": 284.578125,
+        "lastMiB": 330.4375,
+        "peakMiB": 330.515625,
+        "growthMiB": 45.859375
+      },
+      "gpu": {
+        "pid": 15969,
+        "birthKey": "15969:1792218351:722301",
+        "samples": 2856,
+        "firstAt": 1792218354646,
+        "lastAt": 1792218654625,
+        "firstMiB": 134.953125,
+        "lastMiB": 126.046875,
+        "peakMiB": 136.3125,
+        "growthMiB": -8.90625
+      }
+    },
+    "native": [
+      {
+        "label": "anchor60",
+        "at": 1792218418109,
+        "endedAt": 1792218423295,
+        "heap": {
+          "mallocNodes": 182792,
+          "mallocBytes": 43010176,
+          "performanceMeasureObjects": 0,
+          "performanceMeasureObjectBytes": 0,
+          "selectedClasses": {
+            "WebCore::PerformanceMeasure": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::PerformanceResourceTiming": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::MessageEvent": {
+              "count": 16,
+              "bytes": 3840
+            },
+            "WebCore::HTMLDocument": {
+              "count": 1,
+              "bytes": 4096
+            },
+            "WebCore::CachedImage": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::CachedScript": {
+              "count": 16,
+              "bytes": 12800
+            },
+            "WebCore::CachedRawResource": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebCore::CachedCSSStyleSheet": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebKit::RemoteImageBufferSetProxy": {
+              "count": 9,
+              "bytes": 36864
+            },
+            "WebKit::MediaPlayerPrivateRemote": {
+              "count": 1,
+              "bytes": 1024
+            },
+            "JSC::BaselineJITCode": {
+              "count": 326,
+              "bytes": 52160
+            },
+            "JSC::DFG::JITCode": {
+              "count": 196,
+              "bytes": 81536
+            },
+            "JSC::FTL::JITCode": {
+              "count": 46,
+              "bytes": 19136
+            }
+          },
+          "topClasses": [
+            {
+              "name": "NSCTFont",
+              "count": 244,
+              "bytes": 156160
+            },
+            {
+              "name": "NSDictionary",
+              "count": 2100,
+              "bytes": 138560
+            },
+            {
+              "name": "TFPFont",
+              "count": 177,
+              "bytes": 113280
+            },
+            {
+              "name": "CFString",
+              "count": 1472,
+              "bytes": 84352
+            },
+            {
+              "name": "JSC::DFG::JITCode",
+              "count": 196,
+              "bytes": 81536
+            },
+            {
+              "name": "NSMutableDictionary",
+              "count": 2376,
+              "bytes": 76032
+            },
+            {
+              "name": "JSC::NativeJITCode",
+              "count": 2306,
+              "bytes": 73792
+            },
+            {
+              "name": "TTenuousComponentFont",
+              "count": 84,
+              "bytes": 64512
+            },
+            {
+              "name": "JSC::BaselineJITCode",
+              "count": 326,
+              "bytes": 52160
+            },
+            {
+              "name": "TInstanceFont",
+              "count": 70,
+              "bytes": 44800
+            },
+            {
+              "name": "CFData",
+              "count": 264,
+              "bytes": 40336
+            },
+            {
+              "name": "NSMutableArray",
+              "count": 803,
+              "bytes": 38544
+            },
+            {
+              "name": "WebKit::PlatformCALayerRemote",
+              "count": 35,
+              "bytes": 37520
+            },
+            {
+              "name": "WebKit::RemoteImageBufferSetProxy",
+              "count": 9,
+              "bytes": 36864
+            },
+            {
+              "name": "JSC::StringSourceProvider",
+              "count": 206,
+              "bytes": 32960
+            },
+            {
+              "name": "APComponent_FromBundle_Loadable",
+              "count": 128,
+              "bytes": 28672
+            },
+            {
+              "name": "TBaseFont",
+              "count": 43,
+              "bytes": 27520
+            },
+            {
+              "name": "JSC::IsoSubspace",
+              "count": 103,
+              "bytes": 26640
+            },
+            {
+              "name": "WebCore::HTMLSpanElement",
+              "count": 181,
+              "bytes": 26064
+            },
+            {
+              "name": "TTrueTypeDataForkFont",
+              "count": 109,
+              "bytes": 24416
+            }
+          ],
+          "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement"
+        },
+        "allocator": {
+          "residentBytes": 82732646.4,
+          "dirtyBytes": 46032486.4,
+          "allocationCount": 150970,
+          "allocatedBytes": 37329305.6,
+          "fragmentBytes": 8635392,
+          "precision": "rounded vmmap display, diagnostic only"
+        },
+        "leaks": {
+          "blocks": 4,
+          "bytes": 1664
+        },
+        "webGL2Contexts": 0
+      },
+      {
+        "label": "endpoint300",
+        "at": 1792218660378,
+        "endedAt": 1792218670293,
+        "heap": {
+          "mallocNodes": 183524,
+          "mallocBytes": 41105632,
+          "performanceMeasureObjects": 0,
+          "performanceMeasureObjectBytes": 0,
+          "selectedClasses": {
+            "WebCore::PerformanceMeasure": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::PerformanceResourceTiming": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::MessageEvent": {
+              "count": 29,
+              "bytes": 6960
+            },
+            "WebCore::HTMLDocument": {
+              "count": 1,
+              "bytes": 4096
+            },
+            "WebCore::CachedImage": {
+              "count": 0,
+              "bytes": 0
+            },
+            "WebCore::CachedScript": {
+              "count": 16,
+              "bytes": 12800
+            },
+            "WebCore::CachedRawResource": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebCore::CachedCSSStyleSheet": {
+              "count": 1,
+              "bytes": 800
+            },
+            "WebKit::RemoteImageBufferSetProxy": {
+              "count": 16,
+              "bytes": 65536
+            },
+            "WebKit::MediaPlayerPrivateRemote": {
+              "count": 1,
+              "bytes": 1024
+            },
+            "JSC::BaselineJITCode": {
+              "count": 359,
+              "bytes": 57440
+            },
+            "JSC::DFG::JITCode": {
+              "count": 123,
+              "bytes": 51168
+            },
+            "JSC::FTL::JITCode": {
+              "count": 71,
+              "bytes": 29536
+            }
+          },
+          "topClasses": [
+            {
+              "name": "NSCTFont",
+              "count": 244,
+              "bytes": 156160
+            },
+            {
+              "name": "NSDictionary",
+              "count": 2101,
+              "bytes": 138624
+            },
+            {
+              "name": "TFPFont",
+              "count": 177,
+              "bytes": 113280
+            },
+            {
+              "name": "CFString",
+              "count": 1503,
+              "bytes": 86016
+            },
+            {
+              "name": "NSMutableDictionary",
+              "count": 2390,
+              "bytes": 76480
+            },
+            {
+              "name": "JSC::NativeJITCode",
+              "count": 2343,
+              "bytes": 74976
+            },
+            {
+              "name": "WebKit::RemoteImageBufferSetProxy",
+              "count": 16,
+              "bytes": 65536
+            },
+            {
+              "name": "TTenuousComponentFont",
+              "count": 84,
+              "bytes": 64512
+            },
+            {
+              "name": "JSC::BaselineJITCode",
+              "count": 359,
+              "bytes": 57440
+            },
+            {
+              "name": "JSC::DFG::JITCode",
+              "count": 123,
+              "bytes": 51168
+            },
+            {
+              "name": "WebCore::RenderBlockFlow",
+              "count": 179,
+              "bytes": 48688
+            },
+            {
+              "name": "WebKit::PlatformCALayerRemote",
+              "count": 44,
+              "bytes": 47168
+            },
+            {
+              "name": "TInstanceFont",
+              "count": 70,
+              "bytes": 44800
+            },
+            {
+              "name": "NSMutableArray",
+              "count": 844,
+              "bytes": 40512
+            },
+            {
+              "name": "CFData",
+              "count": 265,
+              "bytes": 40384
+            },
+            {
+              "name": "JSC::StringSourceProvider",
+              "count": 206,
+              "bytes": 32960
+            },
+            {
+              "name": "JSC::FTL::JITCode",
+              "count": 71,
+              "bytes": 29536
+            },
+            {
+              "name": "APComponent_FromBundle_Loadable",
+              "count": 128,
+              "bytes": 28672
+            },
+            {
+              "name": "TBaseFont",
+              "count": 43,
+              "bytes": 27520
+            },
+            {
+              "name": "JSC::IsoSubspace",
+              "count": 105,
+              "bytes": 27152
+            }
+          ],
+          "measureAbsenceMeaning": "Zero only when a complete malloc summary with parsed type rows omits the PerformanceMeasure class; not a JS live-heap measurement"
+        },
+        "allocator": {
+          "residentBytes": 92169830.4,
+          "dirtyBytes": 45508198.4,
+          "allocationCount": 151356,
+          "allocatedBytes": 35337011.2,
+          "fragmentBytes": 10083328,
+          "precision": "rounded vmmap display, diagnostic only"
+        },
+        "leaks": {
+          "blocks": 4,
+          "bytes": 1664
+        },
+        "webGL2Contexts": 0
+      }
+    ],
+    "policyChanged": false
+  },
+  "productChanges": false,
+  "retainingProductChainEstablished": false,
+  "processesExited": true,
+  "rawLogs": {
+    "files": 4,
+    "bytes": 2595557952,
+    "stableAfterAllBoundExits": true,
+    "gitBackup": false,
+    "offDeviceBackup": "not established"
+  },
+  "nextControl": {
+    "path": "stack16-wave-2026-10-17/next-control-design.json",
+    "status": "design only, not run",
+    "plan": "Time-matched two-arm prewarm/recovery: fixedwave-none vs samewave-three-slots; no stack logs or Inspector; future QA adaptation required"
+  },
+  "targetedTests": {
+    "pythonParser": 6,
+    "syntaxChecks": "Python and Node passed",
+    "fullFrontendRust": "not rerun"
+  },
+  "thresholdsChanged": false,
+  "windows": "pending",
+  "releaseAcceptance": "pending",
+  "p5Started": false,
+  "onlineStore": false,
+  "automaticUpdates": false
+}

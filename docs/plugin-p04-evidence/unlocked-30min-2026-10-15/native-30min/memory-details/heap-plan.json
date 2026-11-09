@@ -1,0 +1,11 @@
+{
+  "at": 1792061363665,
+  "pid": 56743,
+  "mode": "read-only malloc class summary, no contents, no addresses, no heap dump, no forced GC",
+  "command": "heap --sortBySize --noContent --quiet PID",
+  "stages": [
+    "early around8min",
+    "late around29min"
+  ],
+  "warning": "This inspection can pause/touch the target; timing overhead recorded and not used as acceptance thresholds."
+}

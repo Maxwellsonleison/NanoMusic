@@ -1,0 +1,26 @@
+{
+  "scope": "Offline analysis tooling only; no live product rerun or code change",
+  "failures": [
+    {
+      "action": "Attempt to execute frozen analysis.mjs.txt directly",
+      "error": "Node ERR_UNKNOWN_FILE_EXTENSION .txt",
+      "resolution": "Materialize identical bytes as temporary .mjs; analysis passed"
+    },
+    {
+      "action": "First new native compact-summary printer",
+      "error": "SyntaxError unmatched closing parenthesis before execution",
+      "resolution": "Corrected offline printer; rerun from identical saved native observations succeeded"
+    },
+    {
+      "action": "First offline replay in Python tempfile /var path",
+      "error": "CLI guard compared /var alias against canonical /private/var module URL; exited0 without output",
+      "resolution": "Resolve argv path before URL comparison; frozen-source replay including temporary path now passes"
+    },
+    {
+      "action": "First historical preservation check selected legal-boundary inventory.json",
+      "error": "That file is fixture inventory; compose.swift is not an evidence-root file",
+      "resolution": "Use existing evidence-inventory.json for that dated folder; all11351 registered files and36oldApps verify"
+    }
+  ],
+  "uiInterruption": "A/ui/interruption.json; no confirmed external operator cause; tools reported changed frontmost/window. Natural data unaffected; exact earlier UI actions not all timestamped. B natural and posthoc no such interruption logged."
+}

@@ -1,0 +1,29 @@
+{
+  "status": "frozen design; executions not yet started",
+  "at": 1792289344787,
+  "initialHead": "77da595bf70126fa3322b01e153583d18a3b871e",
+  "referenceQa": "eb18ff36127084ad226d606e31ff1bfb91e15977",
+  "productSource": "04721827c8bcba4312af8fe685666bc3307ba1a5",
+  "productDiff": "",
+  "question": "Which reachable roots remain after equal two-cycle load: QA scalar history/serialization, JSC code/structures/backing, business cache/session?",
+  "plan": "scripts/extensions/native-posthoc-live-heap-plan.v1.json",
+  "natural": "Original300s prewarm +2x(60s active+120s recovery);same7native queries;no AX/Inspector/forcedGC/stacklog/cache relief/pressure. Fresh A/B built before launch. Natural result frozen before hold.",
+  "posthoc": "Before-Inspector native anchor; UI Inspector separately birth-bound; detach/restore1280x820DPR2; invariant click and native baseline; manual snapshot/export and native after. No console evaluation. Inspect graph offline. Controlled SIGTERM afterward.",
+  "qaChanges": "Optional hold after result; non-recording snapshot for explicit posthoc invariant button; runner stops natural sampler and awaits operator finish marker. No product changes.",
+  "limits": [
+    "Snapshot may GC/allocate and engine work continues between stages; no direct attribution of native delta from JS accounted bytes",
+    "Root paths are reported graph paths, not sole owners; object IDs never compared cross-process",
+    "Minimal frozen pack has no image/video resource payload; global cache bound pending",
+    "One sequential A/B pair; no statistical equivalence or formal performance acceptance"
+  ],
+  "verificationBeforeBuild": [
+    "TypeScript noEmit exit0",
+    "Node builder syntax exit0",
+    "Python runner/native helper compile exit0"
+  ],
+  "thresholdsChanged": false,
+  "windows": "pending",
+  "p5Started": false,
+  "store": false,
+  "automaticUpdates": false
+}

@@ -1,0 +1,10 @@
+{
+  "writtenAt": 1792062853992,
+  "mode": "control",
+  "actions": [
+    "footprint -p PID --noCategories -j FILE",
+    "heap --sortBySize --noContent --quiet PID"
+  ],
+  "gc": "none forced",
+  "pauseWarning": "Heap walking may briefly pause/touch the target; duration recorded. Not performed during timed render comparisons."
+}

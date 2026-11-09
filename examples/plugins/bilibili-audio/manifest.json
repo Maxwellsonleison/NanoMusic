@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 3,
+  "id": "com.example.nanomusic.bilibili-audio",
+  "version": "1.1.0",
+  "name": { "en": "Bilibili Audio", "zh-CN": "哔哩哔哩音频" },
+  "description": {
+    "en": "Find public Bilibili audio tracks by BV or AV ID, video URL or b23.tv share link.",
+    "zh-CN": "支持 BV 号、AV 号、视频链接及 b23.tv 分享链接，解析哔哩哔哩公开音轨。"
+  },
+  "author": { "name": "NanoMusic Examples" },
+  "icon": "icon.png",
+  "license": "CC0-1.0",
+  "licenseFile": "LICENSE.txt",
+  "hostApi": { "major": 2, "minMinor": 1 },
+  "platforms": ["macos", "windows"],
+  "permissions": { "required": ["network.request"], "optional": [] },
+  "networkDomains": ["api.bilibili.com", "b23.tv", "www.bilibili.com"],
+  "mediaDelivery": [{ "domain": "bilivideo.com", "refererOrigin": "https://www.bilibili.com/" }],
+  "settings": { "version": 1, "fields": [] },
+  "entry": "source.js",
+  "contributions": [
+    {
+      "type": "source.download",
+      "id": "bilibili",
+      "name": { "en": "Bilibili Audio", "zh-CN": "哔哩哔哩音频" },
+      "dataVersion": 1,
+      "formats": ["m4a"]
+    }
+  ]
+}

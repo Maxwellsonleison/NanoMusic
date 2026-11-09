@@ -1,0 +1,53 @@
+{
+  "natural": {
+    "hostPid": 66182,
+    "hostExited": true,
+    "monitorExited": true,
+    "temporaryAwakeProcessStopped": true,
+    "fixtureRootRetained": true,
+    "qaStoreRetained": true,
+    "ordinaryApplicationStoreTouched": false
+  },
+  "nativeObserverExited": true,
+  "fixedAttempts": {
+    "1": {
+      "hostPid": 4384,
+      "hostExited": true,
+      "monitorExited": true,
+      "temporaryAwakeProcessStopped": true,
+      "fixtureRootRetained": true,
+      "qaStoreRetained": true,
+      "ordinaryApplicationStoreTouched": false
+    },
+    "2": {
+      "hostPid": 9186,
+      "hostExited": true,
+      "monitorExited": true,
+      "temporaryAwakeProcessStopped": true,
+      "fixtureRootRetained": true,
+      "qaStoreRetained": true,
+      "ordinaryApplicationStoreTouched": false
+    }
+  },
+  "fixturesAndQaStoresRetained": true,
+  "officialStoreTouched": false,
+  "sharedProcessesKilled": false,
+  "exitObservation": {
+    "at": 1792116250.563061,
+    "pids": [
+      4384,
+      4419,
+      4420,
+      9186,
+      9229,
+      9230,
+      66182,
+      66216,
+      66224,
+      95954
+    ],
+    "psExitCode": 1,
+    "stdout": "",
+    "stderr": ""
+  }
+}

@@ -1,0 +1,15 @@
+import pathlib,json,subprocess,os,time,hashlib
+repo=pathlib.Path('/Users/cevil/develop/NanoMusic');prepared=pathlib.Path('/tmp/nanomusic-warm-recovery-20261017-smoke5-prepared');out=pathlib.Path('/tmp/nanomusic-warm-recovery-20261017-smoke5');out.mkdir();pair=json.loads((prepared/'pair-manifest.json').read_text());m=pair['arms'][0];assert m['arm']=='B';assert hashlib.sha256(pathlib.Path(m['binary']).read_bytes()).hexdigest()==m['binarySha256'];env=os.environ.copy();env={k:v for k,v in env.items()if'MallocStackLogging'not in k};env['NANOMUSIC_SCENE_ACCEPTANCE_OUTPUT']=str(out);log=(out/'host-console.txt').open('w');child=subprocess.Popen([m['binary']],cwd=repo,env=env,stdout=log,stderr=subprocess.STDOUT);awake=subprocess.Popen(['/usr/bin/caffeinate','-d','-i','-u','-w',str(child.pid)]);p=out/'warm-recovery/result.json';r=None
+try:
+ start=time.monotonic()
+ while not r:
+  assert child.poll()is None;assert time.monotonic()-start<140
+  try:r=json.loads(p.read_text())
+  except(FileNotFoundError,json.JSONDecodeError):pass
+  time.sleep(.2)
+ assert r['status'].startswith('completed bounded')and not r['errors'],r.get('errors')
+ active=[s for s in r['samples']if s['phase']=='active-1'];recovery=[s for s in r['samples']if s['phase']=='recovery-1'];assert active and recovery;assert all(s['pluginInstances']==2 and s['slotsActive']for s in active);assert all(s['pluginInstances']==0 and not s['slotsActive']for s in recovery)
+ (out/'smoke-evaluation.json').write_text(json.dumps({'status':'short positive only; not full arm or memory acceptance','source':m['sourceCommit'],'binarySha256':m['binarySha256'],'hostPid':child.pid,'activePoints':len(active),'recoveryPoints':len(recovery),'wallMs':r['timelineEndedAt']-r['timelineStartedAt'],'instances':{'active':2,'recovered':0},'inspector':False,'nativeProbes':False,'thresholdsChanged':False},indent=2)+'\n');print('SMOKE_PASS',r['timelineEndedAt']-r['timelineStartedAt'],flush=True)
+finally:
+ if child.poll()is None:child.terminate()
+ child.wait(timeout=15);awake.terminate();awake.wait();log.close();(out/'cleanup.json').write_text(json.dumps({'hostPid':child.pid,'hostExited':child.poll()is not None,'awakeStopped':awake.poll()is not None,'qaStateRetained':True})+'\n')

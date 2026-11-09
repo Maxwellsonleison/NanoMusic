@@ -1,0 +1,28 @@
+{
+  "hostPid": 85509,
+  "hostExited": true,
+  "ownedProcessesChecked": [
+    {
+      "pid": 85509,
+      "birthKey": "85509:1792227426:8941"
+    },
+    {
+      "pid": 85514,
+      "birthKey": "85514:1792227426:113867"
+    },
+    {
+      "pid": 85515,
+      "birthKey": "85515:1792227426:124104"
+    },
+    {
+      "pid": 85516,
+      "birthKey": "85516:1792227426:139599"
+    }
+  ],
+  "remainingBoundProcesses": [],
+  "birthObserverExited": true,
+  "awakeStopped": true,
+  "rawAndQaStoreRetained": true,
+  "ordinaryStoreTouched": false,
+  "errors": []
+}

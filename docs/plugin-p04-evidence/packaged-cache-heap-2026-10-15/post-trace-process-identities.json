@@ -1,0 +1,47 @@
+{
+  "at": 1792073875542.4067,
+  "identities": [
+    {
+      "pid": 70503,
+      "actualPid": "\"pid\"=70503",
+      "coalitionId": 40770,
+      "identifier": "com.nanomusic.p4packaged"
+    },
+    {
+      "pid": 70505,
+      "actualPid": "\"pid\"=70505",
+      "coalitionId": 40770,
+      "identifier": "com.apple.WebKit.GPU"
+    },
+    {
+      "pid": 70506,
+      "actualPid": "\"pid\"=70506",
+      "coalitionId": 40770,
+      "identifier": "com.apple.WebKit.WebContent"
+    },
+    {
+      "pid": 70934,
+      "actualPid": "\"pid\"=70934",
+      "coalitionId": 40783,
+      "identifier": "com.nanomusic.p4inspector"
+    },
+    {
+      "pid": 70939,
+      "actualPid": "\"pid\"=70939",
+      "coalitionId": 40783,
+      "identifier": "com.apple.WebKit.GPU"
+    },
+    {
+      "pid": 70940,
+      "actualPid": "\"pid\"=70940",
+      "coalitionId": 40783,
+      "identifier": "com.apple.WebKit.WebContent"
+    },
+    {
+      "pid": 70967,
+      "actualPid": "\"pid\"=70967",
+      "coalitionId": 40783,
+      "identifier": "com.apple.WebKit.WebContent"
+    }
+  ]
+}

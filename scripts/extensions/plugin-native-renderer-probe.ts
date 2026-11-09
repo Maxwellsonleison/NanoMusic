@@ -1,0 +1,209 @@
+// Loaded only by plugin-native-renderer.mjs in an isolated acceptance build.
+import { invoke } from "@tauri-apps/api/core";
+import { themeManager } from "../../src/extensions/manager/themeManager";
+import { emptyPluginSelection } from "../../src/extensions/manager/selection";
+
+const artifacts: Record<string, unknown> = {};
+const write = (fileName: string, outcome: Record<string, unknown>) => invoke("write_acceptance_artifact", {
+  sceneId: "plugin-renderer", fileName,
+  contents: Array.from(new TextEncoder().encode(JSON.stringify({ ...outcome, ...artifacts }, null, 2))),
+});
+function require(condition: unknown, message: string): asserts condition {
+  if (!condition) throw Error(message);
+}
+async function waitFor<T>(describe: string, read: () => T | undefined | null | false): Promise<T> {
+  const deadline = performance.now() + 9000;
+  do {
+    const value = read();
+    if (value) return value;
+    await new Promise(resolve => setTimeout(resolve, 40));
+  } while (performance.now() < deadline);
+  throw Error(describe);
+}
+async function click(selector: string) {
+  (await waitFor(selector, () => document.querySelector<HTMLElement>(selector))).click();
+}
+
+const audio: { media: HTMLAudioElement; loads: number }[] = [];
+const draws = new WeakMap<HTMLCanvasElement, number>();
+const contexts = new WeakMap<HTMLCanvasElement, CanvasRenderingContext2D>();
+const canvasSelector = ".spectrum-ring-canvas";
+const liveImageUrls = new Set<string>();
+let imageUrlsReleased = 0;
+const createObjectURL = URL.createObjectURL.bind(URL);
+const revokeObjectURL = URL.revokeObjectURL.bind(URL);
+URL.createObjectURL = object => {
+  const url = createObjectURL(object);
+  if (object instanceof Blob && /^image\/(png|webp|jpeg)$/.test(object.type)) liveImageUrls.add(url);
+  return url;
+};
+URL.revokeObjectURL = url => {
+  revokeObjectURL(url);
+  if (liveImageUrls.delete(url)) imageUrlsReleased += 1;
+};
+const nativeClear = CanvasRenderingContext2D.prototype.clearRect;
+CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+  if (this.canvas.matches(canvasSelector)) {
+    draws.set(this.canvas, (draws.get(this.canvas) ?? 0) + 1);
+    contexts.set(this.canvas, this);
+  }
+  nativeClear.apply(this, args);
+};
+window.Audio = new Proxy(window.Audio, {
+  construct(target, args) {
+    const media = Reflect.construct(target, args) as HTMLAudioElement;
+    const entry = { media, loads: 0 };
+    media.addEventListener("loadstart", () => { entry.loads++; });
+    audio.push(entry);
+    return media;
+  },
+});
+
+async function run() {
+  const inputs = await fetch("/renderer-fixtures.json").then(response => response.json()) as {
+    identifier: string; music: string; package: string; isWindows?: boolean; cycles: number; control: boolean;
+  };
+  require(await invoke("plugin:app|identifier") === inputs.identifier, "Unexpected app identifier");
+  await write("checkpoint.json", { stage: "native-probe-started" });
+  await themeManager.initialize();
+  require(themeManager.snapshot.state.packages.length === 0, "Expected an empty package repository");
+  const tracks = await invoke<{ path: string }[]>("list_library");
+  if (tracks.length === 0) {
+    const imported = inputs.isWindows
+      ? await invoke<unknown[]>("scan_media_directory", { directory: inputs.music })
+      : (await invoke<{ tracks: unknown[] }>("import_macos_media_paths", {
+          paths: [`${inputs.music}/Renderer Continuity.wav`],
+        })).tracks;
+    require(imported.length === 1, "Expected one generated track");
+    location.reload();
+    return false;
+  }
+  require(tracks.length === 1 && tracks[0].path.split(/[/\\]/).at(-1) === "Renderer Continuity.wav", "Unexpected track fixture");
+  const track = await waitFor("QA track on Home", () =>
+    Array.from(document.querySelectorAll<HTMLElement>("button"))
+      .find(button => button.textContent?.includes("Renderer Continuity")));
+  track.click();
+  await click(".mini-player");
+  await click(".effect-control");
+  const effect = await waitFor("Spectrum effect option", () =>
+    document.querySelector(".effect-thumbnail.spectrum")?.closest<HTMLElement>(".effect-choice"));
+  effect.click();
+  const readPlayer = () => {
+    const canvas = document.querySelector<HTMLCanvasElement>(canvasSelector);
+    return {
+      shell: document.querySelector(".player-shell")?.className,
+      hidden: document.hidden,
+      audio: audio.map(({ media, loads }) => ({ time: media.currentTime, paused: media.paused, error: media.error?.message, loads })),
+      canvas: Boolean(canvas),
+      draws: canvas ? draws.get(canvas) ?? 0 : 0,
+    };
+  };
+  await write("checkpoint.json", { stage: "waiting-for-frames", player: readPlayer() });
+  let canvas: HTMLCanvasElement;
+  let sample: (typeof audio)[number];
+  try {
+    sample = await waitFor("Playing WAV", () => audio.find(entry => !entry.media.paused && entry.media.currentTime > 0.5));
+    let candidate: HTMLCanvasElement | null = null;
+    let stableSince = 0;
+    canvas = await waitFor("Stable spectrum frames", () => {
+      const element = document.querySelector<HTMLCanvasElement>(canvasSelector);
+      if (candidate !== element) {
+        candidate = element;
+        stableSince = performance.now();
+      }
+      // Opening the player schedules a viewport refresh before theme operations.
+      return element && (draws.get(element) ?? 0) > 5 && performance.now() - stableSince >= 450 && element;
+    });
+  } catch (error) {
+    artifacts.player = readPlayer();
+    if (!inputs.isWindows) artifacts.nativeVisibility = await invoke("macos_visual_system_state");
+    throw error;
+  }
+  const context = contexts.get(canvas);
+  const layer = canvas.closest(".visual-layer");
+  const source = sample.media.currentSrc;
+  const loads = sample.loads;
+  const audioCount = audio.length;
+  const shell = document.querySelector<HTMLElement>(".player-shell");
+  require(context && layer && shell && source, "Incomplete renderer baseline");
+  const readTheme = () => ({
+    active: shell.hasAttribute("data-interface-theme"),
+    hasBackground: shell.style.getPropertyValue("--interface-background").includes("blob:"),
+  });
+  const id = "com.example.harbor";
+  const timeline: Record<string, unknown>[] = [];
+  artifacts.timeline = timeline;
+  let cycle = 1;
+  let previousTime = sample.media.currentTime;
+  let previousDraws = draws.get(canvas) ?? 0;
+  const baseline = { stage: "baseline", time: previousTime, draws: previousDraws };
+  timeline.push(baseline);
+  await write("checkpoint.json", baseline);
+  async function verify(stage: string, themed: boolean) {
+    await waitFor(stage, () => {
+      require(document.querySelector(canvasSelector) === canvas && canvas.closest(".visual-layer") === layer
+        && contexts.get(canvas) === context, stage + " replaced the renderer");
+      require(!sample.media.paused && sample.media.currentSrc === source
+        && sample.loads === loads && audio.length === audioCount, stage + " replaced or restarted audio");
+      const appearance = readTheme();
+      return appearance.active === themed && appearance.hasBackground === themed
+        && liveImageUrls.size === (themed ? 1 : 0)
+        && sample.media.currentTime > previousTime + 0.12
+        && (draws.get(canvas) ?? 0) >= previousDraws + 3;
+    });
+    previousTime = sample.media.currentTime;
+    previousDraws = draws.get(canvas) ?? 0;
+    const verified = { stage, time: previousTime, draws: previousDraws, themed };
+    if (cycle === 1 && stage !== "idle") timeline.push(verified);
+    await write("checkpoint.json", { ...verified, cycle });
+  }
+  const started = performance.now();
+  for (; cycle <= inputs.cycles; cycle++) {
+    if (inputs.control) {
+      // Match the duration of a theme round, including its post-unload pause.
+      await new Promise(resolve => setTimeout(resolve, 3650));
+      await verify("idle", false);
+      require(themeManager.snapshot.state.packages.length === 0, "Control unexpectedly installed a package");
+      artifacts.completedCycles = cycle;
+      continue;
+    }
+    const { ticket, package: manifest } = await themeManager.inspectExtension(inputs.package);
+    require(manifest.id === id, "Unexpected package fixture");
+    await themeManager.mutate("install", { ticket });
+    await verify("installed", false);
+    await themeManager.mutate("toggle", { id, enabled: true });
+    await verify("enabled", false);
+    await themeManager.select({ ...emptyPluginSelection(), skin: { kind: "skin", packageId: id, id: "harbor" } });
+    await verify("selected", true);
+    const digest = themeManager.snapshot.state.packages.find(entry => entry.id === id)?.current;
+    require(digest, "Installed digest missing");
+    await themeManager.mutate("toggle", { id, enabled: false });
+    await verify("disabled", false);
+    let denied = false;
+    try {
+      await themeManager.interfaceImage(id, digest, "harbor");
+    } catch (error) {
+      denied = typeof error === "object" && error !== null && "code" in error && error.code === "PERMISSION_DENIED";
+    }
+    require(denied, "Host did not reject a disabled theme background");
+    await themeManager.mutate("remove", { id });
+    await verify("removed", false);
+    const snapshot = themeManager.snapshot;
+    require(snapshot.state.packages.length === 0 && !snapshot.reports[digest], "Removed package remains cached by the repository");
+    require(snapshot.runtime?.instances === 0 && snapshot.runtime?.staging === 0, "Runtime still owns package resources");
+    if (inputs.cycles > 1) {
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      await verify("idle", false);
+    }
+    artifacts.completedCycles = cycle;
+  }
+  artifacts.end = { time: previousTime, draws: previousDraws, elapsedMs: Math.round(performance.now() - started) };
+  const expectedImages = inputs.control ? 0 : inputs.cycles;
+  require(imageUrlsReleased === expectedImages, "Unexpected number of released theme images");
+  artifacts.themeImages = { live: liveImageUrls.size, released: imageUrlsReleased };
+  require((await invoke<{ path: string }[]>("list_library"))[0]?.path === tracks[0].path, "Track removed from library");
+  return true;
+}
+void run().then(async passed => { if (passed) await write("result.json", { passed }); }).catch(async error => {
+  await write("result.json", { passed: false, error: error instanceof Error ? error.message : JSON.stringify(error) });
+});

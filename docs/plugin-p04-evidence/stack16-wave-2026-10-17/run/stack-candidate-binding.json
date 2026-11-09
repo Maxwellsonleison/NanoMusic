@@ -1,0 +1,283 @@
+{
+  "sourceCommit": "da970fbb150b947a5990f367422834dc6bf9a20b",
+  "productSource": "04721827c8bcba4312af8fe685666bc3307ba1a5",
+  "qaSource": "98d2b297e2b0202f230bd9351340feda1bd51f9a",
+  "binarySha256": "d5b27c9c0ba107e551384305d5cefe710e8d225106f64c183c4b1eb06621bf6e",
+  "manifest": {
+    "identifier": "com.nanomusic.p4control.waver1792218311368",
+    "app": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix waver1792218311368.app",
+    "binarySha256": "d5b27c9c0ba107e551384305d5cefe710e8d225106f64c183c4b1eb06621bf6e",
+    "frontend": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-dTLaSq/frontend",
+    "root": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-dTLaSq",
+    "productionBuild": true,
+    "embeddedAssets": true,
+    "backendFeatures": "--no-default-features --features tauri/devtools; Inspector closed during natural run",
+    "probeScope": "explicit bundled full-App QA entry, no API response/state mocks",
+    "temporaryWindowAlwaysOnTop": true,
+    "allocationStackDiagnostic": true,
+    "allocationEnvironment": {
+      "MallocStackLogging": "full",
+      "__XPC_MallocStackLogging": "full",
+      "MallocStackLoggingDirectory": "/tmp/nanomusic-stack16-wave-20261017-run1/stack-logs",
+      "__XPC_MallocStackLoggingDirectory": "/tmp/nanomusic-stack16-wave-20261017-run1/stack-logs"
+    },
+    "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+  },
+  "hostPid": 15938,
+  "rendererPid": 15971,
+  "gpuPid": 15969,
+  "ownedIdentities": [
+    {
+      "pid": 15938,
+      "ppid": 14946,
+      "status": 2,
+      "flags": 20987920,
+      "birthSec": 1792218351,
+      "birthUsec": 21246,
+      "birthKey": "15938:1792218351:21246",
+      "executable": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Matrix waver1792218311368.app/Contents/MacOS/nanomusic",
+      "firstSeenAt": 1792218351109,
+      "lastSeenAt": 1792218353901,
+      "preexisting": false,
+      "sampleCount": 28,
+      "responsiblePid": 718,
+      "responsibleIdentity": {
+        "pid": 718,
+        "ppid": 1,
+        "status": 2,
+        "flags": 20988944,
+        "birthSec": 1792167661,
+        "birthUsec": 139686,
+        "birthKey": "718:1792167661:139686",
+        "executable": "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT"
+      },
+      "ls": [
+        {
+          "at": 1792218351131,
+          "endedAt": 1792218351135,
+          "fields": {},
+          "valid": false,
+          "exitCode": 0
+        },
+        {
+          "at": 1792218351660,
+          "endedAt": 1792218351666,
+          "fields": {
+            "pid": 15938,
+            "LSDisplayName": "NanoMusic P4 Matrix waver1792218311368",
+            "CFBundleIdentifier": "com.nanomusic.p4control.waver1792218311368",
+            "LSApplicationMemberCoalitionIDKey": 771,
+            "LSASN": "ASN:0x0-0x3c33c3:",
+            "LSCheckInTime*": "now-ish 2026/10/17 14:25:51"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792218352694,
+          "endedAt": 1792218352698,
+          "fields": {
+            "pid": 15938,
+            "LSDisplayName": "NanoMusic P4 Matrix waver1792218311368",
+            "CFBundleIdentifier": "com.nanomusic.p4control.waver1792218311368",
+            "LSApplicationMemberCoalitionIDKey": 771,
+            "LSASN": "ASN:0x0-0x3c33c3:",
+            "LSCheckInTime*": "1 seconds ago, 2026/10/17 14:25:51"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "pid": 15969,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2772451376,
+      "birthSec": 1792218351,
+      "birthUsec": 722301,
+      "birthKey": "15969:1792218351:722301",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU",
+      "firstSeenAt": 1792218351733,
+      "lastSeenAt": 1792218353901,
+      "preexisting": false,
+      "sampleCount": 22,
+      "responsiblePid": 718,
+      "responsibleIdentity": {
+        "pid": 718,
+        "ppid": 1,
+        "status": 2,
+        "flags": 20988944,
+        "birthSec": 1792167661,
+        "birthUsec": 139686,
+        "birthKey": "718:1792167661:139686",
+        "executable": "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT"
+      },
+      "ls": [
+        {
+          "at": 1792218351773,
+          "endedAt": 1792218351778,
+          "fields": {},
+          "valid": false,
+          "exitCode": 0
+        },
+        {
+          "at": 1792218352283,
+          "endedAt": 1792218352288,
+          "fields": {
+            "pid": 15969,
+            "LSDisplayName": "NanoMusic P4 Matrix waver1792218311368 Graphics and Media",
+            "CFBundleIdentifier": "com.apple.WebKit.GPU",
+            "LSApplicationMemberCoalitionIDKey": 771,
+            "LSASN": "ASN:0x0-0x3c53c5:",
+            "LSCheckInTime*": "now-ish 2026/10/17 14:25:51"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792218353313,
+          "endedAt": 1792218353322,
+          "fields": {
+            "pid": 15969,
+            "LSDisplayName": "NanoMusic P4 Matrix waver1792218311368 Graphics and Media",
+            "CFBundleIdentifier": "com.apple.WebKit.GPU",
+            "LSApplicationMemberCoalitionIDKey": 771,
+            "LSASN": "ASN:0x0-0x3c53c5:",
+            "LSCheckInTime*": "1 seconds ago, 2026/10/17 14:25:51"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "pid": 15971,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2906669104,
+      "birthSec": 1792218351,
+      "birthUsec": 733634,
+      "birthKey": "15971:1792218351:733634",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent",
+      "firstSeenAt": 1792218351733,
+      "lastSeenAt": 1792218353901,
+      "preexisting": false,
+      "sampleCount": 22,
+      "responsiblePid": 718,
+      "responsibleIdentity": {
+        "pid": 718,
+        "ppid": 1,
+        "status": 2,
+        "flags": 20988944,
+        "birthSec": 1792167661,
+        "birthUsec": 139686,
+        "birthKey": "718:1792167661:139686",
+        "executable": "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT"
+      },
+      "ls": [
+        {
+          "at": 1792218351774,
+          "endedAt": 1792218351777,
+          "fields": {},
+          "valid": false,
+          "exitCode": 0
+        },
+        {
+          "at": 1792218352284,
+          "endedAt": 1792218352288,
+          "fields": {},
+          "valid": false,
+          "exitCode": 0
+        },
+        {
+          "at": 1792218353313,
+          "endedAt": 1792218353322,
+          "fields": {
+            "pid": 15971,
+            "LSDisplayName": "NanoMusic P4 Matrix waver1792218311368 Web Content",
+            "CFBundleIdentifier": "com.apple.WebKit.WebContent",
+            "LSApplicationMemberCoalitionIDKey": 771,
+            "LSASN": "ASN:0x0-0x3c63c6:",
+            "LSCheckInTime*": "now-ish 2026/10/17 14:25:52"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "pid": 15974,
+      "ppid": 1,
+      "status": 2,
+      "flags": 2772452400,
+      "birthSec": 1792218351,
+      "birthUsec": 781392,
+      "birthKey": "15974:1792218351:781392",
+      "executable": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking",
+      "firstSeenAt": 1792218351838,
+      "lastSeenAt": 1792218353901,
+      "preexisting": false,
+      "sampleCount": 21,
+      "responsiblePid": 718,
+      "responsibleIdentity": {
+        "pid": 718,
+        "ppid": 1,
+        "status": 2,
+        "flags": 20988944,
+        "birthSec": 1792167661,
+        "birthUsec": 139686,
+        "birthKey": "718:1792167661:139686",
+        "executable": "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT"
+      },
+      "ls": [
+        {
+          "at": 1792218351879,
+          "endedAt": 1792218351893,
+          "fields": {
+            "pid": 15974,
+            "LSDisplayName": "NanoMusic P4 Matrix waver1792218311368 Networking",
+            "CFBundleIdentifier": "com.apple.WebKit.Networking",
+            "LSApplicationMemberCoalitionIDKey": 771,
+            "LSASN": "ASN:0x0-0x3c43c4:",
+            "LSCheckInTime*": "now-ish 2026/10/17 14:25:51"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792218352389,
+          "endedAt": 1792218352394,
+          "fields": {
+            "pid": 15974,
+            "LSDisplayName": "NanoMusic P4 Matrix waver1792218311368 Networking",
+            "CFBundleIdentifier": "com.apple.WebKit.Networking",
+            "LSApplicationMemberCoalitionIDKey": 771,
+            "LSASN": "ASN:0x0-0x3c43c4:",
+            "LSCheckInTime*": "now-ish 2026/10/17 14:25:51"
+          },
+          "valid": true,
+          "exitCode": 0
+        },
+        {
+          "at": 1792218353445,
+          "endedAt": 1792218353449,
+          "fields": {
+            "pid": 15974,
+            "LSDisplayName": "NanoMusic P4 Matrix waver1792218311368 Networking",
+            "CFBundleIdentifier": "com.apple.WebKit.Networking",
+            "LSApplicationMemberCoalitionIDKey": 771,
+            "LSASN": "ASN:0x0-0x3c43c4:",
+            "LSCheckInTime*": "2 seconds ago, 2026/10/17 14:25:51"
+          },
+          "valid": true,
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "baselineAt": 1792218354605,
+  "at": 1792218354725,
+  "controllerSha256": "6c1d3ff3920bfec414e26f2db566c6e8bd2ed797dd869da4312382618f2bb990",
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+}

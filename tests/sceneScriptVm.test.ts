@@ -12,6 +12,28 @@ const context = (value: unknown, runtimeSeconds = 0, argumentsValue?: Record<str
   arguments: argumentsValue,
 });
 
+test("Mac audio bars resolve literal buffer sizes and static numeric deltas", () => {
+  const source = `let frequencyResolution=64; let sourceFrequency=38;
+    let minimumValue=0; let maximumValue=1;
+    let audioBuffer=engine.registerAudioBuffers(frequencyResolution);
+    let smoothValue=0; const valueDelta=maximumValue-minimumValue;
+    export function update(value) {
+      smoothValue += (audioBuffer.average[sourceFrequency]-smoothValue)*engine.frametime*3;
+      value.y=smoothValue*valueDelta-minimumValue; return value;
+    }`;
+  const compiled = compileBoundedScriptModule(source, { allowVectorInitializers: true });
+  assert.ok(compiled.module, compiled.reason);
+  const state = createBoundedModuleState(compiled.module!);
+  const values = new Array(64).fill(0.5);
+  const frame = { ...context([1, 1, 1]), audioBuffers: { "64": { average: values, left: values, right: values } } };
+  const first = invokeBoundedScript(compiled.module!, "update", frame, state).value as number[];
+  assert.deepEqual(first, [1, 0.025, 1]);
+  const second = invokeBoundedScript(compiled.module!, "update", frame, state).value as number[];
+  assert.ok(second[1] > first[1] && second[1] < 0.5);
+  assert.equal(compileBoundedScriptModule(source).module, undefined);
+  assert.equal(compileBoundedScriptModule(`let x=1/0;export function update(v){return v;}`, { allowVectorInitializers: true }).module, undefined);
+});
+
 test("lowers if/else and persistent module state to bounded opcodes", () => {
   const compiled = compileBoundedScriptModule(`
     let state = "idle";

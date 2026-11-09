@@ -1,0 +1,37 @@
+Window: "NanoMusic P4 Product r1792172770904", App: NanoMusic P4 Product r1792172770904.
+0 standard window NanoMusic P4 Product r1792172770904, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content Description: NanoMusic, URL: tauri://localhost
+			3 container
+				4 button Themes / parameters
+				5 container 空间歌词特效
+				6 container
+					7 heading Coex Audio, Value: 1
+						8 text Coex Audio
+					9 text 未知艺术家
+					10 button Home
+					11 button (collapsed) Queue, Help: Queue (2), Secondary Actions: Expand
+					12 button (collapsed) More options, Secondary Actions: Expand
+					13 button Fullscreen
+				14 text Switched to Spatial Lyrics visual
+				15 container Playback controls
+					16 button Previous
+					17 button Pause
+					18 button Next
+					19 slider (settable, float) 256.4291
+					20 button (collapsed) Offset 0.0s, Secondary Actions: Expand
+					21 button Switch：Loop all, Help: Loop all
+					22 button (collapsed) Effect switcher (T), Secondary Actions: Expand
+					23 button (collapsed) Volume, Help: Volume 8%, Secondary Actions: Expand
+					24 text 04:16 / 60:00
+	25 close button
+	26 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	27 minimize button
+28 menu bar
+	29 NanoMusic P4 Product r1792172770904
+	30 File
+	31 Edit
+	32 Playback
+	33 Window
+
+The focused UI element is 2 HTML content Description: NanoMusic, URL: tauri://localhost

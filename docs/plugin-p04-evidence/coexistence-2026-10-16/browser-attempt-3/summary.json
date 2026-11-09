@@ -1,0 +1,294 @@
+{
+  "scope": "full App in Chromium + real Rust repository, loopback test entry; not native platform or full external corpus",
+  "thresholdsChanged": false,
+  "p5Started": false,
+  "windows": "pending",
+  "results": [
+    {
+      "name": "install-authorize-approve-format2",
+      "at": 1792079904203
+    },
+    {
+      "name": "retain-refuse-format1",
+      "at": 1792079904243
+    },
+    {
+      "name": "spatial:select:skin",
+      "at": 1792079905169
+    },
+    {
+      "name": "spatial:select:effect",
+      "at": 1792079905223
+    },
+    {
+      "name": "spatial:select:lyrics",
+      "at": 1792079905277
+    },
+    {
+      "name": "spatial:select:skin+effect+lyrics",
+      "at": 1792079905315
+    },
+    {
+      "name": "spatial:disable-effect-keep-choice",
+      "at": 1792079905385
+    },
+    {
+      "name": "spatial:revoke-lyrics",
+      "at": 1792079905415
+    },
+    {
+      "name": "spatial:safe-mode",
+      "at": 1792079905466
+    },
+    {
+      "name": "spatial:leave-safe-and-restore",
+      "at": 1792079905517
+    },
+    {
+      "name": "ocean:select:skin",
+      "at": 1792079906474
+    },
+    {
+      "name": "ocean:select:effect",
+      "at": 1792079906589
+    },
+    {
+      "name": "ocean:select:lyrics",
+      "at": 1792079906788
+    },
+    {
+      "name": "ocean:select:skin+effect+lyrics",
+      "at": 1792079906963
+    },
+    {
+      "name": "ocean:disable-effect-keep-choice",
+      "at": 1792079907125
+    },
+    {
+      "name": "ocean:revoke-lyrics",
+      "at": 1792079907279
+    },
+    {
+      "name": "ocean:safe-mode",
+      "at": 1792079907315
+    },
+    {
+      "name": "ocean:leave-safe-and-restore",
+      "at": 1792079907527
+    },
+    {
+      "name": "wave:select:skin",
+      "at": 1792079908474
+    },
+    {
+      "name": "wave:select:effect",
+      "at": 1792079908516
+    },
+    {
+      "name": "wave:select:lyrics",
+      "at": 1792079908557
+    },
+    {
+      "name": "wave:select:skin+effect+lyrics",
+      "at": 1792079908591
+    },
+    {
+      "name": "wave:disable-effect-keep-choice",
+      "at": 1792079908635
+    },
+    {
+      "name": "wave:revoke-lyrics",
+      "at": 1792079908669
+    },
+    {
+      "name": "wave:safe-mode",
+      "at": 1792079908700
+    },
+    {
+      "name": "wave:leave-safe-and-restore",
+      "at": 1792079908760
+    },
+    {
+      "name": "particles:select:skin",
+      "at": 1792079909583
+    },
+    {
+      "name": "particles:select:effect",
+      "at": 1792079909604
+    },
+    {
+      "name": "particles:select:lyrics",
+      "at": 1792079909642
+    },
+    {
+      "name": "particles:select:skin+effect+lyrics",
+      "at": 1792079909682
+    },
+    {
+      "name": "particles:disable-effect-keep-choice",
+      "at": 1792079909725
+    },
+    {
+      "name": "particles:revoke-lyrics",
+      "at": 1792079909752
+    },
+    {
+      "name": "particles:safe-mode",
+      "at": 1792079909786
+    },
+    {
+      "name": "particles:leave-safe-and-restore",
+      "at": 1792079909837
+    },
+    {
+      "name": "spectrum:select:skin",
+      "at": 1792079911183
+    },
+    {
+      "name": "spectrum:select:effect",
+      "at": 1792079911216
+    },
+    {
+      "name": "spectrum:select:lyrics",
+      "at": 1792079911259
+    },
+    {
+      "name": "spectrum:select:skin+effect+lyrics",
+      "at": 1792079911293
+    },
+    {
+      "name": "spectrum:disable-effect-keep-choice",
+      "at": 1792079911336
+    },
+    {
+      "name": "spectrum:revoke-lyrics",
+      "at": 1792079911367
+    },
+    {
+      "name": "spectrum:safe-mode",
+      "at": 1792079911417
+    },
+    {
+      "name": "spectrum:leave-safe-and-restore",
+      "at": 1792079911444
+    },
+    {
+      "name": "tunnel:select:skin",
+      "at": 1792079912359
+    },
+    {
+      "name": "tunnel:select:effect",
+      "at": 1792079912633
+    },
+    {
+      "name": "tunnel:select:lyrics",
+      "at": 1792079912969
+    },
+    {
+      "name": "tunnel:select:skin+effect+lyrics",
+      "at": 1792079913283
+    },
+    {
+      "name": "tunnel:disable-effect-keep-choice",
+      "at": 1792079913675
+    },
+    {
+      "name": "tunnel:revoke-lyrics",
+      "at": 1792079913888
+    },
+    {
+      "name": "tunnel:safe-mode",
+      "at": 1792079914006
+    },
+    {
+      "name": "tunnel:leave-safe-and-restore",
+      "at": 1792079914369
+    },
+    {
+      "name": "earth:select:skin",
+      "at": 1792079916476
+    },
+    {
+      "name": "earth:select:effect",
+      "at": 1792079916618
+    },
+    {
+      "name": "earth:select:lyrics",
+      "at": 1792079917072
+    },
+    {
+      "name": "earth:select:skin+effect+lyrics",
+      "at": 1792079917534
+    },
+    {
+      "name": "earth:disable-effect-keep-choice",
+      "at": 1792079917829
+    },
+    {
+      "name": "earth:revoke-lyrics",
+      "at": 1792079918019
+    },
+    {
+      "name": "earth:safe-mode",
+      "at": 1792079918275
+    },
+    {
+      "name": "earth:leave-safe-and-restore",
+      "at": 1792079918629
+    },
+    {
+      "name": "rain:select:skin",
+      "at": 1792079920475
+    },
+    {
+      "name": "rain:select:effect",
+      "at": 1792079920504
+    },
+    {
+      "name": "rain:select:lyrics",
+      "at": 1792079920526
+    },
+    {
+      "name": "rain:select:skin+effect+lyrics",
+      "at": 1792079920558
+    },
+    {
+      "name": "rain:disable-effect-keep-choice",
+      "at": 1792079920599
+    },
+    {
+      "name": "rain:revoke-lyrics",
+      "at": 1792079920626
+    },
+    {
+      "name": "rain:safe-mode",
+      "at": 1792079920652
+    },
+    {
+      "name": "rain:leave-safe-and-restore",
+      "at": 1792079920675
+    },
+    {
+      "name": "manual-upgrade2.1",
+      "at": 1792079920758
+    },
+    {
+      "name": "rollback2.0",
+      "at": 1792079920789
+    },
+    {
+      "name": "single-effect-context-fault",
+      "at": 1792079920833
+    },
+    {
+      "name": "uninstall-retains-playback",
+      "at": 1792079920860
+    },
+    {
+      "name": "host-keyboard-play-pause",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "status": "passed within stated browser/repository scope"
+}

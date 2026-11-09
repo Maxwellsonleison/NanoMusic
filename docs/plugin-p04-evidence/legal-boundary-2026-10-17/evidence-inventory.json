@@ -1,0 +1,325 @@
+{
+  "scope": "recursive evidence files except this evidence inventory",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 3229,
+      "sha256": "2af4af300e200e7c06f97a1c78674f69b3c0072b8b06c796cb20a643855b00c6"
+    },
+    {
+      "path": "after-fix-all-frontend.txt",
+      "bytes": 69204,
+      "sha256": "8fee5803900b8fbd338ef466e6517b78f08d70aa270565f51e9cf56dfac1b6b8"
+    },
+    {
+      "path": "after-fix-all-rust.txt",
+      "bytes": 12132,
+      "sha256": "f94e7420af42b6a8c1eb3e55cf1a3f9280771c1221360723b49b109b24340f14"
+    },
+    {
+      "path": "after-fix-contracts.txt",
+      "bytes": 146,
+      "sha256": "1a678ae7e0a1779ae23696daf9171c6537defc38bad6ecb2d3ea4ba480792a87"
+    },
+    {
+      "path": "after-fix-locked-attempt2/console-preflight.json",
+      "bytes": 35,
+      "sha256": "e2c2c42945637dd8f2dbb501bd3ed35728c5ab78ed8d4e02d9fc14000338de14"
+    },
+    {
+      "path": "after-fix-locked-console.txt",
+      "bytes": 353,
+      "sha256": "e9c46647616b60443dbd82517c5b03962d88ed56754e3553230bf916a3f7e7dc"
+    },
+    {
+      "path": "after-handle-fix-lock.json",
+      "bytes": 642,
+      "sha256": "c05936e3f6b5d6a4fa51a6270bd43973e6fc6902726e2a66ac987f712c530223"
+    },
+    {
+      "path": "before-acceptance-policy.v1.json",
+      "bytes": 1241,
+      "sha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+    },
+    {
+      "path": "before-handle-fix-attempt1/cleanup.json",
+      "bytes": 212,
+      "sha256": "2ca6a7010314510f43d5cd97fb4438f6f99818e4e0a00e3a4c59b7f55be4985c"
+    },
+    {
+      "path": "before-handle-fix-attempt1/coalition-process-samples.json",
+      "bytes": 416,
+      "sha256": "4e40b7b0ed83e8f2529e818416d5209a6fc6c73cb06b807e9f5262e49cfcbd2d"
+    },
+    {
+      "path": "before-handle-fix-attempt1/codesign.txt",
+      "bytes": 269,
+      "sha256": "ac3ed26592c99e33500ba575784e2f8fdf882832d958fe3ea79655792886c264"
+    },
+    {
+      "path": "before-handle-fix-attempt1/console-preflight.json",
+      "bytes": 36,
+      "sha256": "d052600533198b3b248aad86f71323fb454cc4146947adef3e610d64f0797e0d"
+    },
+    {
+      "path": "before-handle-fix-attempt1/fixture-inventory.json",
+      "bytes": 122985,
+      "sha256": "3940bf4fe1be2add7b68252bae29d8c331d76fed2090f8d6009d77acaf70dd49"
+    },
+    {
+      "path": "before-handle-fix-attempt1/host-process-samples.json",
+      "bytes": 1683,
+      "sha256": "81f5c01ffd050d66edd31b5f8d480a39be37b9d998cdf9517256529a66058c9e"
+    },
+    {
+      "path": "before-handle-fix-attempt1/host-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "before-handle-fix-attempt1/monitor-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "before-handle-fix-attempt1/native-build.txt",
+      "bytes": 3370,
+      "sha256": "086730d19b79843d64c39947f924db8f82493f6e430651ad34be55da04e89d91"
+    },
+    {
+      "path": "before-handle-fix-attempt1/native-coexistence/phase.json",
+      "bytes": 69,
+      "sha256": "655be15be91d256cd483a86efd20fb9950b50c957bdf781c33073d83a00f58af"
+    },
+    {
+      "path": "before-handle-fix-attempt1/native-coexistence/result.json",
+      "bytes": 1406,
+      "sha256": "042ece3f183ccac34b6c981ba317f0258950b962d33e8d733c0ef22538cbcf26"
+    },
+    {
+      "path": "before-handle-fix-attempt1/policy-before-run.json",
+      "bytes": 1241,
+      "sha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+    },
+    {
+      "path": "before-handle-fix-attempt1/runner-error.json",
+      "bytes": 167,
+      "sha256": "c6c9820ba1d5529da3c8b756933dd7b05e5598b07ab053d4213188eb556b2d7a"
+    },
+    {
+      "path": "before-handle-fix-attempt1/runtime-manifest.json",
+      "bytes": 886,
+      "sha256": "21bbadd99ed8f1a63760f626f7347a1bab3365abf33eee480bbb3899b5361dee"
+    },
+    {
+      "path": "before-handle-fix-attempt1/soak-plan-before-run.json",
+      "bytes": 1005,
+      "sha256": "8b7417dbc05c9193a35dacdf481b270f983b88ebee9bff03bec432d833adb330"
+    },
+    {
+      "path": "before-handle-fix-attempt1/source/NativeBoundaryReceipts.ts.txt",
+      "bytes": 3074,
+      "sha256": "d1138c0c8b749506e13d5b89f318f9e62cea211a6987987b6c1f152452dc644d"
+    },
+    {
+      "path": "before-handle-fix-attempt1/source/NativeCoexistenceBootstrap.ts.txt",
+      "bytes": 34644,
+      "sha256": "83bd6f997ea2bdb5d3e1cbcfd19834eabbbfa9a07b23a58cd10fa1c5a4d7a40d"
+    },
+    {
+      "path": "before-handle-fix-attempt1/source/boundary-native.html.txt",
+      "bytes": 330,
+      "sha256": "2f5496c4f8d5eaa7b44704e2cc39834c5fc3b52b3704a615c375a5f6fcb9cc15"
+    },
+    {
+      "path": "before-handle-fix-attempt1/source/coexistence-native.html.txt",
+      "bytes": 265,
+      "sha256": "82643f494e47cefddb96b63aa45605de10e6ef97a38fc0910eee767a3901274c"
+    },
+    {
+      "path": "before-handle-fix-attempt1/source/generate-native-coexistence-fixtures.py.txt",
+      "bytes": 5622,
+      "sha256": "f5e34589890e46b609c28a4909138a48c4e828c1edeecf126162ebe7072f9df2"
+    },
+    {
+      "path": "before-handle-fix-attempt1/source/native-boundary-plan.v1.json.txt",
+      "bytes": 1005,
+      "sha256": "8b7417dbc05c9193a35dacdf481b270f983b88ebee9bff03bec432d833adb330"
+    },
+    {
+      "path": "before-handle-fix-attempt1/source/native-coexistence-evaluate.mjs.txt",
+      "bytes": 7129,
+      "sha256": "017a9b54912742a1a3019f1cbd45a5f257114daf48a1fa78558e9d0f3cfa7583"
+    },
+    {
+      "path": "before-handle-fix-attempt1/source/nativeCoexistenceProbe.ts.txt",
+      "bytes": 14420,
+      "sha256": "81f8eb33090b18b910c580758842c37f4e03dd733eef749be2a0689812514bc6"
+    },
+    {
+      "path": "before-handle-fix-attempt1/source/nativeControlWitness.ts.txt",
+      "bytes": 1021,
+      "sha256": "1330bbeaa74535e6620bcbc3ce5c250d7421a1dc2da39881f81fb9a9207abe62"
+    },
+    {
+      "path": "before-handle-fix-attempt1/source/nativeIdentitySnapshot.ts.txt",
+      "bytes": 468,
+      "sha256": "b1c33078f3b9cff28fea5aa32b11d2eeacf45f0144ba2b808dea0986f8d6b414"
+    },
+    {
+      "path": "before-handle-fix-attempt1/source/nativeObservedCore.ts.txt",
+      "bytes": 1178,
+      "sha256": "f5f848a1d3b9dd149ab9944b7c575393076d5dbbfd315a4bbd0b08347c799c18"
+    },
+    {
+      "path": "before-handle-fix-attempt1/source/theme-native-coexistence.mjs.txt",
+      "bytes": 14374,
+      "sha256": "02e3adacd126b3c32d9c81461c66e707a6e0c04fb7d50008704c696c6abc6b8a"
+    },
+    {
+      "path": "before-handle-fix-attempt1/tauri.matrix.conf.json",
+      "bytes": 1373,
+      "sha256": "77e18e90683975f6cf194d3dab7d586d61cb5c603205febedfa5f717d9908f26"
+    },
+    {
+      "path": "before-handle-fix-console.txt",
+      "bytes": 6483,
+      "sha256": "475e4b6d339853c3a460c71f3b3927902fa37bfb737721fbb5eefea831eddaad"
+    },
+    {
+      "path": "before-handle-fix-findings.json",
+      "bytes": 556,
+      "sha256": "fd71468a4598e500f4efa8bafbfcd445440730137d273df08e89a4ae6e0abaa3"
+    },
+    {
+      "path": "before-handle-fix-observer/plan-before-observation.json",
+      "bytes": 394,
+      "sha256": "9bbfd494479a1ee783bf4fa9833b6a96f0bf6dc99b59c9f019fb94ea723bf27e"
+    },
+    {
+      "path": "before-native-boundary-plan.v1.json",
+      "bytes": 1005,
+      "sha256": "8b7417dbc05c9193a35dacdf481b270f983b88ebee9bff03bec432d833adb330"
+    },
+    {
+      "path": "before-run-lock.json",
+      "bytes": 2260,
+      "sha256": "817927228471d5307154890f99b2fcd0d373013e56cd91ed4bc6421ffa658876"
+    },
+    {
+      "path": "boundary-inventory.json",
+      "bytes": 29996,
+      "sha256": "566249c69552c751a5f494b1ea7fe3eebeab7983b20b2ecd072d0266dfc3ee0f"
+    },
+    {
+      "path": "fixture-generation.txt",
+      "bytes": 45,
+      "sha256": "61254296dd7959fb46ba2359cbaf5fc57ed17e5e8fb4c2c847ae840613453ff4"
+    },
+    {
+      "path": "fixture-restoration.txt",
+      "bytes": 230,
+      "sha256": "ad0d979d2a5f3ceab92684b1f68b6e666a27dda6297cd6baa507d25fe5be07bc"
+    },
+    {
+      "path": "fixtures.tar.gz",
+      "bytes": 43165680,
+      "sha256": "80605bed24b3df507fea96458bf0ad887964ce3beecbfe3068e6f0f6ce1aeb7e"
+    },
+    {
+      "path": "frontend-21.txt",
+      "bytes": 403,
+      "sha256": "1c478e654e4b5a3a4574ba24a0e9e77fb9fb0d3b5dffb87967a16f636c7d1786"
+    },
+    {
+      "path": "frontend-check.txt",
+      "bytes": 403,
+      "sha256": "a2c5d7663fdf8a115acd21b795680982050500e5a71fbc0881894b0a35c9b861"
+    },
+    {
+      "path": "frontend-settings.txt",
+      "bytes": 417,
+      "sha256": "d2dd4e6f445408167c5841cabc1a5cfcd63c9fa44443f305e93a1d0565c2e4d0"
+    },
+    {
+      "path": "handle-fix-build.txt",
+      "bytes": 2573,
+      "sha256": "482db297748193de6ca7c144f4423985e5c5a5430ac3a34a4b52bfb641a663f9"
+    },
+    {
+      "path": "handle-fix-frontend.txt",
+      "bytes": 413,
+      "sha256": "0deef0eaf38376fe03f3f46a33ec938205b4978d722e95ee85cf136d650794da"
+    },
+    {
+      "path": "handle-fix-rust.txt",
+      "bytes": 4453,
+      "sha256": "db356293f2d804b79b4b398cd2e3608dbb5d8d3f4e6c8fadf96b88fbe2c2d6dc"
+    },
+    {
+      "path": "native-21.txt",
+      "bytes": 389924,
+      "sha256": "7057cbc9ab6e6037550476aa9c9ff7db9e670320d4676e2487ec49923301d87c"
+    },
+    {
+      "path": "native-byte-lifecycle/corrected-byte-check/before-run.json",
+      "bytes": 702,
+      "sha256": "a4489af4a6c4e9c0ad62ce3c791172289c15b1b36374dad01d524bcda7edb5ff"
+    },
+    {
+      "path": "native-byte-lifecycle/corrected-byte-check/result.json",
+      "bytes": 443244,
+      "sha256": "97bee22ee873555310836ac9cb3e6133908c26d0e0b9882c566f19037ffb7567"
+    },
+    {
+      "path": "native-byte-lifecycle/corrected-console.txt",
+      "bytes": 71,
+      "sha256": "365eca5e4105699dae8e455f0595c24044e6b4f2c3c8cb8ecc1c9fd686c401e3"
+    },
+    {
+      "path": "native-byte-lifecycle/initial-console.txt",
+      "bytes": 697,
+      "sha256": "a0e2af89a9d74c9e6e9db2b5e10acd941973fc34657acdb86941eb9e772381a0"
+    },
+    {
+      "path": "native-byte-lifecycle/initial-hash-check-mistake/before-run.json",
+      "bytes": 702,
+      "sha256": "e2a10128320e931c087df358c89dee5e2c7094e7a16ed602fadfc72655f3d160"
+    },
+    {
+      "path": "native-byte-lifecycle/initial-hash-check-mistake/result.json",
+      "bytes": 1586,
+      "sha256": "ff8e6c335cbdb55ac3e77179de6d25e7709b4358e6cf7348ae54f91a541db376"
+    },
+    {
+      "path": "native-byte-lifecycle/method.json",
+      "bytes": 480,
+      "sha256": "20a1ece477313030a34d01241793a67767b3a6ba46d35e255a04719d719d3afe"
+    },
+    {
+      "path": "native-inspect.txt",
+      "bytes": 389924,
+      "sha256": "451d6412de49b471c5236fe830bec02d12b6009458cf027392b59debfb9a9ae3"
+    },
+    {
+      "path": "native-settings.txt",
+      "bytes": 397702,
+      "sha256": "5260c2d6d27d23a6553cd12d0984048a61ad4bc85f29afcbdad09a151d75535c"
+    },
+    {
+      "path": "previous-Plugin_P2_Theme_Development.md",
+      "bytes": 8620,
+      "sha256": "4c589bf5767d079e458078fb66958efb8a702267d3cb159abd3cf6cbf9400620"
+    },
+    {
+      "path": "product-source-changes-after-handle-fix.json",
+      "bytes": 427,
+      "sha256": "7b125aa7e788c1d342d6b0b889679ae3b15aa5d9f8d62ea434f2a6a58a586a70"
+    },
+    {
+      "path": "inventory.json",
+      "bytes": 122985,
+      "sha256": "3940bf4fe1be2add7b68252bae29d8c331d76fed2090f8d6009d77acaf70dd49"
+    }
+  ]
+}

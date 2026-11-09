@@ -1,0 +1,76 @@
+{
+  "functional": "passed within owned native fixture matrix",
+  "missing": [],
+  "faultCleanup": "passed",
+  "nativeWebDocumentAndBridge": "passed",
+  "resourceCycles": "passed",
+  "hostRss": {
+    "status": "passed",
+    "scope": "native Rust/UI host only; not WebContent/GPU",
+    "growthMiB": 0.09375,
+    "slopeMiBPerRound": -7.76875,
+    "samples": [
+      {
+        "at": 1792169815075,
+        "phase": "resource-warmup",
+        "phaseAt": 1792169814631,
+        "phaseAfterAt": 1792169814631,
+        "phaseStable": true,
+        "pid": 5263,
+        "rssKiB": 257648,
+        "cpuTime": "0:10.90"
+      },
+      {
+        "at": 1792169823536,
+        "phase": "resource-round-1",
+        "phaseAt": 1792169823174,
+        "phaseAfterAt": 1792169823174,
+        "phaseStable": true,
+        "pid": 5263,
+        "rssKiB": 257744,
+        "cpuTime": "0:11.26"
+      },
+      {
+        "at": 1792169832186,
+        "phase": "resource-round-2",
+        "phaseAt": 1792169831818,
+        "phaseAfterAt": 1792169831818,
+        "phaseStable": true,
+        "pid": 5263,
+        "rssKiB": 241296,
+        "cpuTime": "0:11.87"
+      },
+      {
+        "at": 1792169840828,
+        "phase": "resource-round-3",
+        "phaseAt": 1792169840486,
+        "phaseAfterAt": 1792169840486,
+        "phaseStable": true,
+        "pid": 5263,
+        "rssKiB": 244528,
+        "cpuTime": "0:12.49"
+      },
+      {
+        "at": 1792169849474,
+        "phase": "resource-round-4",
+        "phaseAt": 1792169849158,
+        "phaseAfterAt": 1792169849158,
+        "phaseStable": true,
+        "pid": 5263,
+        "rssKiB": 224480,
+        "cpuTime": "0:13.13"
+      }
+    ],
+    "thresholds": {
+      "growthMiB": 32,
+      "slopeMiBPerRound": 4
+    }
+  },
+  "production": true,
+  "windows": "pending",
+  "sceneCorpus": "pending beyond owned native fixture",
+  "longRun": "not run",
+  "performance": "not run; instrumented functional run",
+  "releaseAcceptance": "pending",
+  "thresholdsChanged": false
+}

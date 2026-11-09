@@ -1,0 +1,1833 @@
+{
+  "version": 1,
+  "arm": "wave",
+  "plan": {
+    "version": 2,
+    "scope": "Short diagnostic controls, same candidate product and frozen quality/media; not a replacement long-run or performance acceptance protocol; per-check fixed viewport/visibility/quality/background assertions",
+    "arms": [
+      "wave"
+    ],
+    "cycles": 0,
+    "baselineMs": 120000,
+    "activeMs": 0,
+    "recoveryMs": 0,
+    "finalRecoveryMs": 180000,
+    "sampleEveryMs": 15000,
+    "diagnosticHoldMaximumMs": 900000,
+    "audioSeconds": 3600,
+    "automaticNativeObservations": false,
+    "ownership": "Separate process-birth observer: quiet baseline, isolated heap pulse150s and footprint pulse240s, no Inspector; distinguish each probe from quiet intervals",
+    "allocation": "Fresh isolated same-product process: native allocation at60s and after300s natural window, then separate detached-Inspector baseline and paired snapshots at restored original viewport",
+    "natural": "No Inspector, forced GC, cache relief or memory pressure; native queries individually timestamped, not no-probe performance",
+    "thresholds": "acceptance-policy.v1.json unchanged; no WebContent/GPU RSS gate",
+    "fixedWaveDiagnostic": true
+  },
+  "startedAt": 1792216127225,
+  "phases": [
+    {
+      "name": "control-baseline",
+      "at": 1792216128672,
+      "endedAt": 1792216248677,
+      "elapsedMs": 120003
+    },
+    {
+      "name": "control-final-recovery",
+      "at": 1792216248677,
+      "endedAt": 1792216428683,
+      "elapsedMs": 180005
+    },
+    {
+      "name": "control-diagnostic-hold",
+      "at": 1792216428685
+    }
+  ],
+  "samples": [
+    {
+      "at": 1792216128674,
+      "phase": "control-baseline",
+      "phaseAt": 1792216128672,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 1.030776583334955,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 1,
+      "plannedOffsetMs": 0
+    },
+    {
+      "at": 1792216143673,
+      "phase": "control-baseline",
+      "phaseAt": 1792216128672,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 14.814284166669246,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 15000,
+      "plannedOffsetMs": 15000
+    },
+    {
+      "at": 1792216158674,
+      "phase": "control-baseline",
+      "phaseAt": 1792216128672,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 29.815375750339356,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 30001,
+      "plannedOffsetMs": 30000
+    },
+    {
+      "at": 1792216173673,
+      "phase": "control-baseline",
+      "phaseAt": 1792216128672,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 44.81421487466355,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 45000,
+      "plannedOffsetMs": 45000
+    },
+    {
+      "at": 1792216188673,
+      "phase": "control-baseline",
+      "phaseAt": 1792216128672,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 59.81418829200154,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 60000,
+      "plannedOffsetMs": 60000
+    },
+    {
+      "at": 1792216203673,
+      "phase": "control-baseline",
+      "phaseAt": 1792216128672,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 74.81417625033363,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 75000,
+      "plannedOffsetMs": 75000
+    },
+    {
+      "at": 1792216218674,
+      "phase": "control-baseline",
+      "phaseAt": 1792216128672,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 89.81415941666295,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 90000,
+      "plannedOffsetMs": 90000
+    },
+    {
+      "at": 1792216233674,
+      "phase": "control-baseline",
+      "phaseAt": 1792216128672,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 104.81408304099999,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 105000,
+      "plannedOffsetMs": 105000
+    },
+    {
+      "at": 1792216248674,
+      "phase": "control-baseline",
+      "phaseAt": 1792216128672,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 119.81465658433511,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 120001,
+      "plannedOffsetMs": 120000
+    },
+    {
+      "at": 1792216248677,
+      "phase": "control-final-recovery",
+      "phaseAt": 1792216248677,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 119.81757250100121,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 0,
+      "plannedOffsetMs": 0
+    },
+    {
+      "at": 1792216263679,
+      "phase": "control-final-recovery",
+      "phaseAt": 1792216248677,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 134.81930645899791,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 15002,
+      "plannedOffsetMs": 15000
+    },
+    {
+      "at": 1792216278679,
+      "phase": "control-final-recovery",
+      "phaseAt": 1792216248677,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 149.81878858267032,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 30001,
+      "plannedOffsetMs": 30000
+    },
+    {
+      "at": 1792216293678,
+      "phase": "control-final-recovery",
+      "phaseAt": 1792216248677,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 164.81829312466493,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 45001,
+      "plannedOffsetMs": 45000
+    },
+    {
+      "at": 1792216308678,
+      "phase": "control-final-recovery",
+      "phaseAt": 1792216248677,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 179.81826083366818,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 60001,
+      "plannedOffsetMs": 60000
+    },
+    {
+      "at": 1792216323679,
+      "phase": "control-final-recovery",
+      "phaseAt": 1792216248677,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 194.81858370899877,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 75001,
+      "plannedOffsetMs": 75000
+    },
+    {
+      "at": 1792216338679,
+      "phase": "control-final-recovery",
+      "phaseAt": 1792216248677,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 209.81863658366007,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 90001,
+      "plannedOffsetMs": 90000
+    },
+    {
+      "at": 1792216353679,
+      "phase": "control-final-recovery",
+      "phaseAt": 1792216248677,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 224.81793054200068,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 105001,
+      "plannedOffsetMs": 105000
+    },
+    {
+      "at": 1792216368679,
+      "phase": "control-final-recovery",
+      "phaseAt": 1792216248677,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 239.81858891666818,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 120002,
+      "plannedOffsetMs": 120000
+    },
+    {
+      "at": 1792216383679,
+      "phase": "control-final-recovery",
+      "phaseAt": 1792216248677,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 254.81848183266678,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 135002,
+      "plannedOffsetMs": 135000
+    },
+    {
+      "at": 1792216398679,
+      "phase": "control-final-recovery",
+      "phaseAt": 1792216248677,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 269.8183792496673,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 150002,
+      "plannedOffsetMs": 150000
+    },
+    {
+      "at": 1792216413679,
+      "phase": "control-final-recovery",
+      "phaseAt": 1792216248677,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 284.8180728753389,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 165001,
+      "plannedOffsetMs": 165000
+    },
+    {
+      "at": 1792216428679,
+      "phase": "control-final-recovery",
+      "phaseAt": 1792216248677,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 299.8179370000024,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      },
+      "elapsedMs": 180001,
+      "plannedOffsetMs": 180000
+    },
+    {
+      "at": 1792216611677,
+      "phase": "control-diagnostic-hold",
+      "phaseAt": 1792216428685,
+      "visualMode": "wave",
+      "media": {
+        "id": 1,
+        "source": "same-owned-audio",
+        "time": 482.81405662533376,
+        "volume": 0.08,
+        "playing": true
+      },
+      "events": {
+        "emptied": 1,
+        "loadstart": 1
+      },
+      "weak": [
+        {
+          "id": 1,
+          "type": "media",
+          "createdPhase": "startup",
+          "alive": true
+        },
+        {
+          "id": 2,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 3,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 2,
+          "createdPhase": "startup",
+          "alive": false
+        },
+        {
+          "id": 4,
+          "type": "canvas",
+          "createdPhase": "startup",
+          "alive": true,
+          "connected": true,
+          "width": 2560,
+          "height": 1640
+        },
+        {
+          "id": 5,
+          "type": "context",
+          "kind": "2d",
+          "canvasId": 4,
+          "createdPhase": "startup",
+          "alive": true
+        }
+      ],
+      "hooks": [],
+      "native": {},
+      "subscribers": 3,
+      "pluginPackages": 0,
+      "pluginInstances": 0,
+      "measureEntries": 0,
+      "viewport": {
+        "width": 1280,
+        "height": 820,
+        "dpr": 2,
+        "hidden": false
+      },
+      "renderPolicy": {
+        "active": true,
+        "fps": 60,
+        "pixelRatio": 2,
+        "analysisFps": 60,
+        "reducedMotion": false
+      }
+    }
+  ],
+  "errors": [],
+  "thresholdsChanged": false,
+  "windows": "pending",
+  "p5Started": false,
+  "runtime": {
+    "production": true,
+    "development": false,
+    "reactVersion": "19.2.7",
+    "width": 1280,
+    "height": 820,
+    "dpr": 2,
+    "probe": "weak references only; context/play forwarding; no timer/RAF/ThemeSession instrumentation or API mocks"
+  },
+  "naturalStartedAt": 1792216248677,
+  "naturalEndedAt": 1792216428683,
+  "finishReason": "explicit QA button",
+  "status": "completed diagnostic controls; no residency/performance pass claim",
+  "endedAt": 1792216611677
+}

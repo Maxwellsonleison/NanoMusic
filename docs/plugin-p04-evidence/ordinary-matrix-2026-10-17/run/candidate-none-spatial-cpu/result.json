@@ -1,0 +1,464 @@
+{
+  "label": "candidate-none-spatial",
+  "scope": "Uninstrumented ordinary renderer; separate host/WebContent/GPU-service CPU counters, not GPU execution utilization, VRAM or callback timing",
+  "plan": {
+    "themes": [
+      "wave",
+      "spatial",
+      "earth"
+    ],
+    "rounds": 3,
+    "warmupMs": 1500,
+    "sampleMs": 2500,
+    "minimumFrames": 30,
+    "callbackP95Ratio": 1.2,
+    "callbackP95SlackMs": 0.5,
+    "frameGapP95Ratio": 1.2,
+    "frameGapP95SlackMs": 4,
+    "thresholds": "No new CPU/RSS numerical gate"
+  },
+  "configuration": {
+    "arm": "candidate-none",
+    "hostPid": 36946,
+    "quality": "quality",
+    "volume": 0.08,
+    "hideDelay": null,
+    "reduceMotion": false,
+    "artistImageOnline": false,
+    "theme": "spatial",
+    "plugins": [],
+    "media": "Same onehour audio+360line LRC,2song library queue,Loopall",
+    "uiEvidence": [
+      {
+        "path": "/tmp/nanomusic-ordinary-matrix-20261017-attempt1/ui/candidate-none-settings.ax.txt",
+        "sha256": "0e507a53f1ebdc8c3e9ad8d7f98c3c6afe934f972c4f8228c7dc5f1ae9030f63"
+      },
+      {
+        "path": "/tmp/nanomusic-ordinary-matrix-20261017-attempt1/ui/candidate-none-slots.ax.txt",
+        "sha256": "8173dbd6dfd81009f97dbc3b5702a0b0b752abc83d424389d27e350e53b3fc8e"
+      },
+      {
+        "path": "/tmp/nanomusic-ordinary-matrix-20261017-attempt1/ui/candidate-none-spatial-before.ax.txt",
+        "sha256": "38d8f74dda136ae4dc7abb123e0878d5ab7de770175124fd71be63fa65b555e6"
+      }
+    ]
+  },
+  "launchPath": "/tmp/nanomusic-ordinary-matrix-20261017-attempt1/candidate-none-launch/launch.json",
+  "manifestBinarySha256": "35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a",
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "startedAt": 1792207618005,
+  "rounds": [
+    {
+      "round": 1,
+      "beforeIdentity": [
+        {
+          "pid": 36946,
+          "coalition": 771,
+          "identifier": "com.nanomusic.p4perf.r1792172770904",
+          "kind": "host"
+        },
+        {
+          "pid": 36951,
+          "coalition": 771,
+          "identifier": "com.apple.WebKit.GPU",
+          "kind": "gpu"
+        },
+        {
+          "pid": 36952,
+          "coalition": 771,
+          "identifier": "com.apple.WebKit.WebContent",
+          "kind": "renderer"
+        }
+      ],
+      "afterIdentity": [
+        {
+          "pid": 36946,
+          "coalition": 771,
+          "identifier": "com.nanomusic.p4perf.r1792172770904",
+          "kind": "host"
+        },
+        {
+          "pid": 36951,
+          "coalition": 771,
+          "identifier": "com.apple.WebKit.GPU",
+          "kind": "gpu"
+        },
+        {
+          "pid": 36952,
+          "coalition": 771,
+          "identifier": "com.apple.WebKit.WebContent",
+          "kind": "renderer"
+        }
+      ],
+      "before": {
+        "at": 1792207619586,
+        "monotonicMidpointMs": 1622.6367285000001,
+        "queryDurationMs": 11.829375000000027,
+        "raw": "36946 187744   0:05.03 Sat Oct 17 11:24:46 2026    \n36951 129216   0:11.78 Sat Oct 17 11:24:46 2026    \n36952 178192   0:09.83 Sat Oct 17 11:24:46 2026    \n",
+        "processes": [
+          {
+            "pid": 36946,
+            "rssKiB": 187744,
+            "cpuTime": "0:05.03",
+            "cpuSeconds": 5.03,
+            "started": "Sat Oct 17 11:24:46 2026"
+          },
+          {
+            "pid": 36951,
+            "rssKiB": 129216,
+            "cpuTime": "0:11.78",
+            "cpuSeconds": 11.78,
+            "started": "Sat Oct 17 11:24:46 2026"
+          },
+          {
+            "pid": 36952,
+            "rssKiB": 178192,
+            "cpuTime": "0:09.83",
+            "cpuSeconds": 9.83,
+            "started": "Sat Oct 17 11:24:46 2026"
+          }
+        ]
+      },
+      "after": {
+        "at": 1792207622100,
+        "monotonicMidpointMs": 4135.443083,
+        "queryDurationMs": 10.583083999999872,
+        "raw": "36946 187696   0:05.21 Sat Oct 17 11:24:46 2026    \n36951 129088   0:12.08 Sat Oct 17 11:24:46 2026    \n36952 178304   0:10.19 Sat Oct 17 11:24:46 2026    \n",
+        "processes": [
+          {
+            "pid": 36946,
+            "rssKiB": 187696,
+            "cpuTime": "0:05.21",
+            "cpuSeconds": 5.21,
+            "started": "Sat Oct 17 11:24:46 2026"
+          },
+          {
+            "pid": 36951,
+            "rssKiB": 129088,
+            "cpuTime": "0:12.08",
+            "cpuSeconds": 12.08,
+            "started": "Sat Oct 17 11:24:46 2026"
+          },
+          {
+            "pid": 36952,
+            "rssKiB": 178304,
+            "cpuTime": "0:10.19",
+            "cpuSeconds": 10.19,
+            "started": "Sat Oct 17 11:24:46 2026"
+          }
+        ]
+      },
+      "elapsedMs": 2512.8063545,
+      "processes": [
+        {
+          "pid": 36946,
+          "coalition": 771,
+          "identifier": "com.nanomusic.p4perf.r1792172770904",
+          "kind": "host",
+          "cpuPercentOneCore": 7.163305667293103,
+          "cpuSecondsDelta": 0.17999999999999972,
+          "rssMiBBefore": 183.34375,
+          "rssMiBAfter": 183.296875
+        },
+        {
+          "pid": 36951,
+          "coalition": 771,
+          "identifier": "com.apple.WebKit.GPU",
+          "kind": "gpu",
+          "cpuPercentOneCore": 11.938842778821886,
+          "cpuSecondsDelta": 0.3000000000000007,
+          "rssMiBBefore": 126.1875,
+          "rssMiBAfter": 126.0625
+        },
+        {
+          "pid": 36952,
+          "coalition": 771,
+          "identifier": "com.apple.WebKit.WebContent",
+          "kind": "renderer",
+          "cpuPercentOneCore": 14.326611334586206,
+          "cpuSecondsDelta": 0.35999999999999943,
+          "rssMiBBefore": 174.015625,
+          "rssMiBAfter": 174.125
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "beforeIdentity": [
+        {
+          "pid": 36946,
+          "coalition": 771,
+          "identifier": "com.nanomusic.p4perf.r1792172770904",
+          "kind": "host"
+        },
+        {
+          "pid": 36951,
+          "coalition": 771,
+          "identifier": "com.apple.WebKit.GPU",
+          "kind": "gpu"
+        },
+        {
+          "pid": 36952,
+          "coalition": 771,
+          "identifier": "com.apple.WebKit.WebContent",
+          "kind": "renderer"
+        }
+      ],
+      "afterIdentity": [
+        {
+          "pid": 36946,
+          "coalition": 771,
+          "identifier": "com.nanomusic.p4perf.r1792172770904",
+          "kind": "host"
+        },
+        {
+          "pid": 36951,
+          "coalition": 771,
+          "identifier": "com.apple.WebKit.GPU",
+          "kind": "gpu"
+        },
+        {
+          "pid": 36952,
+          "coalition": 771,
+          "identifier": "com.apple.WebKit.WebContent",
+          "kind": "renderer"
+        }
+      ],
+      "before": {
+        "at": 1792207623771,
+        "monotonicMidpointMs": 5806.1249370000005,
+        "queryDurationMs": 9.5165420000003,
+        "raw": "36946 187696   0:05.32 Sat Oct 17 11:24:46 2026    \n36951 129088   0:12.23 Sat Oct 17 11:24:46 2026    \n36952 178304   0:10.39 Sat Oct 17 11:24:46 2026    \n",
+        "processes": [
+          {
+            "pid": 36946,
+            "rssKiB": 187696,
+            "cpuTime": "0:05.32",
+            "cpuSeconds": 5.32,
+            "started": "Sat Oct 17 11:24:46 2026"
+          },
+          {
+            "pid": 36951,
+            "rssKiB": 129088,
+            "cpuTime": "0:12.23",
+            "cpuSeconds": 12.23,
+            "started": "Sat Oct 17 11:24:46 2026"
+          },
+          {
+            "pid": 36952,
+            "rssKiB": 178304,
+            "cpuTime": "0:10.39",
+            "cpuSeconds": 10.39,
+            "started": "Sat Oct 17 11:24:46 2026"
+          }
+        ]
+      },
+      "after": {
+        "at": 1792207626282,
+        "monotonicMidpointMs": 8316.8059995,
+        "queryDurationMs": 9.311832999999751,
+        "raw": "36946 187744   0:05.50 Sat Oct 17 11:24:46 2026    \n36951 129184   0:12.50 Sat Oct 17 11:24:46 2026    \n36952 178304   0:10.76 Sat Oct 17 11:24:46 2026    \n",
+        "processes": [
+          {
+            "pid": 36946,
+            "rssKiB": 187744,
+            "cpuTime": "0:05.50",
+            "cpuSeconds": 5.5,
+            "started": "Sat Oct 17 11:24:46 2026"
+          },
+          {
+            "pid": 36951,
+            "rssKiB": 129184,
+            "cpuTime": "0:12.50",
+            "cpuSeconds": 12.5,
+            "started": "Sat Oct 17 11:24:46 2026"
+          },
+          {
+            "pid": 36952,
+            "rssKiB": 178304,
+            "cpuTime": "0:10.76",
+            "cpuSeconds": 10.76,
+            "started": "Sat Oct 17 11:24:46 2026"
+          }
+        ]
+      },
+      "elapsedMs": 2510.6810625,
+      "processes": [
+        {
+          "pid": 36946,
+          "coalition": 771,
+          "identifier": "com.nanomusic.p4perf.r1792172770904",
+          "kind": "host",
+          "cpuPercentOneCore": 7.169369406911664,
+          "cpuSecondsDelta": 0.17999999999999972,
+          "rssMiBBefore": 183.296875,
+          "rssMiBAfter": 183.34375
+        },
+        {
+          "pid": 36951,
+          "coalition": 771,
+          "identifier": "com.apple.WebKit.GPU",
+          "kind": "gpu",
+          "cpuPercentOneCore": 10.754054110367496,
+          "cpuSecondsDelta": 0.2699999999999996,
+          "rssMiBBefore": 126.0625,
+          "rssMiBAfter": 126.15625
+        },
+        {
+          "pid": 36952,
+          "coalition": 771,
+          "identifier": "com.apple.WebKit.WebContent",
+          "kind": "renderer",
+          "cpuPercentOneCore": 14.737037114207302,
+          "cpuSecondsDelta": 0.3699999999999992,
+          "rssMiBBefore": 174.125,
+          "rssMiBAfter": 174.125
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "beforeIdentity": [
+        {
+          "pid": 36946,
+          "coalition": 771,
+          "identifier": "com.nanomusic.p4perf.r1792172770904",
+          "kind": "host"
+        },
+        {
+          "pid": 36951,
+          "coalition": 771,
+          "identifier": "com.apple.WebKit.GPU",
+          "kind": "gpu"
+        },
+        {
+          "pid": 36952,
+          "coalition": 771,
+          "identifier": "com.apple.WebKit.WebContent",
+          "kind": "renderer"
+        }
+      ],
+      "afterIdentity": [
+        {
+          "pid": 36946,
+          "coalition": 771,
+          "identifier": "com.nanomusic.p4perf.r1792172770904",
+          "kind": "host"
+        },
+        {
+          "pid": 36951,
+          "coalition": 771,
+          "identifier": "com.apple.WebKit.GPU",
+          "kind": "gpu"
+        },
+        {
+          "pid": 36952,
+          "coalition": 771,
+          "identifier": "com.apple.WebKit.WebContent",
+          "kind": "renderer"
+        }
+      ],
+      "before": {
+        "at": 1792207627958,
+        "monotonicMidpointMs": 9994.022375,
+        "queryDurationMs": 10.406499999999141,
+        "raw": "36946 187744   0:05.60 Sat Oct 17 11:24:46 2026    \n36951 142832   0:12.69 Sat Oct 17 11:24:46 2026    \n36952 185360   0:10.98 Sat Oct 17 11:24:46 2026    \n",
+        "processes": [
+          {
+            "pid": 36946,
+            "rssKiB": 187744,
+            "cpuTime": "0:05.60",
+            "cpuSeconds": 5.6,
+            "started": "Sat Oct 17 11:24:46 2026"
+          },
+          {
+            "pid": 36951,
+            "rssKiB": 142832,
+            "cpuTime": "0:12.69",
+            "cpuSeconds": 12.69,
+            "started": "Sat Oct 17 11:24:46 2026"
+          },
+          {
+            "pid": 36952,
+            "rssKiB": 185360,
+            "cpuTime": "0:10.98",
+            "cpuSeconds": 10.98,
+            "started": "Sat Oct 17 11:24:46 2026"
+          }
+        ]
+      },
+      "after": {
+        "at": 1792207630470,
+        "monotonicMidpointMs": 12505.986853999999,
+        "queryDurationMs": 12.12079199999971,
+        "raw": "36946 187744   0:05.79 Sat Oct 17 11:24:46 2026    \n36951 142320   0:12.97 Sat Oct 17 11:24:46 2026    \n36952 185360   0:11.34 Sat Oct 17 11:24:46 2026    \n",
+        "processes": [
+          {
+            "pid": 36946,
+            "rssKiB": 187744,
+            "cpuTime": "0:05.79",
+            "cpuSeconds": 5.79,
+            "started": "Sat Oct 17 11:24:46 2026"
+          },
+          {
+            "pid": 36951,
+            "rssKiB": 142320,
+            "cpuTime": "0:12.97",
+            "cpuSeconds": 12.97,
+            "started": "Sat Oct 17 11:24:46 2026"
+          },
+          {
+            "pid": 36952,
+            "rssKiB": 185360,
+            "cpuTime": "0:11.34",
+            "cpuSeconds": 11.34,
+            "started": "Sat Oct 17 11:24:46 2026"
+          }
+        ]
+      },
+      "elapsedMs": 2511.9644789999984,
+      "processes": [
+        {
+          "pid": 36946,
+          "coalition": 771,
+          "identifier": "com.nanomusic.p4perf.r1792172770904",
+          "kind": "host",
+          "cpuPercentOneCore": 7.563801223639856,
+          "cpuSecondsDelta": 0.1900000000000004,
+          "rssMiBBefore": 183.34375,
+          "rssMiBAfter": 183.34375
+        },
+        {
+          "pid": 36951,
+          "coalition": 771,
+          "identifier": "com.apple.WebKit.GPU",
+          "kind": "gpu",
+          "cpuPercentOneCore": 11.146654434837703,
+          "cpuSecondsDelta": 0.28000000000000114,
+          "rssMiBBefore": 139.484375,
+          "rssMiBAfter": 138.984375
+        },
+        {
+          "pid": 36952,
+          "coalition": 771,
+          "identifier": "com.apple.WebKit.WebContent",
+          "kind": "renderer",
+          "cpuPercentOneCore": 14.331412844791252,
+          "cpuSecondsDelta": 0.35999999999999943,
+          "rssMiBBefore": 181.015625,
+          "rssMiBAfter": 181.015625
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "formalCallbackFrameGpuVramAcceptance": "pending",
+  "status": "complete OS CPU-counter intervals only; no mandatory frame/GPU/VRAM verdict",
+  "excludedUnregisteredPreexisting": [
+    {
+      "pid": 35399,
+      "reason": "Already existed in saved pre-launch process inventory and has no complete LaunchServices identity; excluded, never attributed to this app"
+    }
+  ],
+  "endedAt": 1792207630583
+}

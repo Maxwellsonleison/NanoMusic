@@ -1,0 +1,22 @@
+{
+  "naturalFootprintAtMs": [
+    60000,
+    210000,
+    450000,
+    590000
+  ],
+  "naturalHeapVmAtMs": [
+    60000,
+    210000,
+    450000,
+    590000
+  ],
+  "recoveryAtMs": [
+    1000,
+    60000,
+    170000
+  ],
+  "gc": "passive logging only; no forced collection",
+  "cache": "no relief/pressure",
+  "scope": "read-only scans may suspend/touch process; diagnostic, no new numerical gates"
+}

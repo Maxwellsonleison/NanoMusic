@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "revision": 78,
+  "generation": 15,
+  "packages": [
+    {
+      "id": "dev.nanomusic.examples.coexistence-minimal",
+      "enabled": true,
+      "current": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+      "previous": null,
+      "candidate": null,
+      "versions": [
+        {
+          "digest": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+          "version": "2.0.0",
+          "grants": [
+            "media.current"
+          ],
+          "settings": {},
+          "settingsVersion": 1,
+          "prepared": true
+        }
+      ],
+      "failures": 0,
+      "quarantined": false,
+      "lastError": null
+    }
+  ],
+  "desired": {
+    "effect": {
+      "id": "glow",
+      "kind": "effect",
+      "packageId": "dev.nanomusic.examples.coexistence-minimal"
+    },
+    "enabled": {
+      "effect": true,
+      "lyrics": true,
+      "skin": true
+    },
+    "lyrics": {
+      "id": "fade",
+      "kind": "lyrics",
+      "packageId": "dev.nanomusic.examples.coexistence-minimal"
+    },
+    "preset": null,
+    "schemaVersion": 2,
+    "skin": {
+      "id": "controls",
+      "kind": "skin",
+      "packageId": "dev.nanomusic.examples.coexistence-minimal"
+    }
+  },
+  "effective": {
+    "effect": {
+      "id": "glow",
+      "kind": "effect",
+      "packageId": "dev.nanomusic.examples.coexistence-minimal"
+    },
+    "lyrics": null,
+    "safeMode": false,
+    "skin": {
+      "id": "controls",
+      "kind": "skin",
+      "packageId": "dev.nanomusic.examples.coexistence-minimal"
+    }
+  },
+  "safeMode": false,
+  "recovery": null,
+  "journal": null
+}

@@ -1,0 +1,36 @@
+{
+  "hostPid": 30745,
+  "hostExited": true,
+  "ownedProcessesChecked": [
+    {
+      "pid": 30745,
+      "birthKey": "30745:1792290443:62861"
+    },
+    {
+      "pid": 30769,
+      "birthKey": "30769:1792290443:675407"
+    },
+    {
+      "pid": 30770,
+      "birthKey": "30770:1792290443:688806"
+    },
+    {
+      "pid": 30771,
+      "birthKey": "30771:1792290443:707260"
+    },
+    {
+      "pid": 40125,
+      "birthKey": "40125:1792291160:255658"
+    },
+    {
+      "pid": 41429,
+      "birthKey": "41429:1792291332:603238"
+    }
+  ],
+  "remainingBoundProcesses": [],
+  "birthObserverExited": true,
+  "awakeStopped": true,
+  "rawAndQaStoreRetained": true,
+  "ordinaryStoreTouched": false,
+  "errors": []
+}

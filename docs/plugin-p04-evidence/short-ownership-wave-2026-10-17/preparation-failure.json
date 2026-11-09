@@ -1,0 +1,5 @@
+{
+  "status": "manifest preparation failed before any launch",
+  "reason": "Generator assumed package-lock.json; this repository uses bun.lock. Corrected and hashes frozen before build.",
+  "productChanged": false
+}

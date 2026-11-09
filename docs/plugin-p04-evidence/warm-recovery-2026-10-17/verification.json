@@ -1,0 +1,26 @@
+{
+  "at": 1792228832811,
+  "typescriptNoEmit": "pass",
+  "nodeBuildToolSyntax": "pass",
+  "pythonSourceCompile": 4,
+  "independent": {
+    "status": "independent arithmetic and strict sampling checks pass",
+    "nativePointsVerified": 28,
+    "syntheticRejectedCases": [
+      "PID birth reuse",
+      "forged phaseStable with changed phaseAfter",
+      "phase-crossing query row"
+    ],
+    "bothConditionReplaysMatch": true,
+    "rawInputsUntouched": true
+  },
+  "extraAfterPhaseCheck": "Actual outputs identical; forged-after-phase synthetic row rejected",
+  "historicalIntegrity": "preservation-verification.json",
+  "rawCacheGzipRoundtripAndReplay": "Both21-unique-point condition analyses exact from Git observations/frozen helper",
+  "productDiff": "Only src/dev differs from0472182 under src and src-tauri/src",
+  "unitSuites": "No full frontend/Rust unit rerun; product unchanged, release builds and QA/offline validations only",
+  "nativeHostAllocator": "Not measured; host RSS only. Page native malloc/allocator measured. GPU serviceRSS not VRAM.",
+  "nativeLeakScan": "Not rerun in this allocation/residency protocol; prior4/1664 records remain unchanged",
+  "noOpenOwnedProcesses": true,
+  "thresholdsChanged": false
+}

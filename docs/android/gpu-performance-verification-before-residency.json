@@ -1,0 +1,5739 @@
+{
+  "status": "NANO_ANDROID_GPU_PERF_PARTIAL",
+  "capturedAt": "2026-10-27T07:07:14.821Z",
+  "scope": "Android hidden/unconsumed effect dependency pruning improves heavy scene throughput at identical resolution and complete visible rendering. Static cache prototype rejected after zero measured hits. Below 30 FPS remains. RTT is not acoustic-to-display latency; submitted frames/s is not panel presentation FPS.",
+  "apk": {
+    "path": "tests/.android-gpu-perf/artifacts/NanoMusic-Android-GpuPerformance-debug.apk",
+    "bytes": 182671624,
+    "sha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+    "package": "com.nanomusic.player",
+    "versionName": "0.1.0",
+    "versionCode": 1,
+    "minSdk": 24,
+    "targetSdk": 36,
+    "signature": "v2 PASS"
+  },
+  "diagnosticReference": "https://raw.githubusercontent.com/chromium/chromium/main/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc",
+  "device": {
+    "ro.product.model": "PLU110",
+    "ro.product.manufacturer": "OnePlus",
+    "ro.product.cpu.abi": "arm64-v8a",
+    "ro.build.version.release": "16",
+    "ro.build.version.sdk": "36",
+    "ro.build.version.oplusrom": "V16.1.0",
+    "ro.build.version.oplusrom.display": "16.0.10",
+    "ro.build.version.ota": "PLU110_11.A.55_0550_202609111240",
+    "ro.build.display.id": "PLU110_16.0.10.600(CN01)",
+    "ro.build.version.security_patch": "2026-09-01",
+    "ro.kernel.qemu": ""
+  },
+  "gpuDevice": {
+    "capturedAt": "2026-10-27T07:05:08.093Z",
+    "scene": "we-3a43197a2eb1dc11",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "shadingLanguage": "WebGL GLSL ES 3.00 (OpenGL ES GLSL ES 3.0 Chromium)",
+    "vendor": "Qualcomm",
+    "renderer": "Adreno (TM) 825",
+    "timerQuerySupported": false,
+    "contextLost": false,
+    "width": 990,
+    "height": 454
+  },
+  "embeddedAssets": [
+    {
+      "path": "/assets/sentinelGraphCheck-D8RxnsCu.js",
+      "sha256": "5aafc4b47c7801dc81b17f8a88037fd89b2f70a075ecfe06e89b6a355a7cec43",
+      "status": 200,
+      "actualSha256": "5aafc4b47c7801dc81b17f8a88037fd89b2f70a075ecfe06e89b6a355a7cec43",
+      "match": true
+    },
+    {
+      "path": "/assets/acceptanceCapture-Ck3IrmhG.js",
+      "sha256": "8ab352c04b60fdb37cdb24a2c66b587b0ea56dcc7a170bb99706f003279d3a56",
+      "status": 200,
+      "actualSha256": "8ab352c04b60fdb37cdb24a2c66b587b0ea56dcc7a170bb99706f003279d3a56",
+      "match": true
+    },
+    {
+      "path": "/assets/emscripten-module-uFzwHH0Y.wasm",
+      "sha256": "105c3bed22d457e43e3d1c3c1c6959fda62a8fe06f0fc8a985303c3a2be72232",
+      "status": 200,
+      "actualSha256": "105c3bed22d457e43e3d1c3c1c6959fda62a8fe06f0fc8a985303c3a2be72232",
+      "match": true
+    },
+    {
+      "path": "/assets/chunk-V2S4ZYJR-BMsEQCSZ.js",
+      "sha256": "07f84764b1943f4b83774861e2903b7bb8452a47a119f1f2cea3e816563f75dc",
+      "status": 200,
+      "actualSha256": "07f84764b1943f4b83774861e2903b7bb8452a47a119f1f2cea3e816563f75dc",
+      "match": true
+    },
+    {
+      "path": "/assets/sceneModelScripts-D-8VR7NI.js",
+      "sha256": "68cf2cb13381bb88f80423319264ea395d8840544374a2513e8796b6e9f7b67d",
+      "status": 200,
+      "actualSha256": "68cf2cb13381bb88f80423319264ea395d8840544374a2513e8796b6e9f7b67d",
+      "match": true
+    },
+    {
+      "path": "/assets/core-4szGmq9_.js",
+      "sha256": "32b275ff4bae5f01bb852ce17c3054832f6200830db9320458b768abc932dfd0",
+      "status": 200,
+      "actualSha256": "32b275ff4bae5f01bb852ce17c3054832f6200830db9320458b768abc932dfd0",
+      "match": true
+    },
+    {
+      "path": "/assets/emscripten-module-BvRBBMQz.js",
+      "sha256": "b93b878ae80f87eb31343ff58f7373e023321efa999859faa335b29da5bfddf5",
+      "status": 200,
+      "actualSha256": "b93b878ae80f87eb31343ff58f7373e023321efa999859faa335b29da5bfddf5",
+      "match": true
+    },
+    {
+      "path": "/assets/ffi-4V2b7xu3.js",
+      "sha256": "aed116d52affcbfed38ddfe8c6ffbba1f5d79ee5c8c4f2ffb105a242addecc4c",
+      "status": 200,
+      "actualSha256": "aed116d52affcbfed38ddfe8c6ffbba1f5d79ee5c8c4f2ffb105a242addecc4c",
+      "match": true
+    },
+    {
+      "path": "/assets/acorn-B53-cyEI.js",
+      "sha256": "e0a27778bdc6b21f40bb9d17fc8dbb7986d8feefc938ed45e7d2c91e42e7c3db",
+      "status": 200,
+      "actualSha256": "e0a27778bdc6b21f40bb9d17fc8dbb7986d8feefc938ed45e7d2c91e42e7c3db",
+      "match": true
+    },
+    {
+      "path": "/assets/b3cSentinel-DmaVMIdU.js",
+      "sha256": "6c1a437cfe08c947c39d53e26931de5e9c8d8bf2b1c61a42ba9a83ec1fc6fcdc",
+      "status": 200,
+      "actualSha256": "6c1a437cfe08c947c39d53e26931de5e9c8d8bf2b1c61a42ba9a83ec1fc6fcdc",
+      "match": true
+    },
+    {
+      "path": "/assets/emscripten-module.browser-BdAREQyj.js",
+      "sha256": "27c41fe03eecf19eb50bd999775e615ea07722762c4e67350cb851e264f0e02b",
+      "status": 200,
+      "actualSha256": "27c41fe03eecf19eb50bd999775e615ea07722762c4e67350cb851e264f0e02b",
+      "match": true
+    },
+    {
+      "path": "/assets/sceneGraphBackend-GPns3gO7.js",
+      "sha256": "1a64439d8507ea53a34e62c67b7b2b9953b3ad0bf502588e87e735dd9b353855",
+      "status": 200,
+      "actualSha256": "1a64439d8507ea53a34e62c67b7b2b9953b3ad0bf502588e87e735dd9b353855",
+      "match": true
+    },
+    {
+      "path": "/assets/module-ES6BEMUI-BMPidQCA.js",
+      "sha256": "f9e96a35ba2449260964d18494729c063f08c55bd9569ee7a340338383697818",
+      "status": 200,
+      "actualSha256": "f9e96a35ba2449260964d18494729c063f08c55bd9569ee7a340338383697818",
+      "match": true
+    },
+    {
+      "path": "/assets/index-CvZOjsng.js",
+      "sha256": "6d25278bd06fc1bd7b54821b5337fb305df26085603d2c55b8c5f3b02948c8ad",
+      "status": 200,
+      "actualSha256": "6d25278bd06fc1bd7b54821b5337fb305df26085603d2c55b8c5f3b02948c8ad",
+      "match": true
+    },
+    {
+      "path": "/assets/index-Dl0xEive.css",
+      "sha256": "56e97197fa04e360484e803ebfa52d033c4f91e8f043361764bccc0f8fca2395",
+      "status": 200,
+      "actualSha256": "56e97197fa04e360484e803ebfa52d033c4f91e8f043361764bccc0f8fca2395",
+      "match": true
+    },
+    {
+      "path": "/assets/sceneRenderExecutor-C6zDXr_6.js",
+      "sha256": "de3018cdcec455785bdd37ac45e25f3cb1fa0ba7d06a80165984e26669ba14e6",
+      "status": 200,
+      "actualSha256": "de3018cdcec455785bdd37ac45e25f3cb1fa0ba7d06a80165984e26669ba14e6",
+      "match": true
+    }
+  ],
+  "latestSourceAssetEquivalence": {
+    "status": "PASS",
+    "assets": [
+      {
+        "path": "/assets/sentinelGraphCheck-D8RxnsCu.js",
+        "sha256": "5aafc4b47c7801dc81b17f8a88037fd89b2f70a075ecfe06e89b6a355a7cec43",
+        "currentSha256": "5aafc4b47c7801dc81b17f8a88037fd89b2f70a075ecfe06e89b6a355a7cec43",
+        "match": true
+      },
+      {
+        "path": "/assets/acceptanceCapture-Ck3IrmhG.js",
+        "sha256": "8ab352c04b60fdb37cdb24a2c66b587b0ea56dcc7a170bb99706f003279d3a56",
+        "currentSha256": "8ab352c04b60fdb37cdb24a2c66b587b0ea56dcc7a170bb99706f003279d3a56",
+        "match": true
+      },
+      {
+        "path": "/assets/emscripten-module-uFzwHH0Y.wasm",
+        "sha256": "105c3bed22d457e43e3d1c3c1c6959fda62a8fe06f0fc8a985303c3a2be72232",
+        "currentSha256": "105c3bed22d457e43e3d1c3c1c6959fda62a8fe06f0fc8a985303c3a2be72232",
+        "match": true
+      },
+      {
+        "path": "/assets/chunk-V2S4ZYJR-BMsEQCSZ.js",
+        "sha256": "07f84764b1943f4b83774861e2903b7bb8452a47a119f1f2cea3e816563f75dc",
+        "currentSha256": "07f84764b1943f4b83774861e2903b7bb8452a47a119f1f2cea3e816563f75dc",
+        "match": true
+      },
+      {
+        "path": "/assets/sceneModelScripts-D-8VR7NI.js",
+        "sha256": "68cf2cb13381bb88f80423319264ea395d8840544374a2513e8796b6e9f7b67d",
+        "currentSha256": "68cf2cb13381bb88f80423319264ea395d8840544374a2513e8796b6e9f7b67d",
+        "match": true
+      },
+      {
+        "path": "/assets/core-4szGmq9_.js",
+        "sha256": "32b275ff4bae5f01bb852ce17c3054832f6200830db9320458b768abc932dfd0",
+        "currentSha256": "32b275ff4bae5f01bb852ce17c3054832f6200830db9320458b768abc932dfd0",
+        "match": true
+      },
+      {
+        "path": "/assets/emscripten-module-BvRBBMQz.js",
+        "sha256": "b93b878ae80f87eb31343ff58f7373e023321efa999859faa335b29da5bfddf5",
+        "currentSha256": "b93b878ae80f87eb31343ff58f7373e023321efa999859faa335b29da5bfddf5",
+        "match": true
+      },
+      {
+        "path": "/assets/ffi-4V2b7xu3.js",
+        "sha256": "aed116d52affcbfed38ddfe8c6ffbba1f5d79ee5c8c4f2ffb105a242addecc4c",
+        "currentSha256": "aed116d52affcbfed38ddfe8c6ffbba1f5d79ee5c8c4f2ffb105a242addecc4c",
+        "match": true
+      },
+      {
+        "path": "/assets/acorn-B53-cyEI.js",
+        "sha256": "e0a27778bdc6b21f40bb9d17fc8dbb7986d8feefc938ed45e7d2c91e42e7c3db",
+        "currentSha256": "e0a27778bdc6b21f40bb9d17fc8dbb7986d8feefc938ed45e7d2c91e42e7c3db",
+        "match": true
+      },
+      {
+        "path": "/assets/b3cSentinel-DmaVMIdU.js",
+        "sha256": "6c1a437cfe08c947c39d53e26931de5e9c8d8bf2b1c61a42ba9a83ec1fc6fcdc",
+        "currentSha256": "6c1a437cfe08c947c39d53e26931de5e9c8d8bf2b1c61a42ba9a83ec1fc6fcdc",
+        "match": true
+      },
+      {
+        "path": "/assets/emscripten-module.browser-BdAREQyj.js",
+        "sha256": "27c41fe03eecf19eb50bd999775e615ea07722762c4e67350cb851e264f0e02b",
+        "currentSha256": "27c41fe03eecf19eb50bd999775e615ea07722762c4e67350cb851e264f0e02b",
+        "match": true
+      },
+      {
+        "path": "/assets/sceneGraphBackend-GPns3gO7.js",
+        "sha256": "1a64439d8507ea53a34e62c67b7b2b9953b3ad0bf502588e87e735dd9b353855",
+        "currentSha256": "1a64439d8507ea53a34e62c67b7b2b9953b3ad0bf502588e87e735dd9b353855",
+        "match": true
+      },
+      {
+        "path": "/assets/module-ES6BEMUI-BMPidQCA.js",
+        "sha256": "f9e96a35ba2449260964d18494729c063f08c55bd9569ee7a340338383697818",
+        "currentSha256": "f9e96a35ba2449260964d18494729c063f08c55bd9569ee7a340338383697818",
+        "match": true
+      },
+      {
+        "path": "/assets/index-CvZOjsng.js",
+        "sha256": "6d25278bd06fc1bd7b54821b5337fb305df26085603d2c55b8c5f3b02948c8ad",
+        "currentSha256": "6d25278bd06fc1bd7b54821b5337fb305df26085603d2c55b8c5f3b02948c8ad",
+        "match": true
+      },
+      {
+        "path": "/assets/index-Dl0xEive.css",
+        "sha256": "56e97197fa04e360484e803ebfa52d033c4f91e8f043361764bccc0f8fca2395",
+        "currentSha256": "56e97197fa04e360484e803ebfa52d033c4f91e8f043361764bccc0f8fca2395",
+        "match": true
+      },
+      {
+        "path": "/assets/sceneRenderExecutor-C6zDXr_6.js",
+        "sha256": "de3018cdcec455785bdd37ac45e25f3cb1fa0ba7d06a80165984e26669ba14e6",
+        "currentSha256": "de3018cdcec455785bdd37ac45e25f3cb1fa0ba7d06a80165984e26669ba14e6",
+        "match": true
+      }
+    ],
+    "note": "Latest source comment cleanup and CLI/package-script additions do not change any JS/CSS/WASM embedded in the accepted APK or desktop build."
+  },
+  "baseline": [
+    {
+      "case": "baseline-uncle-portrait",
+      "capturedAt": "2026-10-27T05:52:39.040Z",
+      "apkSha256": "ed85a14c3452087171681b5ef3266190a22f276f06172d234429bb00b2c0eec7",
+      "scene": "we-53c2361478176975",
+      "seconds": 20.08230000001192,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 454,
+        "height": 990,
+        "compatibilityPixels": 2054000
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 102,
+      "rtt": {
+        "samples": 102,
+        "medianMs": 129.10000002384186,
+        "p95Ms": 237.2999999821186,
+        "maxMs": 259.59999999403954
+      },
+      "reasons": {
+        "pcm": 102
+      },
+      "rawReasons": {
+        "pcm": 102
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 102,
+          "medianMs": 12.70213508605957,
+          "p95Ms": 22.884218215942383,
+          "maxMs": 34.58520793914795
+        },
+        "controllerDispatch": {
+          "samples": 102,
+          "medianMs": 0.5216660499572754,
+          "p95Ms": 6.3188018798828125,
+          "maxMs": 14.341406106948853
+        },
+        "toService": {
+          "samples": 102,
+          "medianMs": 1.553541898727417,
+          "p95Ms": 7.609113931655884,
+          "maxMs": 10.124009847640991
+        },
+        "serviceWork": {
+          "samples": 102,
+          "medianMs": 5.386198043823242,
+          "p95Ms": 8.245521068572998,
+          "maxMs": 25.188853979110718
+        },
+        "responseQueue": {
+          "samples": 102,
+          "medianMs": 0.7044270038604736,
+          "p95Ms": 2.495208978652954,
+          "maxMs": 6.366302013397217
+        }
+      },
+      "otherBridge": {
+        "samples": 102,
+        "medianMs": 111.26036489009857,
+        "p95Ms": 223.29624992609024,
+        "maxMs": 236.71578177809715
+      },
+      "fft": {
+        "samples": 102,
+        "medianMs": 1.234531,
+        "p95Ms": 3.591406,
+        "maxMs": 11.137917
+      },
+      "pcmOffer": {
+        "calls": 257,
+        "meanMs": 0.26089614396887145,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 133,
+      "submittedFramesPerSecond": 6.622747394467818,
+      "frameWork": {
+        "samples": 133,
+        "medianMs": 60.20000001788139,
+        "p95Ms": 71.7000000178814,
+        "maxMs": 77.19999998807907
+      },
+      "frameWorkRecentSamples": 133,
+      "gpuPacing": {
+        "submissions": 181,
+        "deferredCallbacks": 224,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 232.4,
+        "meanIntervalMs": 153.33,
+        "p95IntervalMs": 265.5,
+        "peakIntervalMs": 497.4,
+        "over20Ms": 180,
+        "over33Ms": 180,
+        "samples": 180
+      },
+      "script": {
+        "meanMs": 10.449999999503294,
+        "peakMs": 15.900000005960464,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 10.004999999205271,
+        "outputMs": 0.25250000059604644,
+        "validationMs": 0.19583333308498066
+      },
+      "ownedRenderTargets": 34,
+      "longTasks": {
+        "count": 114,
+        "totalMs": 7035,
+        "maxMs": 139
+      }
+    },
+    {
+      "case": "baseline-uncle-landscape",
+      "capturedAt": "2026-10-27T05:53:02.926Z",
+      "apkSha256": "ed85a14c3452087171681b5ef3266190a22f276f06172d234429bb00b2c0eec7",
+      "scene": "we-53c2361478176975",
+      "seconds": 20.11840000000596,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 990,
+        "height": 454,
+        "compatibilityPixels": 2054000
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 85,
+      "rtt": {
+        "samples": 85,
+        "medianMs": 172.09999999403954,
+        "p95Ms": 260.59999999403954,
+        "maxMs": 277.69999998807907
+      },
+      "reasons": {
+        "pcm": 85
+      },
+      "rawReasons": {
+        "pcm": 85
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 85,
+          "medianMs": 13.336561918258667,
+          "p95Ms": 25.443176984786987,
+          "maxMs": 39.44166588783264
+        },
+        "controllerDispatch": {
+          "samples": 85,
+          "medianMs": 0.5548441410064697,
+          "p95Ms": 5.835312128067017,
+          "maxMs": 12.34323000907898
+        },
+        "toService": {
+          "samples": 85,
+          "medianMs": 1.7593231201171875,
+          "p95Ms": 7.973750114440918,
+          "maxMs": 10.662657022476196
+        },
+        "serviceWork": {
+          "samples": 85,
+          "medianMs": 5.618802070617676,
+          "p95Ms": 10.284790992736816,
+          "maxMs": 14.051614999771118
+        },
+        "responseQueue": {
+          "samples": 85,
+          "medianMs": 0.7021360397338867,
+          "p95Ms": 3.135261058807373,
+          "maxMs": 18.39104199409485
+        }
+      },
+      "otherBridge": {
+        "samples": 85,
+        "medianMs": 161.140311896801,
+        "p95Ms": 242.71500000357628,
+        "maxMs": 257.0452601313591
+      },
+      "fft": {
+        "samples": 85,
+        "medianMs": 1.317552,
+        "p95Ms": 4.819584,
+        "maxMs": 7.353959
+      },
+      "pcmOffer": {
+        "calls": 263,
+        "meanMs": 0.25623136501901117,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 131,
+      "submittedFramesPerSecond": 6.511452202956557,
+      "frameWork": {
+        "samples": 131,
+        "medianMs": 61.20000001788139,
+        "p95Ms": 70.30000001192093,
+        "maxMs": 75.5
+      },
+      "frameWorkRecentSamples": 131,
+      "gpuPacing": {
+        "submissions": 336,
+        "deferredCallbacks": 378,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 77.4,
+        "meanIntervalMs": 152.16,
+        "p95IntervalMs": 265.6,
+        "peakIntervalMs": 342.7,
+        "over20Ms": 240,
+        "over33Ms": 240,
+        "samples": 240
+      },
+      "script": {
+        "meanMs": 10.250000001490116,
+        "peakMs": 16.5,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 9.865833333631356,
+        "outputMs": 0.2316666655242443,
+        "validationMs": 0.16833333546916643
+      },
+      "ownedRenderTargets": 34,
+      "longTasks": {
+        "count": 114,
+        "totalMs": 7162,
+        "maxMs": 154
+      }
+    }
+  ],
+  "controlledAB": [
+    {
+      "orientation": "portrait",
+      "mode": "reference",
+      "evidence": "tests/.android-gpu-perf/ab-uncle-portrait-reference/summary.json",
+      "capturedAt": "2026-10-27T06:22:48.598Z",
+      "apkSha256": "dfee4169548bf992b223b106242f94fa75c3c05810f0b60a88bc5ebe8e403605",
+      "scene": "we-53c2361478176975",
+      "seconds": 12.108199999988079,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 454,
+        "height": 990,
+        "compatibilityPixels": 2054000
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 55,
+      "rtt": {
+        "samples": 55,
+        "medianMs": 149.5,
+        "p95Ms": 258.5,
+        "maxMs": 293.59999999403954
+      },
+      "reasons": {
+        "pcm": 55
+      },
+      "rawReasons": {
+        "pcm": 55
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 55,
+          "medianMs": 16.42651081085205,
+          "p95Ms": 33.954062938690186,
+          "maxMs": 37.718958139419556
+        },
+        "controllerDispatch": {
+          "samples": 55,
+          "medianMs": 0.9573440551757812,
+          "p95Ms": 12.519999980926514,
+          "maxMs": 19.438280820846558
+        },
+        "toService": {
+          "samples": 55,
+          "medianMs": 2.238542079925537,
+          "p95Ms": 7.829478979110718,
+          "maxMs": 11.027656078338623
+        },
+        "serviceWork": {
+          "samples": 55,
+          "medianMs": 6.060988903045654,
+          "p95Ms": 10.803802013397217,
+          "maxMs": 15.21260404586792
+        },
+        "responseQueue": {
+          "samples": 55,
+          "medianMs": 0.914686918258667,
+          "p95Ms": 5.672030925750732,
+          "maxMs": 16.829166889190674
+        }
+      },
+      "otherBridge": {
+        "samples": 55,
+        "medianMs": 129.33343696594238,
+        "p95Ms": 240.18583297729492,
+        "maxMs": 268.9146350324154
+      },
+      "fft": {
+        "samples": 55,
+        "medianMs": 1.443802,
+        "p95Ms": 4.409114,
+        "maxMs": 6.802812
+      },
+      "pcmOffer": {
+        "calls": 150,
+        "meanMs": 0.27152746666666666,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 73,
+      "submittedFramesPerSecond": 6.028972101556951,
+      "frameWork": {
+        "samples": 73,
+        "medianMs": 69.30000001192093,
+        "p95Ms": 76.09999999403954,
+        "maxMs": 80.09999999403954
+      },
+      "frameWorkRecentSamples": 73,
+      "gpuPacing": {
+        "submissions": 148,
+        "deferredCallbacks": 165,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 66.4,
+        "meanIntervalMs": 146.48,
+        "p95IntervalMs": 265.5,
+        "peakIntervalMs": 348.5,
+        "over20Ms": 147,
+        "over33Ms": 147,
+        "samples": 147
+      },
+      "script": {
+        "meanMs": 12.0858333311975,
+        "peakMs": 16.900000005960464,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 11.608333331843218,
+        "outputMs": 0.24166666890184085,
+        "validationMs": 0.24083333040277163
+      },
+      "ownedRenderTargets": 34,
+      "longTasks": {
+        "count": 62,
+        "totalMs": 4331,
+        "maxMs": 84
+      },
+      "pruned": 0,
+      "cache": {
+        "hits": 0,
+        "misses": 4209,
+        "semanticEntries": 69,
+        "extraGpuBytes": 0
+      }
+    },
+    {
+      "orientation": "portrait",
+      "mode": "demand",
+      "evidence": "tests/.android-gpu-perf/ab-uncle-portrait-demand/summary.json",
+      "capturedAt": "2026-10-27T06:23:03.766Z",
+      "apkSha256": "dfee4169548bf992b223b106242f94fa75c3c05810f0b60a88bc5ebe8e403605",
+      "scene": "we-53c2361478176975",
+      "seconds": 12.0155,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 454,
+        "height": 990,
+        "compatibilityPixels": 2054000
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 0.95
+      },
+      "commandCount": 93,
+      "rtt": {
+        "samples": 93,
+        "medianMs": 37.69999998807907,
+        "p95Ms": 115.7999999821186,
+        "maxMs": 158.5
+      },
+      "reasons": {
+        "pcm": 89,
+        "waiting-for-pcm": 4
+      },
+      "rawReasons": {
+        "pcm": 89,
+        "waiting-for-pcm": 4
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 93,
+          "medianMs": 15.68166708946228,
+          "p95Ms": 30.33703088760376,
+          "maxMs": 38.96625018119812
+        },
+        "controllerDispatch": {
+          "samples": 93,
+          "medianMs": 0.8759369850158691,
+          "p95Ms": 5.691406011581421,
+          "maxMs": 9.611613988876343
+        },
+        "toService": {
+          "samples": 93,
+          "medianMs": 2.0317189693450928,
+          "p95Ms": 7.655105113983154,
+          "maxMs": 9.466979026794434
+        },
+        "serviceWork": {
+          "samples": 93,
+          "medianMs": 6.083436965942383,
+          "p95Ms": 13.779375076293945,
+          "maxMs": 24.011718034744263
+        },
+        "responseQueue": {
+          "samples": 93,
+          "medianMs": 0.8807291984558105,
+          "p95Ms": 9.126926898956299,
+          "maxMs": 30.55927085876465
+        }
+      },
+      "otherBridge": {
+        "samples": 93,
+        "medianMs": 20.958229064941406,
+        "p95Ms": 90.97671893239021,
+        "maxMs": 136.8323960006237
+      },
+      "fft": {
+        "samples": 93,
+        "medianMs": 1.344896,
+        "p95Ms": 4.668698,
+        "maxMs": 17.108646
+      },
+      "pcmOffer": {
+        "calls": 163,
+        "meanMs": 0.263613527607362,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 129,
+      "submittedFramesPerSecond": 10.736132495526611,
+      "frameWork": {
+        "samples": 129,
+        "medianMs": 45,
+        "p95Ms": 48.20000001788139,
+        "maxMs": 64.69999998807907
+      },
+      "frameWorkRecentSamples": 129,
+      "gpuPacing": {
+        "submissions": 309,
+        "deferredCallbacks": 384,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 33.2,
+        "meanIntervalMs": 117.89,
+        "p95IntervalMs": 265.5,
+        "peakIntervalMs": 348.5,
+        "over20Ms": 240,
+        "over33Ms": 240,
+        "samples": 240
+      },
+      "script": {
+        "meanMs": 11.043333331992228,
+        "peakMs": 16.599999994039536,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 10.652499998609224,
+        "outputMs": 0.2291666679084301,
+        "validationMs": 0.1708333323399226
+      },
+      "ownedRenderTargets": 33,
+      "longTasks": {
+        "count": 4,
+        "totalMs": 233,
+        "maxMs": 65
+      },
+      "pruned": 166,
+      "cache": {
+        "hits": 0,
+        "misses": 4209,
+        "semanticEntries": 69,
+        "extraGpuBytes": 0
+      }
+    },
+    {
+      "orientation": "portrait",
+      "mode": "both",
+      "evidence": "tests/.android-gpu-perf/ab-uncle-portrait-both/summary.json",
+      "capturedAt": "2026-10-27T06:23:18.993Z",
+      "apkSha256": "dfee4169548bf992b223b106242f94fa75c3c05810f0b60a88bc5ebe8e403605",
+      "scene": "we-53c2361478176975",
+      "seconds": 12.009800000011921,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 454,
+        "height": 990,
+        "compatibilityPixels": 2054000
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 87,
+      "rtt": {
+        "samples": 87,
+        "medianMs": 35.900000005960464,
+        "p95Ms": 133,
+        "maxMs": 152.60000002384186
+      },
+      "reasons": {
+        "pcm": 87
+      },
+      "rawReasons": {
+        "pcm": 87
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 87,
+          "medianMs": 14.44182300567627,
+          "p95Ms": 30.61984395980835,
+          "maxMs": 37.666770935058594
+        },
+        "controllerDispatch": {
+          "samples": 87,
+          "medianMs": 0.7659900188446045,
+          "p95Ms": 3.290052890777588,
+          "maxMs": 5.088490009307861
+        },
+        "toService": {
+          "samples": 87,
+          "medianMs": 1.975208044052124,
+          "p95Ms": 6.5713019371032715,
+          "maxMs": 13.31557297706604
+        },
+        "serviceWork": {
+          "samples": 87,
+          "medianMs": 5.897603988647461,
+          "p95Ms": 12.386250019073486,
+          "maxMs": 19.14119815826416
+        },
+        "responseQueue": {
+          "samples": 87,
+          "medianMs": 0.9079160690307617,
+          "p95Ms": 7.143229007720947,
+          "maxMs": 11.778645992279053
+        }
+      },
+      "otherBridge": {
+        "samples": 87,
+        "medianMs": 18.43015605211258,
+        "p95Ms": 111.95026111602783,
+        "maxMs": 140.00322902202606
+      },
+      "fft": {
+        "samples": 87,
+        "medianMs": 1.301979,
+        "p95Ms": 5.195417,
+        "maxMs": 10.338281
+      },
+      "pcmOffer": {
+        "calls": 153,
+        "meanMs": 0.2702161437908496,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 129,
+      "submittedFramesPerSecond": 10.74122799712501,
+      "frameWork": {
+        "samples": 129,
+        "medianMs": 44.900000005960464,
+        "p95Ms": 56.099999994039536,
+        "maxMs": 65.2999999821186
+      },
+      "frameWorkRecentSamples": 129,
+      "gpuPacing": {
+        "submissions": 473,
+        "deferredCallbacks": 609,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 49.7,
+        "meanIntervalMs": 92.86,
+        "p95IntervalMs": 165.9,
+        "peakIntervalMs": 182.6,
+        "over20Ms": 240,
+        "over33Ms": 240,
+        "samples": 240
+      },
+      "script": {
+        "meanMs": 11.340833335369826,
+        "peakMs": 17.19999998807907,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 10.964166667809089,
+        "outputMs": 0.22583333204189937,
+        "validationMs": 0.15250000233451524
+      },
+      "ownedRenderTargets": 33,
+      "longTasks": {
+        "count": 13,
+        "totalMs": 748,
+        "maxMs": 67
+      },
+      "pruned": 166,
+      "cache": {
+        "hits": 0,
+        "misses": 15318,
+        "semanticEntries": 69,
+        "extraGpuBytes": 0
+      }
+    },
+    {
+      "orientation": "portrait",
+      "mode": "reference-return",
+      "evidence": "tests/.android-gpu-perf/ab-uncle-portrait-reference-return/summary.json",
+      "capturedAt": "2026-10-27T06:23:34.373Z",
+      "apkSha256": "dfee4169548bf992b223b106242f94fa75c3c05810f0b60a88bc5ebe8e403605",
+      "scene": "we-53c2361478176975",
+      "seconds": 12.02859999999404,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 454,
+        "height": 990,
+        "compatibilityPixels": 2054000
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 0.9615384615384616
+      },
+      "commandCount": 43,
+      "rtt": {
+        "samples": 43,
+        "medianMs": 190.40000000596046,
+        "p95Ms": 278.09999999403954,
+        "maxMs": 288
+      },
+      "reasons": {
+        "pcm": 41,
+        "waiting-for-pcm": 2
+      },
+      "rawReasons": {
+        "pcm": 41,
+        "waiting-for-pcm": 2
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 43,
+          "medianMs": 13.539947986602783,
+          "p95Ms": 29.453333854675293,
+          "maxMs": 54.79312515258789
+        },
+        "controllerDispatch": {
+          "samples": 43,
+          "medianMs": 0.8052599430084229,
+          "p95Ms": 5.064896106719971,
+          "maxMs": 16.06739592552185
+        },
+        "toService": {
+          "samples": 43,
+          "medianMs": 1.8982808589935303,
+          "p95Ms": 5.197709083557129,
+          "maxMs": 11.147135019302368
+        },
+        "serviceWork": {
+          "samples": 43,
+          "medianMs": 5.8293750286102295,
+          "p95Ms": 10.583333969116211,
+          "maxMs": 16.95994806289673
+        },
+        "responseQueue": {
+          "samples": 43,
+          "medianMs": 0.8865630626678467,
+          "p95Ms": 2.4024479389190674,
+          "maxMs": 4.873332977294922
+        }
+      },
+      "otherBridge": {
+        "samples": 43,
+        "medianMs": 176.20395904779434,
+        "p95Ms": 248.64666613936424,
+        "maxMs": 257.29994812607765
+      },
+      "fft": {
+        "samples": 43,
+        "medianMs": 1.409896,
+        "p95Ms": 4.643646,
+        "maxMs": 11.43026
+      },
+      "pcmOffer": {
+        "calls": 161,
+        "meanMs": 0.26652817391304345,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 73,
+      "submittedFramesPerSecond": 6.0688691950880544,
+      "frameWork": {
+        "samples": 73,
+        "medianMs": 65.7999999821186,
+        "p95Ms": 70.80000001192093,
+        "maxMs": 73.30000001192093
+      },
+      "frameWorkRecentSamples": 73,
+      "gpuPacing": {
+        "submissions": 567,
+        "deferredCallbacks": 724,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 83,
+        "meanIntervalMs": 119.61,
+        "p95IntervalMs": 282.1,
+        "peakIntervalMs": 315.3,
+        "over20Ms": 240,
+        "over33Ms": 240,
+        "samples": 240
+      },
+      "script": {
+        "meanMs": 12.388333333283663,
+        "peakMs": 17.900000005960464,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 11.961666665474574,
+        "outputMs": 0.24333333472410837,
+        "validationMs": 0.1874999997516473
+      },
+      "ownedRenderTargets": 34,
+      "longTasks": {
+        "count": 68,
+        "totalMs": 4436,
+        "maxMs": 74
+      },
+      "pruned": 0,
+      "cache": {
+        "hits": 0,
+        "misses": 15525,
+        "semanticEntries": 69,
+        "extraGpuBytes": 0
+      }
+    },
+    {
+      "orientation": "landscape",
+      "mode": "reference",
+      "evidence": "tests/.android-gpu-perf/ab-uncle-landscape-reference/summary.json",
+      "capturedAt": "2026-10-27T06:23:52.965Z",
+      "apkSha256": "dfee4169548bf992b223b106242f94fa75c3c05810f0b60a88bc5ebe8e403605",
+      "scene": "we-53c2361478176975",
+      "seconds": 12.06629999998212,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 990,
+        "height": 454,
+        "compatibilityPixels": 2054000
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 39,
+      "rtt": {
+        "samples": 39,
+        "medianMs": 207.59999999403954,
+        "p95Ms": 280.80000001192093,
+        "maxMs": 294.30000001192093
+      },
+      "reasons": {
+        "pcm": 39
+      },
+      "rawReasons": {
+        "pcm": 39
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 39,
+          "medianMs": 13.427186965942383,
+          "p95Ms": 29.301353931427002,
+          "maxMs": 30.22947907447815
+        },
+        "controllerDispatch": {
+          "samples": 39,
+          "medianMs": 0.7884900569915771,
+          "p95Ms": 5.020103931427002,
+          "maxMs": 7.250520944595337
+        },
+        "toService": {
+          "samples": 39,
+          "medianMs": 2.107396125793457,
+          "p95Ms": 6.745365142822266,
+          "maxMs": 8.355155944824219
+        },
+        "serviceWork": {
+          "samples": 39,
+          "medianMs": 5.803802013397217,
+          "p95Ms": 11.422186851501465,
+          "maxMs": 12.445103883743286
+        },
+        "responseQueue": {
+          "samples": 39,
+          "medianMs": 0.9377608299255371,
+          "p95Ms": 6.037292003631592,
+          "maxMs": 8.512084007263184
+        }
+      },
+      "otherBridge": {
+        "samples": 39,
+        "medianMs": 195.0493229329586,
+        "p95Ms": 264.4733849167824,
+        "maxMs": 279.38239485025406
+      },
+      "fft": {
+        "samples": 39,
+        "medianMs": 1.273281,
+        "p95Ms": 4.550156,
+        "maxMs": 8.035521
+      },
+      "pcmOffer": {
+        "calls": 156,
+        "meanMs": 0.2761842115384617,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 72,
+      "submittedFramesPerSecond": 5.967032147394536,
+      "frameWork": {
+        "samples": 72,
+        "medianMs": 66.19999998807907,
+        "p95Ms": 71.7999999821186,
+        "maxMs": 79.09999999403954
+      },
+      "frameWorkRecentSamples": 72,
+      "gpuPacing": {
+        "submissions": 675,
+        "deferredCallbacks": 832,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 276.4,
+        "meanIntervalMs": 156.11,
+        "p95IntervalMs": 298.4,
+        "peakIntervalMs": 375.5,
+        "over20Ms": 240,
+        "over33Ms": 240,
+        "samples": 240
+      },
+      "script": {
+        "meanMs": 12.305000000447034,
+        "peakMs": 18.69999998807907,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 11.868333334227403,
+        "outputMs": 0.2516666665673256,
+        "validationMs": 0.19333333298563957
+      },
+      "ownedRenderTargets": 34,
+      "longTasks": {
+        "count": 65,
+        "totalMs": 4442,
+        "maxMs": 171
+      },
+      "pruned": 0,
+      "cache": {
+        "hits": 0,
+        "misses": 15525,
+        "semanticEntries": 69,
+        "extraGpuBytes": 0
+      }
+    },
+    {
+      "orientation": "landscape",
+      "mode": "demand",
+      "evidence": "tests/.android-gpu-perf/ab-uncle-landscape-demand/summary.json",
+      "capturedAt": "2026-10-27T06:24:08.327Z",
+      "apkSha256": "dfee4169548bf992b223b106242f94fa75c3c05810f0b60a88bc5ebe8e403605",
+      "scene": "we-53c2361478176975",
+      "seconds": 12.009,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 990,
+        "height": 454,
+        "compatibilityPixels": 2054000
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 0.9915254237288136
+      },
+      "commandCount": 93,
+      "rtt": {
+        "samples": 93,
+        "medianMs": 52.900000005960464,
+        "p95Ms": 165.2999999821186,
+        "maxMs": 176
+      },
+      "reasons": {
+        "pcm": 93
+      },
+      "rawReasons": {
+        "pcm": 93
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 93,
+          "medianMs": 18.01015591621399,
+          "p95Ms": 34.10854196548462,
+          "maxMs": 40.029375076293945
+        },
+        "controllerDispatch": {
+          "samples": 93,
+          "medianMs": 0.8355209827423096,
+          "p95Ms": 11.470520973205566,
+          "maxMs": 25.102759838104248
+        },
+        "toService": {
+          "samples": 93,
+          "medianMs": 1.8974997997283936,
+          "p95Ms": 11.767605066299438,
+          "maxMs": 24.449687004089355
+        },
+        "serviceWork": {
+          "samples": 93,
+          "medianMs": 5.9387500286102295,
+          "p95Ms": 13.985728979110718,
+          "maxMs": 18.403282165527344
+        },
+        "responseQueue": {
+          "samples": 93,
+          "medianMs": 0.9236981868743896,
+          "p95Ms": 7.325937032699585,
+          "maxMs": 15.566874980926514
+        }
+      },
+      "otherBridge": {
+        "samples": 93,
+        "medianMs": 29.487448036670685,
+        "p95Ms": 142.91760405898094,
+        "maxMs": 163.29395818710327
+      },
+      "fft": {
+        "samples": 93,
+        "medianMs": 1.510625,
+        "p95Ms": 6.166979,
+        "maxMs": 11.437343
+      },
+      "pcmOffer": {
+        "calls": 160,
+        "meanMs": 0.2724121875000002,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 114,
+      "submittedFramesPerSecond": 9.492880339745192,
+      "frameWork": {
+        "samples": 114,
+        "medianMs": 44.20000001788139,
+        "p95Ms": 56.900000005960464,
+        "maxMs": 70.39999997615814
+      },
+      "frameWorkRecentSamples": 114,
+      "gpuPacing": {
+        "submissions": 819,
+        "deferredCallbacks": 1006,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 33.1,
+        "meanIntervalMs": 131.87,
+        "p95IntervalMs": 276.4,
+        "peakIntervalMs": 298.6,
+        "over20Ms": 240,
+        "over33Ms": 240,
+        "samples": 240
+      },
+      "script": {
+        "meanMs": 11.177499999602636,
+        "peakMs": 16.900000005960464,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 10.786666668206454,
+        "outputMs": 0.23916666582226753,
+        "validationMs": 0.15666666527589163
+      },
+      "ownedRenderTargets": 33,
+      "longTasks": {
+        "count": 18,
+        "totalMs": 1003,
+        "maxMs": 71
+      },
+      "pruned": 166,
+      "cache": {
+        "hits": 0,
+        "misses": 15525,
+        "semanticEntries": 69,
+        "extraGpuBytes": 0
+      }
+    },
+    {
+      "orientation": "landscape",
+      "mode": "both",
+      "evidence": "tests/.android-gpu-perf/ab-uncle-landscape-both/summary.json",
+      "capturedAt": "2026-10-27T06:24:23.467Z",
+      "apkSha256": "dfee4169548bf992b223b106242f94fa75c3c05810f0b60a88bc5ebe8e403605",
+      "scene": "we-53c2361478176975",
+      "seconds": 12.03690000000596,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 990,
+        "height": 454,
+        "compatibilityPixels": 2054000
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 97,
+      "rtt": {
+        "samples": 97,
+        "medianMs": 54.29999998211861,
+        "p95Ms": 158.5,
+        "maxMs": 173.59999999403954
+      },
+      "reasons": {
+        "pcm": 97
+      },
+      "rawReasons": {
+        "pcm": 97
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 97,
+          "medianMs": 17.7290620803833,
+          "p95Ms": 37.12489604949951,
+          "maxMs": 47.29182291030884
+        },
+        "controllerDispatch": {
+          "samples": 97,
+          "medianMs": 0.9550518989562988,
+          "p95Ms": 20.858072996139526,
+          "maxMs": 34.64114594459534
+        },
+        "toService": {
+          "samples": 97,
+          "medianMs": 2.342967987060547,
+          "p95Ms": 11.796041011810303,
+          "maxMs": 26.06192684173584
+        },
+        "serviceWork": {
+          "samples": 97,
+          "medianMs": 5.533229112625122,
+          "p95Ms": 13.761822938919067,
+          "maxMs": 18.562134981155396
+        },
+        "responseQueue": {
+          "samples": 97,
+          "medianMs": 0.8469789028167725,
+          "p95Ms": 4.950624942779541,
+          "maxMs": 25.827136039733887
+        }
+      },
+      "otherBridge": {
+        "samples": 97,
+        "medianMs": 31.604271054267883,
+        "p95Ms": 129.00645804405212,
+        "maxMs": 152.87437516450882
+      },
+      "fft": {
+        "samples": 97,
+        "medianMs": 1.246041,
+        "p95Ms": 5.898229,
+        "maxMs": 14.183958
+      },
+      "pcmOffer": {
+        "calls": 153,
+        "meanMs": 0.2974730849673201,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 112,
+      "submittedFramesPerSecond": 9.304721315284212,
+      "frameWork": {
+        "samples": 112,
+        "medianMs": 45,
+        "p95Ms": 56.30000001192093,
+        "maxMs": 61.400000005960464
+      },
+      "frameWorkRecentSamples": 112,
+      "gpuPacing": {
+        "submissions": 963,
+        "deferredCallbacks": 1187,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 44.2,
+        "meanIntervalMs": 105.43,
+        "p95IntervalMs": 188,
+        "peakIntervalMs": 221.1,
+        "over20Ms": 240,
+        "over33Ms": 240,
+        "samples": 240
+      },
+      "script": {
+        "meanMs": 11.164166666567326,
+        "peakMs": 16.899999976158142,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 10.784166666616995,
+        "outputMs": 0.2233333351711432,
+        "validationMs": 0.1624999982615312
+      },
+      "ownedRenderTargets": 33,
+      "longTasks": {
+        "count": 15,
+        "totalMs": 899,
+        "maxMs": 120
+      },
+      "pruned": 166,
+      "cache": {
+        "hits": 0,
+        "misses": 25185,
+        "semanticEntries": 69,
+        "extraGpuBytes": 0
+      }
+    },
+    {
+      "orientation": "landscape",
+      "mode": "reference-return",
+      "evidence": "tests/.android-gpu-perf/ab-uncle-landscape-reference-return/summary.json",
+      "capturedAt": "2026-10-27T06:24:39.086Z",
+      "apkSha256": "dfee4169548bf992b223b106242f94fa75c3c05810f0b60a88bc5ebe8e403605",
+      "scene": "we-53c2361478176975",
+      "seconds": 12.087599999994039,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 990,
+        "height": 454,
+        "compatibilityPixels": 2054000
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 47,
+      "rtt": {
+        "samples": 47,
+        "medianMs": 193.59999999403954,
+        "p95Ms": 251.69999998807907,
+        "maxMs": 260.69999998807907
+      },
+      "reasons": {
+        "pcm": 47
+      },
+      "rawReasons": {
+        "pcm": 47
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 47,
+          "medianMs": 13.917916059494019,
+          "p95Ms": 43.92302107810974,
+          "maxMs": 57.918280839920044
+        },
+        "controllerDispatch": {
+          "samples": 47,
+          "medianMs": 0.7429168224334717,
+          "p95Ms": 9.20901107788086,
+          "maxMs": 15.0689058303833
+        },
+        "toService": {
+          "samples": 47,
+          "medianMs": 2.014478921890259,
+          "p95Ms": 12.579323053359985,
+          "maxMs": 33.50604200363159
+        },
+        "serviceWork": {
+          "samples": 47,
+          "medianMs": 5.826093912124634,
+          "p95Ms": 11.855259895324707,
+          "maxMs": 25.03010392189026
+        },
+        "responseQueue": {
+          "samples": 47,
+          "medianMs": 0.875,
+          "p95Ms": 9.094480037689209,
+          "maxMs": 29.95802092552185
+        }
+      },
+      "otherBridge": {
+        "samples": 47,
+        "medianMs": 180.2315100133419,
+        "p95Ms": 221.73473900556564,
+        "maxMs": 238.70765608549118
+      },
+      "fft": {
+        "samples": 47,
+        "medianMs": 1.372084,
+        "p95Ms": 4.901458,
+        "maxMs": 5.809479
+      },
+      "pcmOffer": {
+        "calls": 163,
+        "meanMs": 0.2757902208588956,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 74,
+      "submittedFramesPerSecond": 6.1219762401168545,
+      "frameWork": {
+        "samples": 74,
+        "medianMs": 65.7999999821186,
+        "p95Ms": 71,
+        "maxMs": 72.2000000178814
+      },
+      "frameWorkRecentSamples": 74,
+      "gpuPacing": {
+        "submissions": 1059,
+        "deferredCallbacks": 1285,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 66.3,
+        "meanIntervalMs": 128.47,
+        "p95IntervalMs": 265.3,
+        "peakIntervalMs": 298.6,
+        "over20Ms": 240,
+        "over33Ms": 240,
+        "samples": 240
+      },
+      "script": {
+        "meanMs": 12.508333335816861,
+        "peakMs": 17.30000001192093,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 12.066666668653488,
+        "outputMs": 0.26249999875823654,
+        "validationMs": 0.18333333482344946
+      },
+      "ownedRenderTargets": 34,
+      "longTasks": {
+        "count": 68,
+        "totalMs": 4474,
+        "maxMs": 73
+      },
+      "pruned": 0,
+      "cache": {
+        "hits": 0,
+        "misses": 25461,
+        "semanticEntries": 69,
+        "extraGpuBytes": 0
+      }
+    }
+  ],
+  "zotacControlledAB": [
+    {
+      "orientation": "portrait",
+      "mode": "reference",
+      "evidence": "tests/.android-gpu-perf/ab-zotac-portrait-reference/summary.json",
+      "capturedAt": "2026-10-27T06:52:29.125Z",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "scene": "we-52ba0c325bf06292",
+      "seconds": 12.16740000000596,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 454,
+        "height": 990,
+        "compatibilityPixels": 3727488
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 43,
+      "rtt": {
+        "samples": 43,
+        "medianMs": 200.2000000178814,
+        "p95Ms": 266.39999997615814,
+        "maxMs": 284.69999998807907
+      },
+      "reasons": {
+        "pcm": 43
+      },
+      "rawReasons": {
+        "pcm": 43
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 43,
+          "medianMs": 13.462707996368408,
+          "p95Ms": 27.639113903045654,
+          "maxMs": 35.433489084243774
+        },
+        "controllerDispatch": {
+          "samples": 43,
+          "medianMs": 0.5529160499572754,
+          "p95Ms": 5.557240009307861,
+          "maxMs": 11.874583959579468
+        },
+        "toService": {
+          "samples": 43,
+          "medianMs": 1.681563138961792,
+          "p95Ms": 7.1106250286102295,
+          "maxMs": 8.879218101501465
+        },
+        "serviceWork": {
+          "samples": 43,
+          "medianMs": 5.592916011810303,
+          "p95Ms": 10.73927116394043,
+          "maxMs": 12.407707929611206
+        },
+        "responseQueue": {
+          "samples": 43,
+          "medianMs": 0.8194270133972168,
+          "p95Ms": 6.613542079925537,
+          "maxMs": 8.300677061080933
+        }
+      },
+      "otherBridge": {
+        "samples": 43,
+        "medianMs": 185.4822919666767,
+        "p95Ms": 241.38697904348373,
+        "maxMs": 258.1531769633293
+      },
+      "fft": {
+        "samples": 43,
+        "medianMs": 1.236198,
+        "p95Ms": 4.378542,
+        "maxMs": 7.201354
+      },
+      "pcmOffer": {
+        "calls": 150,
+        "meanMs": 0.272851373333333,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 69,
+      "submittedFramesPerSecond": 5.67089106957659,
+      "frameWork": {
+        "samples": 69,
+        "medianMs": 66.39999997615814,
+        "p95Ms": 81.5,
+        "maxMs": 83
+      },
+      "frameWorkRecentSamples": 69,
+      "gpuPacing": {
+        "submissions": 125,
+        "deferredCallbacks": 135,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 66.4,
+        "meanIntervalMs": 171.78,
+        "p95IntervalMs": 298.7,
+        "peakIntervalMs": 375.9,
+        "over20Ms": 124,
+        "over33Ms": 124,
+        "samples": 124
+      },
+      "ownedRenderTargets": 41,
+      "longTasks": {
+        "count": 64,
+        "totalMs": 4402,
+        "maxMs": 83
+      }
+    },
+    {
+      "orientation": "portrait",
+      "mode": "demand",
+      "evidence": "tests/.android-gpu-perf/ab-zotac-portrait-demand/summary.json",
+      "capturedAt": "2026-10-27T06:52:44.284Z",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "scene": "we-52ba0c325bf06292",
+      "seconds": 12.06059999999404,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 454,
+        "height": 990,
+        "compatibilityPixels": 3727488
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 0.9649122807017544
+      },
+      "commandCount": 56,
+      "rtt": {
+        "samples": 56,
+        "medianMs": 174.30000001192093,
+        "p95Ms": 239.09999999403954,
+        "maxMs": 256.39999997615814
+      },
+      "reasons": {
+        "pcm": 53,
+        "waiting-for-pcm": 3
+      },
+      "rawReasons": {
+        "pcm": 53,
+        "waiting-for-pcm": 3
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 56,
+          "medianMs": 13.157238960266113,
+          "p95Ms": 36.77770805358887,
+          "maxMs": 43.73948001861572
+        },
+        "controllerDispatch": {
+          "samples": 56,
+          "medianMs": 0.5619790554046631,
+          "p95Ms": 9.784531116485596,
+          "maxMs": 31.898386001586914
+        },
+        "toService": {
+          "samples": 56,
+          "medianMs": 1.5445830821990967,
+          "p95Ms": 13.59859299659729,
+          "maxMs": 15.537604093551636
+        },
+        "serviceWork": {
+          "samples": 56,
+          "medianMs": 5.275468826293945,
+          "p95Ms": 12.850625038146973,
+          "maxMs": 13.951822996139526
+        },
+        "responseQueue": {
+          "samples": 56,
+          "medianMs": 0.8150520324707031,
+          "p95Ms": 9.050468921661377,
+          "maxMs": 14.12708306312561
+        }
+      },
+      "otherBridge": {
+        "samples": 56,
+        "medianMs": 156.32890585064888,
+        "p95Ms": 227.6458339393139,
+        "maxMs": 229.75937497615814
+      },
+      "fft": {
+        "samples": 56,
+        "medianMs": 1.209479,
+        "p95Ms": 5.475625,
+        "maxMs": 9.310781
+      },
+      "pcmOffer": {
+        "calls": 161,
+        "meanMs": 0.26845268944099493,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 84,
+      "submittedFramesPerSecond": 6.964827620519834,
+      "frameWork": {
+        "samples": 84,
+        "medianMs": 52.69999998807907,
+        "p95Ms": 64.2000000178814,
+        "maxMs": 70.10000002384186
+      },
+      "frameWorkRecentSamples": 84,
+      "gpuPacing": {
+        "submissions": 231,
+        "deferredCallbacks": 253,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 49.7,
+        "meanIntervalMs": 159.71,
+        "p95IntervalMs": 287.4,
+        "peakIntervalMs": 375.9,
+        "over20Ms": 230,
+        "over33Ms": 229,
+        "samples": 230
+      },
+      "ownedRenderTargets": 41,
+      "longTasks": {
+        "count": 53,
+        "totalMs": 3022,
+        "maxMs": 70
+      }
+    },
+    {
+      "orientation": "portrait",
+      "mode": "reference-return",
+      "evidence": "tests/.android-gpu-perf/ab-zotac-portrait-reference-return/summary.json",
+      "capturedAt": "2026-10-27T06:53:03.426Z",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "scene": "we-52ba0c325bf06292",
+      "seconds": 12.05390000000596,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 454,
+        "height": 990,
+        "compatibilityPixels": 3727488
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 44,
+      "rtt": {
+        "samples": 44,
+        "medianMs": 199,
+        "p95Ms": 267.90000000596046,
+        "maxMs": 285
+      },
+      "reasons": {
+        "pcm": 44
+      },
+      "rawReasons": {
+        "pcm": 44
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 44,
+          "medianMs": 12.730573177337646,
+          "p95Ms": 25.060521125793457,
+          "maxMs": 33.32947897911072
+        },
+        "controllerDispatch": {
+          "samples": 44,
+          "medianMs": 0.4855210781097412,
+          "p95Ms": 7.219166994094849,
+          "maxMs": 17.597030878067017
+        },
+        "toService": {
+          "samples": 44,
+          "medianMs": 1.5858850479125977,
+          "p95Ms": 5.864322900772095,
+          "maxMs": 7.321353912353516
+        },
+        "serviceWork": {
+          "samples": 44,
+          "medianMs": 5.479427099227905,
+          "p95Ms": 9.360573053359985,
+          "maxMs": 11.489479064941406
+        },
+        "responseQueue": {
+          "samples": 44,
+          "medianMs": 0.7836980819702148,
+          "p95Ms": 1.4309899806976318,
+          "maxMs": 6.266093015670776
+        }
+      },
+      "otherBridge": {
+        "samples": 44,
+        "medianMs": 185.97770816087723,
+        "p95Ms": 255.35000005364418,
+        "maxMs": 271.1831250190735
+      },
+      "fft": {
+        "samples": 44,
+        "medianMs": 1.246458,
+        "p95Ms": 3.55974,
+        "maxMs": 7.775365
+      },
+      "pcmOffer": {
+        "calls": 150,
+        "meanMs": 0.28286518666666627,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 73,
+      "submittedFramesPerSecond": 6.056131210642523,
+      "frameWork": {
+        "samples": 73,
+        "medianMs": 62,
+        "p95Ms": 74.80000001192093,
+        "maxMs": 82.5
+      },
+      "frameWorkRecentSamples": 73,
+      "gpuPacing": {
+        "submissions": 342,
+        "deferredCallbacks": 376,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 66.3,
+        "meanIntervalMs": 160.2,
+        "p95IntervalMs": 282.1,
+        "peakIntervalMs": 1045.4,
+        "over20Ms": 240,
+        "over33Ms": 239,
+        "samples": 240
+      },
+      "ownedRenderTargets": 41,
+      "longTasks": {
+        "count": 68,
+        "totalMs": 4723,
+        "maxMs": 187
+      }
+    },
+    {
+      "orientation": "landscape",
+      "mode": "reference",
+      "evidence": "tests/.android-gpu-perf/ab-zotac-landscape-reference/summary.json",
+      "capturedAt": "2026-10-27T06:53:21.314Z",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "scene": "we-52ba0c325bf06292",
+      "seconds": 12.099299999982119,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 990,
+        "height": 454,
+        "compatibilityPixels": 3727488
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 45,
+      "rtt": {
+        "samples": 45,
+        "medianMs": 198.30000001192093,
+        "p95Ms": 282.80000001192093,
+        "maxMs": 301.40000000596046
+      },
+      "reasons": {
+        "pcm": 45
+      },
+      "rawReasons": {
+        "pcm": 45
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 45,
+          "medianMs": 12.203229188919067,
+          "p95Ms": 37.661093950271606,
+          "maxMs": 40.07072901725769
+        },
+        "controllerDispatch": {
+          "samples": 45,
+          "medianMs": 0.5306248664855957,
+          "p95Ms": 7.2401039600372314,
+          "maxMs": 20.169636011123657
+        },
+        "toService": {
+          "samples": 45,
+          "medianMs": 1.530729055404663,
+          "p95Ms": 6.4206249713897705,
+          "maxMs": 9.437343835830688
+        },
+        "serviceWork": {
+          "samples": 45,
+          "medianMs": 5.8047919273376465,
+          "p95Ms": 10.195937156677246,
+          "maxMs": 13.365156173706055
+        },
+        "responseQueue": {
+          "samples": 45,
+          "medianMs": 0.7796871662139893,
+          "p95Ms": 1.9346349239349365,
+          "maxMs": 14.954738855361938
+        }
+      },
+      "otherBridge": {
+        "samples": 45,
+        "medianMs": 184.13828086853027,
+        "p95Ms": 270.5039590001106,
+        "maxMs": 288.38421788811684
+      },
+      "fft": {
+        "samples": 45,
+        "medianMs": 1.344687,
+        "p95Ms": 4.439896,
+        "maxMs": 5.510886
+      },
+      "pcmOffer": {
+        "calls": 158,
+        "meanMs": 0.2586629430379746,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 72,
+      "submittedFramesPerSecond": 5.950757481846587,
+      "frameWork": {
+        "samples": 72,
+        "medianMs": 62.599999994039536,
+        "p95Ms": 74.39999997615814,
+        "maxMs": 86.2000000178814
+      },
+      "frameWorkRecentSamples": 72,
+      "gpuPacing": {
+        "submissions": 446,
+        "deferredCallbacks": 491,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 66.3,
+        "meanIntervalMs": 168.59,
+        "p95IntervalMs": 282.2,
+        "peakIntervalMs": 1045.4,
+        "over20Ms": 240,
+        "over33Ms": 240,
+        "samples": 240
+      },
+      "ownedRenderTargets": 46,
+      "longTasks": {
+        "count": 64,
+        "totalMs": 4160,
+        "maxMs": 87
+      }
+    },
+    {
+      "orientation": "landscape",
+      "mode": "demand",
+      "evidence": "tests/.android-gpu-perf/ab-zotac-landscape-demand/summary.json",
+      "capturedAt": "2026-10-27T06:53:36.653Z",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "scene": "we-52ba0c325bf06292",
+      "seconds": 12.13209999999404,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 990,
+        "height": 454,
+        "compatibilityPixels": 3727488
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 60,
+      "rtt": {
+        "samples": 60,
+        "medianMs": 150.09999999403954,
+        "p95Ms": 236.5,
+        "maxMs": 243.80000001192093
+      },
+      "reasons": {
+        "pcm": 60
+      },
+      "rawReasons": {
+        "pcm": 60
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 60,
+          "medianMs": 13.07786512374878,
+          "p95Ms": 37.91171908378601,
+          "maxMs": 50.83317685127258
+        },
+        "controllerDispatch": {
+          "samples": 60,
+          "medianMs": 0.5685939788818359,
+          "p95Ms": 25.24385380744934,
+          "maxMs": 37.54703092575073
+        },
+        "toService": {
+          "samples": 60,
+          "medianMs": 1.6596348285675049,
+          "p95Ms": 12.070521116256714,
+          "maxMs": 17.283802032470703
+        },
+        "serviceWork": {
+          "samples": 60,
+          "medianMs": 5.641666889190674,
+          "p95Ms": 15.626458168029785,
+          "maxMs": 19.746562004089355
+        },
+        "responseQueue": {
+          "samples": 60,
+          "medianMs": 0.743333101272583,
+          "p95Ms": 4.48229193687439,
+          "maxMs": 6.251979112625122
+        }
+      },
+      "otherBridge": {
+        "samples": 60,
+        "medianMs": 123.21432304382324,
+        "p95Ms": 214.9375520348549,
+        "maxMs": 216.87312495708466
+      },
+      "fft": {
+        "samples": 60,
+        "medianMs": 1.419063,
+        "p95Ms": 8.704271,
+        "maxMs": 14.822552
+      },
+      "pcmOffer": {
+        "calls": 153,
+        "meanMs": 0.27927628104575264,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 86,
+      "submittedFramesPerSecond": 7.088632635738434,
+      "frameWork": {
+        "samples": 86,
+        "medianMs": 51.099999994039536,
+        "p95Ms": 62.400000005960464,
+        "maxMs": 65.7000000178814
+      },
+      "frameWorkRecentSamples": 86,
+      "gpuPacing": {
+        "submissions": 554,
+        "deferredCallbacks": 613,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 99.5,
+        "meanIntervalMs": 157.59,
+        "p95IntervalMs": 282.2,
+        "peakIntervalMs": 409,
+        "over20Ms": 240,
+        "over33Ms": 240,
+        "samples": 240
+      },
+      "ownedRenderTargets": 44,
+      "longTasks": {
+        "count": 66,
+        "totalMs": 3557,
+        "maxMs": 66
+      }
+    },
+    {
+      "orientation": "landscape",
+      "mode": "reference-return",
+      "evidence": "tests/.android-gpu-perf/ab-zotac-landscape-reference-return/summary.json",
+      "capturedAt": "2026-10-27T06:53:56.222Z",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "scene": "we-52ba0c325bf06292",
+      "seconds": 12.018099999994039,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 990,
+        "height": 454,
+        "compatibilityPixels": 3727488
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 51,
+      "rtt": {
+        "samples": 51,
+        "medianMs": 185.69999998807907,
+        "p95Ms": 268.40000000596046,
+        "maxMs": 285.10000002384186
+      },
+      "reasons": {
+        "pcm": 51
+      },
+      "rawReasons": {
+        "pcm": 51
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 51,
+          "medianMs": 12.64302110671997,
+          "p95Ms": 38.84890604019165,
+          "maxMs": 46.651406049728394
+        },
+        "controllerDispatch": {
+          "samples": 51,
+          "medianMs": 0.49046897888183594,
+          "p95Ms": 8.2553129196167,
+          "maxMs": 13.160469055175781
+        },
+        "toService": {
+          "samples": 51,
+          "medianMs": 1.609010934829712,
+          "p95Ms": 10.30854082107544,
+          "maxMs": 18.544843912124634
+        },
+        "serviceWork": {
+          "samples": 51,
+          "medianMs": 5.669739007949829,
+          "p95Ms": 14.85088586807251,
+          "maxMs": 20.557447910308838
+        },
+        "responseQueue": {
+          "samples": 51,
+          "medianMs": 0.8300521373748779,
+          "p95Ms": 7.192239999771118,
+          "maxMs": 12.347083806991577
+        }
+      },
+      "otherBridge": {
+        "samples": 51,
+        "medianMs": 173.94177097082138,
+        "p95Ms": 257.19166699051857,
+        "maxMs": 273.3548961877823
+      },
+      "fft": {
+        "samples": 51,
+        "medianMs": 1.304531,
+        "p95Ms": 7.661719,
+        "maxMs": 8.427292
+      },
+      "pcmOffer": {
+        "calls": 157,
+        "meanMs": 0.2900298662420387,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 72,
+      "submittedFramesPerSecond": 5.990963629861269,
+      "frameWork": {
+        "samples": 72,
+        "medianMs": 61.89999997615814,
+        "p95Ms": 73.7999999821186,
+        "maxMs": 78.69999998807907
+      },
+      "frameWorkRecentSamples": 72,
+      "gpuPacing": {
+        "submissions": 671,
+        "deferredCallbacks": 745,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 248.9,
+        "meanIntervalMs": 156.81,
+        "p95IntervalMs": 282.1,
+        "peakIntervalMs": 995.6,
+        "over20Ms": 240,
+        "over33Ms": 240,
+        "samples": 240
+      },
+      "ownedRenderTargets": 46,
+      "longTasks": {
+        "count": 66,
+        "totalMs": 4269,
+        "maxMs": 130
+      }
+    }
+  ],
+  "gpuFenceDiagnosticApk": {
+    "apk": "artifacts/candidate2-debug.apk",
+    "sha256": "dfee4169548bf992b223b106242f94fa75c3c05810f0b60a88bc5ebe8e403605",
+    "nativeAudio": "paused during group replay",
+    "orientation": "landscape",
+    "outputResolution": [
+      990,
+      454
+    ],
+    "note": "Dedicated diagnostic windows, no live audio performance capture in parallel."
+  },
+  "gpuFenceSensitivity": [
+    {
+      "name": "uv-all",
+      "evidence": "tests/.android-gpu-perf/fence-uv-all/sensitivity.json",
+      "mode": "full-frame-fence-replay-sensitivity",
+      "note": "Full-frame GPU completion confirmed by fence; incremental wall-time sensitivity includes CPU/driver, not isolated shader GPU timestamp.",
+      "passIds": [
+        "pass:140:effect:6:0:0",
+        "pass:132:effect:1:0:0",
+        "pass:136:effect:2:0:0",
+        "pass:136:effect:8:0:0",
+        "pass:140:effect:5:0:0",
+        "pass:132:effect:2:0:0",
+        "pass:136:effect:7:0:0",
+        "pass:485:effect:1:0:0",
+        "pass:140:effect:4:0:0",
+        "pass:634:effect:1:0:0",
+        "pass:634:effect:4:0:0",
+        "pass:140:effect:1:0:0",
+        "pass:477:effect:0:0:0",
+        "pass:477:effect:7:0:0",
+        "pass:136:effect:6:0:0",
+        "pass:462:effect:0:0:0",
+        "pass:462:effect:1:0:0",
+        "pass:462:effect:3:0:0",
+        "pass:477:effect:3:0:0",
+        "pass:477:effect:5:0:0",
+        "pass:477:effect:9:0:0",
+        "pass:536:effect:0:0:0",
+        "pass:536:effect:2:0:0",
+        "pass:530:effect:3:0:0",
+        "pass:634:effect:0:0:0",
+        "pass:634:effect:3:0:0",
+        "pass:530:effect:4:0:0",
+        "pass:530:effect:7:0:0",
+        "pass:136:effect:0:0:0",
+        "pass:462:effect:2:0:0",
+        "pass:477:effect:2:0:0",
+        "pass:536:effect:4:0:0",
+        "pass:485:effect:0:0:0",
+        "pass:530:effect:1:0:0",
+        "pass:530:effect:5:0:0",
+        "pass:530:effect:8:0:0",
+        "pass:140:effect:2:0:0",
+        "pass:536:effect:1:0:0",
+        "pass:485:effect:3:0:0",
+        "pass:530:effect:0:0:0",
+        "pass:530:effect:9:0:0",
+        "pass:634:effect:5:0:0",
+        "pass:132:effect:0:0:0",
+        "pass:136:effect:1:0:0",
+        "pass:136:effect:3:0:0",
+        "pass:477:effect:1:0:0",
+        "pass:536:effect:6:0:0",
+        "pass:485:effect:2:0:0",
+        "pass:136:effect:5:0:0",
+        "pass:634:effect:6:0:0",
+        "pass:140:effect:0:0:0",
+        "pass:140:effect:3:0:0",
+        "pass:477:effect:8:0:0",
+        "pass:536:effect:3:0:0",
+        "pass:530:effect:6:0:0",
+        "pass:132:effect:3:0:0",
+        "pass:136:effect:4:0:0",
+        "pass:477:effect:6:0:0",
+        "pass:536:effect:5:0:0",
+        "pass:530:effect:2:0:0",
+        "pass:136:effect:9:0:0",
+        "pass:477:effect:4:0:0",
+        "pass:634:effect:2:0:0"
+      ],
+      "results": [
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 43.69999998807907,
+          "completionWaitMs": 135.7000000178814,
+          "totalMs": 179.59999999403954,
+          "polls": 33
+        },
+        {
+          "repeat": 4,
+          "extraDraws": 252,
+          "submissionMs": 43.900000005960464,
+          "completionWaitMs": 214.5,
+          "totalMs": 258.40000000596046,
+          "polls": 52
+        },
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 36.29999998211861,
+          "completionWaitMs": 160.5,
+          "totalMs": 196.90000000596046,
+          "polls": 40
+        },
+        {
+          "repeat": 4,
+          "extraDraws": 252,
+          "submissionMs": 40.099999994039536,
+          "completionWaitMs": 222.2000000178814,
+          "totalMs": 262.7999999821186,
+          "polls": 53
+        },
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 40.69999998807907,
+          "completionWaitMs": 142,
+          "totalMs": 183,
+          "polls": 35
+        },
+        {
+          "repeat": 4,
+          "extraDraws": 252,
+          "submissionMs": 38.099999994039536,
+          "completionWaitMs": 211.2000000178814,
+          "totalMs": 249.5,
+          "polls": 51
+        }
+      ],
+      "coverage": {
+        "criticalPasses": 358,
+        "eligibleCriticalPasses": 358,
+        "executed": 358,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 0,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      },
+      "resolution": {
+        "width": 990,
+        "height": 454
+      },
+      "medianFullFrameIncreaseMs": 66.5
+    },
+    {
+      "name": "136-water-0",
+      "evidence": "tests/.android-gpu-perf/fence-136-water-0/sensitivity.json",
+      "mode": "full-frame-fence-replay-sensitivity",
+      "note": "Full-frame GPU completion confirmed by fence; incremental wall-time sensitivity includes CPU/driver, not isolated shader GPU timestamp.",
+      "passIds": [
+        "pass:136:effect:0:0:0"
+      ],
+      "results": [
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 39,
+          "completionWaitMs": 136.7999999821186,
+          "totalMs": 176.09999999403954,
+          "polls": 33
+        },
+        {
+          "repeat": 64,
+          "extraDraws": 64,
+          "submissionMs": 31.200000017881393,
+          "completionWaitMs": 164.09999999403954,
+          "totalMs": 195.5,
+          "polls": 40
+        },
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 40.19999998807907,
+          "completionWaitMs": 157,
+          "totalMs": 197.2999999821186,
+          "polls": 37
+        },
+        {
+          "repeat": 64,
+          "extraDraws": 64,
+          "submissionMs": 34.30000001192093,
+          "completionWaitMs": 164.80000001192093,
+          "totalMs": 199.2000000178814,
+          "polls": 40
+        },
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 34,
+          "completionWaitMs": 140.40000000596046,
+          "totalMs": 174.5,
+          "polls": 34
+        },
+        {
+          "repeat": 64,
+          "extraDraws": 64,
+          "submissionMs": 32.5,
+          "completionWaitMs": 163.19999998807907,
+          "totalMs": 195.89999997615814,
+          "polls": 39
+        }
+      ],
+      "coverage": {
+        "criticalPasses": 358,
+        "eligibleCriticalPasses": 358,
+        "executed": 358,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 0,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      },
+      "resolution": {
+        "width": 990,
+        "height": 454
+      },
+      "medianFullFrameIncreaseMs": 19.400000005960464
+    },
+    {
+      "name": "136-water-6",
+      "evidence": "tests/.android-gpu-perf/fence-136-water-6/sensitivity.json",
+      "mode": "full-frame-fence-replay-sensitivity",
+      "note": "Full-frame GPU completion confirmed by fence; incremental wall-time sensitivity includes CPU/driver, not isolated shader GPU timestamp.",
+      "passIds": [
+        "pass:136:effect:6:0:0"
+      ],
+      "results": [
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 37.400000005960464,
+          "completionWaitMs": 137.7999999821186,
+          "totalMs": 175.40000000596046,
+          "polls": 34
+        },
+        {
+          "repeat": 64,
+          "extraDraws": 64,
+          "submissionMs": 32,
+          "completionWaitMs": 167.5,
+          "totalMs": 199.59999999403954,
+          "polls": 41
+        },
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 32.900000005960464,
+          "completionWaitMs": 153.7000000178814,
+          "totalMs": 186.60000002384186,
+          "polls": 37
+        },
+        {
+          "repeat": 64,
+          "extraDraws": 64,
+          "submissionMs": 35.599999994039536,
+          "completionWaitMs": 164.30000001192093,
+          "totalMs": 200.19999998807907,
+          "polls": 39
+        },
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 33.69999998807907,
+          "completionWaitMs": 140.19999998807907,
+          "totalMs": 174.09999999403954,
+          "polls": 34
+        },
+        {
+          "repeat": 64,
+          "extraDraws": 64,
+          "submissionMs": 57.5,
+          "completionWaitMs": 176.7000000178814,
+          "totalMs": 234.30000001192093,
+          "polls": 43
+        }
+      ],
+      "coverage": {
+        "criticalPasses": 358,
+        "eligibleCriticalPasses": 358,
+        "executed": 358,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 0,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      },
+      "resolution": {
+        "width": 990,
+        "height": 454
+      },
+      "medianFullFrameIncreaseMs": 24.19999998807907
+    },
+    {
+      "name": "136-water-9",
+      "evidence": "tests/.android-gpu-perf/fence-136-water-9/sensitivity.json",
+      "mode": "full-frame-fence-replay-sensitivity",
+      "note": "Full-frame GPU completion confirmed by fence; incremental wall-time sensitivity includes CPU/driver, not isolated shader GPU timestamp.",
+      "passIds": [
+        "pass:136:effect:9:0:0"
+      ],
+      "results": [
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 33.80000001192093,
+          "completionWaitMs": 133.40000000596046,
+          "totalMs": 167.30000001192093,
+          "polls": 33
+        },
+        {
+          "repeat": 64,
+          "extraDraws": 64,
+          "submissionMs": 40.900000005960464,
+          "completionWaitMs": 163.80000001192093,
+          "totalMs": 204.90000000596046,
+          "polls": 40
+        },
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 33.89999997615814,
+          "completionWaitMs": 137.09999999403954,
+          "totalMs": 171.09999999403954,
+          "polls": 33
+        },
+        {
+          "repeat": 64,
+          "extraDraws": 64,
+          "submissionMs": 31,
+          "completionWaitMs": 164.59999999403954,
+          "totalMs": 195.69999998807907,
+          "polls": 40
+        },
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 31.30000001192093,
+          "completionWaitMs": 134.30000001192093,
+          "totalMs": 165.80000001192093,
+          "polls": 33
+        },
+        {
+          "repeat": 64,
+          "extraDraws": 64,
+          "submissionMs": 34.19999998807907,
+          "completionWaitMs": 163.59999999403954,
+          "totalMs": 198,
+          "polls": 40
+        }
+      ],
+      "coverage": {
+        "criticalPasses": 358,
+        "eligibleCriticalPasses": 358,
+        "executed": 358,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 0,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      },
+      "resolution": {
+        "width": 990,
+        "height": 454
+      },
+      "medianFullFrameIncreaseMs": 32.19999998807907
+    },
+    {
+      "name": "copy-all",
+      "evidence": "tests/.android-gpu-perf/fence-copy-all/sensitivity.json",
+      "mode": "full-frame-fence-replay-sensitivity",
+      "note": "Full-frame GPU completion confirmed by fence; incremental wall-time sensitivity includes CPU/driver, not isolated shader GPU timestamp.",
+      "passIds": [
+        "pass:915:copy:2",
+        "pass:664:copy:103",
+        "pass:734:copy:189",
+        "pass:422:copy:16",
+        "pass:412:copy:11",
+        "pass:450:copy:27",
+        "pass:584:copy:267",
+        "pass:1089:copy:356",
+        "pass:915:effect:0:1:0",
+        "pass:684:copy:135",
+        "pass:663:copy:98",
+        "pass:831:copy:172",
+        "pass:811:copy:259",
+        "pass:514:effect:1:select",
+        "pass:1087:copy:351",
+        "pass:634:copy:85",
+        "pass:122:copy:289",
+        "pass:144:effect:1:select",
+        "pass:451:copy:32",
+        "pass:608:effect:1:select",
+        "pass:223:copy:154",
+        "pass:356:copy:283",
+        "pass:665:copy:108",
+        "pass:915:effect:0:history-write:_rt_FullCompoBuffer1",
+        "pass:453:effect:1:select",
+        "pass:1421:copy:272",
+        "pass:530:copy:57",
+        "pass:666:copy:113",
+        "pass:817:copy:161",
+        "pass:536:copy:337",
+        "pass:915:layer-output",
+        "pass:368:copy:147",
+        "pass:144:effect:4:select",
+        "pass:122:effect:1:select",
+        "pass:514:effect:4:select",
+        "pass:821:copy:178",
+        "pass:140:copy:245",
+        "pass:462:copy:299",
+        "pass:scene:clear",
+        "pass:453:copy:37",
+        "pass:670:copy:119",
+        "pass:930:copy:184",
+        "pass:132:copy:207",
+        "pass:136:copy:217",
+        "pass:144:copy:233",
+        "pass:477:copy:309",
+        "pass:608:effect:4:select",
+        "pass:485:copy:47",
+        "pass:608:copy:73",
+        "pass:671:copy:125",
+        "pass:520:copy:142",
+        "pass:625:copy:166",
+        "pass:935:copy:196",
+        "pass:514:copy:325"
+      ],
+      "results": [
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 38.30000001192093,
+          "completionWaitMs": 138.90000000596046,
+          "totalMs": 177.2000000178814,
+          "polls": 34
+        },
+        {
+          "repeat": 4,
+          "extraDraws": 120,
+          "submissionMs": 40.599999994039536,
+          "completionWaitMs": 143,
+          "totalMs": 183.7999999821186,
+          "polls": 35
+        },
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 30.600000023841858,
+          "completionWaitMs": 134.40000000596046,
+          "totalMs": 165.30000001192093,
+          "polls": 33
+        },
+        {
+          "repeat": 4,
+          "extraDraws": 120,
+          "submissionMs": 39.5,
+          "completionWaitMs": 157,
+          "totalMs": 196.59999999403954,
+          "polls": 36
+        },
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 33.10000002384186,
+          "completionWaitMs": 134.69999998807907,
+          "totalMs": 167.90000000596046,
+          "polls": 33
+        },
+        {
+          "repeat": 4,
+          "extraDraws": 120,
+          "submissionMs": 11.700000017881393,
+          "completionWaitMs": 160.69999998807907,
+          "totalMs": 172.59999999403954,
+          "polls": 39
+        }
+      ],
+      "coverage": {
+        "criticalPasses": 358,
+        "eligibleCriticalPasses": 358,
+        "executed": 358,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 0,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      },
+      "resolution": {
+        "width": 990,
+        "height": 454
+      },
+      "medianFullFrameIncreaseMs": 6.599999964237213
+    },
+    {
+      "name": "solid-all",
+      "evidence": "tests/.android-gpu-perf/fence-solid-all/sensitivity.json",
+      "mode": "full-frame-fence-replay-sensitivity",
+      "note": "Full-frame GPU completion confirmed by fence; incremental wall-time sensitivity includes CPU/driver, not isolated shader GPU timestamp.",
+      "passIds": [
+        "pass:915:solid",
+        "pass:584:solid",
+        "pass:663:solid",
+        "pass:450:solid",
+        "pass:665:solid",
+        "pass:811:solid",
+        "pass:1087:solid",
+        "pass:412:solid",
+        "pass:664:solid",
+        "pass:831:solid",
+        "pass:1089:solid"
+      ],
+      "results": [
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 32.400000005960464,
+          "completionWaitMs": 130.19999998807907,
+          "totalMs": 162.7999999821186,
+          "polls": 32
+        },
+        {
+          "repeat": 4,
+          "extraDraws": 44,
+          "submissionMs": 33.60000002384186,
+          "completionWaitMs": 136.19999998807907,
+          "totalMs": 169.90000000596046,
+          "polls": 33
+        },
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 40.099999994039536,
+          "completionWaitMs": 135.2999999821186,
+          "totalMs": 175.59999999403954,
+          "polls": 33
+        },
+        {
+          "repeat": 4,
+          "extraDraws": 44,
+          "submissionMs": 36.5,
+          "completionWaitMs": 138.39999997615814,
+          "totalMs": 175,
+          "polls": 34
+        },
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 35.80000001192093,
+          "completionWaitMs": 135,
+          "totalMs": 170.90000000596046,
+          "polls": 33
+        },
+        {
+          "repeat": 4,
+          "extraDraws": 44,
+          "submissionMs": 55.5,
+          "completionWaitMs": 142.19999998807907,
+          "totalMs": 198,
+          "polls": 35
+        }
+      ],
+      "coverage": {
+        "criticalPasses": 358,
+        "eligibleCriticalPasses": 358,
+        "executed": 358,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 0,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      },
+      "resolution": {
+        "width": 990,
+        "height": 454
+      },
+      "medianFullFrameIncreaseMs": 7.100000023841858
+    }
+  ],
+  "zotacGpuFenceSensitivity": [
+    {
+      "kind": "uv-displacement",
+      "evidence": "tests/.android-gpu-perf/fence-zotac-uv-displacement/sensitivity.json",
+      "scene": "we-52ba0c325bf06292",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "mode": "full-frame-fence-replay-sensitivity",
+      "note": "Full-frame GPU completion confirmed by fence; incremental wall-time sensitivity includes CPU/driver, not isolated shader GPU timestamp.",
+      "passIds": [
+        "pass:105:effect:0:0:0",
+        "pass:1728:effect:1:0:0",
+        "pass:326:effect:1:0:0",
+        "pass:326:effect:2:0:0",
+        "pass:1728:effect:2:0:0",
+        "pass:105:effect:5:0:0",
+        "pass:105:effect:6:0:0",
+        "pass:1728:effect:3:0:0",
+        "pass:326:effect:3:0:0",
+        "pass:326:effect:4:0:0",
+        "pass:105:effect:8:0:0",
+        "pass:326:effect:8:0:0",
+        "pass:326:effect:6:0:0",
+        "pass:105:effect:13:0:0",
+        "pass:1728:effect:5:0:0",
+        "pass:105:effect:9:0:0",
+        "pass:105:effect:15:0:0",
+        "pass:105:effect:7:0:0",
+        "pass:326:effect:5:0:0",
+        "pass:326:effect:7:0:0",
+        "pass:1728:effect:4:0:0",
+        "pass:105:effect:19:0:0",
+        "pass:105:effect:17:0:0",
+        "pass:105:effect:12:0:0",
+        "pass:105:effect:14:0:0",
+        "pass:326:effect:10:0:0",
+        "pass:1728:effect:9:0:0",
+        "pass:105:effect:20:0:0",
+        "pass:1728:effect:8:0:0",
+        "pass:1728:effect:6:0:0",
+        "pass:326:effect:9:0:0",
+        "pass:105:effect:18:0:0",
+        "pass:105:effect:10:0:0",
+        "pass:1728:effect:7:0:0",
+        "pass:105:effect:21:0:0",
+        "pass:1728:effect:10:0:0",
+        "pass:105:effect:16:0:0",
+        "pass:457:effect:0:0:0",
+        "pass:539:effect:1:0:0",
+        "pass:1265:effect:1:0:0",
+        "pass:457:effect:5:0:0",
+        "pass:457:effect:6:0:0",
+        "pass:539:effect:2:0:0",
+        "pass:457:effect:7:0:0",
+        "pass:1265:effect:3:0:0",
+        "pass:539:effect:4:0:0",
+        "pass:1265:effect:2:0:0",
+        "pass:539:effect:3:0:0",
+        "pass:539:effect:6:0:0",
+        "pass:457:effect:8:0:0",
+        "pass:457:effect:19:0:0",
+        "pass:457:effect:14:0:0",
+        "pass:457:effect:16:0:0",
+        "pass:457:effect:18:0:0",
+        "pass:539:effect:9:0:0",
+        "pass:539:effect:5:0:0",
+        "pass:457:effect:13:0:0",
+        "pass:1265:effect:4:0:0",
+        "pass:1265:effect:10:0:0",
+        "pass:457:effect:12:0:0",
+        "pass:457:effect:11:0:0",
+        "pass:457:effect:9:0:0",
+        "pass:539:effect:10:0:0",
+        "pass:1265:effect:9:0:0",
+        "pass:1265:effect:6:0:0",
+        "pass:457:effect:10:0:0",
+        "pass:539:effect:7:0:0",
+        "pass:457:effect:17:0:0",
+        "pass:539:effect:8:0:0",
+        "pass:1265:effect:7:0:0",
+        "pass:1265:effect:5:0:0",
+        "pass:1265:effect:8:0:0"
+      ],
+      "results": [
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 14,
+          "completionWaitMs": 156.5,
+          "totalMs": 170.59999999403954,
+          "polls": 38
+        },
+        {
+          "repeat": 4,
+          "extraDraws": 288,
+          "submissionMs": 44.80000001192093,
+          "completionWaitMs": 201.19999998807907,
+          "totalMs": 246.30000001192093,
+          "polls": 48
+        },
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 40.39999997615814,
+          "completionWaitMs": 143,
+          "totalMs": 183.5,
+          "polls": 35
+        },
+        {
+          "repeat": 4,
+          "extraDraws": 288,
+          "submissionMs": 41.900000005960464,
+          "completionWaitMs": 197.69999998807907,
+          "totalMs": 239.7999999821186,
+          "polls": 48
+        },
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 14.199999988079071,
+          "completionWaitMs": 147.30000001192093,
+          "totalMs": 161.59999999403954,
+          "polls": 36
+        },
+        {
+          "repeat": 4,
+          "extraDraws": 288,
+          "submissionMs": 43.5,
+          "completionWaitMs": 204.7000000178814,
+          "totalMs": 248.30000001192093,
+          "polls": 50
+        }
+      ],
+      "coverage": {
+        "criticalPasses": 483,
+        "eligibleCriticalPasses": 478,
+        "executed": 478,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 5,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      },
+      "resolution": {
+        "width": 990,
+        "height": 454
+      },
+      "medianFullFrameIncreaseMs": 75.7000000178814
+    },
+    {
+      "kind": "copy",
+      "evidence": "tests/.android-gpu-perf/fence-zotac-copy/sensitivity.json",
+      "scene": "we-52ba0c325bf06292",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "mode": "full-frame-fence-replay-sensitivity",
+      "note": "Full-frame GPU completion confirmed by fence; incremental wall-time sensitivity includes CPU/driver, not isolated shader GPU timestamp.",
+      "passIds": [
+        "pass:1728:copy:246",
+        "pass:1003:copy:404",
+        "pass:1914:copy:2",
+        "pass:697:copy:9",
+        "pass:720:copy:397",
+        "pass:738:copy:425",
+        "pass:788:copy:443",
+        "pass:792:copy:113",
+        "pass:42:copy:29",
+        "pass:497:copy:65",
+        "pass:479:copy:49",
+        "pass:685:copy:34",
+        "pass:786:copy:438",
+        "pass:751:copy:158",
+        "pass:437:copy:118",
+        "pass:695:copy:19",
+        "pass:504:copy:71",
+        "pass:917:copy:448",
+        "pass:481:copy:54",
+        "pass:489:copy:39",
+        "pass:488:copy:44",
+        "pass:706:copy:105",
+        "pass:1223:copy:464",
+        "pass:1152:copy:82",
+        "pass:499:copy:99",
+        "pass:scene:clear",
+        "pass:545:copy:409",
+        "pass:105:effect:22:select",
+        "pass:565:copy:352",
+        "pass:527:copy:347",
+        "pass:689:copy:469",
+        "pass:699:copy:125",
+        "pass:839:copy:382",
+        "pass:569:copy:367",
+        "pass:457:effect:20:select",
+        "pass:647:copy:136",
+        "pass:813:copy:14",
+        "pass:713:copy:479",
+        "pass:745:copy:164",
+        "pass:646:copy:454",
+        "pass:696:copy:474",
+        "pass:736:copy:24",
+        "pass:1514:copy:239",
+        "pass:742:copy:431",
+        "pass:380:copy:153",
+        "pass:1153:copy:87",
+        "pass:85:copy:170",
+        "pass:495:copy:414",
+        "pass:533:copy:59",
+        "pass:540:copy:357",
+        "pass:961:copy:362",
+        "pass:441:copy:420",
+        "pass:604:copy:76",
+        "pass:326:copy:223",
+        "pass:2829:copy:176",
+        "pass:418:copy:263",
+        "pass:969:copy:377",
+        "pass:556:copy:372",
+        "pass:973:copy:392",
+        "pass:1150:copy:93",
+        "pass:840:copy:387",
+        "pass:349:copy:184",
+        "pass:664:copy:141",
+        "pass:434:copy:271",
+        "pass:644:copy:130",
+        "pass:457:copy:280",
+        "pass:539:copy:308",
+        "pass:105:copy:193",
+        "pass:673:copy:147",
+        "pass:581:copy:324",
+        "pass:1265:copy:331",
+        "pass:646:effect:0:select"
+      ],
+      "results": [
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 39.80000001192093,
+          "completionWaitMs": 147.19999998807907,
+          "totalMs": 187.09999999403954,
+          "polls": 36
+        },
+        {
+          "repeat": 4,
+          "extraDraws": 152,
+          "submissionMs": 15.300000011920929,
+          "completionWaitMs": 157.90000000596046,
+          "totalMs": 173.30000001192093,
+          "polls": 38
+        },
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 39.5,
+          "completionWaitMs": 142.80000001192093,
+          "totalMs": 182.40000000596046,
+          "polls": 35
+        },
+        {
+          "repeat": 4,
+          "extraDraws": 152,
+          "submissionMs": 43.79999998211861,
+          "completionWaitMs": 155.59999999403954,
+          "totalMs": 199.59999999403954,
+          "polls": 38
+        },
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 39.400000005960464,
+          "completionWaitMs": 149.59999999403954,
+          "totalMs": 189.09999999403954,
+          "polls": 37
+        },
+        {
+          "repeat": 4,
+          "extraDraws": 152,
+          "submissionMs": 40.5,
+          "completionWaitMs": 153.39999997615814,
+          "totalMs": 194,
+          "polls": 38
+        }
+      ],
+      "coverage": {
+        "criticalPasses": 483,
+        "eligibleCriticalPasses": 478,
+        "executed": 478,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 5,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      },
+      "resolution": {
+        "width": 990,
+        "height": 454
+      },
+      "medianFullFrameIncreaseMs": 4.9000000059604645
+    },
+    {
+      "kind": "solid-color",
+      "evidence": "tests/.android-gpu-perf/fence-zotac-solid-color/sensitivity.json",
+      "scene": "we-52ba0c325bf06292",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "mode": "full-frame-fence-replay-sensitivity",
+      "note": "Full-frame GPU completion confirmed by fence; incremental wall-time sensitivity includes CPU/driver, not isolated shader GPU timestamp.",
+      "passIds": [
+        "pass:1914:solid",
+        "pass:697:solid",
+        "pass:695:solid",
+        "pass:1223:solid",
+        "pass:42:solid",
+        "pass:1003:solid",
+        "pass:786:solid",
+        "pass:685:solid",
+        "pass:1152:solid",
+        "pass:792:solid",
+        "pass:751:solid",
+        "pass:489:solid",
+        "pass:497:solid",
+        "pass:504:solid",
+        "pass:488:solid",
+        "pass:788:solid",
+        "pass:481:solid",
+        "pass:479:solid",
+        "pass:647:solid",
+        "pass:699:solid",
+        "pass:720:solid"
+      ],
+      "results": [
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 39.89999997615814,
+          "completionWaitMs": 147.19999998807907,
+          "totalMs": 187.19999998807907,
+          "polls": 36
+        },
+        {
+          "repeat": 4,
+          "extraDraws": 84,
+          "submissionMs": 40,
+          "completionWaitMs": 154.90000000596046,
+          "totalMs": 195.19999998807907,
+          "polls": 38
+        },
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 40.900000005960464,
+          "completionWaitMs": 146.7999999821186,
+          "totalMs": 188,
+          "polls": 36
+        },
+        {
+          "repeat": 4,
+          "extraDraws": 84,
+          "submissionMs": 40.30000001192093,
+          "completionWaitMs": 156.80000001192093,
+          "totalMs": 197.60000002384186,
+          "polls": 38
+        },
+        {
+          "repeat": 0,
+          "extraDraws": 0,
+          "submissionMs": 38.79999998211861,
+          "completionWaitMs": 142.2999999821186,
+          "totalMs": 181.2999999821186,
+          "polls": 35
+        },
+        {
+          "repeat": 4,
+          "extraDraws": 84,
+          "submissionMs": 41.80000001192093,
+          "completionWaitMs": 147.30000001192093,
+          "totalMs": 189.2000000178814,
+          "polls": 36
+        }
+      ],
+      "coverage": {
+        "criticalPasses": 483,
+        "eligibleCriticalPasses": 478,
+        "executed": 478,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 5,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      },
+      "resolution": {
+        "width": 990,
+        "height": 454
+      },
+      "medianFullFrameIncreaseMs": 8
+    }
+  ],
+  "performance": [
+    {
+      "case": "earth-landscape",
+      "evidence": "tests/.android-gpu-perf/final-perf-earth-landscape/samples.json",
+      "capturedAt": "2026-10-27T06:26:36.666Z",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "scene": "we-3a43197a2eb1dc11",
+      "seconds": 10.00690000000596,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 990,
+        "height": 454,
+        "compatibilityPixels": 0
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 0.93
+      },
+      "commandCount": 100,
+      "rtt": {
+        "samples": 100,
+        "medianMs": 25.30000001192093,
+        "p95Ms": 32.599999994039536,
+        "maxMs": 52.70000001788139
+      },
+      "reasons": {
+        "pcm": 93,
+        "waiting-for-pcm": 7
+      },
+      "rawReasons": {
+        "pcm": 93,
+        "waiting-for-pcm": 7
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 100,
+          "medianMs": 13.840780973434448,
+          "p95Ms": 18.095782041549683,
+          "maxMs": 22.026146173477173
+        },
+        "controllerDispatch": {
+          "samples": 100,
+          "medianMs": 0.7590110301971436,
+          "p95Ms": 1.2553119659423828,
+          "maxMs": 1.6047918796539307
+        },
+        "toService": {
+          "samples": 100,
+          "medianMs": 1.9815099239349365,
+          "p95Ms": 3.3783328533172607,
+          "maxMs": 3.993594169616699
+        },
+        "serviceWork": {
+          "samples": 100,
+          "medianMs": 5.779634952545166,
+          "p95Ms": 10.019375085830688,
+          "maxMs": 12.630103826522827
+        },
+        "responseQueue": {
+          "samples": 100,
+          "medianMs": 0.9510419368743896,
+          "p95Ms": 2.078697919845581,
+          "maxMs": 3.349583148956299
+        }
+      },
+      "otherBridge": {
+        "samples": 100,
+        "medianMs": 10.26041704416275,
+        "p95Ms": 18.820051789283752,
+        "maxMs": 39.12015601992607
+      },
+      "fft": {
+        "samples": 100,
+        "medianMs": 1.29073,
+        "p95Ms": 2.74224,
+        "maxMs": 3.944896
+      },
+      "pcmOffer": {
+        "calls": 134,
+        "meanMs": 0.299686343283582,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 238,
+      "submittedFramesPerSecond": 23.78358932335271,
+      "frameWork": {
+        "samples": 238,
+        "medianMs": 11.800000011920929,
+        "p95Ms": 13.5,
+        "maxMs": 15.300000011920929
+      },
+      "frameWorkRecentSamples": 238,
+      "gpuPacing": {
+        "submissions": 990,
+        "deferredCallbacks": 221,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 33.2,
+        "meanIntervalMs": 42.05,
+        "p95IntervalMs": 66.4,
+        "peakIntervalMs": 66.4,
+        "over20Ms": 240,
+        "over33Ms": 239,
+        "samples": 240
+      },
+      "script": {
+        "meanMs": 4.1574999990562596,
+        "peakMs": 5.5,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 3.9983333341777323,
+        "outputMs": 0.11083333144585292,
+        "validationMs": 0.05583333397905032
+      },
+      "ownedRenderTargets": 4,
+      "longTasks": {
+        "count": 0,
+        "totalMs": 0,
+        "maxMs": 0
+      }
+    },
+    {
+      "case": "earth-portrait",
+      "evidence": "tests/.android-gpu-perf/final-perf-earth-portrait/samples.json",
+      "capturedAt": "2026-10-27T06:26:20.458Z",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "scene": "we-3a43197a2eb1dc11",
+      "seconds": 10.0095,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 454,
+        "height": 990,
+        "compatibilityPixels": 0
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 100,
+      "rtt": {
+        "samples": 100,
+        "medianMs": 21.80000001192093,
+        "p95Ms": 32.400000005960464,
+        "maxMs": 78.10000002384186
+      },
+      "reasons": {
+        "pcm": 100
+      },
+      "rawReasons": {
+        "pcm": 100
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 100,
+          "medianMs": 13.560989141464233,
+          "p95Ms": 19.708125114440918,
+          "maxMs": 22.736510038375854
+        },
+        "controllerDispatch": {
+          "samples": 100,
+          "medianMs": 0.7568230628967285,
+          "p95Ms": 1.5001039505004883,
+          "maxMs": 1.8620829582214355
+        },
+        "toService": {
+          "samples": 100,
+          "medianMs": 1.9554688930511475,
+          "p95Ms": 3.98744797706604,
+          "maxMs": 6.4930198192596436
+        },
+        "serviceWork": {
+          "samples": 100,
+          "medianMs": 5.881302118301392,
+          "p95Ms": 9.791198015213013,
+          "maxMs": 12.357239961624146
+        },
+        "responseQueue": {
+          "samples": 100,
+          "medianMs": 1.017030954360962,
+          "p95Ms": 2.4488019943237305,
+          "maxMs": 3.4683849811553955
+        }
+      },
+      "otherBridge": {
+        "samples": 100,
+        "medianMs": 7.7215631902217865,
+        "p95Ms": 18.55052089691162,
+        "maxMs": 62.29921901226044
+      },
+      "fft": {
+        "samples": 100,
+        "medianMs": 1.363646,
+        "p95Ms": 3.407708,
+        "maxMs": 4.259948
+      },
+      "pcmOffer": {
+        "calls": 130,
+        "meanMs": 0.3147175615384615,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 220,
+      "submittedFramesPerSecond": 21.979119836155654,
+      "frameWork": {
+        "samples": 220,
+        "medianMs": 12.5,
+        "p95Ms": 15,
+        "maxMs": 17.30000001192093
+      },
+      "frameWorkRecentSamples": 220,
+      "gpuPacing": {
+        "submissions": 623,
+        "deferredCallbacks": 115,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 33.2,
+        "meanIntervalMs": 45.49,
+        "p95IntervalMs": 66.4,
+        "peakIntervalMs": 116.2,
+        "over20Ms": 240,
+        "over33Ms": 240,
+        "samples": 240
+      },
+      "script": {
+        "meanMs": 4.0824999985595545,
+        "peakMs": 5.0999999940395355,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 3.918333331992229,
+        "outputMs": 0.11583333363135656,
+        "validationMs": 0.0533333328862985
+      },
+      "ownedRenderTargets": 4,
+      "longTasks": {
+        "count": 0,
+        "totalMs": 0,
+        "maxMs": 0
+      }
+    },
+    {
+      "case": "music-landscape",
+      "evidence": "tests/.android-gpu-perf/final-perf-music-landscape/samples.json",
+      "capturedAt": "2026-10-27T07:04:53.559Z",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "scene": "we-53c2361478176975",
+      "seconds": 20.04080000001192,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 990,
+        "height": 454,
+        "compatibilityPixels": 2054000
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 146,
+      "rtt": {
+        "samples": 146,
+        "medianMs": 51.5,
+        "p95Ms": 186.30000001192093,
+        "maxMs": 201.80000001192093
+      },
+      "reasons": {
+        "pcm": 146
+      },
+      "rawReasons": {
+        "pcm": 146
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 146,
+          "medianMs": 13.917186975479126,
+          "p95Ms": 28.82447910308838,
+          "maxMs": 45.21312499046326
+        },
+        "controllerDispatch": {
+          "samples": 146,
+          "medianMs": 0.6383860111236572,
+          "p95Ms": 12.654323101043701,
+          "maxMs": 19.06041717529297
+        },
+        "toService": {
+          "samples": 146,
+          "medianMs": 1.931041955947876,
+          "p95Ms": 9.61645793914795,
+          "maxMs": 18.55260396003723
+        },
+        "serviceWork": {
+          "samples": 146,
+          "medianMs": 5.379791975021362,
+          "p95Ms": 12.069010972976685,
+          "maxMs": 18.669790983200073
+        },
+        "responseQueue": {
+          "samples": 146,
+          "medianMs": 0.6801040172576904,
+          "p95Ms": 4.200730085372925,
+          "maxMs": 26.567134857177734
+        }
+      },
+      "otherBridge": {
+        "samples": 146,
+        "medianMs": 37.38307300209999,
+        "p95Ms": 171.2634889781475,
+        "maxMs": 190.19598996639252
+      },
+      "fft": {
+        "samples": 146,
+        "medianMs": 1.151979,
+        "p95Ms": 5.458542,
+        "maxMs": 10.168646
+      },
+      "pcmOffer": {
+        "calls": 2367,
+        "meanMs": 0.041971054499366355,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 213,
+      "submittedFramesPerSecond": 10.628318230802828,
+      "frameWork": {
+        "samples": 213,
+        "medianMs": 38.599999994039536,
+        "p95Ms": 57.400000005960464,
+        "maxMs": 62.20000001788139
+      },
+      "frameWorkRecentSamples": 213,
+      "gpuPacing": {
+        "submissions": 470,
+        "deferredCallbacks": 579,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 143.7,
+        "meanIntervalMs": 94.15,
+        "p95IntervalMs": 165.8,
+        "peakIntervalMs": 210.1,
+        "over20Ms": 240,
+        "over33Ms": 240,
+        "samples": 240
+      },
+      "script": {
+        "meanMs": 9.673333333681027,
+        "peakMs": 16.600000023841858,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 9.319999999552966,
+        "outputMs": 0.19833333293596903,
+        "validationMs": 0.15833333457509677
+      },
+      "ownedRenderTargets": 33,
+      "longTasks": {
+        "count": 20,
+        "totalMs": 1152,
+        "maxMs": 62
+      }
+    },
+    {
+      "case": "music-portrait",
+      "evidence": "tests/.android-gpu-perf/final-perf-music-portrait/samples.json",
+      "capturedAt": "2026-10-27T07:04:29.087Z",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "scene": "we-53c2361478176975",
+      "seconds": 20.02169999998808,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 454,
+        "height": 990,
+        "compatibilityPixels": 2054000
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 142,
+      "rtt": {
+        "samples": 142,
+        "medianMs": 77.40000000596046,
+        "p95Ms": 202.09999999403954,
+        "maxMs": 241.60000002384186
+      },
+      "reasons": {
+        "pcm": 142
+      },
+      "rawReasons": {
+        "pcm": 142
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 142,
+          "medianMs": 16.65401005744934,
+          "p95Ms": 39.02750015258789,
+          "maxMs": 57.05890703201294
+        },
+        "controllerDispatch": {
+          "samples": 142,
+          "medianMs": 1.2602078914642334,
+          "p95Ms": 22.327759981155396,
+          "maxMs": 37.319480180740356
+        },
+        "toService": {
+          "samples": 142,
+          "medianMs": 2.0395309925079346,
+          "p95Ms": 15.070936918258667,
+          "maxMs": 26.217031002044678
+        },
+        "serviceWork": {
+          "samples": 142,
+          "medianMs": 5.489896059036255,
+          "p95Ms": 14.310364007949829,
+          "maxMs": 33.35197901725769
+        },
+        "responseQueue": {
+          "samples": 142,
+          "medianMs": 0.7144269943237305,
+          "p95Ms": 7.09624981880188,
+          "maxMs": 24.35291600227356
+        }
+      },
+      "otherBridge": {
+        "samples": 142,
+        "medianMs": 57.8169270157814,
+        "p95Ms": 184.59208312630653,
+        "maxMs": 201.1471869945526
+      },
+      "fft": {
+        "samples": 142,
+        "medianMs": 1.475729,
+        "p95Ms": 6.934323,
+        "maxMs": 17.452343
+      },
+      "pcmOffer": {
+        "calls": 1575,
+        "meanMs": 0.06097514095238102,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 192,
+      "submittedFramesPerSecond": 9.589595289117023,
+      "frameWork": {
+        "samples": 192,
+        "medianMs": 38.20000001788139,
+        "p95Ms": 57,
+        "maxMs": 63.69999998807907
+      },
+      "frameWorkRecentSamples": 192,
+      "gpuPacing": {
+        "submissions": 213,
+        "deferredCallbacks": 280,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 187.9,
+        "meanIntervalMs": 103.98,
+        "p95IntervalMs": 199,
+        "peakIntervalMs": 298.4,
+        "over20Ms": 212,
+        "over33Ms": 211,
+        "samples": 212
+      },
+      "script": {
+        "meanMs": 10.044166665275892,
+        "peakMs": 17,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 9.656666664530833,
+        "outputMs": 0.21416666805744172,
+        "validationMs": 0.18166666626930236
+      },
+      "ownedRenderTargets": 33,
+      "longTasks": {
+        "count": 19,
+        "totalMs": 1105,
+        "maxMs": 73
+      }
+    },
+    {
+      "case": "threebody-landscape",
+      "evidence": "tests/.android-gpu-perf/final-perf-threebody-landscape/samples.json",
+      "capturedAt": "2026-10-27T06:29:25.674Z",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "scene": "we-da682dc534445c7a",
+      "seconds": 20.038,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 990,
+        "height": 454,
+        "compatibilityPixels": 393216
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 129,
+      "rtt": {
+        "samples": 129,
+        "medianMs": 55.69999998807907,
+        "p95Ms": 71.2999999821186,
+        "maxMs": 109.2000000178814
+      },
+      "reasons": {
+        "pcm": 129
+      },
+      "rawReasons": {
+        "pcm": 129
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 129,
+          "medianMs": 13.645625114440918,
+          "p95Ms": 16.867813110351562,
+          "maxMs": 20.631093978881836
+        },
+        "controllerDispatch": {
+          "samples": 129,
+          "medianMs": 0.7105209827423096,
+          "p95Ms": 1.1462500095367432,
+          "maxMs": 2.233333110809326
+        },
+        "toService": {
+          "samples": 129,
+          "medianMs": 1.7447388172149658,
+          "p95Ms": 2.6485941410064697,
+          "maxMs": 4.687344074249268
+        },
+        "serviceWork": {
+          "samples": 129,
+          "medianMs": 5.6652610301971436,
+          "p95Ms": 7.408541917800903,
+          "maxMs": 9.39156198501587
+        },
+        "responseQueue": {
+          "samples": 129,
+          "medianMs": 0.9186980724334717,
+          "p95Ms": 2.0385940074920654,
+          "maxMs": 5.284634828567505
+        }
+      },
+      "otherBridge": {
+        "samples": 129,
+        "medianMs": 41.78770783543587,
+        "p95Ms": 56.122238874435425,
+        "maxMs": 88.56890603899956
+      },
+      "fft": {
+        "samples": 129,
+        "medianMs": 1.303698,
+        "p95Ms": 2.629531,
+        "maxMs": 4.359271
+      },
+      "pcmOffer": {
+        "calls": 262,
+        "meanMs": 0.29888537786259545,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 358,
+      "submittedFramesPerSecond": 17.866054496456734,
+      "frameWork": {
+        "samples": 240,
+        "medianMs": 50.60000002384186,
+        "p95Ms": 66.69999998807907,
+        "maxMs": 74.80000001192093
+      },
+      "frameWorkRecentSamples": 240,
+      "gpuPacing": {
+        "submissions": 1986,
+        "deferredCallbacks": 305,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 55.4,
+        "meanIntervalMs": 55.64,
+        "p95IntervalMs": 66.4,
+        "peakIntervalMs": 88.5,
+        "over20Ms": 240,
+        "over33Ms": 240,
+        "samples": 240
+      },
+      "script": {
+        "meanMs": 32.87249999990066,
+        "peakMs": 37.70000001788139,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 31.54249999895692,
+        "outputMs": 0.940000000099341,
+        "validationMs": 0.40250000009934106
+      },
+      "ownedRenderTargets": 174,
+      "longTasks": {
+        "count": 254,
+        "totalMs": 14098,
+        "maxMs": 75
+      }
+    },
+    {
+      "case": "threebody-portrait",
+      "evidence": "tests/.android-gpu-perf/final-perf-threebody-portrait/samples.json",
+      "capturedAt": "2026-10-27T06:28:58.046Z",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "scene": "we-da682dc534445c7a",
+      "seconds": 20.03730000001192,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 454,
+        "height": 990,
+        "compatibilityPixels": 393216
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 104,
+      "rtt": {
+        "samples": 104,
+        "medianMs": 78.59999999403954,
+        "p95Ms": 103,
+        "maxMs": 115.19999998807907
+      },
+      "reasons": {
+        "pcm": 104
+      },
+      "rawReasons": {
+        "pcm": 104
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 104,
+          "medianMs": 14.02974009513855,
+          "p95Ms": 20.86338496208191,
+          "maxMs": 33.644323110580444
+        },
+        "controllerDispatch": {
+          "samples": 104,
+          "medianMs": 0.7707300186157227,
+          "p95Ms": 1.9632289409637451,
+          "maxMs": 2.3198440074920654
+        },
+        "toService": {
+          "samples": 104,
+          "medianMs": 1.9646880626678467,
+          "p95Ms": 5.297917127609253,
+          "maxMs": 8.2463538646698
+        },
+        "serviceWork": {
+          "samples": 104,
+          "medianMs": 5.779062986373901,
+          "p95Ms": 8.77692699432373,
+          "maxMs": 13.836301803588867
+        },
+        "responseQueue": {
+          "samples": 104,
+          "medianMs": 1.0442709922790527,
+          "p95Ms": 2.507657051086426,
+          "maxMs": 7.258177042007446
+        }
+      },
+      "otherBridge": {
+        "samples": 104,
+        "medianMs": 63.47010412812233,
+        "p95Ms": 86.00614613294601,
+        "maxMs": 101.51557296514511
+      },
+      "fft": {
+        "samples": 104,
+        "medianMs": 1.30625,
+        "p95Ms": 2.537552,
+        "maxMs": 3.92625
+      },
+      "pcmOffer": {
+        "calls": 261,
+        "meanMs": 0.3259285478927203,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 247,
+      "submittedFramesPerSecond": 12.327010126107462,
+      "frameWork": {
+        "samples": 240,
+        "medianMs": 70.59999999403954,
+        "p95Ms": 80.5,
+        "maxMs": 84.10000002384186
+      },
+      "frameWorkRecentSamples": 240,
+      "gpuPacing": {
+        "submissions": 1530,
+        "deferredCallbacks": 293,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 77.3,
+        "meanIntervalMs": 81.25,
+        "p95IntervalMs": 110.6,
+        "peakIntervalMs": 143.7,
+        "over20Ms": 240,
+        "over33Ms": 240,
+        "samples": 240
+      },
+      "script": {
+        "meanMs": 37.45416666517655,
+        "peakMs": 45.19999998807907,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 35.627499998360875,
+        "outputMs": 1.2875000027318795,
+        "validationMs": 0.5566666635374228
+      },
+      "ownedRenderTargets": 129,
+      "longTasks": {
+        "count": 246,
+        "totalMs": 17520,
+        "maxMs": 84
+      }
+    },
+    {
+      "case": "uncle-ui1-landscape",
+      "evidence": "tests/.android-gpu-perf/final-perf-uncle-ui1-landscape/samples.json",
+      "capturedAt": "2026-10-27T06:31:03.615Z",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "scene": "we-53c2361478176975",
+      "seconds": 20.03569999998808,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 990,
+        "height": 454,
+        "compatibilityPixels": 2054000
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 159,
+      "rtt": {
+        "samples": 159,
+        "medianMs": 33.5,
+        "p95Ms": 102.09999999403954,
+        "maxMs": 141.09999999403954
+      },
+      "reasons": {
+        "pcm": 159
+      },
+      "rawReasons": {
+        "pcm": 159
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 159,
+          "medianMs": 14.765260934829712,
+          "p95Ms": 25.89828109741211,
+          "maxMs": 28.529062032699585
+        },
+        "controllerDispatch": {
+          "samples": 159,
+          "medianMs": 0.7163019180297852,
+          "p95Ms": 5.002239942550659,
+          "maxMs": 10.277239084243774
+        },
+        "toService": {
+          "samples": 159,
+          "medianMs": 2.0722389221191406,
+          "p95Ms": 8.775364875793457,
+          "maxMs": 14.867655992507935
+        },
+        "serviceWork": {
+          "samples": 159,
+          "medianMs": 5.514165878295898,
+          "p95Ms": 10.314842939376831,
+          "maxMs": 21.661561965942383
+        },
+        "responseQueue": {
+          "samples": 159,
+          "medianMs": 0.7860419750213623,
+          "p95Ms": 5.267551898956299,
+          "maxMs": 12.707343101501465
+        }
+      },
+      "otherBridge": {
+        "samples": 159,
+        "medianMs": 16.199844032526016,
+        "p95Ms": 88.13473907113075,
+        "maxMs": 119.57442706823349
+      },
+      "fft": {
+        "samples": 159,
+        "medianMs": 1.297813,
+        "p95Ms": 5.039531,
+        "maxMs": 7.514688
+      },
+      "pcmOffer": {
+        "calls": 265,
+        "meanMs": 0.28500097735849056,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 240,
+      "submittedFramesPerSecond": 11.978618166579794,
+      "frameWork": {
+        "samples": 240,
+        "medianMs": 42.89999997615814,
+        "p95Ms": 45.79999998211861,
+        "maxMs": 53.20000001788139
+      },
+      "frameWorkRecentSamples": 240,
+      "gpuPacing": {
+        "submissions": 805,
+        "deferredCallbacks": 799,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 132.7,
+        "meanIntervalMs": 83.94,
+        "p95IntervalMs": 149.4,
+        "peakIntervalMs": 182.6,
+        "over20Ms": 240,
+        "over33Ms": 239,
+        "samples": 240
+      },
+      "script": {
+        "meanMs": 9.551666667560736,
+        "peakMs": 12.900000005960464,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 9.16416666780909,
+        "outputMs": 0.2266666663189729,
+        "validationMs": 0.16750000019868214
+      },
+      "ownedRenderTargets": 31,
+      "longTasks": {
+        "count": 2,
+        "totalMs": 104,
+        "maxMs": 53
+      }
+    },
+    {
+      "case": "uncle-ui1-portrait",
+      "evidence": "tests/.android-gpu-perf/final-perf-uncle-ui1-portrait/samples.json",
+      "capturedAt": "2026-10-27T06:30:37.327Z",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "scene": "we-53c2361478176975",
+      "seconds": 20.04490000000596,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 454,
+        "height": 990,
+        "compatibilityPixels": 2054000
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 154,
+      "rtt": {
+        "samples": 154,
+        "medianMs": 32.80000001192093,
+        "p95Ms": 86.60000002384186,
+        "maxMs": 138.89999997615814
+      },
+      "reasons": {
+        "pcm": 154
+      },
+      "rawReasons": {
+        "pcm": 154
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 154,
+          "medianMs": 15.632760047912598,
+          "p95Ms": 27.8024480342865,
+          "maxMs": 32.61380195617676
+        },
+        "controllerDispatch": {
+          "samples": 154,
+          "medianMs": 0.8266150951385498,
+          "p95Ms": 3.8081250190734863,
+          "maxMs": 13.293749809265137
+        },
+        "toService": {
+          "samples": 154,
+          "medianMs": 2.1709890365600586,
+          "p95Ms": 8.277968883514404,
+          "maxMs": 11.929738998413086
+        },
+        "serviceWork": {
+          "samples": 154,
+          "medianMs": 5.766407012939453,
+          "p95Ms": 12.438228845596313,
+          "maxMs": 16.830729007720947
+        },
+        "responseQueue": {
+          "samples": 154,
+          "medianMs": 0.8613030910491943,
+          "p95Ms": 8.546406030654907,
+          "maxMs": 16.126353979110718
+        }
+      },
+      "otherBridge": {
+        "samples": 154,
+        "medianMs": 16.3383329808712,
+        "p95Ms": 72.4286459684372,
+        "maxMs": 117.20338499546051
+      },
+      "fft": {
+        "samples": 154,
+        "medianMs": 1.392292,
+        "p95Ms": 4.72375,
+        "maxMs": 10.908385
+      },
+      "pcmOffer": {
+        "calls": 257,
+        "meanMs": 0.2941843385214007,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 231,
+      "submittedFramesPerSecond": 11.52412833189147,
+      "frameWork": {
+        "samples": 231,
+        "medianMs": 42.599999994039536,
+        "p95Ms": 47.79999998211861,
+        "maxMs": 58.5
+      },
+      "frameWorkRecentSamples": 231,
+      "gpuPacing": {
+        "submissions": 506,
+        "deferredCallbacks": 431,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 33.2,
+        "meanIntervalMs": 87.32,
+        "p95IntervalMs": 149.4,
+        "peakIntervalMs": 182.5,
+        "over20Ms": 240,
+        "over33Ms": 240,
+        "samples": 240
+      },
+      "script": {
+        "meanMs": 9.93999999910593,
+        "peakMs": 14.400000005960464,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 9.546666665623585,
+        "outputMs": 0.2225000003973643,
+        "validationMs": 0.17333333293596903
+      },
+      "ownedRenderTargets": 31,
+      "longTasks": {
+        "count": 8,
+        "totalMs": 441,
+        "maxMs": 59
+      }
+    },
+    {
+      "case": "uncle-ui2-landscape",
+      "evidence": "tests/.android-gpu-perf/final-perf-uncle-ui2-landscape/samples.json",
+      "capturedAt": "2026-10-27T06:32:43.670Z",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "scene": "we-53c2361478176975",
+      "seconds": 20.04019999998808,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 990,
+        "height": 454,
+        "compatibilityPixels": 2054000
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 154,
+      "rtt": {
+        "samples": 154,
+        "medianMs": 60.5,
+        "p95Ms": 181.59999999403954,
+        "maxMs": 202.19999998807907
+      },
+      "reasons": {
+        "pcm": 154
+      },
+      "rawReasons": {
+        "pcm": 154
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 154,
+          "medianMs": 14.351041078567505,
+          "p95Ms": 38.68833303451538,
+          "maxMs": 44.750625133514404
+        },
+        "controllerDispatch": {
+          "samples": 154,
+          "medianMs": 0.7044801712036133,
+          "p95Ms": 8.384948015213013,
+          "maxMs": 27.322499990463257
+        },
+        "toService": {
+          "samples": 154,
+          "medianMs": 1.8156251907348633,
+          "p95Ms": 14.54770803451538,
+          "maxMs": 22.715365171432495
+        },
+        "serviceWork": {
+          "samples": 154,
+          "medianMs": 5.788854122161865,
+          "p95Ms": 15.263489007949829,
+          "maxMs": 21.35838508605957
+        },
+        "responseQueue": {
+          "samples": 154,
+          "medianMs": 0.7553129196166992,
+          "p95Ms": 6.9836461544036865,
+          "maxMs": 28.314374923706055
+        }
+      },
+      "otherBridge": {
+        "samples": 154,
+        "medianMs": 37.000572830438614,
+        "p95Ms": 163.06270790100098,
+        "maxMs": 184.0332811176777
+      },
+      "fft": {
+        "samples": 154,
+        "medianMs": 1.368073,
+        "p95Ms": 7.141927,
+        "maxMs": 17.276458
+      },
+      "pcmOffer": {
+        "calls": 265,
+        "meanMs": 0.27101143018867935,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 177,
+      "submittedFramesPerSecond": 8.832247183167098,
+      "frameWork": {
+        "samples": 177,
+        "medianMs": 44.30000001192093,
+        "p95Ms": 56.69999998807907,
+        "maxMs": 70.2999999821186
+      },
+      "frameWorkRecentSamples": 177,
+      "gpuPacing": {
+        "submissions": 622,
+        "deferredCallbacks": 709,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 44.2,
+        "meanIntervalMs": 115.57,
+        "p95IntervalMs": 210,
+        "peakIntervalMs": 961.8,
+        "over20Ms": 240,
+        "over33Ms": 240,
+        "samples": 240
+      },
+      "script": {
+        "meanMs": 10.24916666696469,
+        "peakMs": 16.69999998807907,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 9.86333333303531,
+        "outputMs": 0.21749999995032945,
+        "validationMs": 0.17416666746139525
+      },
+      "ownedRenderTargets": 33,
+      "longTasks": {
+        "count": 31,
+        "totalMs": 1726,
+        "maxMs": 71
+      }
+    },
+    {
+      "case": "uncle-ui2-portrait",
+      "evidence": "tests/.android-gpu-perf/final-perf-uncle-ui2-portrait/samples.json",
+      "capturedAt": "2026-10-27T06:32:17.556Z",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "scene": "we-53c2361478176975",
+      "seconds": 20.0355,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 454,
+        "height": 990,
+        "compatibilityPixels": 2054000
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 147,
+      "rtt": {
+        "samples": 147,
+        "medianMs": 45.60000002384186,
+        "p95Ms": 146.59999999403954,
+        "maxMs": 157.69999998807907
+      },
+      "reasons": {
+        "pcm": 147
+      },
+      "rawReasons": {
+        "pcm": 147
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 147,
+          "medianMs": 16.631561994552612,
+          "p95Ms": 34.48927116394043,
+          "maxMs": 43.41552114486694
+        },
+        "controllerDispatch": {
+          "samples": 147,
+          "medianMs": 0.7147910594940186,
+          "p95Ms": 8.130782127380371,
+          "maxMs": 20.693021059036255
+        },
+        "toService": {
+          "samples": 147,
+          "medianMs": 1.9338018894195557,
+          "p95Ms": 8.420937061309814,
+          "maxMs": 20.858334064483643
+        },
+        "serviceWork": {
+          "samples": 147,
+          "medianMs": 5.742343902587891,
+          "p95Ms": 13.181509971618652,
+          "maxMs": 19.686146020889282
+        },
+        "responseQueue": {
+          "samples": 147,
+          "medianMs": 0.8204689025878906,
+          "p95Ms": 11.919219017028809,
+          "maxMs": 22.720885038375854
+        }
+      },
+      "otherBridge": {
+        "samples": 147,
+        "medianMs": 27.15468794107437,
+        "p95Ms": 120.8176040649414,
+        "maxMs": 140.98265597224236
+      },
+      "fft": {
+        "samples": 147,
+        "medianMs": 1.373854,
+        "p95Ms": 6.64151,
+        "maxMs": 15.223281
+      },
+      "pcmOffer": {
+        "calls": 262,
+        "meanMs": 0.2713486030534348,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 204,
+      "submittedFramesPerSecond": 10.181927079434006,
+      "frameWork": {
+        "samples": 204,
+        "medianMs": 44.79999998211861,
+        "p95Ms": 57.20000001788139,
+        "maxMs": 62.099999994039536
+      },
+      "frameWorkRecentSamples": 204,
+      "gpuPacing": {
+        "submissions": 399,
+        "deferredCallbacks": 414,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 44.2,
+        "meanIntervalMs": 99.26,
+        "p95IntervalMs": 176.8,
+        "peakIntervalMs": 320.6,
+        "over20Ms": 240,
+        "over33Ms": 240,
+        "samples": 240
+      },
+      "script": {
+        "meanMs": 10.542500000695387,
+        "peakMs": 15.200000017881393,
+        "samples": 120
+      },
+      "scriptPhases": {
+        "vmMs": 10.130833333730697,
+        "outputMs": 0.2475000001490116,
+        "validationMs": 0.17083333333333334
+      },
+      "ownedRenderTargets": 33,
+      "longTasks": {
+        "count": 40,
+        "totalMs": 2218,
+        "maxMs": 80
+      }
+    },
+    {
+      "case": "zotac-landscape",
+      "evidence": "tests/.android-gpu-perf/final-perf-zotac-landscape/samples.json",
+      "capturedAt": "2026-10-27T06:33:47.805Z",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "scene": "we-52ba0c325bf06292",
+      "seconds": 20.07709999999404,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 990,
+        "height": 454,
+        "compatibilityPixels": 3727488
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 104,
+      "rtt": {
+        "samples": 104,
+        "medianMs": 142.5,
+        "p95Ms": 227.59999999403954,
+        "maxMs": 268.5
+      },
+      "reasons": {
+        "pcm": 104
+      },
+      "rawReasons": {
+        "pcm": 104
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 104,
+          "medianMs": 13.091718912124634,
+          "p95Ms": 38.49218702316284,
+          "maxMs": 49.67885398864746
+        },
+        "controllerDispatch": {
+          "samples": 104,
+          "medianMs": 0.6651561260223389,
+          "p95Ms": 12.29562520980835,
+          "maxMs": 37.62239599227905
+        },
+        "toService": {
+          "samples": 104,
+          "medianMs": 1.717656135559082,
+          "p95Ms": 15.584115028381348,
+          "maxMs": 32.99239492416382
+        },
+        "serviceWork": {
+          "samples": 104,
+          "medianMs": 5.517395973205566,
+          "p95Ms": 13.381771087646484,
+          "maxMs": 21.669480085372925
+        },
+        "responseQueue": {
+          "samples": 104,
+          "medianMs": 0.7955200672149658,
+          "p95Ms": 3.445573091506958,
+          "maxMs": 7.923020839691162
+        }
+      },
+      "otherBridge": {
+        "samples": 104,
+        "medianMs": 122.50937509536743,
+        "p95Ms": 202.26312509179115,
+        "maxMs": 256.67869806289673
+      },
+      "fft": {
+        "samples": 104,
+        "medianMs": 1.365104,
+        "p95Ms": 6.74151,
+        "maxMs": 10.527865
+      },
+      "pcmOffer": {
+        "calls": 261,
+        "meanMs": 0.2826843409961686,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 146,
+      "submittedFramesPerSecond": 7.271966568879138,
+      "frameWork": {
+        "samples": 146,
+        "medianMs": 50,
+        "p95Ms": 63.30000001192093,
+        "maxMs": 66.5
+      },
+      "frameWorkRecentSamples": 146,
+      "gpuPacing": {
+        "submissions": 365,
+        "deferredCallbacks": 428,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 66.4,
+        "meanIntervalMs": 139.87,
+        "p95IntervalMs": 248.9,
+        "peakIntervalMs": 364.7,
+        "over20Ms": 240,
+        "over33Ms": 240,
+        "samples": 240
+      },
+      "ownedRenderTargets": 44,
+      "longTasks": {
+        "count": 89,
+        "totalMs": 5137,
+        "maxMs": 207
+      }
+    },
+    {
+      "case": "zotac-portrait",
+      "evidence": "tests/.android-gpu-perf/final-perf-zotac-portrait/samples.json",
+      "capturedAt": "2026-10-27T06:33:24.225Z",
+      "apkSha256": "f27680393336eb3703466771e4cc51d3433e2fd35c97662182c7d75fee2b51bc",
+      "scene": "we-52ba0c325bf06292",
+      "seconds": 20.011700000017882,
+      "resolution": {
+        "highResolution": false,
+        "requestedScale": 0,
+        "pixelRatio": 1.25,
+        "width": 454,
+        "height": 990,
+        "compatibilityPixels": 3727488
+      },
+      "note": "Submitted complete frames/s is not a hardware presentation counter. GPU timer queries may be unsupported. No readPixels during the capture.",
+      "health": {
+        "ready": true,
+        "modelsHealthy": true,
+        "fullGraph": true,
+        "bridgeWithinFreshnessGuard": true,
+        "sourceActiveFraction": 1
+      },
+      "commandCount": 102,
+      "rtt": {
+        "samples": 102,
+        "medianMs": 150.19999998807907,
+        "p95Ms": 226.59999999403954,
+        "maxMs": 287.40000000596046
+      },
+      "reasons": {
+        "pcm": 102
+      },
+      "rawReasons": {
+        "pcm": 102
+      },
+      "stages": {
+        "nativeTotal": {
+          "samples": 102,
+          "medianMs": 12.937968969345093,
+          "p95Ms": 39.692343950271606,
+          "maxMs": 78.53275990486145
+        },
+        "controllerDispatch": {
+          "samples": 102,
+          "medianMs": 0.5965628623962402,
+          "p95Ms": 13.492811918258667,
+          "maxMs": 30.007657051086426
+        },
+        "toService": {
+          "samples": 102,
+          "medianMs": 1.6956250667572021,
+          "p95Ms": 8.24317717552185,
+          "maxMs": 18.268282175064087
+        },
+        "serviceWork": {
+          "samples": 102,
+          "medianMs": 5.673021078109741,
+          "p95Ms": 16.086874961853027,
+          "maxMs": 66.7551040649414
+        },
+        "responseQueue": {
+          "samples": 102,
+          "medianMs": 0.8018231391906738,
+          "p95Ms": 8.849740028381348,
+          "maxMs": 14.338593006134033
+        }
+      },
+      "otherBridge": {
+        "samples": 102,
+        "medianMs": 129.56557190418243,
+        "p95Ms": 200.8091670870781,
+        "maxMs": 274.8769270479679
+      },
+      "fft": {
+        "samples": 102,
+        "medianMs": 1.314271,
+        "p95Ms": 9.288125,
+        "maxMs": 17.434375
+      },
+      "pcmOffer": {
+        "calls": 266,
+        "meanMs": 0.2785330789473683,
+        "missedDemandBytes": 0,
+        "note": "Demand misses concern analysis copies; this is not an audible audio-output drop counter."
+      },
+      "submittedCompleteFrames": 141,
+      "submittedFramesPerSecond": 7.045878161269358,
+      "frameWork": {
+        "samples": 141,
+        "medianMs": 51.900000005960464,
+        "p95Ms": 64.09999999403954,
+        "maxMs": 65.39999997615814
+      },
+      "frameWorkRecentSamples": 141,
+      "gpuPacing": {
+        "submissions": 196,
+        "deferredCallbacks": 228,
+        "failures": 0,
+        "pending": true,
+        "inFlight": 2,
+        "capacity": 2,
+        "disabled": false
+      },
+      "pacing": {
+        "lastIntervalMs": 66.4,
+        "meanIntervalMs": 144.8,
+        "p95IntervalMs": 249,
+        "peakIntervalMs": 442.2,
+        "over20Ms": 195,
+        "over33Ms": 195,
+        "samples": 195
+      },
+      "ownedRenderTargets": 41,
+      "longTasks": {
+        "count": 93,
+        "totalMs": 5402,
+        "maxMs": 209
+      }
+    }
+  ],
+  "storagePixelComparisons": [
+    {
+      "case": "earth-landscape",
+      "comparison": "mobile-pool-and-demand",
+      "width": 990,
+      "height": 454,
+      "time": 51.426799999999766,
+      "reference": {
+        "hash": "e9ba6e85",
+        "litChannels": 537159
+      },
+      "optimized": {
+        "hash": "e9ba6e85",
+        "litChannels": 537159
+      },
+      "difference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "controlDifference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "loadedModels": 2,
+      "coverage": {
+        "criticalPasses": 54,
+        "eligibleCriticalPasses": 54,
+        "executed": 54,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 0,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      },
+      "evidence": "tests/.android-gpu-perf/final-pixels-earth-landscape/pixels.json"
+    },
+    {
+      "case": "earth-portrait",
+      "comparison": "mobile-pool-and-demand",
+      "width": 454,
+      "height": 990,
+      "time": 35.295799999999964,
+      "reference": {
+        "hash": "80e20aa4",
+        "litChannels": 707154
+      },
+      "optimized": {
+        "hash": "80e20aa4",
+        "litChannels": 707154
+      },
+      "difference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "controlDifference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "loadedModels": 2,
+      "coverage": {
+        "criticalPasses": 54,
+        "eligibleCriticalPasses": 54,
+        "executed": 54,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 0,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      },
+      "evidence": "tests/.android-gpu-perf/final-pixels-earth-portrait/pixels.json"
+    },
+    {
+      "case": "threebody-landscape",
+      "comparison": "mobile-pool-and-demand",
+      "width": 990,
+      "height": 454,
+      "time": 153.51740000000032,
+      "reference": {
+        "hash": "906b5a73",
+        "litChannels": 1341176
+      },
+      "optimized": {
+        "hash": "906b5a73",
+        "litChannels": 1341176
+      },
+      "difference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "controlDifference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "loadedModels": 8,
+      "coverage": {
+        "criticalPasses": 494,
+        "eligibleCriticalPasses": 494,
+        "executed": 494,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 0,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      },
+      "evidence": "tests/.android-gpu-perf/final-pixels-threebody-landscape/pixels.json"
+    },
+    {
+      "case": "threebody-portrait",
+      "comparison": "mobile-pool-and-demand",
+      "width": 454,
+      "height": 990,
+      "time": 125.99100000000045,
+      "reference": {
+        "hash": "ed16bae1",
+        "litChannels": 1336857
+      },
+      "optimized": {
+        "hash": "ed16bae1",
+        "litChannels": 1336857
+      },
+      "difference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "controlDifference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "loadedModels": 8,
+      "coverage": {
+        "criticalPasses": 494,
+        "eligibleCriticalPasses": 494,
+        "executed": 494,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 0,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      },
+      "evidence": "tests/.android-gpu-perf/final-pixels-threebody-portrait/pixels.json"
+    },
+    {
+      "case": "uncle-ui1-landscape",
+      "comparison": "mobile-pool-and-demand",
+      "width": 990,
+      "height": 454,
+      "time": 81.47029999999991,
+      "reference": {
+        "hash": "1da89b72",
+        "litChannels": 1306979
+      },
+      "optimized": {
+        "hash": "1da89b72",
+        "litChannels": 1306979
+      },
+      "difference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "controlDifference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "loadedModels": 7,
+      "coverage": {
+        "criticalPasses": 358,
+        "eligibleCriticalPasses": 358,
+        "executed": 358,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 0,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      },
+      "evidence": "tests/.android-gpu-perf/final-pixels-uncle-ui1-landscape/pixels.json"
+    },
+    {
+      "case": "uncle-ui1-portrait",
+      "comparison": "mobile-pool-and-demand",
+      "width": 454,
+      "height": 990,
+      "time": 55.24720000000012,
+      "reference": {
+        "hash": "bacc0c20",
+        "litChannels": 1211134
+      },
+      "optimized": {
+        "hash": "bacc0c20",
+        "litChannels": 1211134
+      },
+      "difference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "controlDifference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "loadedModels": 7,
+      "coverage": {
+        "criticalPasses": 358,
+        "eligibleCriticalPasses": 358,
+        "executed": 358,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 0,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      },
+      "evidence": "tests/.android-gpu-perf/final-pixels-uncle-ui1-portrait/pixels.json"
+    },
+    {
+      "case": "uncle-ui2-landscape",
+      "comparison": "mobile-pool-and-demand",
+      "width": 990,
+      "height": 454,
+      "time": 85.4646,
+      "reference": {
+        "hash": "64329a4",
+        "litChannels": 380218
+      },
+      "optimized": {
+        "hash": "64329a4",
+        "litChannels": 380218
+      },
+      "difference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "controlDifference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "loadedModels": 7,
+      "coverage": {
+        "criticalPasses": 358,
+        "eligibleCriticalPasses": 358,
+        "executed": 358,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 0,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      },
+      "evidence": "tests/.android-gpu-perf/final-pixels-uncle-ui2-landscape/pixels.json"
+    },
+    {
+      "case": "uncle-ui2-portrait",
+      "comparison": "mobile-pool-and-demand",
+      "width": 454,
+      "height": 990,
+      "time": 59.353299999999976,
+      "reference": {
+        "hash": "efffb35f",
+        "litChannels": 571710
+      },
+      "optimized": {
+        "hash": "efffb35f",
+        "litChannels": 571710
+      },
+      "difference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "controlDifference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "loadedModels": 7,
+      "coverage": {
+        "criticalPasses": 358,
+        "eligibleCriticalPasses": 358,
+        "executed": 358,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 0,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      },
+      "evidence": "tests/.android-gpu-perf/final-pixels-uncle-ui2-portrait/pixels.json"
+    },
+    {
+      "case": "zotac-landscape",
+      "comparison": "mobile-pool-and-demand",
+      "width": 990,
+      "height": 454,
+      "time": 89.40620000000033,
+      "reference": {
+        "hash": "ae215cb4",
+        "litChannels": 1295516
+      },
+      "optimized": {
+        "hash": "ae215cb4",
+        "litChannels": 1295516
+      },
+      "difference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "controlDifference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "loadedModels": 0,
+      "coverage": {
+        "criticalPasses": 483,
+        "eligibleCriticalPasses": 478,
+        "executed": 478,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 5,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      },
+      "evidence": "tests/.android-gpu-perf/final-pixels-zotac-landscape/pixels.json"
+    },
+    {
+      "case": "zotac-portrait",
+      "comparison": "mobile-pool-and-demand",
+      "width": 454,
+      "height": 990,
+      "time": 37.246800000000015,
+      "reference": {
+        "hash": "cef9dc7a",
+        "litChannels": 1283027
+      },
+      "optimized": {
+        "hash": "cef9dc7a",
+        "litChannels": 1283027
+      },
+      "difference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "controlDifference": {
+        "changedChannels": 0,
+        "meanAbsolute": 0,
+        "max": 0
+      },
+      "loadedModels": 0,
+      "coverage": {
+        "criticalPasses": 483,
+        "eligibleCriticalPasses": 478,
+        "executed": 478,
+        "fallback": 0,
+        "atomicSkipped": 0,
+        "visibilityOff": 5,
+        "executionFailure": 0,
+        "coverage": 1,
+        "stableFailures": []
+      },
+      "evidence": "tests/.android-gpu-perf/final-pixels-zotac-portrait/pixels.json"
+    }
+  ],
+  "models": [
+    {
+      "name": "earth",
+      "status": "PASS",
+      "scene": "we-3a43197a2eb1dc11",
+      "evidence": "tests/.android-gpu-perf/final-model-earth/results.json",
+      "loaded": 2,
+      "dynamicLayers": 0,
+      "trails": {
+        "instances": 0,
+        "drawCalls": 0
+      }
+    },
+    {
+      "name": "threebody",
+      "status": "PASS",
+      "scene": "we-da682dc534445c7a",
+      "evidence": "tests/.android-gpu-perf/final-model-threebody/results.json",
+      "loaded": 8,
+      "dynamicLayers": 1601,
+      "trails": {
+        "instances": 1596,
+        "drawCalls": 1096
+      }
+    },
+    {
+      "name": "threebody-default",
+      "status": "PASS",
+      "scene": "we-da682dc534445c7a",
+      "evidence": "tests/.android-gpu-perf/final-model-threebody-default/results.json",
+      "loaded": 8,
+      "dynamicLayers": 4,
+      "trails": {
+        "instances": 0,
+        "drawCalls": 0
+      }
+    },
+    {
+      "name": "threebody-custom",
+      "status": "PASS",
+      "scene": "we-da682dc534445c7a",
+      "evidence": "tests/.android-gpu-perf/final-model-threebody-custom/results.json",
+      "loaded": 8,
+      "dynamicLayers": 4,
+      "trails": {
+        "instances": 0,
+        "drawCalls": 0
+      }
+    },
+    {
+      "name": "threebody-solid",
+      "status": "PASS",
+      "scene": "we-da682dc534445c7a",
+      "evidence": "tests/.android-gpu-perf/final-model-threebody-solid/results.json",
+      "loaded": 8,
+      "dynamicLayers": 4,
+      "trails": {
+        "instances": 0,
+        "drawCalls": 0
+      }
+    },
+    {
+      "name": "uncle-ui1",
+      "status": "PASS",
+      "scene": "we-53c2361478176975",
+      "evidence": "tests/.android-gpu-perf/final-model-uncle-ui1/results.json",
+      "loaded": 7,
+      "dynamicLayers": 0,
+      "trails": {
+        "instances": 0,
+        "drawCalls": 0
+      }
+    },
+    {
+      "name": "uncle-ui2",
+      "status": "PASS",
+      "scene": "we-53c2361478176975",
+      "evidence": "tests/.android-gpu-perf/final-model-uncle-ui2/results.json",
+      "loaded": 7,
+      "dynamicLayers": 0,
+      "trails": {
+        "instances": 0,
+        "drawCalls": 0
+      }
+    }
+  ],
+  "modelInstances": [
+    {
+      "scene": "we-3a43197a2eb1dc11",
+      "id": "112",
+      "path": "models/Earth/Earth.mdl",
+      "sha256": "bec2c5482da4a0ce2299d3ebfe6877c8a70e56b00d8cd731fd9f6a0f9ae79a27",
+      "vertices": 7379,
+      "triangles": 14160,
+      "nonzeroPixelWitness": true
+    },
+    {
+      "scene": "we-3a43197a2eb1dc11",
+      "id": "114",
+      "path": "models/Cloud_Cover/Cloud_Cover.mdl",
+      "sha256": "ef1b8e358069569258e0bf2eb09599e685a7f7c47474a6810f4441f9ea2d6e98",
+      "vertices": 7379,
+      "triangles": 14160,
+      "nonzeroPixelWitness": true
+    },
+    {
+      "scene": "we-da682dc534445c7a",
+      "id": "188",
+      "path": "models/1/1.mdl",
+      "sha256": "f0f9d902f9850dd9ffcbac53843cee4a0326fc6174c5f709c7b0b82deb70907a",
+      "vertices": 2143,
+      "triangles": 3968,
+      "nonzeroPixelWitness": true
+    },
+    {
+      "scene": "we-da682dc534445c7a",
+      "id": "214",
+      "path": "models/2/2.mdl",
+      "sha256": "ccb81fc277ce3a4c70d84df9650e43356bb34ccc885915d97d9ae199fa6993f7",
+      "vertices": 2143,
+      "triangles": 3968,
+      "nonzeroPixelWitness": true
+    },
+    {
+      "scene": "we-da682dc534445c7a",
+      "id": "218",
+      "path": "models/3/3.mdl",
+      "sha256": "6545968c82cd3e5fec2daed44e4f1e9c3f1fbfaf688ae3bdb8ee4548b07f1ac9",
+      "vertices": 2143,
+      "triangles": 3968,
+      "nonzeroPixelWitness": true
+    },
+    {
+      "scene": "we-da682dc534445c7a",
+      "id": "2077",
+      "path": "models/球体04/球体04.mdl",
+      "sha256": "78251ce796c08355f0f06f3859d891d8985d7116f4089237efbc66d7e937ab12",
+      "vertices": 520192,
+      "triangles": 260096,
+      "nonzeroPixelWitness": true
+    },
+    {
+      "scene": "we-da682dc534445c7a",
+      "id": "238",
+      "path": "models/自制天空盒00/自制天空盒00.mdl",
+      "sha256": "04ee18ef2cb6460b0b1dbd1bc3d4dde4dca5d8e1a05c74d01b33999035643450",
+      "vertices": 56142,
+      "triangles": 28660,
+      "nonzeroPixelWitness": true
+    },
+    {
+      "scene": "we-da682dc534445c7a",
+      "id": "332",
+      "path": "models/自制天空盒01/自制天空盒01.mdl",
+      "sha256": "3be5e89a79a6dae7621b8fb9b045d58c140cd35e9cfa105011c74f027996359f",
+      "vertices": 56142,
+      "triangles": 28660,
+      "nonzeroPixelWitness": true
+    },
+    {
+      "scene": "we-da682dc534445c7a",
+      "id": "331",
+      "path": "models/自制天空盒02/自制天空盒02.mdl",
+      "sha256": "c4ed25cafa378fea953b1d409eafa2e11d2d6891b265c56aab36cf4fe5acf800",
+      "vertices": 56142,
+      "triangles": 28660,
+      "nonzeroPixelWitness": true
+    },
+    {
+      "scene": "we-da682dc534445c7a",
+      "id": "436",
+      "path": "models/Hollow Cylinder/Hollow Cylinder.mdl",
+      "sha256": "756a7f8ed2ecf8a1b985d8d000538ed242100f56d7bd5b35dd1acaf3ab36f896",
+      "vertices": 258,
+      "triangles": 256,
+      "nonzeroPixelWitness": true
+    },
+    {
+      "scene": "we-53c2361478176975",
+      "id": "673",
+      "path": "models/Cube/Cube.mdl",
+      "sha256": "cf8f4e32729d305c22d4f9c8a479fef2a5d6f267e935bcef58b48110430a5b36",
+      "vertices": 24,
+      "triangles": 12,
+      "nonzeroPixelWitness": true
+    },
+    {
+      "scene": "we-53c2361478176975",
+      "id": "676",
+      "path": "models/Cube/Cube.mdl",
+      "sha256": "cf8f4e32729d305c22d4f9c8a479fef2a5d6f267e935bcef58b48110430a5b36",
+      "vertices": 24,
+      "triangles": 12,
+      "nonzeroPixelWitness": true
+    },
+    {
+      "scene": "we-53c2361478176975",
+      "id": "679",
+      "path": "models/Cube/Cube.mdl",
+      "sha256": "cf8f4e32729d305c22d4f9c8a479fef2a5d6f267e935bcef58b48110430a5b36",
+      "vertices": 24,
+      "triangles": 12,
+      "nonzeroPixelWitness": true
+    },
+    {
+      "scene": "we-53c2361478176975",
+      "id": "682",
+      "path": "models/Cube/Cube.mdl",
+      "sha256": "cf8f4e32729d305c22d4f9c8a479fef2a5d6f267e935bcef58b48110430a5b36",
+      "vertices": 24,
+      "triangles": 12,
+      "nonzeroPixelWitness": true
+    },
+    {
+      "scene": "we-53c2361478176975",
+      "id": "475",
+      "path": "models/Cube/Cube.mdl",
+      "sha256": "cf8f4e32729d305c22d4f9c8a479fef2a5d6f267e935bcef58b48110430a5b36",
+      "vertices": 24,
+      "triangles": 12,
+      "nonzeroPixelWitness": true
+    },
+    {
+      "scene": "we-53c2361478176975",
+      "id": "650",
+      "path": "models/Cube/Cube.mdl",
+      "sha256": "cf8f4e32729d305c22d4f9c8a479fef2a5d6f267e935bcef58b48110430a5b36",
+      "vertices": 24,
+      "triangles": 12,
+      "nonzeroPixelWitness": true
+    },
+    {
+      "scene": "we-53c2361478176975",
+      "id": "659",
+      "path": "models/Cube/Cube.mdl",
+      "sha256": "cf8f4e32729d305c22d4f9c8a479fef2a5d6f267e935bcef58b48110430a5b36",
+      "vertices": 24,
+      "triangles": 12,
+      "nonzeroPixelWitness": true
+    }
+  ],
+  "originalMdlFiles": 11,
+  "interfaceAndBasicOperations": {
+    "status": "PASS",
+    "evidence": "tests/.android-gpu-perf/final-all-scenes/results.json"
+  },
+  "allSceneRegression": {
+    "status": "PASS",
+    "scenes": 70,
+    "orientations": 2,
+    "evidence": "tests/.android-gpu-perf/final-all-scenes/results.json"
+  },
+  "representativeVideoSwitches": {
+    "status": "PASS",
+    "videos": 3,
+    "orientations": 2,
+    "evidence": "tests/.android-gpu-perf/final-video-switches/results.json"
+  },
+  "inPlaceReveal": {
+    "status": "PASS",
+    "evidence": "tests/.android-gpu-perf/final-reveal/results.json",
+    "switches": [
+      {
+        "ui": "1",
+        "pruned": 177,
+        "planBuilds": 2,
+        "pixelDifference": {
+          "changedChannels": 0,
+          "meanAbsolute": 0,
+          "max": 0
+        },
+        "controlDifference": {
+          "changedChannels": 0,
+          "meanAbsolute": 0,
+          "max": 0
+        }
+      },
+      {
+        "ui": "2",
+        "pruned": 166,
+        "planBuilds": 3,
+        "pixelDifference": {
+          "changedChannels": 0,
+          "meanAbsolute": 0,
+          "max": 0
+        },
+        "controlDifference": {
+          "changedChannels": 0,
+          "meanAbsolute": 0,
+          "max": 0
+        }
+      },
+      {
+        "ui": "1",
+        "pruned": 177,
+        "planBuilds": 4,
+        "pixelDifference": {
+          "changedChannels": 0,
+          "meanAbsolute": 0,
+          "max": 0
+        },
+        "controlDifference": {
+          "changedChannels": 0,
+          "meanAbsolute": 0,
+          "max": 0
+        }
+      },
+      {
+        "ui": "2",
+        "pruned": 166,
+        "planBuilds": 5,
+        "pixelDifference": {
+          "changedChannels": 0,
+          "meanAbsolute": 0,
+          "max": 0
+        },
+        "controlDifference": {
+          "changedChannels": 0,
+          "meanAbsolute": 0,
+          "max": 0
+        }
+      }
+    ]
+  },
+  "gpuCli": {
+    "status": "PASS",
+    "evidence": "tests/.android-gpu-perf/final-cli-profile/sensitivity.json"
+  },
+  "nativeLifecycle": {
+    "status": "PASS",
+    "goodFrames": 20,
+    "peaks": [
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19
+    ],
+    "deltas": [
+      {
+        "id": "673",
+        "maxDelta": 8.526512829121202e-14
+      },
+      {
+        "id": "676",
+        "maxDelta": 0.07652827291039443
+      },
+      {
+        "id": "679",
+        "maxDelta": 4.418070348554664
+      },
+      {
+        "id": "682",
+        "maxDelta": 2.1316282072803006e-14
+      }
+    ],
+    "evidence": "tests/.android-gpu-perf/final-native-lifecycle/results.json"
+  },
+  "regressions": {
+    "scene": 631,
+    "mac": 37,
+    "extensions": 136,
+    "nativeAnalysisAndCadence": 4,
+    "androidJvm": 5,
+    "rust": {
+      "passed": 108,
+      "ignored": 5
+    },
+    "frontendBuild": "PASS",
+    "androidBuild": "PASS",
+    "macAppBuild": "PASS",
+    "macSignature": "PASS",
+    "contracts": "PASS"
+  },
+  "logs": [
+    {
+      "path": "tests/.android-gpu-perf/final-logcat/app-logcat.txt",
+      "criticalFailures": [],
+      "glMessages": []
+    },
+    {
+      "path": "tests/.android-gpu-perf/final-logcat/playback-logcat.txt",
+      "criticalFailures": [],
+      "glMessages": []
+    },
+    {
+      "path": "tests/.android-gpu-perf/final-logcat/crash-buffer.txt",
+      "criticalFailures": [],
+      "glMessages": []
+    }
+  ],
+  "testHarnessNotes": [
+    "Initial gl.finish probes measure submission/flush only; Chromium maps finish to Flush. They were not treated as GPU completion evidence.",
+    "Exploratory candidate1 performance capture overlapped replay diagnostics and had a misleading folder orientation; excluded from all comparisons.",
+    "Final GPU timing uses fence-confirmed entire-frame completion and equivalent overwrite replay. CPU/driver and polling precision are included; no isolated per-shader GPU milliseconds or exact full ranking is claimed.",
+    "Static cache prototype recorded zero hits across both A/B orientations and no extra frame-rate benefit; removed from final source.",
+    "First in-place reveal test did not change the script-visible UI value: existing diagnostic patch ordering left ui outside the existing 64-item user-event cap. Readback confirmed runtime ui changed while script-core/VM ui did not. Repeated on the same instance through its public setter with ui inside that event range; four actual visibility changes rebuilt plans 2/3/4/5 and all pixel deltas were zero. Application settings-page UI 1/UI 2 full rebuilds already passed. This pre-existing diagnostic event limit was not changed in product code. Raw failure: tests/.android-gpu-perf/reveal-first-64-property-limit.log.",
+    "Prototype unit run initially failed two fake-backend fixtures with TypeError reading dirty because the fixtures bypassed the new cache constructor. The fixture setup was corrected and 635 tests passed; after rejecting/removing the cache, the final unchanged original fixtures and 631 tests pass. Raw first failure: tests/.android-gpu-perf/candidate1-scene-tests.log.",
+    "Trail drawing was already InstancedMesh and opaque depth prepass already grouped; no translucent blend order or authored shader chain was changed."
+  ],
+  "stateRestored": {
+    "music": "/data/data/com.nanomusic.player/files/imported-music/3a87f8eb08b440ce6515b21b60b9d03cc88b81d64ac69a1da7300724b2f0e7ba/Lily_μ (リリー･ミュー) - I hate me.ogg",
+    "paused": true,
+    "positionMs": 0,
+    "repeatMode": 2,
+    "queue": [
+      "/data/data/com.nanomusic.player/files/imported-music/3a87f8eb08b440ce6515b21b60b9d03cc88b81d64ac69a1da7300724b2f0e7ba/Lily_μ (リリー･ミュー) - I hate me.ogg",
+      "/data/data/com.nanomusic.player/files/imported-music/39f7f3282faa5085fc02aee88be2672848352b1b700928b23aa11e77ac74cc7a/Nano Validation - M1 Tone.wav",
+      "/data/data/com.nanomusic.player/files/imported-music/1621153cf713f6baf5bd682fae2ed9c84b9f36fda30d4a917f0ab0c87bd55141/【无损音质】精选郭静最好听的50首歌曲 《爱情讯息》《下一个天亮》《心墙》 - 郭静 - 只为遇见你 - 怀旧无损金曲.m4a"
+    ],
+    "rotation": "free",
+    "scene": "we-3a43197a2eb1dc11",
+    "volume": 0.7200000286102295,
+    "preferencesEvidence": "tests/.android-gpu-perf/final-preferences-restored.json"
+  },
+  "limitations": [
+    "GPU timer query unsupported on this WebView; CPU submission/fence waits are not exact shader GPU time.",
+    "Heavy scenes remain below 30 fps at original resolution and full effects.",
+    "No microphone/high-speed-camera end-to-end audiovisual measurement.",
+    "No long-duration thermal/battery acceptance.",
+    "Desktop build/signature/core regression verified; no fresh manual desktop scene-by-scene run; Windows/Linux not built.",
+    "Bluetooth headphone keys remain NOT_VERIFIED as requested."
+  ],
+  "rejectedCandidates": [
+    {
+      "name": "retained pure-quad static cache",
+      "hits": 0,
+      "reason": "FBO slot/pool reuse overwrites retained content; zero reuse and no A/B throughput benefit. Removed instead of adding dedicated memory and invalidation complexity."
+    },
+    {
+      "name": "additional model/trail batching",
+      "reason": "Trails already instanced, depth prepass already grouped; model batching/reordered transparent edges would need a larger pipeline change with no measured leading bottleneck."
+    }
+  ],
+  "sourceChanges": [
+    "src/lib/scene/sceneFrameDemand.ts",
+    "src/lib/scene/sceneRenderExecutor.ts",
+    "src/lib/scene/sceneGraphBackend.ts",
+    "src/lib/scene/sceneRuntime.ts",
+    "src/lib/scene/sceneDiagnosticHooks.ts",
+    "src/themes/StaticSceneCanvas.tsx",
+    "tests/sceneFrameDemand.test.ts",
+    "scripts/android-gpu-pass-profile.mjs",
+    "package.json"
+  ],
+  "unchanged": [
+    "Original source MDL/material/effect assets",
+    "Model/effect geometry and shaders",
+    "Original output and intermediate framebuffer dimensions/precision",
+    "Native PCM/FFT/bridge and 500 ms freshness guard",
+    "Desktop graph traversal when no Android frame-demand plan is provided"
+  ],
+  "remainingWork": [
+    "Original authored repeated waterwave chains remain expensive.",
+    "High render-target allocation/eviction rate needs a separate residency/lifetime investigation; no memory budget increase or lower resolution was used.",
+    "No stable 30 FPS or exact per-pass GPU timestamp claim."
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "status": "Both condition analyses reproduce exactly from Git observations and frozen sources",
+  "temporaryRoot": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-warm-recovery-replay-lfsbgzs5",
+  "historicalInputsUntouched": true,
+  "scope": "Exact counts/scalars/strict filtering, not a new live run or raw native-index replay"
+}

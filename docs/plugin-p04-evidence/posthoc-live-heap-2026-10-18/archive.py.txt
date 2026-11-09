@@ -1,0 +1,50 @@
+import gzip,hashlib,json,pathlib,shutil,subprocess,time
+repo=pathlib.Path('/Users/cevil/develop/NanoMusic'); evidence=repo/'docs/plugin-p04-evidence/posthoc-live-heap-2026-10-18'; raw=repo/'.p4-posthoc-evidence.local/20261018-run1'; prepared=pathlib.Path('/tmp/nanomusic-posthoc-20261018-prepared'); run=pathlib.Path('/tmp/nanomusic-posthoc-20261018-run1')
+def sha(p):
+ h=hashlib.sha256()
+ with p.open('rb')as f:
+  for b in iter(lambda:f.read(4194304),b''):h.update(b)
+ return h.hexdigest()
+def save(p,v):p.write_text(json.dumps(v,indent=2,ensure_ascii=False)+'\n')
+def copy(src,dst):
+ assert not dst.exists(),str(dst)
+ if src.is_dir():shutil.copytree(src,dst,symlinks=True)
+ else:shutil.copy2(src,dst)
+copy(prepared,raw/'prepared');copy(run,raw/'original-run')
+manifest=json.loads((prepared/'pair-manifest.json').read_text())
+for m in manifest['arms']:
+ copy(pathlib.Path(m['app']),raw/(m['arm']+'-candidate.app'));copy(pathlib.Path(m['frontend']),raw/(m['arm']+'-frontend'))
+ for category in ['Application Support','Caches','WebKit','HTTPStorages']:
+  src=pathlib.Path.home()/'Library'/category/m['identifier']
+  if src.exists():
+   dst=raw/'private-qa-stores'/m['arm']/category;dst.parent.mkdir(parents=True,exist_ok=True);copy(src,dst)
+for name in ['build','run1-console']:
+ src=pathlib.Path('/tmp/nanomusic-posthoc-20261018-'+name+'.txt')
+ if src.exists():copy(src,raw/(name+'.txt'))
+roundtrips=[]
+def version_tree(src,dst):
+ for p in sorted(src.rglob('*')):
+  if not p.is_file():continue
+  rel=p.relative_to(src)
+  if p.suffix=='.json'and p.stat().st_size>65536:
+   target=dst/(str(rel)+'.gz');target.parent.mkdir(parents=True,exist_ok=True);assert not target.exists();b=p.read_bytes();z=gzip.compress(b,mtime=0);target.write_bytes(z);assert gzip.decompress(z)==b;roundtrips.append({'path':str(target.relative_to(evidence)),'uncompressedBytes':len(b),'uncompressedSha256':hashlib.sha256(b).hexdigest(),'gzipSha256':sha(target)})
+  else:
+   target=dst/rel;target.parent.mkdir(parents=True,exist_ok=True);copy(p,target)
+version_tree(run,evidence/'run')
+for a in ['A','B']:version_tree(raw/a,evidence/a)
+version_tree(prepared/'sources',evidence/'sources');copy(prepared/'pair-manifest.json',evidence/'pair-manifest.json')
+for name in ['plan-before-run.json','policy-before-run.json','fixture-inventory.json']:copy(prepared/name,evidence/name)
+for a in ['A','B']:version_tree(prepared/a,evidence/'prepared'/a)
+for a in ['A','B']:copy(pathlib.Path('/tmp/nanomusic-posthoc-'+a+'-analysis-final.json'),evidence/(a+'-heap-analysis.json'))
+for src,dest in [('/tmp/nanomusic-posthoc-native-analysis.json','native-analysis.json'),('/tmp/nanomusic-posthoc-native-analysis-console.txt','native-analysis-console.txt'),('/tmp/nanomusic-posthoc-natural-analysis.json','natural-analysis.json'),('/tmp/nanomusic-posthoc-natural-analysis-console.txt','natural-analysis-console.txt'),('/tmp/nanomusic-posthoc-natural-analysis.mjs','natural-analysis.mjs.txt'),('/tmp/nanomusic-posthoc-native-analysis.mjs','native-analysis.mjs.txt'),('/tmp/nanomusic-posthoc-graph-test-final.json','graph-unit-verification.json')]:
+ p=pathlib.Path(src)
+ if p.suffix=='.json'and p.stat().st_size>65536:
+  b=p.read_bytes();target=evidence/(dest+'.gz');target.write_bytes(gzip.compress(b,mtime=0));assert gzip.decompress(target.read_bytes())==b;roundtrips.append({'path':target.name,'uncompressedBytes':len(b),'uncompressedSha256':hashlib.sha256(b).hexdigest(),'gzipSha256':sha(target)})
+ else:copy(p,evidence/dest)
+for f in ['scripts/extensions/theme-posthoc-heap-analysis.mjs','scripts/extensions/theme-posthoc-heap-analysis.test.mjs','scripts/extensions/theme-live-heap-analysis.mjs','scripts/extensions/theme-memory-analysis.mjs']:copy(repo/f,evidence/'sources'/(pathlib.Path(f).name+'.txt'))
+for name in ['build','run1-console']:copy(raw/(name+'.txt'),evidence/(name+'.txt'))
+files=[{'path':str(p.relative_to(raw)),'bytes':p.stat().st_size,'sha256':sha(p)}for p in sorted(raw.rglob('*'))if p.is_file()]
+save(evidence/'local-raw-inventory.json',{'localRoot':str(raw),'files':files,'totalFiles':len(files),'totalBytes':sum(f['bytes']for f in files),'scope':'All unique raw exports/UI/observations, full two apps/frontends/prepared sources and closed isolated QA stores; original tmp files remain. Same-volume ignored directory, not Git or off-device backup.'})
+save(evidence/'compressed-raw-verification.json',{'files':roundtrips,'roundTripVerified':True})
+copy(pathlib.Path(__file__),evidence/'archive.py.txt')
+print('ARCHIVED',len(files),sum(f['bytes']for f in files),len(roundtrips),flush=True)

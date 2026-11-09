@@ -1,0 +1,50 @@
+{
+  "label": "warm",
+  "requestedPhase": {
+    "name": "warm-checkpoint",
+    "at": 1792227731018
+  },
+  "offsetMs": 0,
+  "at": 1792227731251,
+  "endedAt": 1792227732501,
+  "delayFromRequestedMs": 233,
+  "phaseBefore": {
+    "name": "warm-checkpoint",
+    "at": 1792227731018
+  },
+  "phaseAfter": {
+    "name": "warm-checkpoint",
+    "at": 1792227731018
+  },
+  "phaseStable": true,
+  "identitiesStillMatch": true,
+  "commands": [
+    {
+      "name": "heap",
+      "command": [
+        "/usr/bin/heap",
+        "-s",
+        "--noContent",
+        "--quiet",
+        "85515"
+      ],
+      "at": 1792227731251,
+      "endedAt": 1792227731990,
+      "exitCode": 0,
+      "rawStdoutSha256": "ec28d1da42c324d89f09716753187cfea0c51d6a88e3172c400ae6d8ebc25ac4"
+    },
+    {
+      "name": "vmmap",
+      "command": [
+        "/usr/bin/vmmap",
+        "-summary",
+        "85515"
+      ],
+      "at": 1792227731990,
+      "endedAt": 1792227732501,
+      "exitCode": 0,
+      "rawStdoutSha256": "4aeb8763bac8f482a55f188837f3d6d99bc6b064f0edd4c1e6c65c1518ba73b2"
+    }
+  ],
+  "scope": "Read-only native queries may pause/touch process; not quiet natural or performance samples; no Inspector/GC/pressure"
+}

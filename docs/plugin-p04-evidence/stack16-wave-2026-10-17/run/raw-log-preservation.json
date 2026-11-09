@@ -1,0 +1,71 @@
+{
+  "at": 1792218723733,
+  "files": [
+    {
+      "pid": 15938,
+      "path": "/private/tmp/nanomusic-stack16-wave-20261017-run1/stack-logs/stack-logs.15938.105470000.qBvA4B.index",
+      "openedAt": 1792218652443,
+      "inode": 4082231,
+      "openedSize": 213682272,
+      "bytes": 250656032,
+      "sha256": "b48cafbeb7b5080d33be1a1ef0f1a6ce8fc6b5dabb13d0163db3198ae9fb3609",
+      "sourceLinksAfterExit": 1,
+      "sourceSizeBefore": 250656032,
+      "sourceSizeAfter": 250656032,
+      "sourceMtimeBefore": 1792218722246664645,
+      "sourceMtimeAfter": 1792218722246664645,
+      "stableAfterAllBoundExits": true,
+      "copiedTo": "/Users/cevil/develop/NanoMusic/.p4-stack16-evidence.local/20261017-run1/os-stack-logs/stack-logs.15938.105470000.qBvA4B.index"
+    },
+    {
+      "pid": 15969,
+      "path": "/private/tmp/stack-logs.15969.100b90000.9xfi6T.index",
+      "openedAt": 1792218652474,
+      "inode": 4082288,
+      "openedSize": 854175296,
+      "bytes": 1005311648,
+      "sha256": "9d7c5f8c34c88401f06a86616a7001fc8219e9104c4d5364a5e15ab38d62d562",
+      "sourceLinksAfterExit": 1,
+      "sourceSizeBefore": 1005311648,
+      "sourceSizeAfter": 1005311648,
+      "sourceMtimeBefore": 1792218722245891518,
+      "sourceMtimeAfter": 1792218722245891518,
+      "stableAfterAllBoundExits": true,
+      "copiedTo": "/Users/cevil/develop/NanoMusic/.p4-stack16-evidence.local/20261017-run1/os-stack-logs/stack-logs.15969.100b90000.9xfi6T.index"
+    },
+    {
+      "pid": 15971,
+      "path": "/private/tmp/stack-logs.15971.1009b8000.MiK0Ha.index",
+      "openedAt": 1792218652505,
+      "inode": 4082289,
+      "openedSize": 1157229824,
+      "bytes": 1333873184,
+      "sha256": "7c2f8b455e168e0342e400b2b72e73449bd91100a316f79c6db7d2618317d5e4",
+      "sourceLinksAfterExit": 1,
+      "sourceSizeBefore": 1333873184,
+      "sourceSizeAfter": 1333873184,
+      "sourceMtimeBefore": 1792218722250007240,
+      "sourceMtimeAfter": 1792218722250007240,
+      "stableAfterAllBoundExits": true,
+      "copiedTo": "/Users/cevil/develop/NanoMusic/.p4-stack16-evidence.local/20261017-run1/os-stack-logs/stack-logs.15971.1009b8000.MiK0Ha.index"
+    },
+    {
+      "pid": 15974,
+      "path": "/private/tmp/stack-logs.15974.10228c000.Y5Om51.index",
+      "openedAt": 1792218652538,
+      "inode": 4082297,
+      "openedSize": 5668224,
+      "bytes": 5717088,
+      "sha256": "cbcaa3931e4693b010582499a31b6af0cba1b0d1a625d9d69d0a5ed19dca32f6",
+      "sourceLinksAfterExit": 1,
+      "sourceSizeBefore": 5717088,
+      "sourceSizeAfter": 5717088,
+      "sourceMtimeBefore": 1792218722250712034,
+      "sourceMtimeAfter": 1792218722250712034,
+      "stableAfterAllBoundExits": true,
+      "copiedTo": "/Users/cevil/develop/NanoMusic/.p4-stack16-evidence.local/20261017-run1/os-stack-logs/stack-logs.15974.10228c000.Y5Om51.index"
+    }
+  ],
+  "errors": [],
+  "scope": "Final descriptor contents after all owned birth-bound processes exit, including files unlinked at exit. No target suspension or writes. Ignored local cache, not Git/off-device backup."
+}

@@ -1,0 +1,146 @@
+{
+  "policyVersion": 1,
+  "controls": {
+    "protocol": "matched-random-input-v1",
+    "randomSeed": 123456789,
+    "reason": "Reset random geometry/particle input before each legacy/host timing trial; numerical thresholds remain acceptance-policy.v1.json unchanged.",
+    "preserveEarlierRuns": "Unseeded first pass and unseeded failed repeat remain evidence; this controlled follow-up does not overwrite them."
+  },
+  "platform": "MacIntel",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+  "checks": [
+    {
+      "name": "three frozen format/API 1 examples installed, authorized and trial-decoded",
+      "passed": true,
+      "detail": true
+    },
+    {
+      "name": "real fixed 220Hz WAV playing with native WebView audio analysis",
+      "passed": true,
+      "detail": {
+        "rate": 8000,
+        "duration": 180,
+        "volume": 0.02
+      }
+    },
+    {
+      "name": "all eight builtin host contributions mount without changing audio source",
+      "passed": true,
+      "detail": true
+    },
+    {
+      "name": "pause, seek and resume do not reload source or queue",
+      "passed": true,
+      "detail": true
+    },
+    {
+      "name": "native reduced motion uses decoded poster",
+      "passed": true,
+      "detail": true
+    },
+    {
+      "name": "English/Chinese host fixture, native minimum window and fullscreen round trip",
+      "passed": true,
+      "detail": true
+    },
+    {
+      "name": "native hide/show with host policy suspension releases and restores video",
+      "passed": true,
+      "detail": true
+    },
+    {
+      "name": "runtime media error → recorded failure and host fallback, playback source preserved",
+      "passed": true,
+      "detail": true
+    },
+    {
+      "name": "oversize lyric snapshot denied without losing host controls",
+      "passed": true,
+      "detail": true
+    },
+    {
+      "name": "short production core baseline, no sustained workload/performance gates",
+      "passed": true,
+      "detail": true
+    }
+  ],
+  "performance": [],
+  "resources": [],
+  "followup": {
+    "plan": {
+      "protocol": "production-core-native-leaks-baseline-v1",
+      "runtime": "same production renderer and optimized native fixture, same startup functional checks",
+      "durationMs": 120000,
+      "checkpointsMs": [
+        60000,
+        120000
+      ],
+      "nativeScanAfterMs": 85000,
+      "workload": "core view and original looped test audio; no sustained package playback",
+      "performanceGates": "not run; not counted as 30min or P4 acceptance",
+      "purpose": "Compare the 4 native unreachable allocations / 1664 bytes seen after the production 30min soak with a short startup/core baseline"
+    },
+    "scope": "Short production core baseline for native malloc scan; not a 30min or performance acceptance run",
+    "productionRecovery": {
+      "startedAt": 1792066516349,
+      "samples": [
+        {
+          "label": "baseline-core-60s",
+          "at": 1792066576659,
+          "performanceMeasureCount": 0,
+          "documentHidden": false,
+          "connectedVideosWithSource": 0,
+          "playingVideos": 0,
+          "timers": 0,
+          "raf": 0,
+          "objectUrls": 1,
+          "videosWithSource": 0,
+          "detachedPlayingVideos": 0,
+          "canvases": 0,
+          "iframes": 0,
+          "subscriptions": 0,
+          "nativeInstances": 0,
+          "themeSessions": 0,
+          "themeObjectUrls": 0,
+          "themePendingReads": 0,
+          "themeAssetBytes": 0
+        },
+        {
+          "label": "baseline-core-120s",
+          "at": 1792066636658,
+          "performanceMeasureCount": 0,
+          "documentHidden": false,
+          "connectedVideosWithSource": 0,
+          "playingVideos": 0,
+          "timers": 0,
+          "raf": 0,
+          "objectUrls": 1,
+          "videosWithSource": 0,
+          "detachedPlayingVideos": 0,
+          "canvases": 0,
+          "iframes": 0,
+          "subscriptions": 0,
+          "nativeInstances": 0,
+          "themeSessions": 0,
+          "themeObjectUrls": 0,
+          "themePendingReads": 0,
+          "themeAssetBytes": 0
+        }
+      ]
+    },
+    "complete": true
+  },
+  "complete": true,
+  "final": {
+    "documentHidden": false,
+    "connectedVideosWithSource": 0,
+    "playingVideos": 0,
+    "timers": 0,
+    "raf": 0,
+    "objectUrls": 0,
+    "videosWithSource": 0,
+    "detachedPlayingVideos": 0,
+    "canvases": 0,
+    "iframes": 0
+  }
+}

@@ -1,0 +1,111 @@
+Window: "NanoMusic P4 Product r1792172770904", App: NanoMusic P4 Product r1792172770904.
+0 standard window NanoMusic P4 Product r1792172770904, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content Description: NanoMusic, URL: tauri://localhost
+			3 container
+				4 button Themes / parameters
+				5 container Local themes
+					6 container
+						7 heading Local themes & appearance, Value: 2
+							8 text Local themes & appearance
+						9 button Close
+					10 text Local packages only. Imports stay inactive until approved and selected. Authors and package IDs are not verified identities.
+					11 container
+						12 button Import package
+						13 button Import folder
+						14 button Enter safe mode
+						15 heading Appearance & current combination, Value: 3
+							16 text Appearance & current combination
+						17 text Controls
+						18 pop up button (collapsed) Controls Enabled, Value: Host default / none, Secondary Actions: Expand
+						19 checkbox Controls enabled, Value: 1
+						20 text Enabled Additive effects
+						21 pop up button (collapsed) Additive effects Enabled, Value: Host default / none, Secondary Actions: Expand
+						22 checkbox Additive effects enabled, Value: 1
+						23 text Enabled Lyrics
+						24 pop up button (collapsed) Lyrics Enabled, Value: Host default / none, Secondary Actions: Expand
+						25 checkbox Lyrics enabled, Value: 1
+						26 text Enabled Presets change plugin slots only; original background and playback stay unchanged.
+						27 button 插件组合（不改背景） · Controls and additive effects
+						28 container dev.nanomusic.examples.coexistence-minimal
+							29 heading dev.nanomusic.examples.coexistence-minimal, Value: 3
+								30 text dev.nanomusic.examples.coexistence-minimal
+							31 text Source: local managed copy · Enabled · Failures 0
+							32 container
+								33 checkbox Retain current parameters on uninstall (permissions are removed), Value: 0
+								34 text Retain current parameters on uninstall (permissions are removed)
+							35 button Disable
+							36 button Uninstall managed copy
+							37 heading 2.0.0 · Approved current, Value: 4
+								38 text 2.0.0 · Approved current
+							39 text Author (self reported)：NanoMusic contributors · CC0-1.0
+							40 container Data access (per version)
+								41 text Data access (per version)
+								42 container
+									43 checkbox lyrics.current (optional), Value: 1
+									44 text lyrics.current (optional)
+								45 container
+									46 checkbox media.current (optional), Value: 1
+									47 text media.current (optional)
+							48 button Save permissions & parameters
+							49 button Reset fields
+				50 container
+					51 text NanoMusic Home 2 songs
+					52 text field (settable) Search songs and artists; use spaces to combine terms, Placeholder: Search Music
+					53 text ⌘F
+					54 button Add Music, Help: Add Music Files or Folders
+				55 container Main navigation
+					56 text Library
+					57 button Home
+					58 button Songs 2
+					59 text Playlists
+					60 text Your playlists will appear here
+					61 text Tools
+					62 button Downloads
+					63 button Stats
+					64 button Opened files
+					65 button Settings
+					66 text Your music. Your space.
+					67 button Search Music
+				68 container
+					69 text Your music space
+					70 heading Welcome back to your music, Value: 1
+						71 text Welcome back to your music
+					72 text 2 songs. A world of visuals for every track.
+					73 button Add Music Folder
+					74 button Start Listening
+					75 button Favorites 0 liked songs
+					76 button Recently Played Pick up where you left off
+					77 button Playback Stats Your listening, at a glance
+					78 heading Keep Listening, Value: 2
+						79 text Keep Listening
+					80 button View all
+					81 button Coex Audio 未知艺术家
+					82 heading Recently Added, Value: 2
+						83 text Recently Added
+					84 button Songs
+					85 button Coex Audio 未知艺术家
+					86 text 60:00
+					87 toggle button Toggle favorite, Value: off
+					88 button Coex Movie 未知艺术家
+					89 text —
+					90 toggle button Toggle favorite, Value: off
+					91 heading My Playlists, Value: 2
+						92 text My Playlists
+					93 button New Playlist
+					94 button Create your first playlist A playlist for every mood.
+					95 heading Recommended Artists, Value: 2
+						96 text Recommended Artists
+					97 button View all
+					98 button 未知艺术家 2 songs
+	99 close button
+	100 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	101 minimize button
+102 menu bar
+	103 NanoMusic P4 Product r1792172770904
+	104 File
+	105 Edit
+	106 Playback
+	107 Window
+
+The focused UI element is 2 HTML content Description: NanoMusic, URL: tauri://localhost

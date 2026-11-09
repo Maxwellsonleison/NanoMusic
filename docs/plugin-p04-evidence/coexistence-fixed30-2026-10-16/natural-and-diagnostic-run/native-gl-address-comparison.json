@@ -1,0 +1,6 @@
+{
+  "beforeContextCount": 1,
+  "afterContextCount": 1,
+  "sameNativeAddresses": true,
+  "scope": "Same actual malloc address before Inspector and after close, with no new background/context creation in between; address equality alone not lifetime/sole-owner proof. Raw addresses retained tmp only."
+}

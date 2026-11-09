@@ -1,0 +1,1210 @@
+{
+  "scope": "Versioned evidence, source copies and local raw inventory; excludes this file and ignored raw cache",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 9671,
+      "sha256": "e5d6ab488b527e951165915233057c3d3bdfb52a2321774b3b8be2cc5c25f098"
+    },
+    {
+      "path": "analyze-ordinary-metal.py.txt",
+      "bytes": 5129,
+      "sha256": "89193546cf8710cb9e362626e70d46c7bdb49fb33c9021a45d06207a36a32f4a"
+    },
+    {
+      "path": "device-before-run.json",
+      "bytes": 767,
+      "sha256": "e3acf8b951514f2d4773b77ed6c9f74b87a6f9d988e9a9a7ed86c0e2a97a4f8e"
+    },
+    {
+      "path": "local-raw-inventory.json",
+      "bytes": 1655437,
+      "sha256": "64fff8b8d70f44b1c1f3097703ea3ecf8b927ed2d042dcb7d2abf387e2c44706"
+    },
+    {
+      "path": "metal-plan-before-run.json",
+      "bytes": 1100,
+      "sha256": "138032089886be20804d44782cc7312a973d4c4fb21af6d377f87b97b385ca11"
+    },
+    {
+      "path": "ordinary-metal-trace.mjs.txt",
+      "bytes": 4132,
+      "sha256": "7bfd18fb9b3333d73cee961faa31e4846ec7f35dff912b343ab716a67f8c5c34"
+    },
+    {
+      "path": "ordinary-os-cpu.mjs.txt",
+      "bytes": 6585,
+      "sha256": "945e316ab7ada6d2aa18e29727e8fec30cac9a10af8d8d0a2f96734a1881ff73"
+    },
+    {
+      "path": "ordinary-performance-launch.mjs.txt",
+      "bytes": 2191,
+      "sha256": "eb5a8eb33e7ce216641a404157fa894fb0da02248627d38932eee8a42625a4d6"
+    },
+    {
+      "path": "plan-before-run.json",
+      "bytes": 2781,
+      "sha256": "16afedcf16d7147088260d1e56d9e93612d4151ffd138151300f0db7e57268ff"
+    },
+    {
+      "path": "replay-ordinary-os-metrics.py.txt",
+      "bytes": 5531,
+      "sha256": "32ff750d1270b29414539a9528a3ba1efe542f233a3b7c41f3130df766f0521a"
+    },
+    {
+      "path": "run/ca-toc-export-console.txt",
+      "bytes": 57,
+      "sha256": "48e90ae34d4869b7e59b14d6ddf6e3b8f75688c35204712476195c0b5edbcf8c"
+    },
+    {
+      "path": "run/candidate-console.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "run/candidate-launch.json",
+      "bytes": 5819,
+      "sha256": "6d71422ced097fba99d9a432ddc8f0d9e03b28a5d86c40cb04e827949940a162"
+    },
+    {
+      "path": "run/candidate-none-earth-cpu/result.json",
+      "bytes": 14146,
+      "sha256": "68ab56f6ab53082523d09a9b3316b5cfdea2632f9e081a068203eacbdc909bea"
+    },
+    {
+      "path": "run/candidate-none-earth-metal/analysis-console.txt",
+      "bytes": 1881,
+      "sha256": "d2ace506588629e5ede868508edf2eaa13f4a7c8aaa8d016129d05c45ad686a6"
+    },
+    {
+      "path": "run/candidate-none-earth-metal/analysis.json",
+      "bytes": 1881,
+      "sha256": "d2ace506588629e5ede868508edf2eaa13f4a7c8aaa8d016129d05c45ad686a6"
+    },
+    {
+      "path": "run/candidate-none-earth-metal/metal-gpu-intervals-export-console.txt",
+      "bytes": 129,
+      "sha256": "ed3caed88d879edb3af50bdc995203a5ef67dcb5b61cb1abcb537bbb9bc163fd"
+    },
+    {
+      "path": "run/candidate-none-earth-metal/metal-resource-allocations-export-console.txt",
+      "bytes": 136,
+      "sha256": "5577b98dcad337ecb2fad119704cfb28552aa45048997e9c5f8362e61ff7faae"
+    },
+    {
+      "path": "run/candidate-none-earth-metal/metal-resource-allocations.xml.gz",
+      "bytes": 54482,
+      "sha256": "dd3fe94d8b512bc6696ada44f22d80cc1f9d1af67b928d23e28c84abd396390c"
+    },
+    {
+      "path": "run/candidate-none-earth-metal/owned-gpu-intervals.json",
+      "bytes": 235423,
+      "sha256": "adea1d59adda3a6c9c42b44c8cacf6e14336354f16587b094064bd089d472ac2"
+    },
+    {
+      "path": "run/candidate-none-earth-metal/record-console.txt",
+      "bytes": 280,
+      "sha256": "131e236210ccf52d1d553a264385764cd7b0593fb912ee0bc6ef7ebdc55d7c71"
+    },
+    {
+      "path": "run/candidate-none-earth-metal/result.json",
+      "bytes": 2962,
+      "sha256": "9d90dddf4776051bae3cea96c612a544e5a3fb23aff6ea928b8f8c489783f47f"
+    },
+    {
+      "path": "run/candidate-none-earth-metal/toc-console.txt",
+      "bytes": 113,
+      "sha256": "bc83a9d42a795d4673f6faf5a7c41c59f119cb73623a2703418f014e80541116"
+    },
+    {
+      "path": "run/candidate-none-earth-metal/toc.sanitized.xml",
+      "bytes": 31560,
+      "sha256": "97fa4674065fdfc1e420e79026ce4cc3e9ff2b37ed7dc31ee77aafb070e6f733"
+    },
+    {
+      "path": "run/candidate-none-earth.configuration.json",
+      "bytes": 889,
+      "sha256": "ff0dcab9571b6314f6ff0f70810402291b4176665e52e9be524b84d70f35631e"
+    },
+    {
+      "path": "run/candidate-none-launch/app-console.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "run/candidate-none-launch/exit.json",
+      "bytes": 65,
+      "sha256": "43a4ae62229bd82208137838130d4c2eb6c54dfdcbdb9f083f789722ce774939"
+    },
+    {
+      "path": "run/candidate-none-launch/launch.json",
+      "bytes": 5894,
+      "sha256": "0f73f07effb7f0156ea41c7684e9d05b70cb9174ca3f1af8fd91d6849fd37931"
+    },
+    {
+      "path": "run/candidate-none-launch/processes-before-launch.txt",
+      "bytes": 100069,
+      "sha256": "82d8fbfa3e6588d6e1ee99edf5007f9c5232cc5e00b71fe4bb64356be67fed97"
+    },
+    {
+      "path": "run/candidate-none-spatial-cpu/result.json",
+      "bytes": 14163,
+      "sha256": "f7017dcfc0d4335acfbc6cb86918e64721214cdf0279ace0d7f02eecf8905aa0"
+    },
+    {
+      "path": "run/candidate-none-spatial-metal/analysis-console.txt",
+      "bytes": 1884,
+      "sha256": "3c2618bb58d29d6920bbf15b5a992d1ebec986f30e37f9798dec704aef82ad0b"
+    },
+    {
+      "path": "run/candidate-none-spatial-metal/analysis.json",
+      "bytes": 1884,
+      "sha256": "3c2618bb58d29d6920bbf15b5a992d1ebec986f30e37f9798dec704aef82ad0b"
+    },
+    {
+      "path": "run/candidate-none-spatial-metal/metal-gpu-intervals-export-console.txt",
+      "bytes": 131,
+      "sha256": "26c934dc545309c4ce22a36f372878024e4c92261c098cd00576a1412f21d369"
+    },
+    {
+      "path": "run/candidate-none-spatial-metal/metal-resource-allocations-export-console.txt",
+      "bytes": 138,
+      "sha256": "bd5321532838fbbd4eecce21d151d90b1240cd91135565cc78349b83c7979fb2"
+    },
+    {
+      "path": "run/candidate-none-spatial-metal/metal-resource-allocations.xml.gz",
+      "bytes": 57753,
+      "sha256": "61a90f4b4aed77e40b915c547c05a3213503e2de728a6304d4f503ccc1f5ad82"
+    },
+    {
+      "path": "run/candidate-none-spatial-metal/owned-gpu-intervals.json",
+      "bytes": 239154,
+      "sha256": "3244f4e9a081d48b5cabb173df3a06d75efd8f938d976341e7b3de7f73edfef1"
+    },
+    {
+      "path": "run/candidate-none-spatial-metal/record-console.txt",
+      "bytes": 280,
+      "sha256": "131e236210ccf52d1d553a264385764cd7b0593fb912ee0bc6ef7ebdc55d7c71"
+    },
+    {
+      "path": "run/candidate-none-spatial-metal/result.json",
+      "bytes": 2968,
+      "sha256": "ef007431a6ff913f55ed47d22fda7fedc4ec59cb87ecf6cc80b151639e205f28"
+    },
+    {
+      "path": "run/candidate-none-spatial-metal/toc-console.txt",
+      "bytes": 115,
+      "sha256": "01b1a13996a204033eafdcc3f5d17abe5972c9c29e8fbb97a5d11d0abc14b260"
+    },
+    {
+      "path": "run/candidate-none-spatial-metal/toc.sanitized.xml",
+      "bytes": 31560,
+      "sha256": "60e07c891f88ac7b10ef34cdf39b9ad578898cdde30aafbd1c956fde3ac4348d"
+    },
+    {
+      "path": "run/candidate-none-spatial.configuration.json",
+      "bytes": 893,
+      "sha256": "aecafea67945ce60ed0c83cc149fc24fbbfc006dda69a0cee14e99930ccacd40"
+    },
+    {
+      "path": "run/candidate-none-wave-cpu/result.json",
+      "bytes": 14115,
+      "sha256": "4e7e8dbaafe7f3ac82c4fd4590a617cd3b4659642b60aa6979d3e55379406f12"
+    },
+    {
+      "path": "run/candidate-none-wave-metal/analysis-console.txt",
+      "bytes": 1885,
+      "sha256": "2c2714046aeb3c6cde94ff95e4f45685b07ee9cbafc59da55db80fc497dec834"
+    },
+    {
+      "path": "run/candidate-none-wave-metal/analysis.json",
+      "bytes": 1885,
+      "sha256": "2c2714046aeb3c6cde94ff95e4f45685b07ee9cbafc59da55db80fc497dec834"
+    },
+    {
+      "path": "run/candidate-none-wave-metal/metal-gpu-intervals-export-console.txt",
+      "bytes": 128,
+      "sha256": "47d6fe4ad9a1addaa23912f497e0fe5e9cdb073fc5113045f405be6d5e8b9504"
+    },
+    {
+      "path": "run/candidate-none-wave-metal/metal-resource-allocations-export-console.txt",
+      "bytes": 135,
+      "sha256": "73c295ab489fffb7e32bc98b9888860c093648c2c8a9e599b738d47beadc63d5"
+    },
+    {
+      "path": "run/candidate-none-wave-metal/metal-resource-allocations.xml.gz",
+      "bytes": 266686,
+      "sha256": "7992648a21999481d4c2e9d4a04a6cc5b9fe13ef3f2500dfd20808fb975e122d"
+    },
+    {
+      "path": "run/candidate-none-wave-metal/owned-gpu-intervals.json",
+      "bytes": 882884,
+      "sha256": "02928acbf522ab1dd30189b09f47f0c6dc9aed8cb4561bfe55d3ee4719736801"
+    },
+    {
+      "path": "run/candidate-none-wave-metal/record-console.txt",
+      "bytes": 280,
+      "sha256": "131e236210ccf52d1d553a264385764cd7b0593fb912ee0bc6ef7ebdc55d7c71"
+    },
+    {
+      "path": "run/candidate-none-wave-metal/result.json",
+      "bytes": 2965,
+      "sha256": "e72a65cee5f382a8583b2a1339bcbc5e4bb295c178f8c5109cbd4b1f56731547"
+    },
+    {
+      "path": "run/candidate-none-wave-metal/toc-console.txt",
+      "bytes": 112,
+      "sha256": "0b9d686743f06956f234d94f5f82ecf3ba368d618436ced88ba98023e0bc5ff0"
+    },
+    {
+      "path": "run/candidate-none-wave-metal/toc.sanitized.xml",
+      "bytes": 31560,
+      "sha256": "9f9af177f685a2bab9f295b8179ea838b301fc0ac867aa21b0c39c51a7962c65"
+    },
+    {
+      "path": "run/candidate-none-wave.configuration.json",
+      "bytes": 893,
+      "sha256": "8f8ae1d411828b8b3abc0302a89196d62c40a01b11295affebbbcecb45a44704"
+    },
+    {
+      "path": "run/candidate-restart/app-console.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "run/candidate-restart/exit.json",
+      "bytes": 65,
+      "sha256": "9e92a8a727804ce31f68cc1c874e5bed32f2b3c166a464560890a06225b8dcc6"
+    },
+    {
+      "path": "run/candidate-restart/launch.json",
+      "bytes": 5894,
+      "sha256": "e5337e2ed8921c0e360ba6a0bdb87128c71d1acc12a7f348c5a7cda17376400a"
+    },
+    {
+      "path": "run/candidate-restart/processes-before-launch.txt",
+      "bytes": 97749,
+      "sha256": "21b78c6b48ad5719ce42a6a6c945b5540a99cfab635eb1268ba7a0b8ea96cef8"
+    },
+    {
+      "path": "run/candidate-three-launch/app-console.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "run/candidate-three-launch/exit.json",
+      "bytes": 65,
+      "sha256": "69f1c05255ef28544b86ca76b927376b0678b9e4cbf9523c4fcc7e32168583ec"
+    },
+    {
+      "path": "run/candidate-three-launch/launch.json",
+      "bytes": 5894,
+      "sha256": "30b117eeb8ac46caa4b91e8350217989c55b5c67551e1bc8ffdf022dbaf7a4b3"
+    },
+    {
+      "path": "run/candidate-three-launch/processes-before-launch.txt",
+      "bytes": 103359,
+      "sha256": "194f6af493cda1d274402dec0920ac671969b9986bae8551f362b5211556f518"
+    },
+    {
+      "path": "run/candidate-three-setup-launch/app-console.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "run/candidate-three-setup-launch/exit.json",
+      "bytes": 65,
+      "sha256": "499da78e5c82914c36d4411c34cc288f94e0c066467ca2655ec7100f2898930a"
+    },
+    {
+      "path": "run/candidate-three-setup-launch/launch.json",
+      "bytes": 5894,
+      "sha256": "2e563a547fe83c13e6c89e5075f4ac74abd755f1975ba883b65110f323c1d441"
+    },
+    {
+      "path": "run/candidate-three-setup-launch/processes-before-launch.txt",
+      "bytes": 100821,
+      "sha256": "96d721835a6ca769de777c8251c2365b58e7a58817729132bb99c80c44b63149"
+    },
+    {
+      "path": "run/candidate-three-slots-earth-cpu/result.json",
+      "bytes": 15816,
+      "sha256": "fd6d89d64fc8cec291bdec7a29b9c25bfc651b8daa4c35ad7e1e12d78d63a9da"
+    },
+    {
+      "path": "run/candidate-three-slots-earth-metal/analysis-console.txt",
+      "bytes": 1896,
+      "sha256": "f6f8cf1ada4682593437c9b498ba1180f2b85e26482c7ed6abf23cc1ef3d651d"
+    },
+    {
+      "path": "run/candidate-three-slots-earth-metal/analysis.json",
+      "bytes": 1896,
+      "sha256": "f6f8cf1ada4682593437c9b498ba1180f2b85e26482c7ed6abf23cc1ef3d651d"
+    },
+    {
+      "path": "run/candidate-three-slots-earth-metal/metal-gpu-intervals-export-console.txt",
+      "bytes": 136,
+      "sha256": "0a72d415bac2b0906409f836674f1274e6fb809b435d27da1e73d43524b96cee"
+    },
+    {
+      "path": "run/candidate-three-slots-earth-metal/metal-resource-allocations-export-console.txt",
+      "bytes": 143,
+      "sha256": "3069d80f78243d7a94b73b5364ff0eae662f4c0185259ccc87328cf4c70e8426"
+    },
+    {
+      "path": "run/candidate-three-slots-earth-metal/metal-resource-allocations.xml.gz",
+      "bytes": 99706,
+      "sha256": "11a8d1ed2b9cd69141f7f7507ea29d03faa5f0428deb643e610d57f442bab406"
+    },
+    {
+      "path": "run/candidate-three-slots-earth-metal/owned-gpu-intervals.json",
+      "bytes": 560511,
+      "sha256": "326765fb8ceda982c12a19d96e0a95e025cb5616c430b13721c5bfd02961d94b"
+    },
+    {
+      "path": "run/candidate-three-slots-earth-metal/record-console.txt",
+      "bytes": 280,
+      "sha256": "ad44fe8029e00c2f03d5b8b2d18d8c9a8f90af85d36de0cfa351c2c4b41137c6"
+    },
+    {
+      "path": "run/candidate-three-slots-earth-metal/result.json",
+      "bytes": 4637,
+      "sha256": "d72d9e041121da815b6903df72fd4c8e3b6a5bf39f87718807c59344c5713ec5"
+    },
+    {
+      "path": "run/candidate-three-slots-earth-metal/toc-console.txt",
+      "bytes": 120,
+      "sha256": "a360ee4b33bd89e5c87565d7389e6d0c658cf4b9308eddbc757e05fe436d202e"
+    },
+    {
+      "path": "run/candidate-three-slots-earth-metal/toc.sanitized.xml",
+      "bytes": 31560,
+      "sha256": "db3f48fcaabef9f0364596078e80492fe859779f7049607b2e2e60b65b24bb78"
+    },
+    {
+      "path": "run/candidate-three-slots-earth.configuration.json",
+      "bytes": 2459,
+      "sha256": "e7c43eb0d5d6540eae3749f72b7da7d2c8760779b82aaca32f6d8844897235e5"
+    },
+    {
+      "path": "run/candidate-three-slots-spatial-cpu/result.json",
+      "bytes": 15843,
+      "sha256": "fce1871eff3b70c0f1303536c279772ba11684eb70545dd70ad19ae76e9752dd"
+    },
+    {
+      "path": "run/candidate-three-slots-spatial-metal/analysis-console.txt",
+      "bytes": 1897,
+      "sha256": "ab485067274307680a5934f6c6eeed5a719b9da544064d8e69491f4ec26efccb"
+    },
+    {
+      "path": "run/candidate-three-slots-spatial-metal/analysis.json",
+      "bytes": 1897,
+      "sha256": "ab485067274307680a5934f6c6eeed5a719b9da544064d8e69491f4ec26efccb"
+    },
+    {
+      "path": "run/candidate-three-slots-spatial-metal/metal-gpu-intervals-export-console.txt",
+      "bytes": 138,
+      "sha256": "b77777971a052d8fc13fff89cf12f4c00eb3a5af4d93f0df24316a15afb871f4"
+    },
+    {
+      "path": "run/candidate-three-slots-spatial-metal/metal-resource-allocations-export-console.txt",
+      "bytes": 145,
+      "sha256": "cda1f7904e502720bfce0111709bba48391981d76488f1cf86cdd7e94731c5fd"
+    },
+    {
+      "path": "run/candidate-three-slots-spatial-metal/metal-resource-allocations.xml.gz",
+      "bytes": 99878,
+      "sha256": "29049c2b6d33f69de2da74740520160e935c147a20e32d37ba66a6a6687ac9c4"
+    },
+    {
+      "path": "run/candidate-three-slots-spatial-metal/owned-gpu-intervals.json",
+      "bytes": 552519,
+      "sha256": "fe11dc0d7dc7466d4e4754a1fb87a1421f1985b69e08d1d804d19c101a523a69"
+    },
+    {
+      "path": "run/candidate-three-slots-spatial-metal/record-console.txt",
+      "bytes": 280,
+      "sha256": "ad44fe8029e00c2f03d5b8b2d18d8c9a8f90af85d36de0cfa351c2c4b41137c6"
+    },
+    {
+      "path": "run/candidate-three-slots-spatial-metal/result.json",
+      "bytes": 4645,
+      "sha256": "fad734d5530bba8e3936622684bae3f73d95dcc73f9610d18b523094b2864cae"
+    },
+    {
+      "path": "run/candidate-three-slots-spatial-metal/toc-console.txt",
+      "bytes": 122,
+      "sha256": "f57a6b38d1a6f744bca6e4ff7ffd39b4b7c7eb698379d46afc33fa1554ac7885"
+    },
+    {
+      "path": "run/candidate-three-slots-spatial-metal/toc.sanitized.xml",
+      "bytes": 31560,
+      "sha256": "45a520565be66e5c23975cc2c3cddf9e4aca50d1ff4e46436f7cb2d68802a68f"
+    },
+    {
+      "path": "run/candidate-three-slots-spatial.configuration.json",
+      "bytes": 2465,
+      "sha256": "49c504cc5d650ac9364c196787bb9b19e80cf1c0daa74550c1a99faff465046b"
+    },
+    {
+      "path": "run/candidate-three-slots-wave-cpu/result.json",
+      "bytes": 15553,
+      "sha256": "9dd7ea5f3d91c4026d1652ed49410ac0a941407995024fa127fceccf18f825ba"
+    },
+    {
+      "path": "run/candidate-three-slots-wave-metal/analysis-console.txt",
+      "bytes": 1894,
+      "sha256": "3d04dde5b3bd3288c6bf0e156e30ca83658591aada0a8ae1a7662cbf61bef204"
+    },
+    {
+      "path": "run/candidate-three-slots-wave-metal/analysis.json",
+      "bytes": 1894,
+      "sha256": "3d04dde5b3bd3288c6bf0e156e30ca83658591aada0a8ae1a7662cbf61bef204"
+    },
+    {
+      "path": "run/candidate-three-slots-wave-metal/metal-gpu-intervals-export-console.txt",
+      "bytes": 135,
+      "sha256": "a09469feb540c1e5b95e668021e72a71e9f829b5e84b0902de46205470bf8ae4"
+    },
+    {
+      "path": "run/candidate-three-slots-wave-metal/metal-resource-allocations-export-console.txt",
+      "bytes": 142,
+      "sha256": "d01f112586727764462bd7803c13011fae9be4528d971b55f45b3b5788611262"
+    },
+    {
+      "path": "run/candidate-three-slots-wave-metal/metal-resource-allocations.xml.gz",
+      "bytes": 390543,
+      "sha256": "7de5ebbe4eadf467c88305b233680cec948a520164697961181a1283c341540e"
+    },
+    {
+      "path": "run/candidate-three-slots-wave-metal/owned-gpu-intervals.json",
+      "bytes": 1165511,
+      "sha256": "14e413e99aaeb3386d6b581711d70cbd5bd79fdb732cccf16f3b5de92ed759e0"
+    },
+    {
+      "path": "run/candidate-three-slots-wave-metal/record-console.txt",
+      "bytes": 434,
+      "sha256": "f2c7e281c60299721449ad1d871165dbcd5816c61906e7d4bb568448f8016380"
+    },
+    {
+      "path": "run/candidate-three-slots-wave-metal/result.json",
+      "bytes": 4406,
+      "sha256": "9ae4ea20ab68e48a00952f6ef3eee2fb6e82167e434baf951d74c704df7ab96e"
+    },
+    {
+      "path": "run/candidate-three-slots-wave-metal/toc-console.txt",
+      "bytes": 119,
+      "sha256": "064793f936a2042028aa1f49dd22ac51621734e3efdcfe912398fe4157c04063"
+    },
+    {
+      "path": "run/candidate-three-slots-wave-metal/toc.sanitized.xml",
+      "bytes": 31361,
+      "sha256": "89147f05f140c460a826feadc5e0242552ad047d2ac03992044b5f446fcb7154"
+    },
+    {
+      "path": "run/candidate-three-slots-wave.configuration.json",
+      "bytes": 2237,
+      "sha256": "7632428ad3cdb6d5fa365219a1e90ccbc925fb33210dda0c6e7f6f38a1feeb8b"
+    },
+    {
+      "path": "run/core-animation-options.json",
+      "bytes": 258,
+      "sha256": "ff49de8280c961c035bc21ea9bdae51a888b8c21657f1f8f9cf3fcdd4e734828"
+    },
+    {
+      "path": "run/game-options.json",
+      "bytes": 319,
+      "sha256": "62db42d38e174906b11626d5e49a75bde9956e0ade5338d700d7a6831c8692ab"
+    },
+    {
+      "path": "run/gpu-interval-export-console.txt",
+      "bytes": 112,
+      "sha256": "ee3aa2c668c7f7218a30871744c4fb91f17c7f3f514b55f1092f1911deb88858"
+    },
+    {
+      "path": "run/gpu-resource-export-console.txt",
+      "bytes": 123,
+      "sha256": "808a2276ad539821d94d7fa56e0bc77607e54df930754758449ff73d48c0b5f7"
+    },
+    {
+      "path": "run/metal-options.json",
+      "bytes": 259,
+      "sha256": "b4e416bd834c83bb96498d78160e80dcfa816ef2372e002b220c7b297705a0b5"
+    },
+    {
+      "path": "run/plan-before-run.json",
+      "bytes": 2781,
+      "sha256": "16afedcf16d7147088260d1e56d9e93612d4151ffd138151300f0db7e57268ff"
+    },
+    {
+      "path": "run/reference-earth-ca-discovery-console.txt",
+      "bytes": 443,
+      "sha256": "66518eaa2b7fc7336091b53cf8f7287fe15ae6353c397d41f45f48d384300a39"
+    },
+    {
+      "path": "run/reference-earth-discovery-console.txt",
+      "bytes": 300,
+      "sha256": "4cc726056a6e74b8696377d9afea01c0284ed7b418a0b89209ae148f3b0de5fb"
+    },
+    {
+      "path": "run/reference-earth-discovery-export-console.txt",
+      "bytes": 116,
+      "sha256": "d3b3bb1d005ffa7f6fd8683766bf71990e85878f814330af457d6ecfd07180ac"
+    },
+    {
+      "path": "run/reference-earth-discovery-resource-export-console.txt",
+      "bytes": 127,
+      "sha256": "8e9a39db06b085df15b463c90503a30a1085f7f5490f92a230874b9004855f99"
+    },
+    {
+      "path": "run/reference-earth-discovery-toc.sanitized.xml",
+      "bytes": 25126,
+      "sha256": "bda39045b5e57c0b386ea24d7394665ece19a332df0aadc5e8edc74157aef4c1"
+    },
+    {
+      "path": "run/reference-earth-gpu-discovery-console.txt",
+      "bytes": 299,
+      "sha256": "264ec80c79e4fe2e5c350ac5b254270f863129b56c335c3ce6ca85512309baa3"
+    },
+    {
+      "path": "run/reference-launch/app-console.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "run/reference-launch/exit.json",
+      "bytes": 65,
+      "sha256": "6686003c1ce16851a4030764b1f473b8bf460dc26f03ee4f8631989f13c3bb37"
+    },
+    {
+      "path": "run/reference-launch/launch.json",
+      "bytes": 7277,
+      "sha256": "d3b623d540f0a651ef3a3baf6936926bfc6ddea82ad58604edf3504db5c68e85"
+    },
+    {
+      "path": "run/reference-launch/processes-before-launch.txt",
+      "bytes": 97904,
+      "sha256": "aab2bb8fc787dcb873a3f8e74e127f97cc85bbf5f9b903fe8ad6e91f22246b46"
+    },
+    {
+      "path": "run/reference-none-earth-cpu/result.json",
+      "bytes": 14146,
+      "sha256": "5282ed874e4122f43f774f62869f0ca355008e27e1d88185eb2bcdf39aead12d"
+    },
+    {
+      "path": "run/reference-none-earth-metal/analysis-console.txt",
+      "bytes": 1882,
+      "sha256": "c671dfc43a79c3e31fd6ae182bc1798451f206a11bbca3fbe991118079bd0ad8"
+    },
+    {
+      "path": "run/reference-none-earth-metal/analysis.json",
+      "bytes": 1882,
+      "sha256": "c671dfc43a79c3e31fd6ae182bc1798451f206a11bbca3fbe991118079bd0ad8"
+    },
+    {
+      "path": "run/reference-none-earth-metal/metal-gpu-intervals-export-console.txt",
+      "bytes": 129,
+      "sha256": "4b113ffde598e6f0fe806ff27780d12df48f97d1bda5ae01a5e8170ade51ceda"
+    },
+    {
+      "path": "run/reference-none-earth-metal/metal-resource-allocations-export-console.txt",
+      "bytes": 136,
+      "sha256": "6bbf93e6c47421d60d7294ff00832e1fbcb82f285a5728635b19c4c5b296ead4"
+    },
+    {
+      "path": "run/reference-none-earth-metal/metal-resource-allocations.xml.gz",
+      "bytes": 55042,
+      "sha256": "e9c00da767f870de72b4c5fb39dab2c86afabde36d0ae27ea050d482c3c51b3b"
+    },
+    {
+      "path": "run/reference-none-earth-metal/owned-gpu-intervals.json",
+      "bytes": 234072,
+      "sha256": "9fd8e85bf9ff5da8d3add7305157c004f271b49bce365d7dc999008d6e73c724"
+    },
+    {
+      "path": "run/reference-none-earth-metal/record-console.txt",
+      "bytes": 280,
+      "sha256": "1e5254c09f30d52c20c1ac136eda30c7964af0dfed286f598f7549f5cbf4f181"
+    },
+    {
+      "path": "run/reference-none-earth-metal/result.json",
+      "bytes": 2959,
+      "sha256": "3776dc0d25d1e32c87a08b906441909b61a17a90cfd0ff351f397f3ee82c1d8f"
+    },
+    {
+      "path": "run/reference-none-earth-metal/toc-console.txt",
+      "bytes": 113,
+      "sha256": "986c06ff736b43d4a872a601f6ce02e72d075e8e1f64ad1a011edad2c330dd04"
+    },
+    {
+      "path": "run/reference-none-earth-metal/toc.sanitized.xml",
+      "bytes": 31562,
+      "sha256": "5a1aa2cf99f772e932b7368c3c8de3bc101b79c5eac7fdf5534e71047cf416df"
+    },
+    {
+      "path": "run/reference-none-earth.configuration.json",
+      "bytes": 888,
+      "sha256": "cc1e600aaa74baadc503e534ca9a2a67b0a8ef67f1dc42b81a9abef36cab89ac"
+    },
+    {
+      "path": "run/reference-none-spatial-cpu/result.json",
+      "bytes": 14136,
+      "sha256": "f44b6db32a17022f78d560819a824e41183fd841c5f06166d32f7adba16f3448"
+    },
+    {
+      "path": "run/reference-none-spatial-metal/analysis-console.txt",
+      "bytes": 1884,
+      "sha256": "ae51e5b3464f74a6f61c19018ac6cc86fc7410d06593f2d105b9c426971b11dc"
+    },
+    {
+      "path": "run/reference-none-spatial-metal/analysis.json",
+      "bytes": 1884,
+      "sha256": "ae51e5b3464f74a6f61c19018ac6cc86fc7410d06593f2d105b9c426971b11dc"
+    },
+    {
+      "path": "run/reference-none-spatial-metal/metal-gpu-intervals-export-console.txt",
+      "bytes": 131,
+      "sha256": "a3c79510e6a92f91891eebd2a04ed9574c5d2dd3ac222ce4b3e962bb110258ee"
+    },
+    {
+      "path": "run/reference-none-spatial-metal/metal-resource-allocations-export-console.txt",
+      "bytes": 138,
+      "sha256": "d55856cbbb7687214c07b56df63e9c4631fbf61caaa2ddd3ba2e76bf73dd47dd"
+    },
+    {
+      "path": "run/reference-none-spatial-metal/metal-resource-allocations.xml.gz",
+      "bytes": 56450,
+      "sha256": "e519acfbc23f38bcbe0cec8c084ea602a2fdbcbd0443a20e641c3ce692dc040f"
+    },
+    {
+      "path": "run/reference-none-spatial-metal/owned-gpu-intervals.json",
+      "bytes": 235639,
+      "sha256": "f2783f485bf2a455ea95a1d465a91b8f515f12b3a96a0dabca590d414c5fecc3"
+    },
+    {
+      "path": "run/reference-none-spatial-metal/record-console.txt",
+      "bytes": 280,
+      "sha256": "1e5254c09f30d52c20c1ac136eda30c7964af0dfed286f598f7549f5cbf4f181"
+    },
+    {
+      "path": "run/reference-none-spatial-metal/result.json",
+      "bytes": 2965,
+      "sha256": "a2a6ade390065893932e419166c35fdfe67ee27cdcfba78596910e4e808ef915"
+    },
+    {
+      "path": "run/reference-none-spatial-metal/toc-console.txt",
+      "bytes": 115,
+      "sha256": "b4e1f8a7ca52cbb7ca268d83dc218d6711a70c19c0b1eb5182b336108f01402f"
+    },
+    {
+      "path": "run/reference-none-spatial-metal/toc.sanitized.xml",
+      "bytes": 31562,
+      "sha256": "100d5e05ecdfb86c2619bac111bfc7997fedc2c1dd5b800c0aaf494b0edb9800"
+    },
+    {
+      "path": "run/reference-none-spatial.configuration.json",
+      "bytes": 892,
+      "sha256": "0356ea4a6f4c4db9acbc9f4608d9fedb76813717af1ef9445cc594df1329c5e3"
+    },
+    {
+      "path": "run/reference-none-wave-cpu/result.json",
+      "bytes": 1972,
+      "sha256": "b43b44306d75cff7a414de83e2d92d59628b3108ef4f0fb512a1d47cedd464e6"
+    },
+    {
+      "path": "run/reference-none-wave-cpu-attempt2/result.json",
+      "bytes": 14165,
+      "sha256": "85cdeb4b505313362a89f837e5623b94b12caa7392424c09a91854b59193ed43"
+    },
+    {
+      "path": "run/reference-none-wave-metal/analysis-console.txt",
+      "bytes": 1885,
+      "sha256": "dd2c7c9185514fd17e58288f7e1a94bc3939dd33a1dbb94a6b7d3889a3e014ff"
+    },
+    {
+      "path": "run/reference-none-wave-metal/analysis.json",
+      "bytes": 1885,
+      "sha256": "dd2c7c9185514fd17e58288f7e1a94bc3939dd33a1dbb94a6b7d3889a3e014ff"
+    },
+    {
+      "path": "run/reference-none-wave-metal/metal-gpu-intervals-export-console.txt",
+      "bytes": 128,
+      "sha256": "b48d47692e1e9ae631bc840047cd2e56c02472b847c86c83785d0821817a0757"
+    },
+    {
+      "path": "run/reference-none-wave-metal/metal-resource-allocations-export-console.txt",
+      "bytes": 135,
+      "sha256": "67a1c8044ae3eb3319cc7cdaf138c69ec6c4e9e1512f6a2df937f2aba68b9d96"
+    },
+    {
+      "path": "run/reference-none-wave-metal/metal-resource-allocations.xml.gz",
+      "bytes": 266924,
+      "sha256": "1a769b26b75f1d398d54e686f1ef003599536413217d33f36dc1fbef61d8d52d"
+    },
+    {
+      "path": "run/reference-none-wave-metal/owned-gpu-intervals.json",
+      "bytes": 881419,
+      "sha256": "ad61d414a38e14cd969e1bf94c6e3f9a847fb1301d9f0ec63d50c0d5955d76c7"
+    },
+    {
+      "path": "run/reference-none-wave-metal/record-console.txt",
+      "bytes": 280,
+      "sha256": "1e5254c09f30d52c20c1ac136eda30c7964af0dfed286f598f7549f5cbf4f181"
+    },
+    {
+      "path": "run/reference-none-wave-metal/result.json",
+      "bytes": 2956,
+      "sha256": "e7142b04bc16be32ca78a4e7b733dcdcdf757007ab43660a041c1796332eabd5"
+    },
+    {
+      "path": "run/reference-none-wave-metal/toc-console.txt",
+      "bytes": 112,
+      "sha256": "dd3a795f5a9910d06c95a7644712caf88835df8cdd1b8068f7a50094ede09ba5"
+    },
+    {
+      "path": "run/reference-none-wave-metal/toc.sanitized.xml",
+      "bytes": 31562,
+      "sha256": "42991f6db76adb6b11a86fceb93e0cadf006f9075b4b43a012c0261d47ae9980"
+    },
+    {
+      "path": "run/reference-none-wave.configuration.json",
+      "bytes": 886,
+      "sha256": "f78168f525b8ff014482d2552518aca25d32a409bd66a20890be58c4b9b90303"
+    },
+    {
+      "path": "run/trace-discovery-before-run.json",
+      "bytes": 501,
+      "sha256": "86e7b658edd519f86a5226fce5b763179be307dcddecc750d0b38b773297d7e4"
+    },
+    {
+      "path": "run/ui/candidate-no-plugins.ax.txt",
+      "bytes": 143,
+      "sha256": "678c9f24036d274339db58a4e571d6a66cb2b4c7bb628cd1825b605f65fb9d7a"
+    },
+    {
+      "path": "run/ui/candidate-no-plugins.full.ax.txt",
+      "bytes": 1801,
+      "sha256": "8173dbd6dfd81009f97dbc3b5702a0b0b752abc83d424389d27e350e53b3fc8e"
+    },
+    {
+      "path": "run/ui/candidate-none-audio-start.ax.txt",
+      "bytes": 2448,
+      "sha256": "e2831763d5fbf6b9816cb913e6447add58dee8c208d81720f3b293ae835fb614"
+    },
+    {
+      "path": "run/ui/candidate-none-earth-after.ax.txt",
+      "bytes": 1487,
+      "sha256": "ca556c7be4e30fcfa789a09489f9ee19844558c7c661ae1857fdaa4223b7b951"
+    },
+    {
+      "path": "run/ui/candidate-none-earth-before.ax.txt",
+      "bytes": 1485,
+      "sha256": "ea159ff047ce9703ddf17cfc784d80ae8934566d0a315ceab31713ddd93e4052"
+    },
+    {
+      "path": "run/ui/candidate-none-earth-before.png",
+      "bytes": 195904,
+      "sha256": "3224790b8398b7f78d4dd7a8340fe8c037de68c3f4cf81f90bab009f6874d0db"
+    },
+    {
+      "path": "run/ui/candidate-none-earth-metal-after.ax.txt",
+      "bytes": 1487,
+      "sha256": "e86ea99fdd2292ae3559978454000e08db22638d75d8af401657295c517c4c14"
+    },
+    {
+      "path": "run/ui/candidate-none-full-player.ax.txt",
+      "bytes": 1440,
+      "sha256": "1231b23c8e8580d8d6316aafa1b07fbf33e5927f731133a60489983c4d140193"
+    },
+    {
+      "path": "run/ui/candidate-none-home-play.ax.txt",
+      "bytes": 2383,
+      "sha256": "51517cff9f44f0db82567efbe04b73d4b946932b7ca75dcef0fa3ca742e8ce86"
+    },
+    {
+      "path": "run/ui/candidate-none-home-queue-check.ax.txt",
+      "bytes": 2448,
+      "sha256": "e2831763d5fbf6b9816cb913e6447add58dee8c208d81720f3b293ae835fb614"
+    },
+    {
+      "path": "run/ui/candidate-none-home.ax.txt",
+      "bytes": 2295,
+      "sha256": "cabca6ab18f541a0f29d543d152ce9931aa4aae5980324e0a1371f704fd4e4da"
+    },
+    {
+      "path": "run/ui/candidate-none-library-queue-selected.ax.txt",
+      "bytes": 2448,
+      "sha256": "e2831763d5fbf6b9816cb913e6447add58dee8c208d81720f3b293ae835fb614"
+    },
+    {
+      "path": "run/ui/candidate-none-settings-return.ax.txt",
+      "bytes": 7084,
+      "sha256": "0e507a53f1ebdc8c3e9ad8d7f98c3c6afe934f972c4f8228c7dc5f1ae9030f63"
+    },
+    {
+      "path": "run/ui/candidate-none-settings.ax.txt",
+      "bytes": 7084,
+      "sha256": "0e507a53f1ebdc8c3e9ad8d7f98c3c6afe934f972c4f8228c7dc5f1ae9030f63"
+    },
+    {
+      "path": "run/ui/candidate-none-slots.ax.txt",
+      "bytes": 1801,
+      "sha256": "8173dbd6dfd81009f97dbc3b5702a0b0b752abc83d424389d27e350e53b3fc8e"
+    },
+    {
+      "path": "run/ui/candidate-none-spatial-after.ax.txt",
+      "bytes": 1441,
+      "sha256": "c05787c452132d9256672a9c7a344a4ccc598d41dea5db8b9fcc776e1162e665"
+    },
+    {
+      "path": "run/ui/candidate-none-spatial-before.ax.txt",
+      "bytes": 1441,
+      "sha256": "38d8f74dda136ae4dc7abb123e0878d5ab7de770175124fd71be63fa65b555e6"
+    },
+    {
+      "path": "run/ui/candidate-none-spatial-metal-after.ax.txt",
+      "bytes": 1441,
+      "sha256": "e0a47301001283d09e54d08f56c3ac09a4bbaa6ca4b06e8bceb38558f6d816df"
+    },
+    {
+      "path": "run/ui/candidate-none-spatial-metal-before.ax.txt",
+      "bytes": 1441,
+      "sha256": "25e54d20e568f89eaad343e5aeea82924562552cf15c505ef2a91a41af13031c"
+    },
+    {
+      "path": "run/ui/candidate-none-wave-after.ax.txt",
+      "bytes": 1504,
+      "sha256": "b2420b2540afb0e50d1df6e531bdf6640b6b709d0b74d4e08c20d3b82a1e963a"
+    },
+    {
+      "path": "run/ui/candidate-none-wave-before-final.ax.txt",
+      "bytes": 1504,
+      "sha256": "a05c8adc3312f67f16b320f1b46cb5e49dd8a431b58c5a946ee55765523477c1"
+    },
+    {
+      "path": "run/ui/candidate-none-wave-before.ax.txt",
+      "bytes": 1494,
+      "sha256": "ef406c9b0c3455bef3d72dc2618aab2417fa6c1521eb5ae4affdacbd9deada1f"
+    },
+    {
+      "path": "run/ui/candidate-none-wave-before.png",
+      "bytes": 155293,
+      "sha256": "3ff965be40acd06f96cfaf34bee79f788e66781a4e5588b7423c2845f031c658"
+    },
+    {
+      "path": "run/ui/candidate-none-wave-metal-after.ax.txt",
+      "bytes": 1497,
+      "sha256": "f0dfbbf744da59b95b33cee5880a9a0b04e492f9820a0f92b8c53536f0b97603"
+    },
+    {
+      "path": "run/ui/candidate-none-wave-metal-before.ax.txt",
+      "bytes": 1497,
+      "sha256": "5934d3a0e1719e971e3592b1da598e5d70ee807158fe9eaf73d3b55ca18ecc1b"
+    },
+    {
+      "path": "run/ui/candidate-quality-confirmed.ax.txt",
+      "bytes": 288,
+      "sha256": "42816b86885e21d03684b9d2e69b2da989fdd2369f15940a9d7aef9786b310be"
+    },
+    {
+      "path": "run/ui/candidate-restarted-settings.ax.txt",
+      "bytes": 189,
+      "sha256": "ea8f560ac824a5da7b8c90b6c45e5c257965836ea8f129c08dd028bec089b8d6"
+    },
+    {
+      "path": "run/ui/candidate-restarted-settings.full.ax.txt",
+      "bytes": 7084,
+      "sha256": "0e507a53f1ebdc8c3e9ad8d7f98c3c6afe934f972c4f8228c7dc5f1ae9030f63"
+    },
+    {
+      "path": "run/ui/candidate-settings.ax.txt",
+      "bytes": 309,
+      "sha256": "4da0c940d120fef9b17b3cbf8b2ba6b216da470b0958666456b5ec01de1622d8"
+    },
+    {
+      "path": "run/ui/candidate-three-audio-start.ax.txt",
+      "bytes": 2448,
+      "sha256": "e2831763d5fbf6b9816cb913e6447add58dee8c208d81720f3b293ae835fb614"
+    },
+    {
+      "path": "run/ui/candidate-three-home.ax.txt",
+      "bytes": 2383,
+      "sha256": "51517cff9f44f0db82567efbe04b73d4b946932b7ca75dcef0fa3ca742e8ce86"
+    },
+    {
+      "path": "run/ui/candidate-three-settings.ax.txt",
+      "bytes": 7074,
+      "sha256": "bef03a117446b1c32dbdf6982bd098611d7ea5e37923604d09ed5bef83d889ac"
+    },
+    {
+      "path": "run/ui/candidate-three-slots-earth-after.ax.txt",
+      "bytes": 1487,
+      "sha256": "addf5171e90f7d898d29156b080c343559f88de1776885476b8d59b3cb5d2efd"
+    },
+    {
+      "path": "run/ui/candidate-three-slots-earth-before.ax.txt",
+      "bytes": 1487,
+      "sha256": "1b4b53493a13faab0f3d4267102b579bf39c25b7d48791e0758862adc198975c"
+    },
+    {
+      "path": "run/ui/candidate-three-slots-earth-before.png",
+      "bytes": 199705,
+      "sha256": "2514778c05860ac1f8b031cfeb915a4b2fb7cc0aa29033d6098e9ad3818475c2"
+    },
+    {
+      "path": "run/ui/candidate-three-slots-earth-compatibility.ax.txt",
+      "bytes": 3076,
+      "sha256": "f27a9b8cd283d1a66ac87ed1e6eaccef4a8f0c55cadae36b25432a3facb0f6f9"
+    },
+    {
+      "path": "run/ui/candidate-three-slots-earth-metal-after.ax.txt",
+      "bytes": 1487,
+      "sha256": "af2298527b777509124431dd75fe2d7ffb31e3815a93d0da659a95838ab71c3d"
+    },
+    {
+      "path": "run/ui/candidate-three-slots-earth-ready-before.ax.txt",
+      "bytes": 1487,
+      "sha256": "c23b0377f2c860256bf8d17058956d29a63dacc7feb67aacd78555c5f2f35e17"
+    },
+    {
+      "path": "run/ui/candidate-three-slots-final-slots.ax.txt",
+      "bytes": 2966,
+      "sha256": "4d6b0ce1856e562d61603a0412d89b639dd80362163712a7d0a181cd3609b8e7"
+    },
+    {
+      "path": "run/ui/candidate-three-slots-spatial-after.ax.txt",
+      "bytes": 1441,
+      "sha256": "0536fa4520d84fedcaa00b2ad30b99ff5923664b4fe515ce5f0c3649d96c1b68"
+    },
+    {
+      "path": "run/ui/candidate-three-slots-spatial-before.ax.txt",
+      "bytes": 1440,
+      "sha256": "733b374f1f49817baa5fd1556a1a0bd53c3b4e7b746e84e869ff16448fcf4a93"
+    },
+    {
+      "path": "run/ui/candidate-three-slots-spatial-compatibility.ax.txt",
+      "bytes": 3076,
+      "sha256": "f27a9b8cd283d1a66ac87ed1e6eaccef4a8f0c55cadae36b25432a3facb0f6f9"
+    },
+    {
+      "path": "run/ui/candidate-three-slots-spatial-metal-after.ax.txt",
+      "bytes": 1441,
+      "sha256": "c146d85249ecc13cd41881fb09dd54d87004a7680f30c6842c68799f382e9969"
+    },
+    {
+      "path": "run/ui/candidate-three-slots-spatial-metal-before.ax.txt",
+      "bytes": 1441,
+      "sha256": "67620f823c6105a3132265277758d0ab6cdf1ebc33d74b37d5c04242b29d70e1"
+    },
+    {
+      "path": "run/ui/candidate-three-slots-spatial-ready-before.ax.txt",
+      "bytes": 1441,
+      "sha256": "9df93d61d7bd835293e12cfcba3f735039323f0ddd25db6ddf4d4cf94b2583d2"
+    },
+    {
+      "path": "run/ui/candidate-three-slots-wave-after.ax.txt",
+      "bytes": 1538,
+      "sha256": "cb5732ec5d4c8269d7bae7962ba89fb7333eb00d2b0f1df3eb1dc8b73f973d6e"
+    },
+    {
+      "path": "run/ui/candidate-three-slots-wave-metal-after.ax.txt",
+      "bytes": 1532,
+      "sha256": "ea54a62998ac23e748507fee89c120915705cb4fd2eb2fa7ac87437fc606a7a2"
+    },
+    {
+      "path": "run/ui/candidate-three-slots-wave-metal-before.ax.txt",
+      "bytes": 1532,
+      "sha256": "2b5cbe29cffa2dea808618f0141aab2b528ebf921c3c8de74c719eff49549ffe"
+    },
+    {
+      "path": "run/ui/candidate-three-slots.ax.txt",
+      "bytes": 2966,
+      "sha256": "4d6b0ce1856e562d61603a0412d89b639dd80362163712a7d0a181cd3609b8e7"
+    },
+    {
+      "path": "run/ui/candidate-three-wave-before.ax.txt",
+      "bytes": 1512,
+      "sha256": "21d0aa537918a4692246a4c84471a75b115c2378b384bc7606bc002a76f426c7"
+    },
+    {
+      "path": "run/ui/candidate-three-wave-before.png",
+      "bytes": 202141,
+      "sha256": "74d8a034301e48f4eec2d2ef475fe0d7f3e1e8fa017e54192e53508c27e7115a"
+    },
+    {
+      "path": "run/ui/candidate-three-wave-ready-before.ax.txt",
+      "bytes": 1538,
+      "sha256": "37b9fdbf562016ebe22f7ef3f5cd8d4283a276954ead204c288d91e8dc397c34"
+    },
+    {
+      "path": "run/ui/reference-audio-start.ax.txt",
+      "bytes": 2422,
+      "sha256": "39d6537819a34d607377ce0d670d7e9810cfc6b7a102e4c181635b76afe347c4"
+    },
+    {
+      "path": "run/ui/reference-full-player.ax.txt",
+      "bytes": 1391,
+      "sha256": "f525d91ea622c830bfc84a50c4d45e7dc60e0ee81dedf8a46f736c3c90a46968"
+    },
+    {
+      "path": "run/ui/reference-home.ax.txt",
+      "bytes": 2243,
+      "sha256": "0c88e72fe5e989842b9023171d260b914341a0a17f6bb74b06754f9d795ed42c"
+    },
+    {
+      "path": "run/ui/reference-none-earth-after.ax.txt",
+      "bytes": 1437,
+      "sha256": "4f44ab8d355261e5f3162ca4b3ca7f0335984bdc6d65dbff965ea4fa3bfc966e"
+    },
+    {
+      "path": "run/ui/reference-none-earth-before.ax.txt",
+      "bytes": 1437,
+      "sha256": "d8a85290f24746f3223512682e6e4b6290fa5043e054038301663c470a997dc8"
+    },
+    {
+      "path": "run/ui/reference-none-earth-before.png",
+      "bytes": 165221,
+      "sha256": "bd9443005fff94cd2e94fefe0e185de7dbe92063fb50f49ec4d8e7ad387f01d4"
+    },
+    {
+      "path": "run/ui/reference-none-earth-metal-after.ax.txt",
+      "bytes": 1349,
+      "sha256": "0fcea8264b551485def2de6e62d402ad7d0c287626916b526a138dfe670d9f09"
+    },
+    {
+      "path": "run/ui/reference-none-spatial-after.ax.txt",
+      "bytes": 1391,
+      "sha256": "19b05168779253d694c417b4e6e1f2ec175ed77e4c297e6d15f3eebee6a97e67"
+    },
+    {
+      "path": "run/ui/reference-none-spatial-before.ax.txt",
+      "bytes": 1391,
+      "sha256": "95c7649955e38013b224fa9a5e38f443b5de5672af3b858bffdb88c33bd5cfd5"
+    },
+    {
+      "path": "run/ui/reference-none-spatial-metal-after.ax.txt",
+      "bytes": 1391,
+      "sha256": "5efd7716384a95c6f472dcdf2ae60b14f6434159685a5db83bc3425836cb2503"
+    },
+    {
+      "path": "run/ui/reference-none-spatial-metal-before.ax.txt",
+      "bytes": 1391,
+      "sha256": "aa0be36968dd3070307a435f760b1adea7495b1cbda8b394b21e3111684981ee"
+    },
+    {
+      "path": "run/ui/reference-none-wave-after.ax.txt",
+      "bytes": 1429,
+      "sha256": "a13c6e98d33c2fb0caaa31b6bd68556e7bb643833b127f8fcc09f5fc942e906e"
+    },
+    {
+      "path": "run/ui/reference-none-wave-before.ax.txt",
+      "bytes": 1427,
+      "sha256": "28e796c76be5363d28d705683876313f0b25f4687946d77977ae4eba17efc865"
+    },
+    {
+      "path": "run/ui/reference-none-wave-before.png",
+      "bytes": 146447,
+      "sha256": "7c5336372447fdd63e83d09ff9ae1a020824196070d053560b8e6948f433e3a3"
+    },
+    {
+      "path": "run/ui/reference-none-wave-metal-after.ax.txt",
+      "bytes": 1429,
+      "sha256": "2c9cb9f83058dd3b181a0d2f2f89b6ccf762e21cff935056836af31504c08216"
+    },
+    {
+      "path": "run/ui/reference-none-wave-metal-before.ax.txt",
+      "bytes": 1428,
+      "sha256": "cf6c8efa3f11aac680564b661f2f843436394505e9461d684d88d8c0859c3d21"
+    },
+    {
+      "path": "run/ui/reference-picker-earth.ax.txt",
+      "bytes": 1455,
+      "sha256": "5191d2371f3cd34323830b4fcee2c6eb93cd153bdd18d5871fa246e63a36efce"
+    },
+    {
+      "path": "run/ui/reference-picker-spatial.ax.txt",
+      "bytes": 1483,
+      "sha256": "18cd15ef99117bc4a4cedf12e44093ccb232e089ff40bf6b2c0f952bcb65b9ad"
+    },
+    {
+      "path": "run/ui/reference-picker.ax.txt",
+      "bytes": 1454,
+      "sha256": "04812ab5c21bf1a0dfc98be0ec6b13799133994d9c3f6b6d9a085a287adcd8c8"
+    },
+    {
+      "path": "run/ui/reference-settings.ax.txt",
+      "bytes": 7222,
+      "sha256": "7baac01171364feb55fc71b5f6e589d961f8709ad92cdf75edee665f582c299c"
+    },
+    {
+      "path": "run/ui/reference-volume.ax.txt",
+      "bytes": 1574,
+      "sha256": "c695d05cb398e24bef385f05f0c894619cd36355799483c483b0c337822664b0"
+    },
+    {
+      "path": "run/ui/three-setup-approved.ax.txt",
+      "bytes": 4746,
+      "sha256": "5ed3c18d352d35a5f41f6962f40dc6465c634b6d7a8738c37e240b6386f41311"
+    },
+    {
+      "path": "run/ui/three-setup-confirm-import.ax.txt",
+      "bytes": 3992,
+      "sha256": "e4b7d6bf78cbbc0978685f3f01d7e286a1f98483b6e6cc4bf9770348b2ff8d71"
+    },
+    {
+      "path": "run/ui/three-setup-effect-selection.ax.txt",
+      "bytes": 4829,
+      "sha256": "35c4a21e6650ad29326b4ca62676663a27065459f291d0285ff243971650420f"
+    },
+    {
+      "path": "run/ui/three-setup-empty.ax.txt",
+      "bytes": 1691,
+      "sha256": "2868d437712e5c7540fdee23622a5dc2d36f4b66755d8d6a64ad6599b41736c0"
+    },
+    {
+      "path": "run/ui/three-setup-grants.ax.txt",
+      "bytes": 2870,
+      "sha256": "fc10e4d2abe172adeb26791068f4cbe73e2f86e198267f0e930419888aa55e4e"
+    },
+    {
+      "path": "run/ui/three-setup-import-dialog.ax.txt",
+      "bytes": 11995,
+      "sha256": "394ae9f5225d8e5753e2072b1604a003ad4712ea8c39fad7606b68de9e3a66cf"
+    },
+    {
+      "path": "run/ui/three-setup-imported-unapproved.ax.txt",
+      "bytes": 4746,
+      "sha256": "a7818918e9c4bf393272b4d62e962ba842da26db5658942512c157cfc37eec75"
+    },
+    {
+      "path": "run/ui/three-setup-lyrics-selection.ax.txt",
+      "bytes": 4874,
+      "sha256": "87dcc18474b9eb1b4732abd28c0609d8524f090fc9555828938bbecc5f197030"
+    },
+    {
+      "path": "run/ui/three-setup-saved-grants.ax.txt",
+      "bytes": 4746,
+      "sha256": "5ed3c18d352d35a5f41f6962f40dc6465c634b6d7a8738c37e240b6386f41311"
+    },
+    {
+      "path": "run/ui/three-setup-skin-selection.ax.txt",
+      "bytes": 4790,
+      "sha256": "cb40675a7ca700c1992b1db4ca8aecb015ab396569a4c0d42c7301b94f5c3757"
+    },
+    {
+      "path": "run/ui/three-setup-trial-approved.ax.txt",
+      "bytes": 4751,
+      "sha256": "1bf6b1cac71b0eb54c740357c709f301d9fc15037317718d38955e8b7a4ebbc0"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 15893,
+      "sha256": "8db7e2a32844b6240d0d6ea108c1108d2895fd11f6d7641ba80edec4b6fb658d"
+    },
+    {
+      "path": "verification.json",
+      "bytes": 1441,
+      "sha256": "086bd46cb9a679efdc886b5fe96a325e6185a607145babcefc4e0397e40bb3c0"
+    }
+  ]
+}

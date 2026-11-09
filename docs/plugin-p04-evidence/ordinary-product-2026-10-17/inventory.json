@@ -1,0 +1,70 @@
+{
+  "scope": "recursive evidence files except this evidence inventory",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 1338,
+      "sha256": "15a4d3dfa20b1058727d8f915e4db7aff62870c965a93ee129ee587497dea77a"
+    },
+    {
+      "path": "builder-console.txt",
+      "bytes": 4548,
+      "sha256": "532ac8bd4e591e01792d58013f10882336b05966903d9046a1c22dc043f9537d"
+    },
+    {
+      "path": "builder-source.mjs.txt",
+      "bytes": 5065,
+      "sha256": "3f6b0d4e5ac5a7ab49afa30e823c1d9914a5344413bab5723f6447a0feb43f5b"
+    },
+    {
+      "path": "codesign.txt",
+      "bytes": 271,
+      "sha256": "520a7d9bf9311ad8b720e12b810343ce1d01b965b290f6027310f2ba6b32da74"
+    },
+    {
+      "path": "frontend-module-graph.json",
+      "bytes": 12556,
+      "sha256": "a6527e8a03d981a8ac6e1bf53a279acd829a3eb144975471de9063f69b7a7547"
+    },
+    {
+      "path": "manifest.json",
+      "bytes": 5394,
+      "sha256": "6d658531575af728a74a8fbd01110ad819ca0ba0283920e8a52802aaf0220399"
+    },
+    {
+      "path": "nanomusic-animation-recording-options-20261017.json",
+      "bytes": 258,
+      "sha256": "ff49de8280c961c035bc21ea9bdae51a888b8c21657f1f8f9cf3fcdd4e734828"
+    },
+    {
+      "path": "nanomusic-xctrace-record-help-20261017.txt",
+      "bytes": 3824,
+      "sha256": "f56aa9f2096ba434822b70af5b56958520a9060a0f1c7f7d03bcee6705327a1d"
+    },
+    {
+      "path": "nanomusic-xctrace-templates-20261017.txt",
+      "bytes": 382,
+      "sha256": "6e71632e368787ef85e5c7e8a2c80cac45a9b5b0963fc92de01bbfa69a63b880"
+    },
+    {
+      "path": "native-build.txt",
+      "bytes": 3377,
+      "sha256": "d375c753d1d5c201835f285a62075c46a3c9d591bfccf52f45cf7741eac7deac"
+    },
+    {
+      "path": "policy-before-build.json",
+      "bytes": 1241,
+      "sha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+    },
+    {
+      "path": "protocol-before-measurement.json",
+      "bytes": 1832,
+      "sha256": "9b0e80796708eb6c7aa2d5bfd750fd95f74aee53f9d3dae6f25724c67b3aad78"
+    },
+    {
+      "path": "tauri.product.conf.json",
+      "bytes": 894,
+      "sha256": "7de5bbd565db6b60e2a7e1bb93e0ca7c008e4737d086b63cd75c99aba9320b40"
+    }
+  ]
+}

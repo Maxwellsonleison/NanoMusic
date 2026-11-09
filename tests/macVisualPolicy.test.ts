@@ -126,3 +126,37 @@ test("Mac-only resize updates leave Windows renderer resolution untouched", () =
   setMacVisualPolicy(resolveMacVisualPolicy(system,options));
   applyMacVisualPixelRatio(renderer,1.35); assert.deepEqual(ratios,[1.5]);
 });
+
+test("Android Scene clock stays independent of music and generic visuals", () => {
+  const fake=fakeClock();let scene=0,visual=0,analysis=0;
+  setMacVisualPolicy({active:true,fps:15,sceneFps:60,pixelRatio:1.25,analysisFps:10,reducedMotion:false});
+  const stops=[startVisualAnimation(()=>scene++,"scene",fake.clock),startVisualAnimation(()=>visual++,"visual",fake.clock),startVisualAnimation(()=>analysis++,"analysis",fake.clock)];
+  fake.run(2000);
+  assert.ok(scene>=119&&scene<=120,String(scene));assert.ok(visual>=29&&visual<=30,String(visual));assert.ok(analysis>=19&&analysis<=20,String(analysis));
+  setMacVisualPolicy({active:false,fps:15,sceneFps:60,pixelRatio:1.25,analysisFps:10,reducedMotion:false});
+  const retained=scene;fake.run(2000);assert.equal(scene,retained);
+  stops.forEach(stop=>stop());assert.equal(fake.pending(),0);
+});
+
+test("Scene scheduling without Android override preserves desktop cadence and local limits", () => {
+  const fake=fakeClock();let count=0;
+  setMacVisualPolicy(resolveMacVisualPolicy(system,{...options,playing:false}));
+  const stop=startVisualAnimation(()=>count++,"scene",fake.clock);fake.run(2000);
+  assert.ok(count>=29&&count<=30,String(count));stop();
+  setMacVisualPolicy({active:true,fps:30,sceneFps:60,pixelRatio:1.25,analysisFps:10,reducedMotion:false});
+  count=0;const local=startVisualAnimation(()=>count++,"scene",fake.clock,()=>15);fake.run(2000);
+  assert.ok(count>=29&&count<=30,String(count));local();
+});
+
+test("Android Scene fractional deadlines retain 60fps across 90/120Hz panels without catch-up draws", () => {
+  for (const hz of [60,90,120]) {
+    let time=0,next:FrameRequestCallback|undefined,count=0;
+    const clock:AnimationClock={request:callback=>{next=callback;return 1},cancel:()=>{next=undefined},later:()=>{throw Error("60fps needs no timer")},clear:()=>undefined,now:()=>time};
+    setMacVisualPolicy({active:true,fps:30,sceneFps:60,pixelRatio:1.25,analysisFps:10,reducedMotion:false});
+    const stop=startVisualAnimation(()=>count++,"scene",clock);
+    for(let frame=0;frame<hz*10;frame++){time=frame*1000/hz;const callback=next;next=undefined;callback?.(time)}
+    assert.ok(count>=599&&count<=601,`${hz}Hz: ${count}`);
+    const before=count;time+=1000;next?.(time);assert.equal(count,before+1,"a long missed deadline must not cause catch-up draws");
+    stop();
+  }
+});

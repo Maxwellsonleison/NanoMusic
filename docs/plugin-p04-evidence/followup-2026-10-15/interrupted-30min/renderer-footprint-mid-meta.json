@@ -1,0 +1,9 @@
+{
+  "at": 1792059278730,
+  "elapsedMs": 916912,
+  "pid": 35069,
+  "coalitionId": 35763,
+  "command": "footprint -p PID --noCategories -j FILE",
+  "durationMs": 28,
+  "scope": "Additional VM observation during soak; not during render comparison. No GC, trimming or process mutation."
+}

@@ -1,0 +1,25 @@
+{
+  "registeredAt": 1792202001357,
+  "scope": "Separate actual macOS UI session after boundary run ends; do not profile or run concurrently",
+  "sourceFiles": {
+    "src/dev/NativeUserPathBootstrap.ts": "1851b19ff951a3d4dbb30b27ae1468ce97a944aa1222baa91db18999da8e4757",
+    "scripts/extensions/user-paths-native.html": "ea023f1c7395ad13ed1ebbdcbb87de235fc520d48ef9712e888331026a647c67",
+    "scripts/extensions/seed-user-path-repository.mjs": "7e595bd484a81c3b92f26f1741fd1f59f99ebe1982f1d7276208e17be7aa1175",
+    "scripts/extensions/theme-native-coexistence.mjs": "02e3adacd126b3c32d9c81461c66e707a6e0c04fb7d50008704c696c6abc6b8a"
+  },
+  "fixture": "original archived minimal fixture, not boundary max load",
+  "historicalSeed": "Own isolated SQLite with approved format1 grants/text-size40, same-ID format2 missing configuration migration, interrupted transaction marker; no production store",
+  "actions": [
+    "First real App startup recovery enters safe mode and retains old schema1 desired selection",
+    "Play own hour-long audio; inspect old format retention UI and lack of legacy activation; explicitly leave safe mode",
+    "Select independent skin/effect/lyrics and inspect legacy preference backup without original background change",
+    "Exercise same-ID missing-migration warning then explicit new defaults/trial; inspect retained old snapshot",
+    "Approve2.1 and roll back2.0 through actual manager UI; revoke/restore per-version grant and toggle roles/package/safe mode",
+    "Use representative actual external Scene3014351069 and3403771915 plus owned web and video",
+    "Cross real external-video and song-video loop boundaries; intentional seeking and loop-mode actions marked separately",
+    "Keyboard focus/button activation/volume range and progress access; record failures instead of assuming ARIA means operation works"
+  ],
+  "evidence": "Native UI actions, AX/screenshots and scalar checkpoint probe; no performance conclusion; own seed is not migration corpus coverage",
+  "windows": "pending",
+  "thresholdsChanged": false
+}

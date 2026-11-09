@@ -1,0 +1,94 @@
+{
+  "date": "2026-10-15",
+  "releaseAcceptance": "pending",
+  "runtime": "complete embedded production product macOS apps; normal and separate Inspector QA IDs; ad-hoc signed",
+  "normalImageActivations": 48,
+  "inspectorImageActivations": 48,
+  "uniqueOwnedAssets": 8,
+  "fixtureEncodedBytes": 8995879,
+  "nominalDecodedBytesPerActiveImage": 16777216,
+  "cache": {
+    "ownerSample": "two CachedImage reverse paths include WebCore::MemoryCache::singleton()::memoryCache",
+    "normalPurgeableAllocatedMiB": [
+      129,
+      145,
+      257.2,
+      497.2,
+      513
+    ],
+    "normalPurgeableResidentKiB": [
+      128,
+      144,
+      256,
+      496,
+      512
+    ],
+    "normalFinalPurgeableAllocationCount": 32,
+    "normalCachedImageBeforeActiveAfter": [
+      11,
+      24,
+      23
+    ],
+    "interpretation": "partial release/reuse/eviction observed within bounded load; individual payload ownership and universal capacity/eviction bound not established"
+  },
+  "liveHeap": {
+    "trackedSnapshots": 24,
+    "trackedMemorySamples": 403,
+    "trackingSeconds": 204.4742594166891,
+    "target": "page-10",
+    "coreBaselineAccountedBytes": 94778172,
+    "coreAfterRound3AccountedBytes": 91570663,
+    "coreAfterRound6ManualAccountedBytes": 93108268,
+    "coreFinalThemeSessionCount": 0,
+    "htmlImageFinal": 2,
+    "htmlMediaFinal": 1,
+    "includesExternalBacking": true,
+    "snapshotForcesFullGC": true,
+    "notNormalRuntimePerformance": true
+  },
+  "pairedSameRenderer": {
+    "pid": 70940,
+    "naturalWaitMs": 120004.586,
+    "webKitAllocatedMiBNaturalReconnectedManual": [
+      95.8,
+      49.3,
+      48.8
+    ],
+    "webKitResidentMiBNaturalReconnectedManual": [
+      278,
+      279.1,
+      284.7
+    ],
+    "conclusion": "most allocation drop occurred before manual snapshot; reconnect cause unresolved, cannot assign entire drop to snapshot GC"
+  },
+  "nativeUnreachable": {
+    "completeScans": 17,
+    "eachBlocks": 4,
+    "eachBytes": 1664,
+    "priorMatchedOrigin": "WebContent startup / HIServices registration",
+    "zeroReport": false
+  },
+  "normalFootprintDisplayBaselineFinal": [
+    "305.6M",
+    "368.3M"
+  ],
+  "remainingRssFullyAttributed": false,
+  "newControlled30minAcceptance": false,
+  "foregroundPerformanceGateRerun": false,
+  "thresholdsChanged": false,
+  "productSourceChangedThisFollowup": false,
+  "frontendTestsPass": 737,
+  "extensionTestsPass": 108,
+  "windows": "pending",
+  "p5Started": false,
+  "onlineStore": false,
+  "automaticUpdates": false,
+  "cleanup": "QA apps and owned page/GPU/Inspector renderer PIDs gone",
+  "remaining": [
+    "worst legal packages and further unique-resource cache steady state/eviction bound",
+    "remaining residency attribution",
+    "complete P0/candidate CPU GPU VRAM gates",
+    "full native Scene/product UI matrix",
+    "Windows hardware verification"
+  ]
+}

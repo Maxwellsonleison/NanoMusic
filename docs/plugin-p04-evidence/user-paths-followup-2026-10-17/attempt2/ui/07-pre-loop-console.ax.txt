@@ -1,0 +1,102 @@
+Window: "NanoMusic P4 Paths r1792202596950", App: NanoMusic P4 Paths r1792202596950.
+0 standard window NanoMusic P4 Paths r1792202596950, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content inspector-resource:///Main.html
+			3 button Close
+			4 button Dock to left of window
+			5 button Dock to right of window
+			6 button Detach into separate window
+			7 button Start element selection (⇧⌘C)
+			8 button Device Settings
+			9 button Click to show 8 errors in the Console
+			10 tab group (selectable)
+				11 tab (selectable) Elements
+				12 tab (selected) Console
+				13 tab (selectable) Sources
+				14 tab (selectable) Network
+				15 tab (selectable) Timelines
+				16 tab (selectable) Storage
+				17 tab (selectable) Graphics
+				18 tab (selectable) Layers
+				19 tab (selectable) Audit
+				20 tab (selectable) Search (⇧⌘F)
+				21 tab (selectable) Settings (⌘,)
+			22 container Console
+				23 search text field (settable)  
+				24 button (disabled) Find Previous (⇧⌘G)
+				25 button (disabled) Find Next (⌘G)
+				26 text All
+				27 text Evaluations
+				28 text Errors
+				29 text Warnings
+				30 text Logs
+				31 button Other filter options…
+				32 checkbox (settable, integer) Emulate User Gesture, Help: Run console commands as if inside a user gesture, Value: 0
+				33 button Run Console Snippet…
+				34 button Collect garbage
+				35 button Clear log (⌘K or ⌃L)
+				36 container
+					37 text Console opened at 10:17:24
+					38 image
+					39 link asset://localhost/%2FUsers%2Fcevil%2Fwallpaper%20scene%2F431960%2F3014351069%2Fpreview.gif
+					40 text Failed to load resource: the server responded with a status of 403 (Forbidden)
+					41 image
+					42 link asset://localhost/%2FUsers%2Fcevil%2Fwallpaper%20scene%2F431960%2F3403771915%2Fpreview.jpg
+					43 text Failed to load resource: the server responded with a status of 403 (Forbidden)
+					44 image
+					45 link asset://localhost/%2FUsers%2Fcevil%2Fwallpaper%20scene%2F431960%2F3014351069%2Fpreview.gif
+					46 text Failed to load resource: the server responded with a status of 403 (Forbidden)
+					47 image
+					48 link asset://localhost/%2FUsers%2Fcevil%2Fwallpaper%20scene%2F431960%2F3403771915%2Fpreview.jpg
+					49 text Failed to load resource: the server responded with a status of 403 (Forbidden)
+					50 image
+					51 link asset://localhost/%2FUsers%2Fcevil%2Fwallpaper%20scene%2F431960%2F3014351069%2Fpreview.gif
+					52 text Failed to load resource: the server responded with a status of 403 (Forbidden)
+					53 image
+					54 link asset://localhost/%2FUsers%2Fcevil%2Fwallpaper%20scene%2F431960%2F3403771915%2Fpreview.jpg
+					55 text Failed to load resource: the server responded with a status of 403 (Forbidden)
+					56 image
+					57 link asset://localhost/%2FUsers%2Fcevil%2Fwallpaper%20scene%2F431960%2F3014351069%2Fpreview.gif
+					58 text Failed to load resource: the server responded with a status of 403 (Forbidden)
+					59 image
+					60 link asset://localhost/%2FUsers%2Fcevil%2Fwallpaper%20scene%2F431960%2F3403771915%2Fpreview.jpg
+					61 text Failed to load resource: the server responded with a status of 403 (Forbidden)
+			62 text entry area (settable) Console prompt, Value: [text entry area: Console prompt], Secondary Actions: Show Writing Tools
+			63 container
+	64 scroll area
+		65 HTML content Description: NanoMusic native user-path QA ready, URL: tauri://localhost/scripts/extensions/user-paths-native.html
+			66 container
+				67 button Themes / parameters
+				68 container
+					69 text Native coexistence line 82
+				70 container
+					71 heading Coex Audio, Value: 1
+						72 text Coex Audio
+					73 text 未知艺术家
+					74 button Home
+					75 button (collapsed) Queue, Help: Queue (2), Secondary Actions: Expand
+					76 button (collapsed) More options, Secondary Actions: Expand
+					77 button Fullscreen
+				78 text Switched to Coex External Video visual
+				79 container Playback controls
+					80 button Previous
+					81 button Pause
+					82 button Next
+					83 slider (settable, float) 810.0091
+					84 button (collapsed) Offset 0.0s, Secondary Actions: Expand
+					85 button Switch：Loop all, Help: Loop all
+					86 button (collapsed) Effect switcher (T), Secondary Actions: Expand
+					87 button (collapsed) Volume, Help: Volume 8%, Secondary Actions: Expand
+					88 text 13:30 / 60:00
+			89 button Finish user path observation
+	90 close button
+	91 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	92 minimize button
+93 menu bar
+	94 NanoMusic P4 Paths r1792202596950
+	95 File
+	96 Edit
+	97 Playback
+	98 Window
+
+The focused UI element is 62 text entry area (settable) Console prompt, Value: [text entry area: Console prompt], Secondary Actions: Show Writing Tools

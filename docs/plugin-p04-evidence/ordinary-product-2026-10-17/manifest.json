@@ -1,0 +1,152 @@
+{
+  "sourceCommit": "c408fa507f4b19fea0f093ebcf00b8a7b0c07e53",
+  "sourceTree": "d20bddcfcc12fc1bdba72bfe7512b54c837b324f",
+  "identifier": "com.nanomusic.p4perf.r1792172770904",
+  "app": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Product r1792172770904.app",
+  "binary": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Product r1792172770904.app/Contents/MacOS/nanomusic",
+  "binarySha256": "35c6c231cb0912e70686288fec5f96f08d7185c11ec405e4d1f0d7bb978e0e6a",
+  "configurationSha256": "7de5bbd565db6b60e2a7e1bb93e0ca7c008e4737d086b63cd75c99aba9320b40",
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "frontendFiles": [
+    {
+      "path": "assets/acceptanceCapture-RHTZvbP_.js",
+      "bytes": 35200,
+      "sha256": "b989cd77e24ce36f37aa0f4d50f481c3813f8375e1f33d257cb149a7404d7148"
+    },
+    {
+      "path": "assets/b3cSentinel-CMZ9TpRu.js",
+      "bytes": 6918,
+      "sha256": "87bf84857d82d93a76ffc1c3d6818f9d43ef0d8a1e28c92c51cb751f48963433"
+    },
+    {
+      "path": "assets/core-4szGmq9_.js",
+      "bytes": 3473,
+      "sha256": "32b275ff4bae5f01bb852ce17c3054832f6200830db9320458b768abc932dfd0"
+    },
+    {
+      "path": "assets/dist-js-B5XyVyC9.js",
+      "bytes": 1282,
+      "sha256": "f313f1997605ee6482a0a2e606c7f5dbd1d9b828478d0de746adbfc267352906"
+    },
+    {
+      "path": "assets/earth-BtsEOHb7.mp4",
+      "bytes": 57282,
+      "sha256": "bf7270f4fd9aaba8a7cf39e5a4b6caa34d823f24d67ed94697beab6e492fff73"
+    },
+    {
+      "path": "assets/earth-land-points-CLAE9KtE.bin",
+      "bytes": 241956,
+      "sha256": "b08e2a617c7e1e342306317980d8376cd4a3e5c2103da6f640defbbd9de83fcc"
+    },
+    {
+      "path": "assets/index-Bf2ABk-8.js",
+      "bytes": 1405698,
+      "sha256": "84408d15f4d1ccc14cf261b2aac71dfb2a910e10d2d2888808ebc7d539970d3a"
+    },
+    {
+      "path": "assets/index-pqzqrd9z.css",
+      "bytes": 128565,
+      "sha256": "46b41e0ea7753d2765a3df2574823fbe39cdaf860bcd55b505428af196d68e29"
+    },
+    {
+      "path": "assets/ocean--deaS5uM.jpg",
+      "bytes": 6230,
+      "sha256": "b6e16f7aa3ad75ded5048412ce979d80a087e60932f4bc06ed6b966973fa9c44"
+    },
+    {
+      "path": "assets/ocean-Cm7BOSAN.mp4",
+      "bytes": 69923,
+      "sha256": "35fea362d9a9808c770d0938f57e79730e05882e3bcdd154178d4c867072d92c"
+    },
+    {
+      "path": "assets/particles-CW13PCL5.mp4",
+      "bytes": 102340,
+      "sha256": "00ea5ac9a90f792ea36e6cfaca54ff5e907a278c008d09e862f85c0cfe7fd051"
+    },
+    {
+      "path": "assets/particles-XUdKccN9.jpg",
+      "bytes": 9303,
+      "sha256": "743d86b2e4b5453bc99bc9638db0c7fb598515fe32a0ef4cef2bd0cd3e01499a"
+    },
+    {
+      "path": "assets/rain-C5ImIInc.jpg",
+      "bytes": 15356,
+      "sha256": "3c835aba4730db4096bddd19e565d126b12632a1257c752f9a35065846a146e3"
+    },
+    {
+      "path": "assets/rain-CeQ5bmqB.mp4",
+      "bytes": 67078,
+      "sha256": "b333f560105c3bdf68165a468a8d621ddd9680955fd318cdeab8a03b8f318483"
+    },
+    {
+      "path": "assets/rainwindow-BOhXqfws.mp4",
+      "bytes": 4541068,
+      "sha256": "1973498059af976702fd4875bcd3a91bd7ec4b3f3b9160d8da68d830c98e2a2f"
+    },
+    {
+      "path": "assets/sceneGraphBackend-CEtXkz_S.js",
+      "bytes": 572530,
+      "sha256": "e2b5c92d430fcba8d37906810bc894cd3e3704b3973f3c5aa3b81b0429d24d5c"
+    },
+    {
+      "path": "assets/sceneRenderExecutor-DR8RGLLM.js",
+      "bytes": 347295,
+      "sha256": "43b2822d0d7c99e0001ae42a38b8fcac6289681928893907233594c30bbc5744"
+    },
+    {
+      "path": "assets/sentinelGraphCheck-ClItn2Dz.js",
+      "bytes": 6027,
+      "sha256": "b8199b3a297589e7f9d821b135bce368d9d4b3ba3678da3589a312895958cfb2"
+    },
+    {
+      "path": "assets/spatial-CmBZiLqX.mp4",
+      "bytes": 73409,
+      "sha256": "da4e8ce7828f6ece8cad513a7377baccd63240ae1c3eaec023c76f5a795d8e13"
+    },
+    {
+      "path": "assets/spatial-qkRP6rxe.jpg",
+      "bytes": 7990,
+      "sha256": "d63dbaeea587844420deeace40b7b03de45124a1bd32dfddbbb2cd89a3b4cbf4"
+    },
+    {
+      "path": "assets/spectrum-Zj9Apw7p.mp4",
+      "bytes": 37102,
+      "sha256": "c37df6108a1c9bff964c421c9f122715c0283bfec9b208aa0f9a2ca2ff0ce8e1"
+    },
+    {
+      "path": "assets/tunnel-BtxgJyve.mp4",
+      "bytes": 139594,
+      "sha256": "2e8ef8e26e2cd95d53fdcab31e5e887167bed42e2e84c13904c817197ba699c6"
+    },
+    {
+      "path": "assets/tunnel-Dpa6-ekf.jpg",
+      "bytes": 10756,
+      "sha256": "25844f409bafbf6eb9f4331205a9e460ce93ba5593f6babaa6758dc5c5895110"
+    },
+    {
+      "path": "assets/wave-DoaEBHQP.mp4",
+      "bytes": 71887,
+      "sha256": "b45171070573d0e9c28a9c91f34c67b979ddd653b61e162c1c9c7b28e026af33"
+    },
+    {
+      "path": "assets/wave-_lohkpxD.jpg",
+      "bytes": 4412,
+      "sha256": "e5d2216379b769a57b542c047cd5e00d74f55bef2956c70ac9b19b61095f2972"
+    },
+    {
+      "path": "index.html",
+      "bytes": 778,
+      "sha256": "77cba3daf213b90424fee1f367498642f4e103d40298974432fee323a0768a1f"
+    }
+  ],
+  "productEntry": "index.html → src/main.tsx",
+  "backendFeatures": "--locked --no-default-features",
+  "qaAliases": [],
+  "qaEntry": false,
+  "qaArtifactEnvironment": false,
+  "devtools": false,
+  "diagnostics": "Ordinary dormant Scene hooks unchanged and not invoked; no extra functional/fault observers",
+  "performance": "not run by builder",
+  "thresholdsChanged": false,
+  "windows": "pending"
+}

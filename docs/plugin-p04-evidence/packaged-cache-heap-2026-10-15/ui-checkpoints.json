@@ -1,0 +1,908 @@
+{
+  "source": "CUA AX state checkpoints; recorded values preserved from persistent automation log",
+  "manualNormalFirstImage": {
+    "image": 1,
+    "selection": "image-01",
+    "playingButtonObserved": true,
+    "position": "01:31",
+    "duration": "03:00",
+    "at": null,
+    "note": "screenshot and AX positive control before normal-image01 native capture; wall time not separately saved"
+  },
+  "normal": [
+    {
+      "at": 1792072459598,
+      "image": 2,
+      "selection": "image-02",
+      "playingButtonObserved": true,
+      "position": "02:02",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072461952,
+      "image": 3,
+      "selection": "image-03",
+      "playingButtonObserved": true,
+      "position": "02:05",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072464324,
+      "image": 4,
+      "selection": "image-04",
+      "playingButtonObserved": true,
+      "position": "02:07",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072466740,
+      "image": 5,
+      "selection": "image-05",
+      "playingButtonObserved": true,
+      "position": "02:09",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072498213,
+      "image": 6,
+      "selection": "image-06",
+      "playingButtonObserved": true,
+      "position": "02:41",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072500297,
+      "image": 7,
+      "selection": "image-07",
+      "playingButtonObserved": true,
+      "position": "02:43",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072502382,
+      "image": 8,
+      "selection": "image-08",
+      "playingButtonObserved": true,
+      "position": "02:45",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072521722,
+      "image": 1,
+      "selection": "image-01",
+      "playingButtonObserved": true,
+      "position": "00:03",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072523997,
+      "image": 2,
+      "selection": "image-02",
+      "playingButtonObserved": true,
+      "position": "00:05",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072526101,
+      "image": 3,
+      "selection": "image-03",
+      "playingButtonObserved": true,
+      "position": "00:07",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072528404,
+      "image": 4,
+      "selection": "image-04",
+      "playingButtonObserved": true,
+      "position": "00:10",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072530644,
+      "image": 5,
+      "selection": "image-05",
+      "playingButtonObserved": true,
+      "position": "00:12",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072532940,
+      "image": 6,
+      "selection": "image-06",
+      "playingButtonObserved": true,
+      "position": "00:14",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072535217,
+      "image": 7,
+      "selection": "image-07",
+      "playingButtonObserved": true,
+      "position": "00:16",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072537483,
+      "image": 8,
+      "selection": "image-08",
+      "playingButtonObserved": true,
+      "position": "00:19",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072539546,
+      "image": 1,
+      "selection": "image-01",
+      "playingButtonObserved": true,
+      "position": "00:21",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072541611,
+      "image": 2,
+      "selection": "image-02",
+      "playingButtonObserved": true,
+      "position": "00:23",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072543893,
+      "image": 3,
+      "selection": "image-03",
+      "playingButtonObserved": true,
+      "position": "00:25",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072546167,
+      "image": 4,
+      "selection": "image-04",
+      "playingButtonObserved": true,
+      "position": "00:27",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072548451,
+      "image": 5,
+      "selection": "image-05",
+      "playingButtonObserved": true,
+      "position": "00:30",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072550746,
+      "image": 6,
+      "selection": "image-06",
+      "playingButtonObserved": true,
+      "position": "00:32",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072553014,
+      "image": 7,
+      "selection": "image-07",
+      "playingButtonObserved": true,
+      "position": "00:34",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072555079,
+      "image": 8,
+      "selection": "image-08",
+      "playingButtonObserved": true,
+      "position": "00:36",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072576787,
+      "image": null,
+      "selection": "core",
+      "playingButtonObserved": true,
+      "position": "00:58",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074208354,
+      "image": 1,
+      "selection": "image-01",
+      "playingButtonObserved": true,
+      "position": "00:56",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074210460,
+      "image": 2,
+      "selection": "image-02",
+      "playingButtonObserved": true,
+      "position": "00:58",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074212579,
+      "image": 3,
+      "selection": "image-03",
+      "playingButtonObserved": true,
+      "position": "01:00",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074214872,
+      "image": 4,
+      "selection": "image-04",
+      "playingButtonObserved": true,
+      "position": "01:02",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074217133,
+      "image": 5,
+      "selection": "image-05",
+      "playingButtonObserved": true,
+      "position": "01:05",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074219428,
+      "image": 6,
+      "selection": "image-06",
+      "playingButtonObserved": true,
+      "position": "01:07",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074221726,
+      "image": 7,
+      "selection": "image-07",
+      "playingButtonObserved": true,
+      "position": "01:09",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074223813,
+      "image": 8,
+      "selection": "image-08",
+      "playingButtonObserved": true,
+      "position": "01:11",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074226111,
+      "image": 1,
+      "selection": "image-01",
+      "playingButtonObserved": true,
+      "position": "01:13",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074228385,
+      "image": 2,
+      "selection": "image-02",
+      "playingButtonObserved": true,
+      "position": "01:16",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074230693,
+      "image": 3,
+      "selection": "image-03",
+      "playingButtonObserved": true,
+      "position": "01:18",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074232994,
+      "image": 4,
+      "selection": "image-04",
+      "playingButtonObserved": true,
+      "position": "01:20",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074235241,
+      "image": 5,
+      "selection": "image-05",
+      "playingButtonObserved": true,
+      "position": "01:23",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074237340,
+      "image": 6,
+      "selection": "image-06",
+      "playingButtonObserved": true,
+      "position": "01:25",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074239606,
+      "image": 7,
+      "selection": "image-07",
+      "playingButtonObserved": true,
+      "position": "01:27",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074241722,
+      "image": 8,
+      "selection": "image-08",
+      "playingButtonObserved": true,
+      "position": "01:29",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074249067,
+      "image": 1,
+      "selection": "image-01",
+      "playingButtonObserved": true,
+      "position": "01:36",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074251148,
+      "image": 2,
+      "selection": "image-02",
+      "playingButtonObserved": true,
+      "position": "01:39",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074253446,
+      "image": 3,
+      "selection": "image-03",
+      "playingButtonObserved": true,
+      "position": "01:41",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074255560,
+      "image": 4,
+      "selection": "image-04",
+      "playingButtonObserved": true,
+      "position": "01:43",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074257649,
+      "image": 5,
+      "selection": "image-05",
+      "playingButtonObserved": true,
+      "position": "01:45",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074259734,
+      "image": 6,
+      "selection": "image-06",
+      "playingButtonObserved": true,
+      "position": "01:47",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074262010,
+      "image": 7,
+      "selection": "image-07",
+      "playingButtonObserved": true,
+      "position": "01:49",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074264405,
+      "image": 8,
+      "selection": "image-08",
+      "playingButtonObserved": true,
+      "position": "01:52",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074266463,
+      "image": null,
+      "selection": "core",
+      "playingButtonObserved": true,
+      "position": "01:54",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    }
+  ],
+  "diagnostic": [
+    {
+      "at": 1792072939647,
+      "image": 1,
+      "selection": "image-01",
+      "playingButtonObserved": true,
+      "position": "01:46",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072941792,
+      "image": 2,
+      "selection": "image-02",
+      "playingButtonObserved": true,
+      "position": "01:48",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072943976,
+      "image": 3,
+      "selection": "image-03",
+      "playingButtonObserved": true,
+      "position": "01:50",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072946336,
+      "image": 4,
+      "selection": "image-04",
+      "playingButtonObserved": true,
+      "position": "01:53",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072948393,
+      "image": 5,
+      "selection": "image-05",
+      "playingButtonObserved": true,
+      "position": "01:55",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072950644,
+      "image": 6,
+      "selection": "image-06",
+      "playingButtonObserved": true,
+      "position": "01:57",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072952744,
+      "image": 7,
+      "selection": "image-07",
+      "playingButtonObserved": true,
+      "position": "01:59",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792072955416,
+      "image": 8,
+      "selection": "image-08",
+      "playingButtonObserved": true,
+      "position": "02:02",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792073022416,
+      "image": 1,
+      "selection": "image-01",
+      "playingButtonObserved": true,
+      "position": "00:07",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792073024569,
+      "image": 2,
+      "selection": "image-02",
+      "playingButtonObserved": true,
+      "position": "00:09",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792073026785,
+      "image": 3,
+      "selection": "image-03",
+      "playingButtonObserved": true,
+      "position": "00:12",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792073028896,
+      "image": 4,
+      "selection": "image-04",
+      "playingButtonObserved": true,
+      "position": "00:14",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792073030948,
+      "image": 5,
+      "selection": "image-05",
+      "playingButtonObserved": true,
+      "position": "00:16",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792073033039,
+      "image": 6,
+      "selection": "image-06",
+      "playingButtonObserved": true,
+      "position": "00:18",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792073035165,
+      "image": 7,
+      "selection": "image-07",
+      "playingButtonObserved": true,
+      "position": "00:20",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792073037198,
+      "image": 8,
+      "selection": "image-08",
+      "playingButtonObserved": true,
+      "position": "00:22",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792073039427,
+      "image": 1,
+      "selection": "image-01",
+      "playingButtonObserved": true,
+      "position": "00:24",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792073041675,
+      "image": 2,
+      "selection": "image-02",
+      "playingButtonObserved": true,
+      "position": "00:26",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792073043949,
+      "image": 3,
+      "selection": "image-03",
+      "playingButtonObserved": true,
+      "position": "00:29",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792073046183,
+      "image": 4,
+      "selection": "image-04",
+      "playingButtonObserved": true,
+      "position": "00:31",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792073048480,
+      "image": 5,
+      "selection": "image-05",
+      "playingButtonObserved": true,
+      "position": "00:33",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792073050694,
+      "image": 6,
+      "selection": "image-06",
+      "playingButtonObserved": true,
+      "position": "00:35",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792073052949,
+      "image": 7,
+      "selection": "image-07",
+      "playingButtonObserved": true,
+      "position": "00:38",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792073055018,
+      "image": 8,
+      "selection": "image-08",
+      "playingButtonObserved": true,
+      "position": "00:40",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792073057203,
+      "image": null,
+      "selection": "core",
+      "playingButtonObserved": true,
+      "position": "00:42",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074126221,
+      "image": 1,
+      "selection": "image-01",
+      "playingButtonObserved": true,
+      "position": "00:22",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074128221,
+      "image": 2,
+      "selection": "image-02",
+      "playingButtonObserved": true,
+      "position": "00:24",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074130481,
+      "image": 3,
+      "selection": "image-03",
+      "playingButtonObserved": true,
+      "position": "00:26",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074132476,
+      "image": 4,
+      "selection": "image-04",
+      "playingButtonObserved": true,
+      "position": "00:28",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074134715,
+      "image": 5,
+      "selection": "image-05",
+      "playingButtonObserved": true,
+      "position": "00:30",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074136939,
+      "image": 6,
+      "selection": "image-06",
+      "playingButtonObserved": true,
+      "position": "00:33",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074139298,
+      "image": 7,
+      "selection": "image-07",
+      "playingButtonObserved": true,
+      "position": "00:35",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074141268,
+      "image": 8,
+      "selection": "image-08",
+      "playingButtonObserved": true,
+      "position": "00:37",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074143492,
+      "image": 1,
+      "selection": "image-01",
+      "playingButtonObserved": true,
+      "position": "00:39",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074145542,
+      "image": 2,
+      "selection": "image-02",
+      "playingButtonObserved": true,
+      "position": "00:41",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074147897,
+      "image": 3,
+      "selection": "image-03",
+      "playingButtonObserved": true,
+      "position": "00:44",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074149865,
+      "image": 4,
+      "selection": "image-04",
+      "playingButtonObserved": true,
+      "position": "00:46",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074152115,
+      "image": 5,
+      "selection": "image-05",
+      "playingButtonObserved": true,
+      "position": "00:48",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074154352,
+      "image": 6,
+      "selection": "image-06",
+      "playingButtonObserved": true,
+      "position": "00:50",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074156748,
+      "image": 7,
+      "selection": "image-07",
+      "playingButtonObserved": true,
+      "position": "00:52",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074159011,
+      "image": 8,
+      "selection": "image-08",
+      "playingButtonObserved": true,
+      "position": "00:55",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074165897,
+      "image": 1,
+      "selection": "image-01",
+      "playingButtonObserved": true,
+      "position": "01:02",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074167899,
+      "image": 2,
+      "selection": "image-02",
+      "playingButtonObserved": true,
+      "position": "01:04",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074170147,
+      "image": 3,
+      "selection": "image-03",
+      "playingButtonObserved": true,
+      "position": "01:06",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074172375,
+      "image": 4,
+      "selection": "image-04",
+      "playingButtonObserved": true,
+      "position": "01:08",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074174609,
+      "image": 5,
+      "selection": "image-05",
+      "playingButtonObserved": true,
+      "position": "01:10",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074176634,
+      "image": 6,
+      "selection": "image-06",
+      "playingButtonObserved": true,
+      "position": "01:12",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074178868,
+      "image": 7,
+      "selection": "image-07",
+      "playingButtonObserved": true,
+      "position": "01:15",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074181149,
+      "image": 8,
+      "selection": "image-08",
+      "playingButtonObserved": true,
+      "position": "01:17",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    },
+    {
+      "at": 1792074183196,
+      "image": null,
+      "selection": "core",
+      "playingButtonObserved": true,
+      "position": "01:19",
+      "duration": "03:00",
+      "managerFailureCountObserved": 0
+    }
+  ],
+  "scope": "UI playing checks and positions, not a frame/audio glitch performance trace. Loop boundary is existing all-repeat behavior. First3 diagnostic rounds tracked; next3 Inspector closed."
+}

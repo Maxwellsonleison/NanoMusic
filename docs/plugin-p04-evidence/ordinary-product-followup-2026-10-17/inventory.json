@@ -1,0 +1,170 @@
+{
+  "scope": "All recursive evidence files excluding this inventory; immutable raw runs plus separately named analyses",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 2924,
+      "sha256": "2f180da3aa75c8b554973f4aa2e8e8d30044f8d5e4ae314542698405cb313cbf"
+    },
+    {
+      "path": "candidate-setup/app-console-restart.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "candidate-setup/app-console-restart2.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "candidate-setup/app-console.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "candidate-setup/restart.json",
+      "bytes": 224,
+      "sha256": "6782c73276ee67583cf51f8b6e27cdb49e1232e9bac020910d1df8eb82463816"
+    },
+    {
+      "path": "candidate-setup/restart2.json",
+      "bytes": 140,
+      "sha256": "2abc679ab609e3b7cb6f7f25baef0842b07139adb30eee1ec545f9838f4d7b9d"
+    },
+    {
+      "path": "candidate-setup/runtime.json",
+      "bytes": 5646,
+      "sha256": "11071834cf2377c8535166a7883d9df20f40fff80df2f431e995fe6c6f383060"
+    },
+    {
+      "path": "current-build-check.txt",
+      "bytes": 2573,
+      "sha256": "4844469c8a4171e454e6d3f326195ae59a00981329dc2ff74b2257eeed501f27"
+    },
+    {
+      "path": "history-and-policy-verification.json",
+      "bytes": 835,
+      "sha256": "fa72ed824c85f644121d27e9b1d035498a8cfdca9ac7d3daffd4256a3790d608"
+    },
+    {
+      "path": "nanomusic-animation-recording-options-20261017.json",
+      "bytes": 258,
+      "sha256": "ff49de8280c961c035bc21ea9bdae51a888b8c21657f1f8f9cf3fcdd4e734828"
+    },
+    {
+      "path": "nanomusic-ordinary-setup-host-sample-20261017-console.txt",
+      "bytes": 230,
+      "sha256": "311546661fc7f0686a8576dae72971e898bbdefbfbf6c58926e265fab6b04d3e"
+    },
+    {
+      "path": "nanomusic-ordinary-setup-host-sample-20261017.txt",
+      "bytes": 286780,
+      "sha256": "aa7136836b0528c7077a885acbaf8cc4004d1877a86885d9ef2b820d29971b94"
+    },
+    {
+      "path": "nanomusic-ordinary-setup-host-sample-repeat-20261017-console.txt",
+      "bytes": 236,
+      "sha256": "3be7b36d0141c72c600a368436a1b30729152c71b6cf86a5db47e80832fb3ba3"
+    },
+    {
+      "path": "nanomusic-ordinary-setup-host-sample-repeat-20261017.txt",
+      "bytes": 304735,
+      "sha256": "da8bc5553464a7a7d02721b1bc3f9dccbdd35960542620df526ef608fa7195e8"
+    },
+    {
+      "path": "nanomusic-reference-product-build-20261017/source-archive-sha256.json",
+      "bytes": 175,
+      "sha256": "3d9ce04fb1ed03c680cda9cabc64672fd21fc1591de2d2a9f9b6438f010d5d4a"
+    },
+    {
+      "path": "nanomusic-reference-product-build-20261017-attempt2/before-build.json",
+      "bytes": 1996,
+      "sha256": "d30c9ec69603eb913888c70d964662e59fdd4a28bbae3ef54646ec5794c0c4f1"
+    },
+    {
+      "path": "nanomusic-reference-product-build-20261017-attempt2/source-archive-sha256.json",
+      "bytes": 175,
+      "sha256": "3d9ce04fb1ed03c680cda9cabc64672fd21fc1591de2d2a9f9b6438f010d5d4a"
+    },
+    {
+      "path": "nanomusic-reference-product-build-20261017-attempt2-console.txt",
+      "bytes": 1873,
+      "sha256": "f95593787cca56094f481a1497091a6867f96ac8140518fe3e4ca0a84b5d0e19"
+    },
+    {
+      "path": "nanomusic-reference-product-build-20261017-attempt3/before-build.json",
+      "bytes": 1996,
+      "sha256": "d30c9ec69603eb913888c70d964662e59fdd4a28bbae3ef54646ec5794c0c4f1"
+    },
+    {
+      "path": "nanomusic-reference-product-build-20261017-attempt3/builder-source.mjs.txt",
+      "bytes": 5361,
+      "sha256": "a56106253d49518a51170651cf73d15084cfada3b08aae244156848f9152c24b"
+    },
+    {
+      "path": "nanomusic-reference-product-build-20261017-attempt3/codesign.txt",
+      "bytes": 275,
+      "sha256": "a217422a9c92b4acdb86745158d6a77d2d62494a61fdeda68a560e1e59bf361c"
+    },
+    {
+      "path": "nanomusic-reference-product-build-20261017-attempt3/frontend-module-graph.json",
+      "bytes": 15419,
+      "sha256": "70e32493c2c9dd17a56cb2ea5c2351a700bf290be37d7d7e40b6c8f488c53c54"
+    },
+    {
+      "path": "nanomusic-reference-product-build-20261017-attempt3/manifest.json",
+      "bytes": 6683,
+      "sha256": "ce7befca4cbad04dc457cba147abb9490052ca0474f8ffa726e2e544d5082906"
+    },
+    {
+      "path": "nanomusic-reference-product-build-20261017-attempt3/native-build.txt",
+      "bytes": 3432,
+      "sha256": "1320545537d00b2a20963caea53a19a446dc144b56c81f2d99d63bb4f8f581e0"
+    },
+    {
+      "path": "nanomusic-reference-product-build-20261017-attempt3/source-archive-sha256.json",
+      "bytes": 175,
+      "sha256": "3d9ce04fb1ed03c680cda9cabc64672fd21fc1591de2d2a9f9b6438f010d5d4a"
+    },
+    {
+      "path": "nanomusic-reference-product-build-20261017-attempt3/tauri.reference.conf.json",
+      "bytes": 904,
+      "sha256": "10201274fd0ebc5b1d606878ab3609274d586e89547f1e909f89d105cf8dc1fb"
+    },
+    {
+      "path": "nanomusic-reference-product-build-20261017-attempt3-console.txt",
+      "bytes": 5734,
+      "sha256": "3dd69758fb3f7358a3a1e269e3819a0488b478791dfb4ea8b9985f46b9ffe010"
+    },
+    {
+      "path": "nanomusic-reference-product-build-20261017-console.txt",
+      "bytes": 492,
+      "sha256": "048428343974dbee6f12b208d46d16491fd81d4831499b1f914d2e76c2f7b512"
+    },
+    {
+      "path": "nanomusic-xctrace-record-help-20261017.txt",
+      "bytes": 3824,
+      "sha256": "f56aa9f2096ba434822b70af5b56958520a9060a0f1c7f7d03bcee6705327a1d"
+    },
+    {
+      "path": "nanomusic-xctrace-templates-20261017.txt",
+      "bytes": 382,
+      "sha256": "6e71632e368787ef85e5c7e8a2c80cac45a9b5b0963fc92de01bbfa69a63b880"
+    },
+    {
+      "path": "progress-keyboard-baseline.txt",
+      "bytes": 144,
+      "sha256": "3654540ba00d3874fe15d3b1c6aba3839bae673d5fdb88e7b80580204a1657c9"
+    },
+    {
+      "path": "progress-keyboard-current.txt",
+      "bytes": 169,
+      "sha256": "77b0e6de8c40992485fb921c982dac67bc41210a422eeaeeba1a1d920b78623a"
+    },
+    {
+      "path": "setup-status.json",
+      "bytes": 571,
+      "sha256": "94cf2b2ed97e157b3eefd2e5f8caf0807d261a5f98443046af80205be9a96d5c"
+    }
+  ]
+}

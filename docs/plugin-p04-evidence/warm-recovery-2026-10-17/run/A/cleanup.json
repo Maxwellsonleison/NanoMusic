@@ -1,0 +1,28 @@
+{
+  "hostPid": 44497,
+  "hostExited": true,
+  "ownedProcessesChecked": [
+    {
+      "pid": 44497,
+      "birthKey": "44497:1792223918:513209"
+    },
+    {
+      "pid": 44524,
+      "birthKey": "44524:1792223919:127963"
+    },
+    {
+      "pid": 44525,
+      "birthKey": "44525:1792223919:137575"
+    },
+    {
+      "pid": 44526,
+      "birthKey": "44526:1792223919:156059"
+    }
+  ],
+  "remainingBoundProcesses": [],
+  "birthObserverExited": true,
+  "awakeStopped": true,
+  "rawAndQaStoreRetained": true,
+  "ordinaryStoreTouched": false,
+  "errors": []
+}

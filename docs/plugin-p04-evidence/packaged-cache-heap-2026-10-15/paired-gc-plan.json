@@ -1,0 +1,19 @@
+{
+  "at": 1792073192329.1143,
+  "purpose": "same Inspector product process paired before/after manual snapshot; snapshot GC interference explicitly diagnostic",
+  "runtimeHostPid": 70934,
+  "pageRendererPid": 70940,
+  "inspectorFrontendPid": 70967,
+  "pageIdentification": "page renderer launch21:47:40 precedes cmd-alt-I frontend21:47:43; native theme classes additional content discriminator",
+  "autoTrackingStopped": true,
+  "planned": "3 additional cycles8 images, return core, natural120s, native sample before and after one manual heap snapshot",
+  "notComparedAsNormalGate": true,
+  "thresholdsChanged": false,
+  "executionAmendment": {
+    "at": 1792074195939.784,
+    "InspectorClosedDuringAdditionalLoads": true,
+    "additionalConfirmedSelections": 24,
+    "coreSelectedAt": 1792074183196,
+    "snapshotRequiresReconnectingInspector": "measure reconnect separately before manual snapshot; same app page PID70940 must remain"
+  }
+}

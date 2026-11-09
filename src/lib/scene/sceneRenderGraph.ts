@@ -1,11 +1,13 @@
 import type { SceneEffectDependency, SceneEffectInstanceDependency, SceneManifest, SceneMaterialDependency } from "../visualLibrary";
 import { evaluateProperty, materialConstantRuntimeProperty, wallpaperLayerPaintOrder } from "./sceneIr.ts";
-import type { BuiltinEffectIR, ImageNodeIR, ParticleNodeIR, RuntimeProperty, SceneCompositeNodeIR, SceneDiagnostic, SceneIR, SolidLayerNodeIR, UnsupportedNodeIR } from "./sceneIr";
+import type { BuiltinEffectIR, ImageNodeIR, ModelNodeIR, ParticleNodeIR, RuntimeProperty, SceneCompositeNodeIR, SceneDiagnostic, SceneIR, SolidLayerNodeIR, UnsupportedNodeIR } from "./sceneIr";
 import { isSupportedSceneImageBlendMode } from "./sceneImageBlend.ts";
 import { requiresSceneColorConversion, sceneColorConversionConstants, wpeDisplayColorToLinear } from "./sceneColorBoundary.ts";
 import { wpeAutosizeUvWindow } from "./sceneTextureUv.ts";
 import { bindSceneMediaSamplers, normalizeMediaThumbnailAnimation } from "./sceneMediaTextures.ts";
 import type { SceneMediaTexture, SceneTextureReference } from "./sceneMediaTextures.ts";
+import { pairCanonicalBaseTargets, pairCanonicalCaptureTargets } from "./sceneCaptureTargets.ts";
+import { scheduleIndependentBases } from "./sceneBaseSchedule.ts";
 
 export type RenderColorSpace = "srgb" | "linear" | "data";
 export type RenderResourceIR = {
@@ -47,7 +49,7 @@ export type RenderSamplerIR = {
   /** Wallpaper Engine g_TextureNResolution.zw / .xy. */
   uvScale?: [number, number];
 };
-export type RenderPassKind = "base-texture" | "video-texture" | "puppet-raster" | "solid-color" | "scene-capture" | "particle-sprite" | "particle-refract" | "copy" | "tint" | "opacity" | "opacity-effect" | "lut-color-grade" | "procedural-worley" | "scroll" | "shake" | "pulse" | "spin" | "fisheye" | "iris" | "uv-displacement" | "water-ripple" | "multi-stage-wave" | "water-flow" | "perspective" | "refraction" | "effect-compose" | "blur-precise" | "swing" | "god-rays" | "color-blend" | "final-composite" | "wpe-shader" | "color-convert" | "unsupported";
+export type RenderPassKind = "model-layer" | "base-texture" | "video-texture" | "puppet-raster" | "solid-color" | "scene-capture" | "particle-sprite" | "particle-refract" | "copy" | "tint" | "opacity" | "opacity-effect" | "lut-color-grade" | "procedural-worley" | "scroll" | "shake" | "pulse" | "spin" | "fisheye" | "iris" | "uv-displacement" | "water-ripple" | "multi-stage-wave" | "water-flow" | "perspective" | "refraction" | "effect-compose" | "blur-precise" | "swing" | "god-rays" | "color-blend" | "final-composite" | "wpe-shader" | "color-convert" | "unsupported";
 export type RenderPassIR = {
   id: string;
   nodeId?: string;
@@ -102,6 +104,8 @@ export type RenderPassIR = {
   sourceShader?: string;
   /** Package shader files for the generic WebGL2 executor, retained by stage. */
   sourceShaderPaths?: { vertex: string; fragment: string };
+  /** Painted masks in this domain address the top-down, unassembled MDL sheet. */
+  inputDomain?: "puppet-atlas";
   /** Immutable lower-layer SceneColor for the engine FullFrameBuffer sampler ABI. */
   sceneColorInput?: string;
   /** Wallpaper Engine image-level BLENDMODE combo, when present. */
@@ -596,7 +600,7 @@ function identityProjectComposition(node: SceneIR["nodes"][number], designSize: 
 }
 
 /** Compiles data only. The executor receives this graph and is the sole place that may issue draw calls. */
-export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, options: { mediaTextures?: boolean; hiddenCompositionProducers?: boolean; identityProjectCopies?: boolean; logicalLayerAliases?: boolean } = {}): RenderGraphIR {
+export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, options: { mediaTextures?: boolean; hiddenCompositionProducers?: boolean; identityProjectCopies?: boolean; logicalLayerAliases?: boolean; deferIndependentBases?: boolean; captureTargetPairs?: boolean; baseTargetPairs?: boolean } = {}): RenderGraphIR {
   const resources = new Map<string, RenderResourceIR>();
   const passes: RenderPassIR[] = [];
   const diagnostics: SceneDiagnostic[] = [];
@@ -668,14 +672,14 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
     });
     virtualTextResources.set(textureId.toLowerCase(), id);
   }
-  type GraphVisualNode = ImageNodeIR | SolidLayerNodeIR | SceneCompositeNodeIR | ParticleNodeIR;
+  type GraphVisualNode = ModelNodeIR | ImageNodeIR | SolidLayerNodeIR | SceneCompositeNodeIR | ParticleNodeIR;
   // Particle child presets are expanded after the authored top-level list.  Do
   // not let that implementation detail change painter's order: a child keeps
   // the fractional zIndex assigned next to its parent and must composite at
   // that point, rather than above every authored layer.
   const drawable = scene.nodes.filter((node): node is GraphVisualNode =>
-    node.kind === "image" || node.kind === "solid-layer" || node.kind === "scene-composite" || node.kind === "particle");
-  const visibleIds = new Set(drawable.filter((node) => evaluateProperty(node.visible, 0, scene.userPropertyValues)).map((node) => node.id));
+    node.kind === "model" || node.kind === "image" || node.kind === "solid-layer" || node.kind === "scene-composite" || node.kind === "particle");
+  const visibleIds = new Set(drawable.filter((node) => node.kind === "model" || evaluateProperty(node.visible, 0, scene.userPropertyValues)).map((node) => node.id));
   const requiredIds = new Set(visibleIds);
   // Hidden solid layers and Mac composition masks can be authored
   // render-to-texture producers. Visibility excludes their screen draw,
@@ -727,6 +731,20 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
   }
 
   for (const [nodeIndex, node] of visible.entries()) {
+    if (node.kind === "model") {
+      const output = `scene:color:${nodeIndex + 1}`;
+      const samplers = node.materials.flatMap(material => material.textures.map(texture => {
+        const descriptor = textureByPath.get(texture.path.toLowerCase())?.texture;
+        const virtual = virtualSolidResources.get(texture.path.toLowerCase()) ?? virtualCompositeResources.get(texture.path.toLowerCase()) ?? virtualTextResources.get(texture.path.toLowerCase());
+        return { name: texture.slot, textureId: texture.path, ...(virtual ? { resourceId: virtual } : {}), colorSpace: colorSpace(descriptor?.colorSpace ?? "srgb"), alphaMode: descriptor?.alphaMode ?? "straight" };
+      }));
+      addResource({ id: output, kind: "scene-output", width: scene.designSize[0], height: scene.designSize[1], colorSpace: "linear", alphaMode: "straight" });
+      const inputs = [sceneColor, ...new Set(samplers.flatMap(sampler => sampler.resourceId ? [sampler.resourceId] : []))];
+      addPass({ id: `pass:${node.id}:model`, nodeId: node.id, kind: "model-layer", inputs, output, samplers,
+        combos: {}, constants: { modelPath: node.modelPath }, blend: "normal", clear: false, target: output,
+        geometry: "layer", executionMode: "executor", colorSpace: "linear", alphaMode: "straight", supported: true, blocksNode: true, diagnosticIds: [] });
+      sceneColor = output; graphArea += scene.designSize[0] * scene.designSize[1]; continue;
+    }
     if (node.kind === "particle") {
       const output = `scene:color:${nodeIndex + 1}`;
       const adapterKind = particleAdapterKind(node, textureByPath);
@@ -905,17 +923,16 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
      * otherwise the exact branch remains inspectable and the last verified
      * node-local image continues to the next optional Effect. */
     const effectMaterialPaths = new Set<string>();
-    // MDL Puppets use sparse atlases.  Every Puppet node must first be
-    // rasterized through its *current deformed mesh* -- not merely Puppets
-    // which declare an Effect dependency.  A node without an Effect can still
-    // be an attachment (eyes, facial parts, accessories) with its own pose or
-    // blink animation.  Passing that atlas to final-composite as a normal
-    // quad drops the model-local transform and leaves those parts displaced.
-    // Keep this as an explicit graph pass, not a legacy material callback or
-    // a per-effect exception.
+    // A painted Puppet opacity mask addresses the unassembled character
+    // sheet. Its image-effect chain must finish in that domain before the
+    // mesh overlaps the parts; a post-assembly mask cannot distinguish an
+    // intentionally hidden atlas part from the visible part behind it.
+    const puppetAtlasEffects = node.kind === "image" && Boolean(node.puppetPath)
+      && node.effects.some((effect) => effect.kind === "opacity-mask" && Boolean(effect.maskTextureId));
     const requiresPuppetRaster = node.kind === "image"
       && Boolean(node.puppetPath);
-    if (requiresPuppetRaster) {
+    const addPuppetRaster = () => {
+      if (!requiresPuppetRaster) return;
       const output = resourceId(node.id, `puppet-raster-${passes.length}`);
       addResource({ id: output, kind: "temporary", width, height, colorSpace: workingColorSpace, alphaMode: "straight" });
       addPass({
@@ -938,7 +955,9 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
         diagnosticIds: [],
       });
       previous = output;
-    }
+    };
+    if (!puppetAtlasEffects) addPuppetRaster();
+    const effectPassStart = passes.length;
     for (const effectInstance of dependency?.effects ?? []) {
       const effect = effectFor(effectInstance, manifest);
       if (!effect) {
@@ -1365,6 +1384,12 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
       }
       return undefined;
     };
+    if (puppetAtlasEffects) {
+      for (const pass of passes.slice(effectPassStart)) {
+        if (pass.nodeId === node.id && pass.sourceEffectPath) pass.inputDomain = "puppet-atlas";
+      }
+      addPuppetRaster();
+    }
     if (dependencyOnlyIds.has(node.id)) {
       const output = resourceId(node.id, "layer-output");
       addResource({ id: output, kind: "temporary", width, height, colorSpace: workingColorSpace, alphaMode: "straight" });
@@ -1626,6 +1651,15 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
   const withConverts = insertSceneColorConversions(resources, result, addResource);
   result.length = 0;
   result.push(...withConverts);
+  // Keep mixed geometry-raster graphs on their original schedule. Their
+  // Puppet targets compete with image prefixes for the same bounded pool;
+  // shortening prefix lifetimes alone can retain a worse descriptor mix.
+  if (options.deferIndependentBases && !scene.nodes.some(node => node.kind === "model")
+    && !result.some(pass => pass.kind === "puppet-raster")) {
+    const scheduled = scheduleIndependentBases(result, resources);
+    result.length = 0;
+    result.push(...scheduled);
+  }
   const resultPassIndex = new Map(result.map((pass, index) => [pass.id, index]));
   let capabilityChanged = true;
   while (capabilityChanged) {
@@ -1734,7 +1768,9 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
     if (reusable) Object.assign(reusable, { lastUse, resourceId: resource.id });
     else allocated.push({ slot, lastUse, width: resource.width, height: resource.height, format: resource.format, colorSpace: resource.colorSpace, alphaMode: resource.alphaMode, resourceId: resource.id });
   }
-  const visibleArea = visible.reduce((total, node) => total + (node.kind === "particle"
+  if (options.captureTargetPairs && !scene.nodes.some(node => node.kind === "model")) pairCanonicalCaptureTargets(result, resources);
+  if (options.baseTargetPairs && !scene.nodes.some(node => node.kind === "model")) pairCanonicalBaseTargets(result, resources);
+  const visibleArea = visible.reduce((total, node) => total + (node.kind === "model" || node.kind === "particle"
     ? scene.designSize[0] * scene.designSize[1]
     : Math.max(0, node.size[0] * node.size[1])), 0);
   return {

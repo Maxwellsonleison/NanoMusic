@@ -1,0 +1,33 @@
+{
+  "productFilesChecked": 28,
+  "changed": [],
+  "additionalSourcesChecked": 8,
+  "ordinaryDistQaMarkers": [],
+  "ordinaryFrontendBuild": "passed",
+  "contractCheck": "passed",
+  "targetTests": 8,
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "additionalSourcesChanged": [
+    "src/dev/NativeCoexistenceBootstrap.ts"
+  ],
+  "qaOnlyChanges": [
+    "src/dev/NativeCoexistenceBootstrap.ts",
+    "scripts/extensions/native-coexistence-evaluate.mjs",
+    "tests/extensions/nativeCoexistence.test.ts"
+  ],
+  "ordinaryFrontendBuildAfterQaBoundaryFix": "passed",
+  "qaChangeHashes": {
+    "src/dev/NativeCoexistenceBootstrap.ts": {
+      "before": "2419c1c12b56deb37c71bdfc067426ec4bf7ce67abb25ee1f99e877655878a0b",
+      "after": "4e9238127c04a80fc936eff1324a1d1a553a1c15b80cb35d793e5c789a221ffb"
+    },
+    "scripts/extensions/native-coexistence-evaluate.mjs": {
+      "before": "66a81ae17e477a5b259e34bf80dba1771fe7b72011a656c5b1b0d01a878d174a",
+      "after": "017a9b54912742a1a3019f1cbd45a5f257114daf48a1fa78558e9d0f3cfa7583"
+    },
+    "tests/extensions/nativeCoexistence.test.ts": {
+      "before": "3e5a185a84839f3da3433ce4ea6bf390e940afe62a90ce1af662f5e0e6593942",
+      "after": "5cb4cfbd6be9765cb5303278e670c57eb6ff803364e696c35f41bdfe97cdc2f3"
+    }
+  }
+}

@@ -1,0 +1,52 @@
+[
+  {
+    "label": "allocation-anchor",
+    "command": [
+      "node",
+      "scripts/extensions/theme-packaged-native-observe.mjs",
+      "--host-pid",
+      "571",
+      "--renderer-pid",
+      "661",
+      "--output",
+      "/tmp/nanomusic-p4-short-ownership-wave-20261017/allocation-run/allocation-anchor"
+    ],
+    "at": 1792216188706,
+    "endedAt": 1792216191141,
+    "exitCode": 0,
+    "phaseBefore": {
+      "name": "control-baseline",
+      "at": 1792216128672
+    },
+    "phaseAfter": {
+      "name": "control-baseline",
+      "at": 1792216128672
+    },
+    "scope": "Read-only diagnostic, may pause/touch target"
+  },
+  {
+    "label": "allocation-after-natural",
+    "command": [
+      "node",
+      "scripts/extensions/theme-packaged-native-observe.mjs",
+      "--host-pid",
+      "571",
+      "--renderer-pid",
+      "661",
+      "--output",
+      "/tmp/nanomusic-p4-short-ownership-wave-20261017/allocation-run/allocation-after-natural"
+    ],
+    "at": 1792216428825,
+    "endedAt": 1792216431281,
+    "exitCode": 0,
+    "phaseBefore": {
+      "name": "control-diagnostic-hold",
+      "at": 1792216428685
+    },
+    "phaseAfter": {
+      "name": "control-diagnostic-hold",
+      "at": 1792216428685
+    },
+    "scope": "Read-only diagnostic, may pause/touch target"
+  }
+]

@@ -1,0 +1,175 @@
+{
+  "date": "2026-10-16",
+  "scope": "Format2 coexistence, not old replacement results",
+  "rows": [
+    {
+      "item": "unit-contracts-and-repository",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过",
+        "scope": "745 frontend incl116 extensions; 105 Rust pass, 5 preexisting ignored",
+        "nativeScope": "Native repository library tests, not exhaustive WKWebView IPC matrix"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "legacy-package-retention-and-activation-refusal",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（工具／单元）",
+        "scope": "Real repository retains format1 records; both trial/runtime activation rejected before mutation; unknown saved selection retained; backup failure blocks overwrite",
+        "nativeScope": "Existing installed production-store migration UI/recovery still pending"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "builtin-coexistence",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（Chromium，原生部分）",
+        "scope": "Eight builtins × roles + combination; role/package toggles, revoke, safe; DOM/audio/queue/control invariants; rain upgrade/rollback/fault/uninstall",
+        "nativeScope": "Production WKWebView UI smoke for spatial and wave; full native events pending"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "external-video-coexistence",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（Chromium 夹具）",
+        "scope": "Actual video DOM/source/loadstart/time preserved; toggles/revoke/safe/upgrade/rollback/fault; instances0, scheduler baseline",
+        "nativeScope": "待验证"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "external-web-coexistence",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（夹具，原生待验证）",
+        "scope": "Actual iframe with simulated native session responses; identity and open count preserved",
+        "nativeScope": "待验证"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "external-scene-coexistence",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（预览夹具，完整原生待验证）",
+        "scope": "Preview-only response; identity/prepare count preserved; full material graph not exercised",
+        "nativeScope": "待验证"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "control-and-lyric-boundaries",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（分层范围）",
+        "scope": "Group opacity .18 + clip + input passthrough/hit testing; control geometry/aria/queue unchanged; host lyric index offset/no duplicate; retained unavailable choice",
+        "nativeScope": "Mouse pause, focused Space resume, choice/safe/revoke UI smoke; remaining native accessibility and full control matrix pending"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "legacy-background-pixels",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（Chromium）",
+        "scope": "19 current/frozen-route cases zero pixel difference under unchanged .001 channelDelta2 gate; no plugin rendering",
+        "nativeScope": "待验证"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "macos-packaged-production-smoke",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（UI 冒烟）",
+        "scope": "Ordinary production dist, isolated ID, ad-hoc codesign verified; no new dev test entries bundled",
+        "nativeScope": "Not native DOM lifecycle/performance or distribution/notarization acceptance"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "song-video-and-missing-background-event-combinations",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "待验证",
+        "scope": "Song-video matrix, per-builtin remaining upgrade/fault events and external package-toggle/uninstall missing",
+        "nativeScope": "待验证"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "format2-process-death-and-native-recovery",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（进程中断，用户迁移UI待验证）",
+        "scope": "Eight real SIGKILL/SQLite WAL phases with explicitly generated temporary format2 packages; all current pointers/configs reopened",
+        "nativeScope": "Actual macOS repository process, developer hooks; user installed-store migration UI/recovery pending"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "format2-worst-load-long-run-and-performance",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "待验证",
+        "scope": "No new30min/worst-case coexistence workload; original limits/policy unchanged; RSS/cache/GC/residency findings remain scoped to prior runs",
+        "nativeScope": "待验证"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "No Windows execution in this run"
+      }
+    },
+    {
+      "item": "format2-developer-preview-exit",
+      "architectureScope": "format2-coexistence",
+      "macos": {
+        "status": "通过（开发预览正常导航）",
+        "scope": "Ten native successful revocations and zero active sessions after every normal navigation; independent role toggles preserve fixed backdrop",
+        "nativeScope": "Developer preview only, not complete native product; force-closing contexts may bypass pagehide and remain limit/TTL bounded"
+      },
+      "windows": {
+        "status": "待验证",
+        "scope": "Not executed on Windows"
+      }
+    }
+  ]
+}

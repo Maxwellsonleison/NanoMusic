@@ -1,0 +1,1228 @@
+use super::{authority::ThemeAuthority, package::*};
+use serde_json::json;
+use std::{
+    fs,
+    io::{Cursor, Write},
+    path::{Path, PathBuf},
+};
+pub(super) struct Temp(PathBuf);
+impl Temp {
+    pub(super) fn new() -> Self {
+        let p = std::env::temp_dir().join(format!(
+            "nano-theme-test-{}",
+            super::authority::nonce().unwrap()
+        ));
+        fs::create_dir(&p).unwrap();
+        Self(p)
+    }
+}
+impl Drop for Temp {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+fn example(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../examples/themes")
+        .join(name)
+}
+fn archive(entries: Vec<(String, Vec<u8>)>) -> Vec<u8> {
+    let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    for (name, bytes) in entries {
+        writer
+            .start_file(
+                name,
+                zip::write::SimpleFileOptions::default()
+                    .compression_method(zip::CompressionMethod::Deflated),
+            )
+            .unwrap();
+        writer.write_all(&bytes).unwrap();
+    }
+    writer.finish().unwrap().into_inner()
+}
+fn zip_result(entries: Vec<(String, Vec<u8>)>) -> Result<InspectedPackage> {
+    let temp = Temp::new();
+    let p = temp.0.join("theme.nmtheme");
+    fs::write(&p, archive(entries)).unwrap();
+    inspect_package(&p)
+}
+fn fixture_entries(directory: &Path) -> Vec<(String, Vec<u8>)> {
+    walkdir::WalkDir::new(directory)
+        .into_iter()
+        .map(|entry| entry.unwrap())
+        .filter(|entry| entry.file_type().is_file())
+        .map(|entry| {
+            let name = entry.path().strip_prefix(directory).unwrap()
+                .components().map(|part| part.as_os_str().to_str().unwrap())
+                .collect::<Vec<_>>().join("/");
+            (name, fs::read(entry.path()).unwrap())
+        })
+        .collect()
+}
+fn pack_fixture(temp: &Temp, directory: &Path) -> PathBuf {
+    let file = temp.0.join("fixture.nmtheme");
+    fs::write(&file, archive(fixture_entries(directory))).unwrap();
+    file
+}
+#[test]
+fn examples_inspect_and_archive_digest_is_content_based() {
+    for name in ["skin-minimal", "video-spectrum", "integrated-lyrics"] {
+        let directory = example(name);
+        let mut entries = fixture_entries(&directory);
+        let packed = zip_result(entries.clone()).unwrap();
+        entries.reverse();
+        let reordered = zip_result(entries).unwrap();
+        assert_eq!(packed.report.digest, reordered.report.digest);
+        if cfg!(any(debug_assertions, feature = "theme-tools")) {
+            let inspected = inspect_package(&directory).unwrap();
+            assert_eq!(packed.report.digest, inspected.report.digest);
+        } else {
+            assert_eq!(inspect_package(&directory).err().unwrap().code, "PERMISSION_DENIED");
+        }
+    }
+}
+#[test]
+fn unsafe_paths_and_links_are_rejected() {
+    for value in [
+        "../secret",
+        "/tmp/file",
+        "x/../y",
+        "x\\y",
+        "x:y",
+        "CON.txt",
+        "lpt9/a",
+        "a//b",
+        "a.",
+        "a ",
+        "e\u{301}.png",
+    ] {
+        assert!(safe_path(value).is_err(), "{value}");
+        assert!(zip_result(vec![(value.into(), b"x".to_vec())]).is_err());
+    }
+    #[cfg(unix)]
+    {
+        let tmp = Temp::new();
+        std::os::unix::fs::symlink(
+            example("skin-minimal").join("manifest.json"),
+            tmp.0.join("manifest.json"),
+        )
+        .unwrap();
+        assert!(inspect_package(&tmp.0).is_err());
+        fs::remove_file(tmp.0.join("manifest.json")).unwrap();
+        fs::hard_link(
+            example("skin-minimal").join("manifest.json"),
+            tmp.0.join("manifest.json"),
+        )
+        .unwrap();
+        assert!(inspect_package(&tmp.0).is_err());
+    }
+}
+#[test]
+fn archive_case_conflicts_including_implicit_directories_and_special_files() {
+    for names in [
+        ["manifest.json", "MANIFEST.json"],
+        ["A/one.txt", "a/two.txt"],
+        ["a.txt", "a.txt/b.txt"],
+    ] {
+        assert!(zip_result(
+            names
+                .iter()
+                .map(|n| (n.to_string(), b"{}".to_vec()))
+                .collect()
+        )
+        .is_err());
+    }
+    let tmp = Temp::new();
+    let path = tmp.0.join("linked.nmtheme");
+    let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    writer
+        .add_symlink(
+            "manifest.json",
+            "../secret",
+            zip::write::SimpleFileOptions::default(),
+        )
+        .unwrap();
+    fs::write(&path, writer.finish().unwrap().into_inner()).unwrap();
+    assert!(inspect_package(&path).is_err());
+}
+#[test]
+fn disallowed_nested_archives_scripts_and_corrupt_media() {
+    for (name, bytes) in [
+        ("script.js", b"alert(1)".to_vec()),
+        ("nested.nmtheme", b"PK".to_vec()),
+        ("image.png", b"not an image".to_vec()),
+        ("loop.mp4", b"not a video".to_vec()),
+        ("manifest.json", b"{invalid".to_vec()),
+    ] {
+        let entries = if name == "manifest.json" {
+            vec![(name.into(), bytes)]
+        } else {
+            vec![
+                ("manifest.json".into(), b"{}".to_vec()),
+                (name.into(), bytes),
+            ]
+        };
+        assert!(zip_result(entries).is_err());
+    }
+    let source = fs::read(example("video-spectrum").join("assets/loop.mp4")).unwrap();
+    let mut bytes = source.clone();
+    let stts = bytes.windows(4).position(|w| w == b"stts").unwrap();
+    bytes[stts + 16..stts + 20].copy_from_slice(&0u32.to_be_bytes());
+    assert!(zip_result(vec![
+        ("manifest.json".into(), b"{}".to_vec()),
+        ("loop.mp4".into(), bytes)
+    ])
+    .is_err());
+    let mut bytes = source;
+    bytes.truncate(bytes.len() - 12);
+    assert!(zip_result(vec![
+        ("manifest.json".into(), b"{}".to_vec()),
+        ("loop.mp4".into(), bytes)
+    ])
+    .is_err());
+}
+#[test]
+fn zip_count_text_and_expansion_limits() {
+    assert!(zip_result(
+        (0..1025)
+            .map(|i| (format!("file{i}.txt"), Vec::new()))
+            .collect()
+    )
+    .is_err());
+    assert!(zip_result(vec![("manifest.json".into(), vec![b' '; 262145])]).is_err());
+    let tmp = Temp::new();
+    let path = tmp.0.join("large.nmtheme");
+    let mut writer = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
+    writer
+        .start_file(
+            "large.txt",
+            zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Deflated),
+        )
+        .unwrap();
+    let chunk = [0u8; 65536];
+    for _ in 0..1025 {
+        writer.write_all(&chunk).unwrap();
+    }
+    writer.finish().unwrap();
+    assert_eq!(inspect_package(&path).err().unwrap().code, "RESOURCE_LIMIT");
+}
+fn authority() -> ThemeAuthority {
+    ThemeAuthority::new(zip_result(fixture_entries(&example("integrated-lyrics"))).unwrap())
+}
+#[test]
+fn native_authority_binds_caller_digest_grants_and_owned_handles() {
+    let mut host = authority();
+    let digest = host.report().digest.clone();
+    let required = vec!["assets.read-own".into(), "settings.own".into()];
+    assert!(host.open("main", "bad-digest", &required).is_err());
+    assert!(host.open("main", &digest, &[]).is_err());
+    assert!(host
+        .open("main", &digest, &["library.write".into()])
+        .is_err());
+    let session = host.open("main", &digest, &required).unwrap();
+    assert!(host.asset("other", &session, "assets/poster.png").is_err());
+    assert!(host.asset("main", "forged", "assets/poster.png").is_err());
+    assert!(host.asset("main", &session, "../secret").is_err());
+    assert!(host.asset("main", &session, "manifest.json").is_err());
+    let handle = host.asset("main", &session, "assets/poster.png").unwrap();
+    assert_eq!(
+        host.read("main", &session, &handle.handle, 0, 8).unwrap(),
+        b"\x89PNG\r\n\x1a\n"
+    );
+    assert!(host.read("main", &session, "guessed", 0, 8).is_err());
+    assert!(host
+        .read("main", &session, &handle.handle, 0, 1048577)
+        .is_err());
+    let other = host.open("main", &digest, &required).unwrap();
+    assert!(host.read("main", &other, &handle.handle, 0, 8).is_err());
+    assert!(host
+        .write_settings("other", &session, json!({"text-size":40}))
+        .is_err());
+    assert!(host
+        .write_settings("main", &session, json!({"file":"/private"}))
+        .is_err());
+    assert!(host
+        .write_settings("main", &session, json!({"text-size":1000}))
+        .is_err());
+    host.write_settings("main", &session, json!({"text-size":40}))
+        .unwrap();
+    for op in [
+        "invoke",
+        "play",
+        "open_macos_settings",
+        "emit",
+        "fetch",
+        "install",
+    ] {
+        assert!(host
+            .command("main", &json!({"op":op,"session":session}))
+            .is_err());
+    }
+    host.revoke("main", &session).unwrap();
+    assert!(host.read("main", &session, &handle.handle, 0, 8).is_err());
+    host.revoke("main", &session).unwrap();
+    let mut second = authority();
+    assert!(second.read("main", &other, &handle.handle, 0, 8).is_err());
+}
+#[test]
+fn native_authority_rate_and_session_limits() {
+    let mut host = authority();
+    let digest = host.report().digest.clone();
+    let grants = vec!["assets.read-own".into(), "settings.own".into()];
+    let session = host.open("main", &digest, &grants).unwrap();
+    for _ in 0..256 {
+        host.asset("main", &session, "assets/poster.png").unwrap();
+    }
+    assert_eq!(
+        host.asset("main", &session, "assets/poster.png")
+            .err()
+            .unwrap()
+            .code,
+        "RESOURCE_LIMIT"
+    );
+    for _ in 1..8 {
+        host.open("main", &digest, &grants).unwrap();
+    }
+    assert!(host.open("main", &digest, &grants).is_err());
+}
+
+#[test]
+fn native_asset_cleanup_preserves_handle_and_read_limits() {
+    let mut package = zip_result(fixture_entries(&example("integrated-lyrics"))).unwrap();
+    let original = package.report.files.iter().find(|f| f.path == "assets/poster.png").unwrap().clone();
+    let content = package.content[&original.path].clone();
+    for n in 0..128 {
+        let mut file = original.clone();
+        file.path = format!("assets/boundary-{n}.png");
+        package.content.insert(file.path.clone(), content.clone());
+        package.report.files.push(file);
+    }
+    let mut host = ThemeAuthority::new(package);
+    let digest = host.report().digest.clone();
+    let grants = vec!["assets.read-own".into(), "settings.own".into()];
+    let token = host.open("main", &digest, &grants).unwrap();
+    let other = host.open("main", &digest, &grants).unwrap();
+    let handles: Vec<_> = (0..64).map(|n|host.asset("main",&token,&format!("assets/boundary-{n}.png")).unwrap()).collect();
+    assert_eq!(host.asset("main",&token,"assets/boundary-64.png").err().unwrap().code,"RESOURCE_LIMIT");
+    assert!(host.release_asset("other",&token,&handles[0].handle).is_err());
+    assert!(host.release_asset("main",&other,&handles[0].handle).is_err());
+    host.release_asset("main",&token,&handles[0].handle).unwrap();
+    assert!(host.read("main",&token,&handles[0].handle,0,8).is_err());
+    assert!(host.release_asset("main",&token,&handles[0].handle).is_err());
+    host.asset("main",&token,"assets/boundary-64.png").unwrap();
+    host.revoke("main",&token).unwrap();
+    assert!(host.release_asset("main",&token,&handles[1].handle).is_err());
+    // Exactly 256 acquisition/read requests; cleanup consumes no data quota.
+    for n in 0..128 {
+        let h=host.asset("main",&other,&format!("assets/boundary-{n}.png")).unwrap();
+        assert_eq!(host.read("main",&other,&h.handle,0,8).unwrap(),b"\x89PNG\r\n\x1a\n");
+        host.release_asset("main",&other,&h.handle).unwrap();
+    }
+    assert_eq!(host.asset("main",&other,"assets/boundary-0.png").err().unwrap().code,"RESOURCE_LIMIT");
+}
+
+#[test]
+fn archive_crc_and_unix_backslash_names_are_rejected() {
+    let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    for (name, text) in [("manifest.json", "{}"), ("note.txt", "FIRST")] {
+        writer
+            .start_file(
+                name,
+                zip::write::SimpleFileOptions::default()
+                    .compression_method(zip::CompressionMethod::Stored),
+            )
+            .unwrap();
+        writer.write_all(text.as_bytes()).unwrap();
+    }
+    let mut archive = writer.finish().unwrap().into_inner();
+    let offset = archive.windows(5).position(|w| w == b"FIRST").unwrap();
+    archive[offset] = b'L';
+    let temp = Temp::new();
+    let zip = temp.0.join("broken.nmtheme");
+    fs::write(&zip, archive).unwrap();
+    let error = inspect_package(&zip).err().unwrap();
+    assert!(error.message.contains("integrity"));
+    #[cfg(unix)]
+    {
+        let root = temp.0.join("folder");
+        fs::create_dir(&root).unwrap();
+        fs::write(root.join("manifest.json"), "{}").unwrap();
+        fs::write(root.join("bad\\name.txt"), "x").unwrap();
+        assert!(inspect_package(&root).is_err());
+    }
+}
+
+fn local_repo(temp: &Temp) -> super::repository::Repository {
+    super::repository::Repository::open(&temp.0.join("repo/state.sqlite")).unwrap()
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+#[test]
+fn bundled_bilibili_uses_the_archive_digest_and_requires_explicit_installation() {
+    use super::commands::Request;
+    let temp = Temp::new();
+    let mut repo = local_repo(&temp);
+    let id = BUNDLED_BILIBILI_ID;
+    if !super::plugin_media_and_updates_available() {
+        assert!(repo.snapshot()["runtime"]["bundledBilibiliPackage"].is_null());
+        assert_eq!(
+            Request::InspectBundledBilibili
+                .execute(&mut repo)
+                .unwrap_err()
+                .code,
+            "INCOMPATIBLE"
+        );
+        return;
+    }
+    assert_eq!(repo.snapshot()["runtime"]["bundledBilibiliPackage"], id);
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../examples/plugins/bilibili-audio");
+    let archive_path = temp.0.join("bilibili.nmplugin");
+    let files = ["manifest.json", "source.js", "icon.png", "LICENSE.txt"]
+        .into_iter()
+        .map(|name| (name.into(), fs::read(source.join(name)).unwrap()))
+        .collect();
+    fs::write(&archive_path, archive(files)).unwrap();
+    let direct = inspect_package(&archive_path).unwrap().report;
+    let preview = Request::InspectBundledBilibili.execute(&mut repo).unwrap();
+    assert_eq!(preview["report"], serde_json::to_value(direct).unwrap());
+    assert!(repo.state.packages.is_empty());
+    let cancelled = preview["ticket"].as_str().unwrap();
+    repo.discard(cancelled);
+    assert!(repo.install(repo.state.revision, cancelled).is_err());
+
+    let staged = Request::InspectBundledBilibili.execute(&mut repo).unwrap();
+    let ticket = staged["ticket"].as_str().unwrap();
+    repo.install(repo.state.revision, ticket).unwrap();
+    let installed = &repo.state.packages[0];
+    assert_eq!(installed.id, id);
+    assert!(!installed.enabled);
+    assert!(installed.versions[0].grants.is_empty());
+    assert!(installed.versions[0].media_grants.is_empty());
+    repo.remove(repo.state.revision, id).unwrap();
+    drop(repo);
+    assert!(local_repo(&temp).state.packages.is_empty());
+}
+
+fn install_local(r: &mut super::repository::Repository, path: &Path) -> String {
+    let temp = Temp::new();
+    let staged = r.inspect(&pack_fixture(&temp, path)).unwrap();
+    let digest = staged["report"]["digest"].as_str().unwrap().to_owned();
+    r.install(r.state.revision, staged["ticket"].as_str().unwrap())
+        .unwrap();
+    digest
+}
+fn approve(r: &mut super::repository::Repository, digest: &str) {
+    let p = r
+        .state
+        .packages
+        .iter()
+        .find(|p| p.versions.iter().any(|v| v.digest == digest))
+        .unwrap()
+        .clone();
+    let v = p.versions.iter().find(|v| v.digest == digest).unwrap();
+    let report = &r.snapshot()["reports"][digest];
+    let m: serde_json::Value = serde_json::from_str(
+        report["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|f| f["path"] == "manifest.json")
+            .unwrap()["text"]
+            .as_str()
+            .unwrap(),
+    )
+    .unwrap();
+    let grants = m["capabilities"]["required"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .chain(m["capabilities"]["optional"].as_array().unwrap())
+        .filter_map(|v| v.as_str())
+        .filter(|s| *s != "artwork.current")
+        .map(str::to_owned)
+        .collect();
+    r.configure(r.state.revision, &p.id, digest, grants, v.settings.clone())
+        .unwrap();
+    let trial = r.begin(r.state.revision, &p.id, digest, true).unwrap();
+    r.finish(
+        r.state.revision,
+        trial["instance"].as_str().unwrap(),
+        true,
+        "",
+    )
+    .unwrap();
+}
+fn changed_example(temp: &Temp, version: &str) -> std::path::PathBuf {
+    let dir = temp.0.join(version);
+    fs::create_dir(&dir).unwrap();
+    for (name, bytes) in fixture_entries(&example("skin-minimal")) {
+        let destination = dir.join(name);
+        fs::create_dir_all(destination.parent().unwrap()).unwrap();
+        fs::write(destination, bytes).unwrap();
+    }
+    let p = dir.join("manifest.json");
+    let mut m: serde_json::Value = serde_json::from_slice(&fs::read(&p).unwrap()).unwrap();
+    m["version"] = json!(version);
+    fs::write(p, serde_json::to_vec(&m).unwrap()).unwrap();
+    dir
+}
+#[test]
+fn local_install_is_inactive_idempotent_and_does_not_modify_source() {
+    let t = Temp::new();
+    let mut r = local_repo(&t);
+    let d = install_local(&mut r, &example("skin-minimal"));
+    assert!(!r.state.packages[0].enabled);
+    assert!(r.state.packages[0].current.is_none());
+    let revision = r.state.revision;
+    assert_eq!(d, install_local(&mut r, &example("skin-minimal")));
+    assert_eq!(r.state.revision, revision);
+    r.remove(revision, &r.state.packages[0].id.clone()).unwrap();
+    assert!(example("skin-minimal").join("manifest.json").exists());
+    assert_eq!(r.snapshot()["reports"], json!({}));
+}
+#[test]
+fn staging_is_an_immutable_snapshot_and_never_half_installed() {
+    let t = Temp::new();
+    let dir = changed_example(&t, "1.0.1");
+    let mut r = local_repo(&t);
+    let archive = pack_fixture(&t, &dir);
+    let staged = r.inspect(&archive).unwrap();
+    fs::write(&archive, b"corrupt after inspection").unwrap();
+    assert!(r.state.packages.is_empty());
+    let digest = staged["report"]["digest"].as_str().unwrap();
+    r.install(r.state.revision, staged["ticket"].as_str().unwrap())
+        .unwrap();
+    assert_eq!(r.state.packages[0].candidate.as_deref(), Some(digest));
+    drop(r);
+    let r = local_repo(&t);
+    assert!(!r.state.safe_mode);
+    assert!(r.snapshot()["reports"][digest].is_object());
+}
+#[test]
+fn local_version_permissions_settings_and_rollback_keep_snapshots() {
+    let t = Temp::new();
+    let mut r = local_repo(&t);
+    let old = install_local(&mut r, &example("skin-minimal"));
+    approve(&mut r, &old);
+    let id = r.state.packages[0].id.clone();
+    r.configure(
+        r.state.revision,
+        &id,
+        &old,
+        vec!["settings.own".into()],
+        json!({"accent":"#abcdef"}),
+    )
+    .unwrap();
+    let new = install_local(&mut r, &changed_example(&t, "1.0.1"));
+    assert_eq!(r.state.packages[0].current.as_deref(), Some(old.as_str()));
+    assert!(r.begin(r.state.revision, &id, &new, true).is_err());
+    approve(&mut r, &new);
+    assert_eq!(r.state.packages[0].previous.as_deref(), Some(old.as_str()));
+    let trial = r.begin(r.state.revision, &id, &old, true).unwrap();
+    r.finish(
+        r.state.revision,
+        trial["instance"].as_str().unwrap(),
+        true,
+        "",
+    )
+    .unwrap();
+    assert_eq!(r.state.packages[0].current.as_deref(), Some(old.as_str()));
+    assert_eq!(
+        r.state.packages[0]
+            .versions
+            .iter()
+            .find(|v| v.digest == old)
+            .unwrap()
+            .settings["accent"],
+        "#abcdef"
+    );
+    assert_eq!(r.state.packages[0].previous.as_deref(), Some(new.as_str()));
+}
+#[test]
+fn local_recovery_only_marks_unfinished_activation_and_preserves_desired() {
+    let t = Temp::new();
+    let mut r = local_repo(&t);
+    let d = install_local(&mut r, &example("skin-minimal"));
+    approve(&mut r, &d);
+    let id = r.state.packages[0].id.clone();
+    r.select(r.state.revision, json!({"saved":"choice"}))
+        .unwrap();
+    let opened = r.begin(r.state.revision, &id, &d, false).unwrap();
+    drop(r);
+    let mut r = local_repo(&t);
+    assert!(r.state.safe_mode);
+    assert_eq!(r.state.desired, json!({"saved":"choice"}));
+    assert!(!r.state.packages[0].quarantined);
+    assert!(r.begin(r.state.revision, &id, &d, false).is_err());
+    r.safe(r.state.revision, false).unwrap();
+    let next = r.begin(r.state.revision, &id, &d, false).unwrap();
+    r.close(next["instance"].as_str().unwrap()).unwrap();
+    assert!(r
+        .asset(opened["instance"].as_str().unwrap(), "a.png")
+        .is_err());
+    drop(r);
+    assert!(!local_repo(&t).state.safe_mode);
+}
+#[test]
+fn local_three_failures_quarantine_until_explicit_retry() {
+    let t = Temp::new();
+    let mut r = local_repo(&t);
+    let d = install_local(&mut r, &example("skin-minimal"));
+    approve(&mut r, &d);
+    let id = r.state.packages[0].id.clone();
+    for n in 1..=3 {
+        let trial = r.begin(r.state.revision, &id, &d, false).unwrap();
+        r.finish(
+            r.state.revision,
+            trial["instance"].as_str().unwrap(),
+            false,
+            "DECODE_FAILED",
+        )
+        .unwrap();
+        assert_eq!(r.state.packages[0].failures, n);
+    }
+    assert!(r.state.packages[0].quarantined);
+    assert!(r.begin(r.state.revision, &id, &d, false).is_err());
+    r.toggle(r.state.revision, &id, true).unwrap();
+    assert!(!r.state.packages[0].quarantined);
+}
+#[test]
+fn local_revocation_invalidates_native_instances_before_next_access() {
+    let t = Temp::new();
+    let mut r = local_repo(&t);
+    let d = install_local(&mut r, &example("video-spectrum"));
+    approve(&mut r, &d);
+    let id = r.state.packages[0].id.clone();
+    let opened = r.begin(r.state.revision, &id, &d, false).unwrap();
+    let instance = opened["instance"].as_str().unwrap();
+    r.asset(instance, "assets/poster.png").unwrap();
+    let settings = r.state.packages[0].versions[0].settings.clone();
+    r.configure(r.state.revision, &id, &d, vec![], settings)
+        .unwrap();
+    assert!(r.asset(instance, "assets/poster.png").is_err());
+    assert_eq!(
+        r.begin(r.state.revision, &id, &d, false).unwrap_err().code,
+        "PERMISSION_DENIED"
+    );
+}
+#[test]
+fn local_revision_conflict_cannot_overwrite_selection() {
+    let t = Temp::new();
+    let mut r = local_repo(&t);
+    let old = r.state.revision;
+    r.select(old, json!({"choice":1})).unwrap();
+    assert_eq!(
+        r.select(old, json!({"choice":2})).unwrap_err().code,
+        "REVISION_CONFLICT"
+    );
+    assert_eq!(r.state.desired, json!({"choice":1}));
+}
+#[test]
+fn local_install_storage_failure_rolls_back_files_and_index() {
+    let t = Temp::new();
+    let mut r = local_repo(&t);
+    let path = t.0.join("repo/state.sqlite");
+    let db = rusqlite::Connection::open(path).unwrap();
+    db.execute_batch("CREATE TRIGGER inject_failure BEFORE INSERT ON files BEGIN SELECT RAISE(ABORT,'injected disk failure'); END;").unwrap();
+    let stage = r.inspect(&pack_fixture(&t, &example("skin-minimal"))).unwrap();
+    assert!(r
+        .install(r.state.revision, stage["ticket"].as_str().unwrap())
+        .is_err());
+    assert!(r.state.packages.is_empty());
+    assert_eq!(
+        db.query_row("SELECT COUNT(*) FROM versions", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+    drop(r);
+    assert!(local_repo(&t).state.packages.is_empty());
+}
+#[test]
+fn local_trial_commit_failure_recovers_complete_old_version() {
+    let t = Temp::new();
+    let mut r = local_repo(&t);
+    let old = install_local(&mut r, &example("skin-minimal"));
+    approve(&mut r, &old);
+    let new = install_local(&mut r, &changed_example(&t, "1.0.1"));
+    let id = r.state.packages[0].id.clone();
+    let settings = r.state.packages[0]
+        .versions
+        .iter()
+        .find(|v| v.digest == new)
+        .unwrap()
+        .settings
+        .clone();
+    r.configure(
+        r.state.revision,
+        &id,
+        &new,
+        vec!["settings.own".into()],
+        settings,
+    )
+    .unwrap();
+    let opened = r.begin(r.state.revision, &id, &new, true).unwrap();
+    let db = rusqlite::Connection::open(t.0.join("repo/state.sqlite")).unwrap();
+    db.execute_batch("CREATE TRIGGER inject_commit BEFORE UPDATE ON state BEGIN SELECT RAISE(ABORT,'injected commit failure'); END;").unwrap();
+    assert!(r
+        .finish(
+            r.state.revision,
+            opened["instance"].as_str().unwrap(),
+            true,
+            ""
+        )
+        .is_err());
+    assert_eq!(r.state.packages[0].current.as_deref(), Some(old.as_str()));
+    db.execute_batch("DROP TRIGGER inject_commit;").unwrap();
+    drop(r);
+    let r = local_repo(&t);
+    assert!(r.state.safe_mode);
+    assert_eq!(r.state.packages[0].current.as_deref(), Some(old.as_str()));
+    assert!(r.state.packages[0].versions.iter().any(|v| v.digest == new));
+}
+#[test]
+fn local_unknown_state_is_read_only_and_does_not_erase_newer_data() {
+    let t = Temp::new();
+    drop(local_repo(&t));
+    let db = rusqlite::Connection::open(t.0.join("repo/state.sqlite")).unwrap();
+    db.execute(
+        "UPDATE state SET body=?1",
+        [r#"{"schemaVersion":99,"newData":"retain"}"#],
+    )
+    .unwrap();
+    let mut r = local_repo(&t);
+    assert!(r.state.safe_mode);
+    assert!(r.snapshot()["readOnly"].as_bool().unwrap());
+    assert!(r.select(0, json!({})).is_err());
+    assert!(db
+        .query_row("SELECT body FROM state", [], |r| r.get::<_, String>(0))
+        .unwrap()
+        .contains("retain"));
+}
+#[test]
+fn local_same_version_digest_cannot_be_reused_after_uninstall() {
+    let t = Temp::new();
+    let mut r = local_repo(&t);
+    let dir = changed_example(&t, "1.0.0");
+    install_local(&mut r, &dir);
+    r.remove(r.state.revision, &r.state.packages[0].id.clone())
+        .unwrap();
+    fs::write(dir.join("LICENSE.txt"), b"Different content").unwrap();
+    let stage = r.inspect(&pack_fixture(&t, &dir)).unwrap();
+    assert_eq!(
+        r.install(r.state.revision, stage["ticket"].as_str().unwrap())
+            .unwrap_err()
+            .code,
+        "VERSION_CONFLICT"
+    );
+}
+#[test]
+fn local_corrupted_installed_bytes_are_rejected_before_instance_open() {
+    let t = Temp::new();
+    let mut r = local_repo(&t);
+    let d = install_local(&mut r, &example("skin-minimal"));
+    approve(&mut r, &d);
+    let id = r.state.packages[0].id.clone();
+    let db = rusqlite::Connection::open(t.0.join("repo/state.sqlite")).unwrap();
+    db.execute(
+        "UPDATE files SET body=?1 WHERE path='skin.json'",
+        [b"{}".as_slice()],
+    )
+    .unwrap();
+    assert_eq!(
+        r.begin(r.state.revision, &id, &d, false).unwrap_err().code,
+        "INVALID_PACKAGE"
+    );
+    assert!(r.state.recovery.is_none());
+}
+#[test]
+fn local_candidate_grants_preserve_current_authority_until_version_commit() {
+    let t = Temp::new();
+    let mut r = local_repo(&t);
+    let old = install_local(&mut r, &example("skin-minimal"));
+    approve(&mut r, &old);
+    let id = r.state.packages[0].id.clone();
+    let opened = r.begin(r.state.revision, &id, &old, false).unwrap();
+    let instance = opened["instance"].as_str().unwrap();
+    let generation = r.state.generation;
+    let new = install_local(&mut r, &changed_example(&t, "1.0.1"));
+    let settings = r.state.packages[0]
+        .versions
+        .iter()
+        .find(|v| v.digest == new)
+        .unwrap()
+        .settings
+        .clone();
+    r.configure(
+        r.state.revision,
+        &id,
+        &new,
+        vec!["settings.own".into()],
+        settings,
+    )
+    .unwrap();
+    assert_eq!(r.state.generation, generation);
+    assert_eq!(r.snapshot()["runtime"]["instances"], 1);
+    let trial = r.begin(r.state.revision, &id, &new, true).unwrap();
+    r.finish(
+        r.state.revision,
+        trial["instance"].as_str().unwrap(),
+        true,
+        "",
+    )
+    .unwrap();
+    assert!(r.healthy(r.state.revision, instance).is_err());
+    assert!(r.state.generation > generation);
+    assert!(r.state.packages[0].versions.iter().all(|v| v.prepared));
+}
+#[test]
+fn local_stable_activation_resets_failures_without_replacing_instance() {
+    let t = Temp::new();
+    let mut r = local_repo(&t);
+    let d = install_local(&mut r, &example("skin-minimal"));
+    approve(&mut r, &d);
+    let id = r.state.packages[0].id.clone();
+    let opened = r.begin(r.state.revision, &id, &d, false).unwrap();
+    r.finish(
+        r.state.revision,
+        opened["instance"].as_str().unwrap(),
+        false,
+        "TEST_FAILURE",
+    )
+    .unwrap();
+    let opened = r.begin(r.state.revision, &id, &d, false).unwrap();
+    let generation = r.state.generation;
+    r.healthy(r.state.revision, opened["instance"].as_str().unwrap())
+        .unwrap();
+    assert_eq!(r.state.packages[0].failures, 0);
+    assert_eq!(r.state.generation, generation);
+    assert_eq!(r.snapshot()["runtime"]["instances"], 1);
+}
+#[test]
+fn local_optional_retained_settings_never_restore_permissions() {
+    let t = Temp::new();
+    let mut r = local_repo(&t);
+    let d = install_local(&mut r, &example("skin-minimal"));
+    approve(&mut r, &d);
+    let id = r.state.packages[0].id.clone();
+    r.configure(
+        r.state.revision,
+        &id,
+        &d,
+        vec!["settings.own".into()],
+        json!({"accent":"#abcdef"}),
+    )
+    .unwrap();
+    r.remove_with_settings(r.state.revision, &id, true).unwrap();
+    assert!(r.state.packages.is_empty());
+    assert_eq!(install_local(&mut r, &example("skin-minimal")), d);
+    let v = &r.state.packages[0].versions[0];
+    assert_eq!(v.settings["accent"], "#abcdef");
+    assert!(v.grants.is_empty());
+    assert!(!r.state.packages[0].enabled);
+    r.remove(r.state.revision, &id).unwrap();
+    install_local(&mut r, &example("skin-minimal"));
+    assert_eq!(
+        r.state.packages[0].versions[0].settings["accent"],
+        "#B9A0FF"
+    );
+}
+
+#[test]
+fn coexistence_activation_refuses_legacy_without_losing_installed_versions() {
+ let t=Temp::new();let mut r=local_repo(&t);let d=install_local(&mut r,&example("skin-minimal"));approve(&mut r,&d);
+ let id=r.state.packages[0].id.clone();let before=serde_json::to_value(&r.state).unwrap();
+ assert_eq!(r.begin_coexistent(r.state.revision,&id,&d,false).unwrap_err().code,"INCOMPATIBLE");
+ assert_eq!(r.begin_coexistent(r.state.revision,&id,&d,true).unwrap_err().code,"INCOMPATIBLE");
+ assert_eq!(before,serde_json::to_value(&r.state).unwrap());
+ drop(r);let r=local_repo(&t);assert_eq!(r.state.packages[0].current.as_deref(),Some(d.as_str()));assert!(r.snapshot()["reports"][&d].is_object());
+}
+
+#[test]
+fn coexistence_runtime_fault_releases_only_failed_instance_until_quarantine() {
+ let t=Temp::new();let mut r=local_repo(&t);let d=install_local(&mut r,&example("coexistence-minimal"));approve(&mut r,&d);let id=r.state.packages[0].id.clone();
+ let a=r.begin_coexistent(r.state.revision,&id,&d,false).unwrap();let _b=r.begin_coexistent(r.state.revision,&id,&d,false).unwrap();let generation=r.state.generation;
+ r.finish(r.state.revision,a["instance"].as_str().unwrap(),false,"RUNTIME_FAILED").unwrap();
+ assert_eq!(r.snapshot()["runtime"]["instances"],1);assert_eq!(r.state.generation,generation);assert_eq!(r.state.packages[0].failures,1);assert!(!r.state.packages[0].quarantined);
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+pub(super) fn harbor_archive(temp: &Temp, manifest: &serde_json::Value) -> PathBuf {
+    let path = temp.0.join("harbor.nmplugin");
+    fs::write(
+        &path,
+        archive(vec![
+            (
+                "manifest.json".into(),
+                serde_json::to_vec(manifest).unwrap(),
+            ),
+            (
+                "LICENSE.txt".into(),
+                include_bytes!("../../../examples/plugins/harbor/LICENSE.txt").to_vec(),
+            ),
+            (
+                "icon.png".into(),
+                include_bytes!("../../../examples/plugins/harbor/icon.png").to_vec(),
+            ),
+        ]),
+    )
+    .unwrap();
+    path
+}
+
+#[test]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn static_theme_integrity_is_checked_on_selection_and_image_read() {
+    use super::repository::Repository;
+
+    let mut manifest: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../examples/plugins/harbor/manifest.json"
+    )).unwrap();
+    manifest["contributions"][0]["background"] = json!("icon.png");
+    let id = manifest["id"].as_str().unwrap();
+    let desired = json!({
+        "schemaVersion": 2, "skin": {"packageId": id, "id": "harbor", "kind": "skin"},
+        "effect": null, "lyrics": null, "enabled": {"skin": true, "effect": true, "lyrics": true}, "preset": null
+    });
+    for (already_selected, replace_image) in [(false, true), (true, true), (true, false)] {
+        let temp = Temp::new();
+        let state = temp.0.join("state.sqlite");
+        let mut repo = Repository::open(&state).unwrap();
+        let stage = repo.inspect(&harbor_archive(&temp, &manifest)).unwrap();
+        let digest = stage["report"]["digest"].as_str().unwrap();
+        repo.install(repo.state.revision, stage["ticket"].as_str().unwrap()).unwrap();
+        repo.toggle(repo.state.revision, id, true).unwrap();
+        if already_selected {
+            repo.select(repo.state.revision, desired.clone()).unwrap();
+            assert!(repo.interface_image(id, digest, Some("harbor")).is_ok());
+        }
+        let revision = repo.state.revision;
+        let generation = repo.state.generation;
+        let db = rusqlite::Connection::open(&state).unwrap();
+        let mut report = stage["report"].clone();
+        if replace_image {
+            let icon = report["files"].as_array_mut().unwrap().iter_mut()
+                .find(|file| file["path"] == "icon.png").unwrap();
+            let replaced = vec![0u8; icon["size"].as_u64().unwrap() as usize];
+            icon["hash"] = json!(blake3::hash(&replaced).to_hex().to_string());
+            db.execute(
+                "UPDATE files SET body=?2 WHERE digest=?1 AND path='icon.png'",
+                rusqlite::params![digest, replaced],
+            ).unwrap();
+        } else {
+            report["plugin"]["contributions"][0]["background"] = serde_json::Value::Null;
+        }
+        db.execute("UPDATE versions SET report=?2 WHERE digest=?1",
+            rusqlite::params![digest, report.to_string()]).unwrap();
+        drop(db);
+
+        let error = if already_selected {
+            repo.interface_image(id, digest, Some("harbor")).unwrap_err()
+        } else {
+            repo.select(revision, desired.clone()).unwrap_err()
+        };
+        assert_eq!(error.code, "INTEGRITY_ERROR");
+        assert_eq!(repo.state.revision, revision + 1);
+        assert_eq!(repo.state.generation, generation);
+        assert!(!repo.state.packages[0].enabled && repo.state.packages[0].quarantined);
+        assert_eq!(repo.interface_image(id, digest, Some("harbor")).unwrap_err().code, "PERMISSION_DENIED");
+        assert_eq!(repo.interface_image(id, digest, None).unwrap_err().code, "INTEGRITY_ERROR");
+        assert_eq!(repo.state.revision, revision + 1);
+        drop(repo);
+        assert!(Repository::open(&state).unwrap().state.packages[0].quarantined);
+    }
+}
+
+#[test]
+#[cfg(all(
+    any(target_os = "macos", target_os = "windows"),
+    any(debug_assertions, feature = "plugin-release-candidate")
+))]
+fn snapshots_filter_tampered_theme_metadata_before_quarantining_current_version() {
+    use super::repository::Repository;
+
+    let temp = Temp::new();
+    let state = temp.0.join("state.sqlite");
+    let mut repo = Repository::open(&state).unwrap();
+    let mut manifest: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../examples/plugins/harbor/manifest.json"
+    )).unwrap();
+    let id = manifest["id"].as_str().unwrap().to_owned();
+    let current = repo.inspect(&harbor_archive(&temp, &manifest)).unwrap();
+    let digest = current["report"]["digest"].as_str().unwrap();
+    repo.install(repo.state.revision, current["ticket"].as_str().unwrap()).unwrap();
+    repo.toggle(repo.state.revision, &id, true).unwrap();
+    repo.select(repo.state.revision, json!({
+        "schemaVersion": 2, "skin": {"packageId": id, "id": "harbor", "kind": "skin"},
+        "effect": null, "lyrics": null, "enabled": {"skin": true, "effect": true, "lyrics": true}, "preset": null
+    })).unwrap();
+    manifest["version"] = json!("1.1.0");
+    let candidate = repo.inspect(&harbor_archive(&temp, &manifest)).unwrap();
+    let candidate_digest = candidate["report"]["digest"].as_str().unwrap();
+    repo.install(repo.state.revision, candidate["ticket"].as_str().unwrap()).unwrap();
+
+    let db = rusqlite::Connection::open(&state).unwrap();
+    db.execute("UPDATE versions SET report='null' WHERE digest=?1", [candidate_digest]).unwrap();
+    let revision = repo.state.revision;
+    let snapshot = repo.refresh_snapshot().unwrap();
+    assert!(snapshot["reports"][digest].is_object());
+    assert!(snapshot["reports"].get(candidate_digest).is_none());
+    assert_eq!(snapshot["state"]["packages"][0]["enabled"], true);
+    assert_eq!(repo.state.revision, revision);
+    repo.discard_update(revision, &id, candidate_digest).unwrap();
+
+    let mut forged = current["report"].clone();
+    forged["plugin"]["contributions"][0]["palette"]["accent"] = json!("#ff0000");
+    db.execute("UPDATE versions SET report=?2 WHERE digest=?1",
+        rusqlite::params![digest, forged.to_string()]).unwrap();
+    assert!(repo.snapshot()["reports"].get(digest).is_none());
+    assert!(repo.state.packages[0].enabled);
+    let revision = repo.state.revision;
+    let generation = repo.state.generation;
+    let snapshot = repo.refresh_snapshot().unwrap();
+    assert!(snapshot["reports"].get(digest).is_none());
+    assert_eq!(snapshot["state"]["packages"][0]["enabled"], false);
+    assert_eq!(snapshot["state"]["packages"][0]["quarantined"], true);
+    assert_eq!(repo.state.revision, revision + 1);
+    assert_eq!(repo.state.generation, generation);
+    repo.refresh_snapshot().unwrap();
+    assert_eq!(repo.state.revision, revision + 1);
+}
+
+#[test]
+#[cfg(all(
+    any(target_os = "macos", target_os = "windows"),
+    not(any(debug_assertions, feature = "plugin-release-candidate"))
+))]
+fn stored_mixed_package_keeps_its_theme_when_media_is_unavailable() {
+    use super::repository::Repository;
+    use rusqlite::params;
+
+    let temp = Temp::new();
+    let state_path = temp.0.join("repo.sqlite");
+    let mut repo = Repository::open(&state_path).unwrap();
+    let mut theme: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../examples/plugins/harbor/manifest.json"
+    )).unwrap();
+    let id = theme["id"].as_str().unwrap().to_owned();
+    let installed = repo.inspect(&harbor_archive(&temp, &theme)).unwrap();
+    let old_digest = installed["report"]["digest"].as_str().unwrap();
+    repo.install(repo.state.revision, installed["ticket"].as_str().unwrap()).unwrap();
+
+    // Seed the same immutable rows a media-enabled build would have installed.
+    let audio: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../examples/plugins/audio-demo/manifest.json"
+    )).unwrap();
+    theme["entry"] = audio["entry"].clone();
+    theme["networkDomains"] = audio["networkDomains"].clone();
+    theme["permissions"] = audio["permissions"].clone();
+    theme["contributions"].as_array_mut().unwrap().push(audio["contributions"][0].clone());
+    let manifest = serde_json::to_string(&theme).unwrap();
+    let script = include_bytes!("../../../examples/plugins/audio-demo/source.js").as_slice();
+    let mut report: PackageReport = serde_json::from_value(installed["report"].clone()).unwrap();
+    let file = report.files.iter_mut().find(|file| file.path == "manifest.json").unwrap();
+    file.size = manifest.len() as u64;
+    file.hash = blake3::hash(manifest.as_bytes()).to_hex().to_string();
+    file.text = Some(manifest.clone());
+    report.files.push(ThemeFile {
+        path: "source.js".into(), size: script.len() as u64, mime: "application/javascript".into(),
+        hash: blake3::hash(script).to_hex().to_string(), text: None, width: None, height: None, fps: None,
+    });
+    report.files.sort_by(|left, right| left.path.cmp(&right.path));
+    report.digest = file_index_digest(&report.files).to_hex().to_string();
+    report.plugin = Some(serde_json::from_value(theme).unwrap());
+    let digest = &report.digest;
+    let entry = &mut repo.state.packages[0];
+    entry.current = Some(digest.clone());
+    entry.versions[0].digest = digest.clone();
+    entry.enabled = true;
+    let selection = json!({
+        "schemaVersion":2, "skin":{"packageId":id,"id":"harbor","kind":"skin"},
+        "effect":null,"lyrics":null,"enabled":{"skin":true,"effect":true,"lyrics":true},"preset":null
+    });
+    repo.state.desired = selection.clone();
+    let body = serde_json::to_string(&repo.state).unwrap();
+    drop(repo);
+    let db = rusqlite::Connection::open(&state_path).unwrap();
+    db.execute("INSERT INTO versions(digest,report) VALUES(?1,?2)", params![digest, serde_json::to_string(&report).unwrap()]).unwrap();
+    db.execute("INSERT INTO files SELECT ?1,path,body FROM files WHERE digest=?2 AND path<>'manifest.json'", params![digest, old_digest]).unwrap();
+    db.execute("INSERT INTO files VALUES(?1,'manifest.json',?2),(?1,'source.js',?3)", params![digest, manifest.as_bytes(), script]).unwrap();
+    db.execute("UPDATE state SET body=?1", [body]).unwrap();
+    drop(db);
+
+    let mut repo = Repository::open(&state_path).unwrap();
+    assert!(repo.state.packages[0].enabled && !repo.state.packages[0].quarantined);
+    repo.select(repo.state.revision, selection).unwrap();
+    assert_eq!(repo.prepare_audio_resolve(
+        "11111111-1111-4111-a111-111111111111".into(), id.clone(), "audio".into(), "fixture".into(),
+    ).err().unwrap().code, "INCOMPATIBLE");
+    repo.toggle(repo.state.revision, &id, false).unwrap();
+    assert_eq!(repo.prepare_source_enable(repo.state.revision, &id, digest, vec![], vec![])
+        .err().unwrap().code, "INCOMPATIBLE");
+    assert!(!repo.state.packages[0].quarantined);
+}
+
+#[test]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn malformed_repository_rows_quarantine_and_can_be_repaired() {
+    use super::repository::Repository;
+
+    let manifest: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../examples/plugins/harbor/manifest.json"
+    )).unwrap();
+    let id = manifest["id"].as_str().unwrap();
+    for mutation in [
+        "UPDATE versions SET report=CAST(report AS BLOB) WHERE digest=?1",
+        "UPDATE files SET body=CAST(body AS TEXT) WHERE digest=?1 AND path='manifest.json'",
+        "UPDATE files SET body=zeroblob(length(body) + 1) WHERE digest=?1 AND path='icon.png'",
+    ] {
+        let temp = Temp::new();
+        let state = temp.0.join("state.sqlite");
+        let archive = harbor_archive(&temp, &manifest);
+        let mut repo = Repository::open(&state).unwrap();
+        let stage = repo.inspect(&archive).unwrap();
+        let digest = stage["report"]["digest"].as_str().unwrap();
+        repo.install(repo.state.revision, stage["ticket"].as_str().unwrap()).unwrap();
+        repo.toggle(repo.state.revision, id, true).unwrap();
+
+        let db = rusqlite::Connection::open(&state).unwrap();
+        assert_eq!(db.execute(mutation, [digest]).unwrap(), 1);
+        assert_eq!(repo.interface_image(id, digest, None).unwrap_err().code, "INTEGRITY_ERROR");
+        assert!(!repo.state.packages[0].enabled);
+        assert!(repo.state.packages[0].quarantined);
+
+        let repair = repo.inspect(&archive).unwrap();
+        assert_eq!(repair["repair"], true);
+        repo.install(repo.state.revision, repair["ticket"].as_str().unwrap()).unwrap();
+        assert!(!repo.state.packages[0].enabled);
+        assert!(!repo.state.packages[0].quarantined);
+        assert!(repo.interface_image(id, digest, None).is_ok());
+    }
+}
+
+#[test]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn static_plugin_install_select_disable_reopen_and_remove() {
+    use super::repository::Repository;
+    let temp = Temp::new();
+    let state = temp.0.join("state.sqlite");
+    let mut manifest: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../examples/plugins/harbor/manifest.json"
+    ))
+    .unwrap();
+    manifest["contributions"][0]["background"] = json!("icon.png");
+    let path = harbor_archive(&temp, &manifest);
+    let mut repo = Repository::open(&state).unwrap();
+    let id = manifest["id"].as_str().unwrap();
+    let legacy_digest = install_local(&mut repo, &example("coexistence-minimal"));
+    approve(&mut repo, &legacy_digest);
+    let legacy_id = repo.state.packages[0].id.clone();
+    let legacy = repo
+        .begin_coexistent(repo.state.revision, &legacy_id, &legacy_digest, false)
+        .unwrap();
+    let stage = repo.inspect(&path).unwrap();
+    let digest = stage["report"]["digest"].as_str().unwrap();
+    let generation = repo.state.generation;
+    repo.install(repo.state.revision, stage["ticket"].as_str().unwrap())
+        .unwrap();
+    assert!(
+        !repo
+            .state
+            .packages
+            .iter()
+            .find(|p| p.id == id)
+            .unwrap()
+            .enabled
+    );
+    assert_eq!(repo.state.desired, serde_json::Value::Null);
+    assert!(repo
+        .interface_image(id, digest, None)
+        .unwrap()
+        .as_str()
+        .unwrap()
+        .starts_with("data:image/png;base64,"));
+    assert!(repo.interface_image(id, digest, Some("harbor")).is_err());
+
+    repo.toggle(repo.state.revision, id, true).unwrap();
+    let selection = json!({
+        "schemaVersion": 2, "skin": {"packageId": id, "id": "harbor", "kind": "skin"},
+        "effect": null, "lyrics": null, "enabled": {"skin": true, "effect": true, "lyrics": true}, "preset": null
+    });
+    repo.select(repo.state.revision, selection.clone()).unwrap();
+    assert!(repo.interface_image(id, digest, Some("harbor")).is_ok());
+    assert!(repo
+        .begin_coexistent(repo.state.revision, id, digest, true)
+        .is_err());
+    assert!(repo.remove(repo.state.revision, id).is_err());
+    assert_eq!(repo.state.generation, generation);
+    assert_eq!(repo.snapshot()["runtime"]["instances"], 1);
+    repo.close(legacy["instance"].as_str().unwrap()).unwrap();
+    drop(repo);
+
+    let mut repo = Repository::open(&state).unwrap();
+    assert_eq!(repo.state.desired, selection);
+    assert!(repo.interface_image(id, digest, Some("harbor")).is_ok());
+    repo.toggle(repo.state.revision, id, false).unwrap();
+    assert!(repo.state.desired["skin"].is_null());
+    assert!(repo.interface_image(id, digest, Some("harbor")).is_err());
+
+    // Older repositories may still point at the disabled theme.
+    repo.state.desired = selection.clone();
+    repo.toggle(repo.state.revision, id, true).unwrap();
+    assert!(repo.state.desired["skin"].is_null());
+    assert!(repo.interface_image(id, digest, Some("harbor")).is_err());
+    repo.select(repo.state.revision, selection).unwrap();
+    assert!(repo.interface_image(id, digest, Some("harbor")).is_ok());
+    drop(repo);
+    let db = rusqlite::Connection::open(&state).unwrap();
+    db.execute(
+        "UPDATE files SET body=zeroblob(length(body)) WHERE digest=?1 AND path='icon.png'",
+        [digest],
+    ).unwrap();
+    drop(db);
+    let mut repo = Repository::open(&state).unwrap();
+    let entry = repo.state.packages.iter().find(|p| p.id == id).unwrap();
+    assert!(!entry.enabled);
+    assert!(entry.quarantined);
+    repo.remove(repo.state.revision, id).unwrap();
+    assert!(repo.state.desired["skin"].is_null());
+    assert_eq!(repo.state.packages.len(), 1);
+    assert_eq!(repo.state.packages[0].id, legacy_id);
+    assert_eq!(repo.state.generation, generation);
+
+    manifest["description"]["en"] = json!("Changed package with the same version");
+    let stage = repo.inspect(&harbor_archive(&temp, &manifest)).unwrap();
+    let err = repo
+        .install(repo.state.revision, stage["ticket"].as_str().unwrap())
+        .unwrap_err();
+    assert_eq!(err.code, "VERSION_CONFLICT");
+}
+
+#[test]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn static_plugin_rejects_unknown_fields_and_executable_contributions() {
+    let temp = Temp::new();
+    let valid: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../examples/plugins/harbor/manifest.json"
+    ))
+    .unwrap();
+    for (field, value) in [
+        ("type", json!("source.lyrics")),
+        ("type", json!("navigation.page")),
+        ("css", json!("body { display: none }")),
+        (
+            "palette",
+            json!({"base": "url(https://example.org/a)", "chrome": "#101010", "panel": "#101010", "accent": "#abcdef"}),
+        ),
+    ] {
+        let mut manifest = valid.clone();
+        manifest["contributions"][0][field] = value;
+        assert!(
+            inspect_package(&harbor_archive(&temp, &manifest)).is_err(),
+            "{field}"
+        );
+    }
+    let mut manifest = valid;
+    manifest["permissions"]["optional"] = json!(["network.request"]);
+    assert!(inspect_package(&harbor_archive(&temp, &manifest)).is_err());
+}

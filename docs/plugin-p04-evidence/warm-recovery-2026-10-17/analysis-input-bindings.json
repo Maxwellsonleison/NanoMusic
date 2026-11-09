@@ -1,0 +1,34 @@
+{
+  "primary": {
+    "A": {
+      "rawRoot": "/tmp/nanomusic-warm-recovery-20261017-run6/A",
+      "versionedRoot": "valid-pair/A",
+      "resultSha256": "060005dee8cdf0fa4c586b09ef762867181934c3140d94ea559faee2b5ef2ce0",
+      "strictRssSha256": "f24cbccff17e302df1343a12a59277d420eddce44816b1434afa6424f74254d7",
+      "probeWindowsSha256": "c97d18f1ac442844e504b15b7f4da21ee4d6a9472bad70f2313fcd8984bcd620"
+    },
+    "B": {
+      "rawRoot": "/tmp/nanomusic-warm-recovery-20261017-run7/B",
+      "versionedRoot": "valid-pair/B",
+      "resultSha256": "f09c3d51cf9a96d67d9ad424fe3e342be63b9649b90beb7f7478b44e7d3fd739",
+      "strictRssSha256": "51e6a13f97f32b2aaad89efb0acf3c61795073daaaab4e252190c75d9acd8096",
+      "probeWindowsSha256": "a8515f04b954938ffa055215d441fb150348fe4bbb34ccfed1147cc177b8c769"
+    }
+  },
+  "secondaryWithAX": {
+    "A": {
+      "rawRoot": "/tmp/nanomusic-warm-recovery-20261017-run6/A",
+      "versionedRoot": "valid-pair/A",
+      "resultSha256": "060005dee8cdf0fa4c586b09ef762867181934c3140d94ea559faee2b5ef2ce0",
+      "strictRssSha256": "f24cbccff17e302df1343a12a59277d420eddce44816b1434afa6424f74254d7",
+      "probeWindowsSha256": "c97d18f1ac442844e504b15b7f4da21ee4d6a9472bad70f2313fcd8984bcd620"
+    },
+    "B": {
+      "rawRoot": "/tmp/nanomusic-warm-recovery-20261017-run6/B",
+      "versionedRoot": "B-with-AX",
+      "resultSha256": "16bf294edabe0844fa49f13dbd341fe72753c3d7e187a8c8c453160a95df3b9d",
+      "strictRssSha256": "0cb3cd26b5cda25ea2c61e25727ee463792479bbef91292e45b25d619799f85d",
+      "probeWindowsSha256": "218707179ea6aa598e0e5f508160363a48956aa08325906b4e87b83f79d2572c"
+    }
+  }
+}

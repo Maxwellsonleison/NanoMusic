@@ -1,0 +1,20 @@
+
+> nanomusic@0.1.0 theme:check
+> node --experimental-strip-types scripts/extensions/theme-tool.mjs check examples/themes/coexistence-minimal
+
+{
+  "id": "dev.nanomusic.examples.coexistence-minimal",
+  "version": "2.0.0",
+  "schemaVersion": 2,
+  "activation": "coexistence",
+  "digest": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+  "files": 6,
+  "estimatedRenderBytes": 8294400,
+  "capabilities": {
+    "required": [],
+    "optional": [
+      "lyrics.current",
+      "media.current"
+    ]
+  }
+}

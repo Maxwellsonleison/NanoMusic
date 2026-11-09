@@ -1,0 +1,9 @@
+{
+  "question": "Does the failed Scene RAF count represent a new retained callback owner, or an existing capped host scheduler moving from timers to RAF?",
+  "scope": "Separate short full native matrix, no soak; same assertions, thresholds and product code. Capture weak callback identity and scheduling stack strings only.",
+  "candidateProductUnchanged": true,
+  "naturalRunDiagnostics": "--frame-owners explicitly rejected with --soak; normal soak compiles diagnostic branch false",
+  "noPassByRetry": "A passing diagnostic matrix does not replace the missing 30min or erase attempt1 failure",
+  "load": "Unchanged original native preflight matrix",
+  "inspector": "closed"
+}

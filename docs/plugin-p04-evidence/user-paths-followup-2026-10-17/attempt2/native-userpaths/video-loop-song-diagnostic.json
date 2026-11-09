@@ -1,0 +1,2186 @@
+{
+  "scope": "Separate Inspector-armed functional UI video diagnosis; not natural memory or performance. Numeric identities only; explicit UI seeks must be classified from checkpoint timestamps.",
+  "appIdentifier": "com.nanomusic.p4paths.r1792202596950",
+  "startedAt": 1792203748348,
+  "endedAt": 1792203808350,
+  "rows": [
+    {
+      "at": 1792203748348,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 28.75527970866613,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203748849,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 29.255576166998978,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203749349,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 29.75578387533816,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203749850,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 30.25653691633279,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203750349,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 30.755845999667404,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203750849,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 31.256052375331592,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203751349,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 31.756082917000963,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203751850,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 32.25721549966524,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203752355,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 32.7616638749981,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203752859,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 33.26618266633661,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203753363,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 33.77028695800073,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203753866,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 34.27321716666865,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203754371,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 34.7778328753355,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203754875,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 35.2814992083364,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203755378,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 35.78533383333639,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203755882,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 36.28918429200013,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203756386,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 36.79318537500003,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203756891,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 37.29776762533299,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203757395,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 37.801633791327205,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203757898,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 38.30534050000334,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203758403,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 38.80971449999825,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203758907,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 39.31352116633293,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203759411,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 39.81822179133047,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203759915,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 40.321364750004825,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203760419,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 40.82570512500009,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203760923,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 41.329642916336404,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203761427,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 41.83341220800139,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203761931,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 42.33794074999762,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203762434,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 42.84129816666377,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203762939,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 43.34608129133409,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203763443,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 43.85014329132772,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203763947,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 44.35391533333479,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203764450,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 44.857326375332846,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203764954,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 45.36120695799728,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203765459,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 45.8662134163342,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203765963,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 46.370208416339395,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203766467,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 46.87343712533146,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203766971,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 47.37761849966846,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203767474,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 47.881248166337336,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203767979,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 48.38619837500201,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203768483,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 48.89003525033378,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203768987,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 49.39331766700003,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203769491,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 49.89796045833145,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203769995,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 50.40217520800072,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203770499,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 50.906161500336374,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203771003,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 51.40960100033391,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203771507,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 51.91355025033541,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203772012,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 52.41839312533362,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203772514,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 52.92127424966925,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203773019,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 53.42544391633803,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203773523,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 53.92963279133037,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203773802,
+      "kind": "seeking",
+      "video": {
+        "id": 1,
+        "source": 1,
+        "connected": true,
+        "time": 116.09756097560977,
+        "duration": 120,
+        "paused": false,
+        "loop": false,
+        "readyState": 4,
+        "error": null
+      }
+    },
+    {
+      "at": 1792203773823,
+      "kind": "seeked",
+      "video": {
+        "id": 1,
+        "source": 1,
+        "connected": true,
+        "time": 116.09786593394175,
+        "duration": 120,
+        "paused": false,
+        "loop": false,
+        "readyState": 4,
+        "error": null
+      }
+    },
+    {
+      "at": 1792203774027,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 116.30307085833434,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203774531,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 116.80675715033188,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203775035,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 117.31046944200067,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203775539,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 117.81461906699916,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203776043,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 118.31901594166236,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203776547,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 118.82302881633574,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203777051,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 119.32621515000295,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203777554,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 119.83005060800488,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203777725,
+      "kind": "pause",
+      "video": {
+        "id": 1,
+        "source": 1,
+        "connected": true,
+        "time": 120,
+        "duration": 120,
+        "paused": true,
+        "loop": false,
+        "readyState": 4,
+        "error": null
+      }
+    },
+    {
+      "at": 1792203777730,
+      "kind": "ended",
+      "video": {
+        "id": 1,
+        "source": 1,
+        "connected": true,
+        "time": 120,
+        "duration": 120,
+        "paused": true,
+        "loop": false,
+        "readyState": 4,
+        "error": null
+      }
+    },
+    {
+      "at": 1792203777736,
+      "kind": "emptied",
+      "video": {
+        "id": 1,
+        "source": 1,
+        "connected": true,
+        "time": 0,
+        "duration": null,
+        "paused": false,
+        "loop": false,
+        "readyState": 0,
+        "error": null
+      }
+    },
+    {
+      "at": 1792203777736,
+      "kind": "play",
+      "video": {
+        "id": 1,
+        "source": 1,
+        "connected": true,
+        "time": 0,
+        "duration": null,
+        "paused": false,
+        "loop": false,
+        "readyState": 0,
+        "error": null
+      }
+    },
+    {
+      "at": 1792203777742,
+      "kind": "loadstart",
+      "video": {
+        "id": 1,
+        "source": 1,
+        "connected": true,
+        "time": 0,
+        "duration": null,
+        "paused": false,
+        "loop": false,
+        "readyState": 0,
+        "error": null
+      }
+    },
+    {
+      "at": 1792203777783,
+      "kind": "loadedmetadata",
+      "video": {
+        "id": 1,
+        "source": 1,
+        "connected": true,
+        "time": 0,
+        "duration": 120,
+        "paused": false,
+        "loop": false,
+        "readyState": 1,
+        "error": null
+      }
+    },
+    {
+      "at": 1792203778059,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 0.25668037467253946,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203778563,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 0.7611382500018375,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203779067,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 1.2642507916663461,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203779571,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 1.7687851663343999,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203780075,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 2.2731733329998667,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203780579,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 2.776890250333523,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203781083,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 3.2802469586701655,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203781587,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 3.7842306253352036,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203782091,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 4.28865683333735,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203782595,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 4.7923058333394435,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203783099,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 5.296185208001847,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203783603,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 5.800254041336857,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203784107,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 6.304500333337442,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203784611,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 6.808779874999646,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203785115,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 7.312257125002401,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203785619,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 7.816386958001186,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203786123,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 8.320675874667108,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203786627,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 8.82466579133276,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203787131,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 9.329002791994204,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203787635,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 9.832469208336754,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203788139,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 10.336523624666095,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203788644,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 10.8411851249972,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203789148,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 11.345211166664317,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203789652,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 11.849451166663362,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203790155,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 12.352702541334049,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203790659,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 12.856626125000059,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203791163,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 13.360474833669457,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203791667,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 13.864471875339344,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203792171,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 14.368688208331147,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203792676,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 14.873153167000986,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203793180,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 15.377313083667678,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203793683,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 15.880899708005611,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203794187,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 16.384252000329237,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203794691,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 16.888740750334897,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203795195,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 17.39236174966524,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203795699,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 17.89614408332941,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203796203,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 18.40059166699425,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203796707,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 18.904561750331613,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203797211,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 19.40884449966278,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203797715,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 19.91223212500156,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203798219,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 20.41652000033498,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203798723,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 20.92068500033467,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203799228,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 21.42513720832696,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203799731,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 21.92905829166603,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203800235,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 22.43225287499732,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203800739,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 22.936467541337716,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203801243,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 23.440449291999688,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203801748,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 23.945210541332372,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203802251,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 24.448358791332094,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203802755,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 24.952773458332935,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203803259,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 25.456621708333543,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203803764,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 25.96111966633295,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203804267,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 26.464265749996123,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203804771,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 26.968738958331816,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203805275,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 27.472788332998345,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203805779,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 27.976625416670153,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203806283,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 28.48027520866653,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203806787,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 28.984163458335008,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203807291,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 29.488688000331585,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203807796,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 29.993206458333606,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203808299,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 30.49619374966675,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    },
+    {
+      "at": 1792203808350,
+      "kind": "sample",
+      "videos": [
+        {
+          "id": 1,
+          "source": 1,
+          "connected": true,
+          "time": 30.547075625003657,
+          "duration": 120,
+          "paused": false,
+          "loop": false,
+          "readyState": 4,
+          "error": null
+        }
+      ]
+    }
+  ],
+  "thresholdsChanged": false
+}

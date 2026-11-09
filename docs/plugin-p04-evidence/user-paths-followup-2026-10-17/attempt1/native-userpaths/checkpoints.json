@@ -1,0 +1,843 @@
+{
+  "scope": "Real isolated historical repository fixture and native UI actions; functional observation, not performance",
+  "history": [
+    {
+      "at": 1792202413491,
+      "action": {
+        "kind": "native-click",
+        "tag": "BUTTON",
+        "text": "Coex Audio未知艺术家",
+        "label": null
+      },
+      "visualMode": "wave",
+      "state": {
+        "desired": {
+          "automatic": false,
+          "lyrics": null,
+          "preset": null,
+          "schemaVersion": 1,
+          "skin": null,
+          "visual": {
+            "id": "lyrics",
+            "kind": "visual",
+            "packageId": "dev.nanomusic.examples.integrated-lyrics"
+          }
+        },
+        "effective": {
+          "effect": null,
+          "lyrics": null,
+          "safeMode": true,
+          "skin": null
+        },
+        "generation": 1,
+        "journal": null,
+        "packages": [
+          {
+            "candidate": "cc41f2a04a2ff9aa38305903896406005539fe0945de14eed16f6adbc7b1dd89",
+            "current": "cae7cbaa732efa7592f3aed485068021886519a8a5f713c1ceb0b5a03333f149",
+            "enabled": true,
+            "failures": 0,
+            "id": "dev.nanomusic.examples.integrated-lyrics",
+            "lastError": null,
+            "previous": null,
+            "quarantined": false,
+            "versions": [
+              {
+                "digest": "cae7cbaa732efa7592f3aed485068021886519a8a5f713c1ceb0b5a03333f149",
+                "grants": [
+                  "assets.read-own",
+                  "settings.own",
+                  "lyrics.current"
+                ],
+                "prepared": true,
+                "settings": {
+                  "text-size": 40
+                },
+                "settingsVersion": 1,
+                "version": "1.0.0"
+              },
+              {
+                "digest": "cc41f2a04a2ff9aa38305903896406005539fe0945de14eed16f6adbc7b1dd89",
+                "grants": [],
+                "prepared": false,
+                "settings": {},
+                "settingsVersion": 2,
+                "version": "2.0.0"
+              }
+            ]
+          },
+          {
+            "candidate": "263175580c89a0453cac3f4d886a9a417ef1a6256aff8dc6350b06c2bd7e15c4",
+            "current": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+            "enabled": true,
+            "failures": 0,
+            "id": "dev.nanomusic.examples.coexistence-minimal",
+            "lastError": null,
+            "previous": null,
+            "quarantined": false,
+            "versions": [
+              {
+                "digest": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+                "grants": [
+                  "lyrics.current",
+                  "media.current"
+                ],
+                "prepared": true,
+                "settings": {},
+                "settingsVersion": 1,
+                "version": "2.0.0"
+              },
+              {
+                "digest": "263175580c89a0453cac3f4d886a9a417ef1a6256aff8dc6350b06c2bd7e15c4",
+                "grants": [],
+                "prepared": false,
+                "settings": {},
+                "settingsVersion": 1,
+                "version": "2.1.0"
+              }
+            ]
+          }
+        ],
+        "recovery": null,
+        "revision": 13,
+        "safeMode": true,
+        "schemaVersion": 1
+      },
+      "runtime": {
+        "instances": 0,
+        "staging": 0
+      },
+      "background": {
+        "root": null,
+        "ids": [],
+        "main": 2
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 0,
+        "duration": 3600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "resources": {
+        "timers": 2,
+        "intervals": 1,
+        "raf": 0,
+        "objectUrls": 0,
+        "activeLegacyPorts": 0,
+        "activeSessions": 0,
+        "pending": 0,
+        "assetBytes": 0,
+        "sessionObjectUrls": 0,
+        "weakLiveDisposedSessions": 0,
+        "sourcedVideos": [],
+        "videosWithSource": 0,
+        "detachedPlayingVideos": 0,
+        "retiredCanvases": [],
+        "retiredEffectCanvases": [],
+        "removedEffects": []
+      },
+      "focus": {
+        "tag": "BODY",
+        "label": null,
+        "text": "Themes / parameters · SafeNanoMusicHome2 songs⌘FLibraryHomeSongs2PlaylistsYour playlists will appear hereToolsDownloadsS"
+      },
+      "alerts": [],
+      "measureEntries": 0
+    },
+    {
+      "at": 1792202430853,
+      "action": {
+        "kind": "native-click",
+        "tag": "BUTTON",
+        "text": "Themes / parameters · Safe",
+        "label": null
+      },
+      "visualMode": "wave",
+      "state": {
+        "desired": {
+          "automatic": false,
+          "lyrics": null,
+          "preset": null,
+          "schemaVersion": 1,
+          "skin": null,
+          "visual": {
+            "id": "lyrics",
+            "kind": "visual",
+            "packageId": "dev.nanomusic.examples.integrated-lyrics"
+          }
+        },
+        "effective": {
+          "effect": null,
+          "lyrics": null,
+          "safeMode": true,
+          "skin": null
+        },
+        "generation": 1,
+        "journal": null,
+        "packages": [
+          {
+            "candidate": "cc41f2a04a2ff9aa38305903896406005539fe0945de14eed16f6adbc7b1dd89",
+            "current": "cae7cbaa732efa7592f3aed485068021886519a8a5f713c1ceb0b5a03333f149",
+            "enabled": true,
+            "failures": 0,
+            "id": "dev.nanomusic.examples.integrated-lyrics",
+            "lastError": null,
+            "previous": null,
+            "quarantined": false,
+            "versions": [
+              {
+                "digest": "cae7cbaa732efa7592f3aed485068021886519a8a5f713c1ceb0b5a03333f149",
+                "grants": [
+                  "assets.read-own",
+                  "settings.own",
+                  "lyrics.current"
+                ],
+                "prepared": true,
+                "settings": {
+                  "text-size": 40
+                },
+                "settingsVersion": 1,
+                "version": "1.0.0"
+              },
+              {
+                "digest": "cc41f2a04a2ff9aa38305903896406005539fe0945de14eed16f6adbc7b1dd89",
+                "grants": [],
+                "prepared": false,
+                "settings": {},
+                "settingsVersion": 2,
+                "version": "2.0.0"
+              }
+            ]
+          },
+          {
+            "candidate": "263175580c89a0453cac3f4d886a9a417ef1a6256aff8dc6350b06c2bd7e15c4",
+            "current": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+            "enabled": true,
+            "failures": 0,
+            "id": "dev.nanomusic.examples.coexistence-minimal",
+            "lastError": null,
+            "previous": null,
+            "quarantined": false,
+            "versions": [
+              {
+                "digest": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+                "grants": [
+                  "lyrics.current",
+                  "media.current"
+                ],
+                "prepared": true,
+                "settings": {},
+                "settingsVersion": 1,
+                "version": "2.0.0"
+              },
+              {
+                "digest": "263175580c89a0453cac3f4d886a9a417ef1a6256aff8dc6350b06c2bd7e15c4",
+                "grants": [],
+                "prepared": false,
+                "settings": {},
+                "settingsVersion": 1,
+                "version": "2.1.0"
+              }
+            ]
+          }
+        ],
+        "recovery": null,
+        "revision": 13,
+        "safeMode": true,
+        "schemaVersion": 1
+      },
+      "runtime": {
+        "instances": 0,
+        "staging": 0
+      },
+      "background": {
+        "root": 7,
+        "ids": [
+          7,
+          5
+        ],
+        "main": 2
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 15.991350416665943,
+        "duration": 3600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "resources": {
+        "timers": 0,
+        "intervals": 1,
+        "raf": 2,
+        "objectUrls": 0,
+        "activeLegacyPorts": 0,
+        "activeSessions": 0,
+        "pending": 0,
+        "assetBytes": 0,
+        "sessionObjectUrls": 0,
+        "weakLiveDisposedSessions": 0,
+        "sourcedVideos": [],
+        "videosWithSource": 0,
+        "detachedPlayingVideos": 0,
+        "retiredCanvases": [
+          {
+            "id": 6,
+            "width": 64,
+            "height": 64
+          }
+        ],
+        "retiredEffectCanvases": [],
+        "removedEffects": []
+      },
+      "focus": {
+        "tag": "BUTTON",
+        "label": null,
+        "text": "Close"
+      },
+      "alerts": [
+        "Safe mode: plugins stopped. Original background and saved choices are retained.Leave safe mode",
+        "No configuration migration is available. Choose new defaults explicitly or keep the current version."
+      ],
+      "measureEntries": 0
+    },
+    {
+      "at": 1792202462345,
+      "action": {
+        "kind": "native-click",
+        "tag": "BUTTON",
+        "text": "Leave safe mode",
+        "label": null
+      },
+      "visualMode": "wave",
+      "state": {
+        "desired": {
+          "automatic": false,
+          "lyrics": null,
+          "preset": null,
+          "schemaVersion": 1,
+          "skin": null,
+          "visual": {
+            "id": "lyrics",
+            "kind": "visual",
+            "packageId": "dev.nanomusic.examples.integrated-lyrics"
+          }
+        },
+        "effective": {
+          "effect": null,
+          "lyrics": null,
+          "safeMode": false,
+          "skin": null
+        },
+        "generation": 2,
+        "journal": null,
+        "packages": [
+          {
+            "candidate": "cc41f2a04a2ff9aa38305903896406005539fe0945de14eed16f6adbc7b1dd89",
+            "current": "cae7cbaa732efa7592f3aed485068021886519a8a5f713c1ceb0b5a03333f149",
+            "enabled": true,
+            "failures": 0,
+            "id": "dev.nanomusic.examples.integrated-lyrics",
+            "lastError": null,
+            "previous": null,
+            "quarantined": false,
+            "versions": [
+              {
+                "digest": "cae7cbaa732efa7592f3aed485068021886519a8a5f713c1ceb0b5a03333f149",
+                "grants": [
+                  "assets.read-own",
+                  "settings.own",
+                  "lyrics.current"
+                ],
+                "prepared": true,
+                "settings": {
+                  "text-size": 40
+                },
+                "settingsVersion": 1,
+                "version": "1.0.0"
+              },
+              {
+                "digest": "cc41f2a04a2ff9aa38305903896406005539fe0945de14eed16f6adbc7b1dd89",
+                "grants": [],
+                "prepared": false,
+                "settings": {},
+                "settingsVersion": 2,
+                "version": "2.0.0"
+              }
+            ]
+          },
+          {
+            "candidate": "263175580c89a0453cac3f4d886a9a417ef1a6256aff8dc6350b06c2bd7e15c4",
+            "current": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+            "enabled": true,
+            "failures": 0,
+            "id": "dev.nanomusic.examples.coexistence-minimal",
+            "lastError": null,
+            "previous": null,
+            "quarantined": false,
+            "versions": [
+              {
+                "digest": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+                "grants": [
+                  "lyrics.current",
+                  "media.current"
+                ],
+                "prepared": true,
+                "settings": {},
+                "settingsVersion": 1,
+                "version": "2.0.0"
+              },
+              {
+                "digest": "263175580c89a0453cac3f4d886a9a417ef1a6256aff8dc6350b06c2bd7e15c4",
+                "grants": [],
+                "prepared": false,
+                "settings": {},
+                "settingsVersion": 1,
+                "version": "2.1.0"
+              }
+            ]
+          }
+        ],
+        "recovery": null,
+        "revision": 15,
+        "safeMode": false,
+        "schemaVersion": 1
+      },
+      "runtime": {
+        "instances": 0,
+        "staging": 0
+      },
+      "background": {
+        "root": 7,
+        "ids": [
+          7,
+          5
+        ],
+        "main": 2
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 47.48276879099653,
+        "duration": 3600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "resources": {
+        "timers": 0,
+        "intervals": 1,
+        "raf": 2,
+        "objectUrls": 0,
+        "activeLegacyPorts": 0,
+        "activeSessions": 0,
+        "pending": 0,
+        "assetBytes": 0,
+        "sessionObjectUrls": 0,
+        "weakLiveDisposedSessions": 0,
+        "sourcedVideos": [],
+        "videosWithSource": 0,
+        "detachedPlayingVideos": 0,
+        "retiredCanvases": [
+          {
+            "id": 6,
+            "width": 64,
+            "height": 64
+          }
+        ],
+        "retiredEffectCanvases": [],
+        "removedEffects": []
+      },
+      "focus": {
+        "tag": "BODY",
+        "label": null,
+        "text": "Themes / parametersLocal themes & appearanceCloseLocal packages only. Imports stay inactive until approved and selected."
+      },
+      "alerts": [
+        "No configuration migration is available. Choose new defaults explicitly or keep the current version."
+      ],
+      "measureEntries": 0
+    },
+    {
+      "at": 1792202568179,
+      "action": {
+        "kind": "native-click",
+        "tag": "BUTTON",
+        "text": "Close",
+        "label": null
+      },
+      "visualMode": "wave",
+      "legacyBackup": {
+        "automatic": false,
+        "lyrics": null,
+        "preset": null,
+        "schemaVersion": 1,
+        "skin": null,
+        "visual": {
+          "id": "lyrics",
+          "kind": "visual",
+          "packageId": "dev.nanomusic.examples.integrated-lyrics"
+        }
+      },
+      "state": {
+        "desired": {
+          "effect": {
+            "id": "glow",
+            "kind": "effect",
+            "packageId": "dev.nanomusic.examples.coexistence-minimal"
+          },
+          "enabled": {
+            "effect": true,
+            "lyrics": true,
+            "skin": true
+          },
+          "lyrics": {
+            "id": "fade",
+            "kind": "lyrics",
+            "packageId": "dev.nanomusic.examples.coexistence-minimal"
+          },
+          "preset": null,
+          "schemaVersion": 2,
+          "skin": {
+            "id": "controls",
+            "kind": "skin",
+            "packageId": "dev.nanomusic.examples.coexistence-minimal"
+          }
+        },
+        "effective": {
+          "effect": {
+            "id": "glow",
+            "kind": "effect",
+            "packageId": "dev.nanomusic.examples.coexistence-minimal"
+          },
+          "lyrics": null,
+          "safeMode": false,
+          "skin": {
+            "id": "controls",
+            "kind": "skin",
+            "packageId": "dev.nanomusic.examples.coexistence-minimal"
+          }
+        },
+        "generation": 5,
+        "journal": null,
+        "packages": [
+          {
+            "candidate": "cc41f2a04a2ff9aa38305903896406005539fe0945de14eed16f6adbc7b1dd89",
+            "current": "cae7cbaa732efa7592f3aed485068021886519a8a5f713c1ceb0b5a03333f149",
+            "enabled": true,
+            "failures": 0,
+            "id": "dev.nanomusic.examples.integrated-lyrics",
+            "lastError": null,
+            "previous": null,
+            "quarantined": false,
+            "versions": [
+              {
+                "digest": "cae7cbaa732efa7592f3aed485068021886519a8a5f713c1ceb0b5a03333f149",
+                "grants": [
+                  "assets.read-own",
+                  "settings.own",
+                  "lyrics.current"
+                ],
+                "prepared": true,
+                "settings": {
+                  "text-size": 40
+                },
+                "settingsVersion": 1,
+                "version": "1.0.0"
+              },
+              {
+                "digest": "cc41f2a04a2ff9aa38305903896406005539fe0945de14eed16f6adbc7b1dd89",
+                "grants": [],
+                "prepared": false,
+                "settings": {},
+                "settingsVersion": 2,
+                "version": "2.0.0"
+              }
+            ]
+          },
+          {
+            "candidate": "263175580c89a0453cac3f4d886a9a417ef1a6256aff8dc6350b06c2bd7e15c4",
+            "current": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+            "enabled": true,
+            "failures": 0,
+            "id": "dev.nanomusic.examples.coexistence-minimal",
+            "lastError": null,
+            "previous": null,
+            "quarantined": false,
+            "versions": [
+              {
+                "digest": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+                "grants": [
+                  "lyrics.current",
+                  "media.current"
+                ],
+                "prepared": true,
+                "settings": {},
+                "settingsVersion": 1,
+                "version": "2.0.0"
+              },
+              {
+                "digest": "263175580c89a0453cac3f4d886a9a417ef1a6256aff8dc6350b06c2bd7e15c4",
+                "grants": [],
+                "prepared": false,
+                "settings": {},
+                "settingsVersion": 1,
+                "version": "2.1.0"
+              }
+            ]
+          }
+        ],
+        "recovery": {
+          "digest": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+          "packageId": "dev.nanomusic.examples.coexistence-minimal",
+          "phase": "active"
+        },
+        "revision": 25,
+        "safeMode": false,
+        "schemaVersion": 1
+      },
+      "runtime": {
+        "instances": 1,
+        "staging": 0
+      },
+      "background": {
+        "root": 7,
+        "ids": [
+          7,
+          5
+        ],
+        "main": 2
+      },
+      "main": {
+        "id": 2,
+        "source": 1,
+        "time": 153.31578383233628,
+        "duration": 3600,
+        "volume": 0.08,
+        "muted": false,
+        "paused": false,
+        "readyState": 4,
+        "connected": false,
+        "events": {
+          "explicitLoad": 1,
+          "emptied": 1,
+          "play": 1,
+          "loadstart": 1,
+          "loadedmetadata": 1
+        }
+      },
+      "resources": {
+        "timers": 1,
+        "intervals": 1,
+        "raf": 3,
+        "objectUrls": 0,
+        "activeLegacyPorts": 0,
+        "activeSessions": 1,
+        "pending": 0,
+        "assetBytes": 0,
+        "sessionObjectUrls": 0,
+        "weakLiveDisposedSessions": 1,
+        "sourcedVideos": [],
+        "videosWithSource": 0,
+        "detachedPlayingVideos": 0,
+        "retiredCanvases": [
+          {
+            "id": 6,
+            "width": 64,
+            "height": 64
+          }
+        ],
+        "retiredEffectCanvases": [],
+        "removedEffects": [
+          {
+            "id": 9,
+            "width": 1685,
+            "height": 1080
+          },
+          {
+            "id": 10,
+            "width": 1685,
+            "height": 1080
+          }
+        ]
+      },
+      "focus": {
+        "tag": "BODY",
+        "label": null,
+        "text": "Themes / parametersNative coexistence line 15Native coexistence line 16Coex Audio未知艺术家Auto-matched lyrics · 360 lines❚❚0"
+      },
+      "alerts": [],
+      "measureEntries": 0
+    }
+  ],
+  "errors": [],
+  "windows": "pending",
+  "thresholdsChanged": false,
+  "p5Started": false,
+  "initial": {
+    "at": 1792202377247,
+    "action": {
+      "kind": "first-product-open-after-historical-seed"
+    },
+    "visualMode": "wave",
+    "state": {
+      "desired": {
+        "automatic": false,
+        "lyrics": null,
+        "preset": null,
+        "schemaVersion": 1,
+        "skin": null,
+        "visual": {
+          "id": "lyrics",
+          "kind": "visual",
+          "packageId": "dev.nanomusic.examples.integrated-lyrics"
+        }
+      },
+      "effective": {
+        "effect": null,
+        "lyrics": null,
+        "safeMode": true,
+        "skin": null
+      },
+      "generation": 1,
+      "journal": null,
+      "packages": [
+        {
+          "candidate": "cc41f2a04a2ff9aa38305903896406005539fe0945de14eed16f6adbc7b1dd89",
+          "current": "cae7cbaa732efa7592f3aed485068021886519a8a5f713c1ceb0b5a03333f149",
+          "enabled": true,
+          "failures": 0,
+          "id": "dev.nanomusic.examples.integrated-lyrics",
+          "lastError": null,
+          "previous": null,
+          "quarantined": false,
+          "versions": [
+            {
+              "digest": "cae7cbaa732efa7592f3aed485068021886519a8a5f713c1ceb0b5a03333f149",
+              "grants": [
+                "assets.read-own",
+                "settings.own",
+                "lyrics.current"
+              ],
+              "prepared": true,
+              "settings": {
+                "text-size": 40
+              },
+              "settingsVersion": 1,
+              "version": "1.0.0"
+            },
+            {
+              "digest": "cc41f2a04a2ff9aa38305903896406005539fe0945de14eed16f6adbc7b1dd89",
+              "grants": [],
+              "prepared": false,
+              "settings": {},
+              "settingsVersion": 2,
+              "version": "2.0.0"
+            }
+          ]
+        },
+        {
+          "candidate": "263175580c89a0453cac3f4d886a9a417ef1a6256aff8dc6350b06c2bd7e15c4",
+          "current": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+          "enabled": true,
+          "failures": 0,
+          "id": "dev.nanomusic.examples.coexistence-minimal",
+          "lastError": null,
+          "previous": null,
+          "quarantined": false,
+          "versions": [
+            {
+              "digest": "943e3e1d9a463e898408f426ea2d0ca8b72372ee679cdba9b8297c6c401de33d",
+              "grants": [
+                "lyrics.current",
+                "media.current"
+              ],
+              "prepared": true,
+              "settings": {},
+              "settingsVersion": 1,
+              "version": "2.0.0"
+            },
+            {
+              "digest": "263175580c89a0453cac3f4d886a9a417ef1a6256aff8dc6350b06c2bd7e15c4",
+              "grants": [],
+              "prepared": false,
+              "settings": {},
+              "settingsVersion": 1,
+              "version": "2.1.0"
+            }
+          ]
+        }
+      ],
+      "recovery": null,
+      "revision": 13,
+      "safeMode": true,
+      "schemaVersion": 1
+    },
+    "runtime": {
+      "instances": 0,
+      "staging": 0
+    },
+    "background": {
+      "root": null,
+      "ids": [],
+      "main": null
+    },
+    "main": null,
+    "resources": {
+      "timers": 2,
+      "intervals": 1,
+      "raf": 0,
+      "objectUrls": 0,
+      "activeLegacyPorts": 0,
+      "activeSessions": 0,
+      "pending": 0,
+      "assetBytes": 0,
+      "sessionObjectUrls": 0,
+      "weakLiveDisposedSessions": 0,
+      "sourcedVideos": [],
+      "videosWithSource": 0,
+      "detachedPlayingVideos": 0,
+      "retiredCanvases": [],
+      "retiredEffectCanvases": [],
+      "removedEffects": []
+    },
+    "focus": {
+      "tag": "BODY",
+      "label": null,
+      "text": "Themes / parameters · SafeNanoMusicHome2 songs⌘FLibraryHomeSongs2PlaylistsYour playlists will appear hereToolsDownloadsS"
+    },
+    "alerts": [],
+    "measureEntries": 0
+  }
+}

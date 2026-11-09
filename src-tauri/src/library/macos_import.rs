@@ -38,20 +38,6 @@ fn plan_paths(paths: Vec<String>) -> (Vec<PathBuf>, Vec<PathBuf>, Vec<String>) {
     (roots, files, skipped)
 }
 
-pub(super) fn import_file(connection: &Connection, path: &Path, cache: &Path) -> Result<(), String> {
-    let filesystem = fs::metadata(path).map_err(|error| error.to_string())?;
-    let size = filesystem.len() as i64;
-    let modified = file_modified_ms(&filesystem);
-    let metadata = metadata_from_path(path, cache, size, modified);
-    connection.execute(
-        "INSERT INTO library_tracks (path, library_root, title, artist, album, cover_path, duration_ms, lyric_path, lyric_cache, quality_label, media_kind, quality_profiled, file_size, file_modified_ms, indexed_at_ms, added_at_ms)
-         VALUES (?1, '', ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 1, ?11, ?12, ?13, ?13)
-         ON CONFLICT(path) DO UPDATE SET title=excluded.title, artist=excluded.artist, album=excluded.album, cover_path=COALESCE(library_tracks.cover_path, excluded.cover_path), duration_ms=excluded.duration_ms, lyric_path=excluded.lyric_path, lyric_cache=excluded.lyric_cache, quality_label=excluded.quality_label, media_kind=excluded.media_kind, quality_profiled=1, file_size=excluded.file_size, file_modified_ms=excluded.file_modified_ms, indexed_at_ms=excluded.indexed_at_ms",
-        params![normalized_path_string(path), metadata.title, metadata.artist, metadata.album, metadata.cover_path, metadata.duration_ms.map(|value| value as i64), metadata.lyric_path, metadata.lyric_cache, metadata.quality_label, metadata.media_kind, size, modified, now_ms()],
-    ).map_err(|error| error.to_string())?;
-    Ok(())
-}
-
 #[tauri::command]
 pub async fn import_macos_media_paths(
     app: AppHandle,
@@ -183,6 +169,124 @@ mod tests {
         assert_eq!(skipped.len(), 1);
         fs::remove_dir_all(root).unwrap();
     }
+    #[test]
+    fn completed_download_import_receipt_is_atomic_and_deduplicates() {
+        use crate::extensions::repository::audio::{verify_import, Publication};
+
+        let root = fixture();
+        let path = root.join("Audio.wav");
+        let sample_rate = 8_000u32;
+        let data_size = 2 * sample_rate;
+        let mut wav = b"RIFF".to_vec();
+        wav.extend((36 + data_size).to_le_bytes());
+        wav.extend(b"WAVEfmt ");
+        wav.extend(16u32.to_le_bytes()); // PCM format block size
+        wav.extend(1u16.to_le_bytes()); // PCM
+        wav.extend(1u16.to_le_bytes()); // mono
+        wav.extend(sample_rate.to_le_bytes());
+        wav.extend((2 * sample_rate).to_le_bytes());
+        wav.extend(2u16.to_le_bytes()); // frame size
+        wav.extend(16u16.to_le_bytes()); // bits per sample
+        wav.extend(b"data");
+        wav.extend(data_size.to_le_bytes());
+        wav.resize(44 + data_size as usize, 0);
+        fs::write(&path, &wav).unwrap();
+        let mut db = Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE library_tracks(path TEXT PRIMARY KEY,library_root TEXT NOT NULL DEFAULT '',title TEXT,artist TEXT,album TEXT,cover_path TEXT,duration_ms INTEGER,lyric_path TEXT,lyric_cache TEXT,quality_label TEXT,media_kind TEXT,quality_profiled INTEGER,file_size INTEGER,file_modified_ms INTEGER,indexed_at_ms INTEGER,added_at_ms INTEGER,favorite INTEGER DEFAULT 0,play_count INTEGER DEFAULT 0,progress_ms INTEGER DEFAULT 0)").unwrap();
+        let artifact = Publication {
+            bytes: wav.len() as u64, hash: blake3::hash(&wav).to_hex().to_string(), file_id: None,
+        };
+        let prepare = || DownloadImport::prepare(verify_import(&path, &artifact)?, &root);
+        assert!(commit_download_import(&mut db, "task", "operation", prepare, |tx, prepared| {
+            prepared.write(tx, |_| Err(extension_fault("PERMISSION_DENIED", "library", "scope denied")))
+        }).is_err());
+        assert_eq!(
+            db.query_row("SELECT COUNT(*) FROM library_tracks", [], |row| row
+                .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        let original = root.join("original.wav");
+        let swapped = commit_download_import(&mut db, "task", "operation", || {
+            let verified = verify_import(&path, &artifact)?;
+            fs::rename(&path, &original).unwrap();
+            fs::write(&path, vec![0; wav.len()]).unwrap();
+            let prepared = DownloadImport::prepare(verified, &root)?;
+            assert_eq!(prepared.metadata.duration_ms, Some(1_000));
+            Ok(prepared)
+        }, |tx, prepared| prepared.write(tx, |_| panic!("a replacement cannot receive access")));
+        assert_eq!(swapped.unwrap_err().code, "INTEGRITY_ERROR");
+        fs::remove_file(&path).unwrap();
+        fs::rename(&original, &path).unwrap();
+        let swapped = commit_download_import(&mut db, "task", "operation", prepare, |tx, prepared| {
+            prepared.write(tx, |_| {
+                fs::rename(&path, &original).unwrap();
+                fs::write(&path, vec![0; wav.len()]).unwrap();
+                Ok(())
+            })
+        });
+        assert_eq!(swapped.unwrap_err().code, "INTEGRITY_ERROR");
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM library_tracks", [], |row| row.get::<_, i64>(0)).unwrap(), 0);
+        assert!(download_import_receipt(&db, "task", "operation").unwrap().is_none());
+        fs::remove_file(&path).unwrap();
+        fs::rename(&original, &path).unwrap();
+
+        let result = commit_download_import(&mut db, "task", "operation", prepare,
+            |tx, prepared| prepared.write(tx, |_| Ok(()))).unwrap();
+        db.execute("UPDATE library_tracks SET favorite=1", [])
+            .unwrap();
+        fs::remove_file(&path).unwrap();
+        let replay = commit_download_import::<DownloadImport>(
+            &mut db, "task", "operation", || panic!("receipt replay must skip file checks"),
+            |_, _| panic!("receipt replay must skip granting access"),
+        ).unwrap();
+        assert_eq!(result, replay);
+        assert_eq!(
+            commit_download_import::<DownloadImport>(
+                &mut db, "another task", "operation", || panic!("a reused ID must fail before preparation"),
+                |_, _| panic!("a reused ID must fail before granting access"),
+            ).unwrap_err().code,
+            "REVISION_CONFLICT",
+        );
+        assert_eq!(commit_download_import::<DownloadImport>(
+            &mut db, "task", "another operation",
+            || Err(extension_fault("INTEGRITY_ERROR", "task", "file missing")),
+            |_, _| panic!("a new import must verify the file"),
+        ).unwrap_err().code, "INTEGRITY_ERROR");
+        assert_eq!(
+            db.query_row("SELECT COUNT(*) FROM audio_import_operations", [], |row| {
+                row.get::<_, i64>(0)
+            })
+            .unwrap(),
+            1
+        );
+        assert_eq!(
+            db.query_row("SELECT favorite FROM library_tracks", [], |row| row
+                .get::<_, i64>(0))
+                .unwrap(),
+            1
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn download_import_rechecks_a_receipt_committed_during_preparation() {
+        let root = fixture();
+        let database = root.join("receipts.sqlite");
+        let mut db = Connection::open(&database).unwrap();
+        let path = commit_download_import::<DownloadImport>(&mut db, "task", "operation", || {
+            let concurrent = Connection::open(&database).unwrap();
+            concurrent.execute(
+                "INSERT INTO audio_import_operations(operation_id,task_id,path) VALUES('operation','task','original.mp3')",
+                [],
+            ).unwrap();
+            Err(extension_fault("INTEGRITY_ERROR", "task", "file moved after the other request"))
+        }, |_, _| panic!("the already committed import must not grant access again")).unwrap();
+        assert_eq!(path, "original.mp3");
+        drop(db);
+        fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn repeated_file_import_preserves_user_data_and_folder_membership() {
         let root = fixture();

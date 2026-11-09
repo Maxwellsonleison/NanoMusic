@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "themeFormatVersion": 1,
+  "id": "dev.nanomusic.p4.layers32",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "P4 layers32"
+  },
+  "description": {
+    "zh-CN": "自有图片边界诊断，仅用于隔离 QA 应用"
+  },
+  "author": {
+    "name": "NanoMusic contributors"
+  },
+  "license": "CC0-1.0",
+  "licenseFile": "LICENSE.txt",
+  "platforms": [
+    "macos",
+    "windows"
+  ],
+  "hostApi": {
+    "major": 1,
+    "minMinor": 0
+  },
+  "capabilities": {
+    "required": [
+      "assets.read-own"
+    ],
+    "optional": []
+  },
+  "settings": {
+    "version": 1,
+    "fields": []
+  },
+  "contributions": {
+    "visuals": [
+      {
+        "id": "view-001",
+        "name": {
+          "zh-CN": "layers32 001"
+        },
+        "file": "view-001.json",
+        "poster": "assets/image-001.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-002",
+        "name": {
+          "zh-CN": "layers32 002"
+        },
+        "file": "view-002.json",
+        "poster": "assets/image-033.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-003",
+        "name": {
+          "zh-CN": "layers32 003"
+        },
+        "file": "view-003.json",
+        "poster": "assets/image-065.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-004",
+        "name": {
+          "zh-CN": "layers32 004"
+        },
+        "file": "view-004.json",
+        "poster": "assets/image-097.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      }
+    ]
+  }
+}

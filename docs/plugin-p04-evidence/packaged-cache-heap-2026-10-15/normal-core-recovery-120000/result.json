@@ -1,0 +1,72 @@
+{
+  "startedAt": 1792072696843,
+  "hostPid": 70503,
+  "plan": {
+    "histories": false,
+    "commands": [
+      "leaks --noContent --fullStacks --quiet",
+      "heap -s",
+      "vmmap -summary"
+    ],
+    "commandTimeoutMs": 25000,
+    "scope": "native malloc only; not JS live heap/cache payload/performance gates",
+    "mutation": "none; stack logging must already be enabled in a separate diagnostic launch",
+    "pauseWarning": "Queries can suspend/touch memory; do not overlap timed gates",
+    "thresholdsChanged": false
+  },
+  "attributionBefore": {
+    "at": 1792072696915,
+    "host": {
+      "pid": 70503,
+      "coalitionId": 40770,
+      "identifier": "com.nanomusic.p4packaged"
+    },
+    "renderer": {
+      "pid": 70506,
+      "coalitionId": 40770,
+      "identifier": "com.apple.WebKit.WebContent"
+    }
+  },
+  "commands": [
+    {
+      "name": "native-leaks",
+      "command": "/usr/bin/leaks",
+      "at": 1792072696915,
+      "durationMs": 1855,
+      "exitCode": 1
+    },
+    {
+      "name": "heap",
+      "command": "/usr/bin/heap",
+      "at": 1792072698770,
+      "durationMs": 863,
+      "exitCode": 0
+    },
+    {
+      "name": "vmmap",
+      "command": "/usr/bin/vmmap",
+      "at": 1792072699633,
+      "durationMs": 532,
+      "exitCode": 0
+    }
+  ],
+  "nativeLeaks": {
+    "blocks": 4,
+    "bytes": 1664
+  },
+  "attributionAfter": {
+    "at": 1792072700170,
+    "host": {
+      "pid": 70503,
+      "coalitionId": 40770,
+      "identifier": "com.nanomusic.p4packaged"
+    },
+    "renderer": {
+      "pid": 70506,
+      "coalitionId": 40770,
+      "identifier": "com.apple.WebKit.WebContent"
+    }
+  },
+  "status": "observed, diagnostic only",
+  "endedAt": 1792072700170
+}

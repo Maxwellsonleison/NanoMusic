@@ -1,0 +1,16 @@
+{
+  "arm": "A",
+  "identifier": "com.nanomusic.p4warm.ar1792225864040",
+  "productName": "NanoMusic P4 Warm ar1792225864040",
+  "app": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm ar1792225864040.app",
+  "binary": "/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Warm ar1792225864040.app/Contents/MacOS/nanomusic",
+  "binarySha256": "83e35b0a62e70d51158106ddc1c4236c033ed73724cae93518e546c28a3b1e0d",
+  "frontend": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-warm-recovery-l1cS2x/frontend",
+  "configFile": "/var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-warm-recovery-l1cS2x/tauri.warm.conf.json",
+  "sourceCommit": "eb18ff36127084ad226d606e31ff1bfb91e15977",
+  "productionBuild": true,
+  "embeddedAssets": true,
+  "backendFeatures": "--no-default-features --features tauri/devtools; Inspector never opened",
+  "allocationStackLogging": false,
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832"
+}

@@ -1,0 +1,10 @@
+{
+  "src/dev/NativeCoexistenceBootstrap.ts": "537af57492191fc32b937f2730edfcb7276b43c8c3c56ff942f36784452bc6f1",
+  "src/dev/nativeCoexistenceProbe.ts": "81f8eb33090b18b910c580758842c37f4e03dd733eef749be2a0689812514bc6",
+  "src/dev/nativeObservedCore.ts": "f5f848a1d3b9dd149ab9944b7c575393076d5dbbfd315a4bbd0b08347c799c18",
+  "scripts/extensions/theme-native-coexistence.mjs": "c9de16d0c1241ba8d1c0f34a40668ad81984e8935018109c3c51fe317dace0d7",
+  "scripts/extensions/native-coexistence-evaluate.mjs": "dfff7910f8ad45339f12b0f6d1fadab09e47eed732f2823b308819e1a5ac0084",
+  "scripts/extensions/generate-native-coexistence-fixtures.py": "c98c3d60ae480ed75d0a4b4801213bf21e2366006fece1848d55f1bc18b48eb1",
+  "tests/extensions/nativeCoexistence.test.ts": "3e5a185a84839f3da3433ce4ea6bf390e940afe62a90ce1af662f5e0e6593942",
+  "scripts/extensions/theme-process-monitor.mjs": "aa78f12113573f18001dfc01d4294e55cc65ba1141f740de77b668d6e688c1ae"
+}

@@ -1,0 +1,679 @@
+{
+  "schemaVersion": 1,
+  "themeFormatVersion": 1,
+  "id": "dev.nanomusic.p4.unique64",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "P4 unique64"
+  },
+  "description": {
+    "zh-CN": "自有图片边界诊断，仅用于隔离 QA 应用"
+  },
+  "author": {
+    "name": "NanoMusic contributors"
+  },
+  "license": "CC0-1.0",
+  "licenseFile": "LICENSE.txt",
+  "platforms": [
+    "macos",
+    "windows"
+  ],
+  "hostApi": {
+    "major": 1,
+    "minMinor": 0
+  },
+  "capabilities": {
+    "required": [
+      "assets.read-own"
+    ],
+    "optional": []
+  },
+  "settings": {
+    "version": 1,
+    "fields": []
+  },
+  "contributions": {
+    "visuals": [
+      {
+        "id": "view-001",
+        "name": {
+          "zh-CN": "unique64 001"
+        },
+        "file": "view-001.json",
+        "poster": "assets/image-001.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-002",
+        "name": {
+          "zh-CN": "unique64 002"
+        },
+        "file": "view-002.json",
+        "poster": "assets/image-002.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-003",
+        "name": {
+          "zh-CN": "unique64 003"
+        },
+        "file": "view-003.json",
+        "poster": "assets/image-003.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-004",
+        "name": {
+          "zh-CN": "unique64 004"
+        },
+        "file": "view-004.json",
+        "poster": "assets/image-004.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-005",
+        "name": {
+          "zh-CN": "unique64 005"
+        },
+        "file": "view-005.json",
+        "poster": "assets/image-005.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-006",
+        "name": {
+          "zh-CN": "unique64 006"
+        },
+        "file": "view-006.json",
+        "poster": "assets/image-006.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-007",
+        "name": {
+          "zh-CN": "unique64 007"
+        },
+        "file": "view-007.json",
+        "poster": "assets/image-007.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-008",
+        "name": {
+          "zh-CN": "unique64 008"
+        },
+        "file": "view-008.json",
+        "poster": "assets/image-008.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-009",
+        "name": {
+          "zh-CN": "unique64 009"
+        },
+        "file": "view-009.json",
+        "poster": "assets/image-009.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-010",
+        "name": {
+          "zh-CN": "unique64 010"
+        },
+        "file": "view-010.json",
+        "poster": "assets/image-010.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-011",
+        "name": {
+          "zh-CN": "unique64 011"
+        },
+        "file": "view-011.json",
+        "poster": "assets/image-011.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-012",
+        "name": {
+          "zh-CN": "unique64 012"
+        },
+        "file": "view-012.json",
+        "poster": "assets/image-012.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-013",
+        "name": {
+          "zh-CN": "unique64 013"
+        },
+        "file": "view-013.json",
+        "poster": "assets/image-013.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-014",
+        "name": {
+          "zh-CN": "unique64 014"
+        },
+        "file": "view-014.json",
+        "poster": "assets/image-014.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-015",
+        "name": {
+          "zh-CN": "unique64 015"
+        },
+        "file": "view-015.json",
+        "poster": "assets/image-015.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-016",
+        "name": {
+          "zh-CN": "unique64 016"
+        },
+        "file": "view-016.json",
+        "poster": "assets/image-016.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-017",
+        "name": {
+          "zh-CN": "unique64 017"
+        },
+        "file": "view-017.json",
+        "poster": "assets/image-017.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-018",
+        "name": {
+          "zh-CN": "unique64 018"
+        },
+        "file": "view-018.json",
+        "poster": "assets/image-018.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-019",
+        "name": {
+          "zh-CN": "unique64 019"
+        },
+        "file": "view-019.json",
+        "poster": "assets/image-019.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-020",
+        "name": {
+          "zh-CN": "unique64 020"
+        },
+        "file": "view-020.json",
+        "poster": "assets/image-020.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-021",
+        "name": {
+          "zh-CN": "unique64 021"
+        },
+        "file": "view-021.json",
+        "poster": "assets/image-021.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-022",
+        "name": {
+          "zh-CN": "unique64 022"
+        },
+        "file": "view-022.json",
+        "poster": "assets/image-022.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-023",
+        "name": {
+          "zh-CN": "unique64 023"
+        },
+        "file": "view-023.json",
+        "poster": "assets/image-023.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-024",
+        "name": {
+          "zh-CN": "unique64 024"
+        },
+        "file": "view-024.json",
+        "poster": "assets/image-024.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-025",
+        "name": {
+          "zh-CN": "unique64 025"
+        },
+        "file": "view-025.json",
+        "poster": "assets/image-025.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-026",
+        "name": {
+          "zh-CN": "unique64 026"
+        },
+        "file": "view-026.json",
+        "poster": "assets/image-026.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-027",
+        "name": {
+          "zh-CN": "unique64 027"
+        },
+        "file": "view-027.json",
+        "poster": "assets/image-027.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-028",
+        "name": {
+          "zh-CN": "unique64 028"
+        },
+        "file": "view-028.json",
+        "poster": "assets/image-028.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-029",
+        "name": {
+          "zh-CN": "unique64 029"
+        },
+        "file": "view-029.json",
+        "poster": "assets/image-029.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-030",
+        "name": {
+          "zh-CN": "unique64 030"
+        },
+        "file": "view-030.json",
+        "poster": "assets/image-030.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-031",
+        "name": {
+          "zh-CN": "unique64 031"
+        },
+        "file": "view-031.json",
+        "poster": "assets/image-031.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-032",
+        "name": {
+          "zh-CN": "unique64 032"
+        },
+        "file": "view-032.json",
+        "poster": "assets/image-032.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-033",
+        "name": {
+          "zh-CN": "unique64 033"
+        },
+        "file": "view-033.json",
+        "poster": "assets/image-033.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-034",
+        "name": {
+          "zh-CN": "unique64 034"
+        },
+        "file": "view-034.json",
+        "poster": "assets/image-034.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-035",
+        "name": {
+          "zh-CN": "unique64 035"
+        },
+        "file": "view-035.json",
+        "poster": "assets/image-035.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-036",
+        "name": {
+          "zh-CN": "unique64 036"
+        },
+        "file": "view-036.json",
+        "poster": "assets/image-036.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-037",
+        "name": {
+          "zh-CN": "unique64 037"
+        },
+        "file": "view-037.json",
+        "poster": "assets/image-037.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-038",
+        "name": {
+          "zh-CN": "unique64 038"
+        },
+        "file": "view-038.json",
+        "poster": "assets/image-038.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-039",
+        "name": {
+          "zh-CN": "unique64 039"
+        },
+        "file": "view-039.json",
+        "poster": "assets/image-039.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-040",
+        "name": {
+          "zh-CN": "unique64 040"
+        },
+        "file": "view-040.json",
+        "poster": "assets/image-040.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-041",
+        "name": {
+          "zh-CN": "unique64 041"
+        },
+        "file": "view-041.json",
+        "poster": "assets/image-041.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-042",
+        "name": {
+          "zh-CN": "unique64 042"
+        },
+        "file": "view-042.json",
+        "poster": "assets/image-042.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-043",
+        "name": {
+          "zh-CN": "unique64 043"
+        },
+        "file": "view-043.json",
+        "poster": "assets/image-043.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-044",
+        "name": {
+          "zh-CN": "unique64 044"
+        },
+        "file": "view-044.json",
+        "poster": "assets/image-044.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-045",
+        "name": {
+          "zh-CN": "unique64 045"
+        },
+        "file": "view-045.json",
+        "poster": "assets/image-045.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-046",
+        "name": {
+          "zh-CN": "unique64 046"
+        },
+        "file": "view-046.json",
+        "poster": "assets/image-046.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-047",
+        "name": {
+          "zh-CN": "unique64 047"
+        },
+        "file": "view-047.json",
+        "poster": "assets/image-047.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-048",
+        "name": {
+          "zh-CN": "unique64 048"
+        },
+        "file": "view-048.json",
+        "poster": "assets/image-048.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-049",
+        "name": {
+          "zh-CN": "unique64 049"
+        },
+        "file": "view-049.json",
+        "poster": "assets/image-049.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-050",
+        "name": {
+          "zh-CN": "unique64 050"
+        },
+        "file": "view-050.json",
+        "poster": "assets/image-050.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-051",
+        "name": {
+          "zh-CN": "unique64 051"
+        },
+        "file": "view-051.json",
+        "poster": "assets/image-051.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-052",
+        "name": {
+          "zh-CN": "unique64 052"
+        },
+        "file": "view-052.json",
+        "poster": "assets/image-052.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-053",
+        "name": {
+          "zh-CN": "unique64 053"
+        },
+        "file": "view-053.json",
+        "poster": "assets/image-053.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-054",
+        "name": {
+          "zh-CN": "unique64 054"
+        },
+        "file": "view-054.json",
+        "poster": "assets/image-054.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-055",
+        "name": {
+          "zh-CN": "unique64 055"
+        },
+        "file": "view-055.json",
+        "poster": "assets/image-055.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-056",
+        "name": {
+          "zh-CN": "unique64 056"
+        },
+        "file": "view-056.json",
+        "poster": "assets/image-056.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-057",
+        "name": {
+          "zh-CN": "unique64 057"
+        },
+        "file": "view-057.json",
+        "poster": "assets/image-057.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-058",
+        "name": {
+          "zh-CN": "unique64 058"
+        },
+        "file": "view-058.json",
+        "poster": "assets/image-058.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-059",
+        "name": {
+          "zh-CN": "unique64 059"
+        },
+        "file": "view-059.json",
+        "poster": "assets/image-059.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-060",
+        "name": {
+          "zh-CN": "unique64 060"
+        },
+        "file": "view-060.json",
+        "poster": "assets/image-060.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-061",
+        "name": {
+          "zh-CN": "unique64 061"
+        },
+        "file": "view-061.json",
+        "poster": "assets/image-061.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-062",
+        "name": {
+          "zh-CN": "unique64 062"
+        },
+        "file": "view-062.json",
+        "poster": "assets/image-062.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-063",
+        "name": {
+          "zh-CN": "unique64 063"
+        },
+        "file": "view-063.json",
+        "poster": "assets/image-063.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      },
+      {
+        "id": "view-064",
+        "name": {
+          "zh-CN": "unique64 064"
+        },
+        "file": "view-064.json",
+        "poster": "assets/image-064.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      }
+    ]
+  }
+}

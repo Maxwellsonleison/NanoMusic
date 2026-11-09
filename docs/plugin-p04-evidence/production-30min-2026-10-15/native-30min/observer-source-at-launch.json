@@ -1,0 +1,9 @@
+{
+  "at": "2026-10-15T11:37:35.027766+00:00",
+  "sha256": {
+    "scripts/extensions/theme-production-memory.mjs": "105f99a4fcaf9fcf921235b4e052ecdc4d64acd4c64a73162308144b176378b5",
+    "scripts/extensions/theme-memory-analysis.mjs": "5db3a70e50eac33fa67801562be0e585a497018bb9fe109b17873592e90aaa67",
+    "scripts/extensions/theme-memory-observe.mjs": "0cc3fcf655092ab9fe0a6f837db59a44aa61b7bf104390f6ccae63d46f068081"
+  },
+  "note": "Raw native summaries retained; final analysis independently re-parses them."
+}

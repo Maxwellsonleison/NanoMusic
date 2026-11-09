@@ -1,0 +1,53 @@
+{
+  "sourceCodeMilestone": "5ab54b178fc2f6de2bdb7163321dc25a2b162084",
+  "qaLaunchCommit": "8f87ba77d10ca594f0b37d9ddb85c8b0073a2fcb",
+  "qaLaunchTag": "codex/p4-candidate-20261017-qa-ready",
+  "capturedSources": [
+    {
+      "path": "src/dev/NativeCoexistenceBootstrap.ts",
+      "sha256": "f3953bf2bdcb7f862d7aeb544bc1455fd6cf7a518a3c567fdfd576feb367149a",
+      "matchesGitCommit": true
+    },
+    {
+      "path": "src/dev/nativeIdentitySnapshot.ts",
+      "sha256": "b1c33078f3b9cff28fea5aa32b11d2eeacf45f0144ba2b808dea0986f8d6b414",
+      "matchesGitCommit": true
+    },
+    {
+      "path": "src/dev/nativeCoexistenceProbe.ts",
+      "sha256": "81f8eb33090b18b910c580758842c37f4e03dd733eef749be2a0689812514bc6",
+      "matchesGitCommit": true
+    },
+    {
+      "path": "src/dev/nativeObservedCore.ts",
+      "sha256": "f5f848a1d3b9dd149ab9944b7c575393076d5dbbfd315a4bbd0b08347c799c18",
+      "matchesGitCommit": true
+    },
+    {
+      "path": "scripts/extensions/theme-native-coexistence.mjs",
+      "sha256": "dcf0a48fbcad609b362d3d9dc13d12b46ac93ee6b9a838a25c1dd1c60b886a46",
+      "matchesGitCommit": true
+    },
+    {
+      "path": "scripts/extensions/native-coexistence-evaluate.mjs",
+      "sha256": "017a9b54912742a1a3019f1cbd45a5f257114daf48a1fa78558e9d0f3cfa7583",
+      "matchesGitCommit": true
+    },
+    {
+      "path": "scripts/extensions/coexistence-native.html",
+      "sha256": "82643f494e47cefddb96b63aa45605de10e6ef97a38fc0910eee767a3901274c",
+      "matchesGitCommit": true
+    },
+    {
+      "path": "scripts/extensions/generate-native-coexistence-fixtures.py",
+      "sha256": "f5e34589890e46b609c28a4909138a48c4e828c1edeecf126162ebe7072f9df2",
+      "matchesGitCommit": true
+    }
+  ],
+  "binarySha256": "240c19e33262ce22e35195db52899725fed0279af75471ce1adf946eb819f429",
+  "buildConfigSha256": "43fbae4efa182abe1a2a28643729f692133682aca2c4deaaffcca8c758d33b21",
+  "fixtureInventorySha256": "d1af9bb6c07f2cc0c54a32c28fc41b3105b4300309692e89b133b1da86d0e340",
+  "policySha256": "d459e8d2777bb6198ca4513682f6b6009c1bf00b490bc45b2574e2e1bf99c832",
+  "planSha256": "33ed9e064410786aabd100480ce57ef81bc1f601d348853e4a6c7eba04efbb6f",
+  "scope": "Exact source copies match launch commit; later preparation commits do not modify this built process. Archive materialization preserves fixture bytes while giving each path its own inode."
+}

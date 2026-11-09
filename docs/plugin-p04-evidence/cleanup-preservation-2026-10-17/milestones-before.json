@@ -1,0 +1,12 @@
+{
+  "at": 1792221561.218281,
+  "command": [
+    "git",
+    "show-ref",
+    "--heads",
+    "--tags"
+  ],
+  "exitCode": 0,
+  "stdout": "6cdc14c664cab95c725ec437d85bd324226c9066 refs/heads/codex/macos-scene-regression\n0d88cb7232372fea297ada2968241feeb00a1121 refs/heads/codex/p4-candidate-20261017\n998d5c623a20eeeeaacdf562d3dc7f7bd9baba3e refs/heads/main\n5ab54b178fc2f6de2bdb7163321dc25a2b162084 refs/tags/codex/p4-candidate-20261017-base\n9f9180f1b81247e721d55097622f760977357200 refs/tags/codex/p4-candidate-20261017-boundary-ready\nbbe97d723d72b692dde7768859c514fe72a8016d refs/tags/codex/p4-candidate-20261017-boundary-ui\n4269b16f0843cb0a10d3c3309c83e12768672480 refs/tags/codex/p4-candidate-20261017-evidence\n9fb4f7ae303498a095f4765df9904eeae1d5e623 refs/tags/codex/p4-candidate-20261017-frozen\n6e7bf9ef7e9bf2025c338c7e873645c98e25f7f8 refs/tags/codex/p4-candidate-20261017-handle30-evidence\nbe1c7510bf4b470c6d17e9ce6e4e5224cc70746c refs/tags/codex/p4-candidate-20261017-handle30-ready\n04721827c8bcba4312af8fe685666bc3307ba1a5 refs/tags/codex/p4-candidate-20261017-handle30-run2\n94096bca1b12d0c2f6accd40663ccec8b0a33f26 refs/tags/codex/p4-candidate-20261017-handles-fixed\naf7b613822d3bacd2ee1ca1122ba8e6d3217df18 refs/tags/codex/p4-candidate-20261017-ordinary-os\n8f87ba77d10ca594f0b37d9ddb85c8b0073a2fcb refs/tags/codex/p4-candidate-20261017-qa-ready\n98d2b297e2b0202f230bd9351340feda1bd51f9a refs/tags/codex/p4-candidate-20261017-short-wave-allocation-ready\n611097bb775956871b27932f1b02404415250c06 refs/tags/codex/p4-candidate-20261017-short-wave-bound\n4c694e7df973284ddbbadbef23573a45b96a63eb refs/tags/codex/p4-candidate-20261017-short-wave-evidence\nb4cbd4ca4606981f01fb3132601ae209fcbc1fe2 refs/tags/codex/p4-candidate-20261017-short-wave-ready\n0d88cb7232372fea297ada2968241feeb00a1121 refs/tags/codex/p4-candidate-20261017-stack16-evidence\nda970fbb150b947a5990f367422834dc6bf9a20b refs/tags/codex/p4-candidate-20261017-stack16-ready\n",
+  "stderr": ""
+}

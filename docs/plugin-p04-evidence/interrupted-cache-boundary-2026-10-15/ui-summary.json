@@ -1,0 +1,71 @@
+{
+  "scope": "Interrupted historical replacement model; not coexistence acceptance",
+  "cases": [
+    {
+      "case": "unique64",
+      "rounds": [
+        {
+          "round": 1,
+          "count": 64,
+          "firstAt": 1792075971279,
+          "lastAt": 1792076193545,
+          "allFailuresZero": true,
+          "playingButtonSeen": 62
+        },
+        {
+          "round": 2,
+          "count": 64,
+          "firstAt": 1792076254822,
+          "lastAt": 1792076353846,
+          "allFailuresZero": true,
+          "playingButtonSeen": 62
+        },
+        {
+          "round": 3,
+          "count": 64,
+          "firstAt": 1792076381312,
+          "lastAt": 1792076481812,
+          "allFailuresZero": true,
+          "playingButtonSeen": 64
+        }
+      ]
+    },
+    {
+      "case": "encoded64",
+      "rounds": [
+        {
+          "round": 1,
+          "count": 64,
+          "firstAt": 1792076796856,
+          "lastAt": 1792076947928,
+          "allFailuresZero": true,
+          "playingButtonSeen": 64
+        },
+        {
+          "round": 2,
+          "count": 64,
+          "firstAt": 1792076966500,
+          "lastAt": 1792077070930,
+          "allFailuresZero": true,
+          "playingButtonSeen": 64
+        },
+        {
+          "round": 3,
+          "count": 64,
+          "firstAt": 1792077095102,
+          "lastAt": 1792077181717,
+          "allFailuresZero": true,
+          "playingButtonSeen": 64
+        }
+      ]
+    }
+  ],
+  "boundaryTrial": {
+    "case": "layers32",
+    "startedAt": 1792077233739,
+    "approved": false,
+    "observedFailureCount": 1,
+    "error": "PREPARE_FAILED"
+  },
+  "side4096": "not run"
+}

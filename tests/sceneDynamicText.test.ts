@@ -5,6 +5,25 @@ import { evaluateDynamicText, recognizeDynamicTextBinding } from "../src/lib/sce
 import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
 import { configureWpeTextBufferSampling, sceneTextContentBox, sceneTextLayoutLines, sceneTextRasterScale, WPE_TEXT_BUFFER_COLOR_SPACE } from "../src/lib/scene/sceneRuntime.ts";
 
+test("complete calendar labels retain their date when they also return a weekday", () => {
+  const source = `export function update(value) { let date=new Date();
+    let day=['Sunday']; let month=scriptProperties.monthFormat;
+    return day[date.getDay()]+' '+date.getDate()+'/'+date.getMonth()+'/'+date.getFullYear(); }`;
+  const binding = recognizeDynamicTextBinding(source, { showDay: true, monthFormat: "1", dayFormat: "2", useDelimiter: true, addDelimiter: "/" });
+  assert.equal(binding?.kind, "calendar-date");
+  assert.equal(binding && evaluateDynamicText(binding, new Date(2026, 9, 22)), "Thursday 22/10/2026");
+});
+
+test("clock labels unwrap authored delimiter braces", () => {
+  const source = `let delimiter=getDelimiter(scriptProperties.delimiter);
+    export function update(value) { let time=new Date();
+      let hours=("00"+time.getHours()).slice(-2);
+      let minutes=("00"+time.getMinutes()).slice(-2);
+      let seconds=time.getSeconds();value='';return hours+delimiter+minutes+delimiter+seconds; }`;
+  const binding = recognizeDynamicTextBinding(source, { delimiter: "{:}", showSeconds: true });
+  assert.equal(binding && evaluateDynamicText(binding, new Date(2026, 9, 22, 12, 34, 56)), "12:34:56");
+});
+
 test("keeps virtual text buffers sharp without exceeding their GPU or pixel budget", () => {
   const wideText = { size: [8119, 224] as [number, number] };
   const ordinary = sceneTextRasterScale(wideText, 16_384);

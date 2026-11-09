@@ -1,0 +1,185 @@
+{
+  "scope": "OS LaunchServices coalition matched to separately ancestry-verified acceptance host; RSS is process residency, GPU service RSS is not total VRAM",
+  "startedAt": 1792084181137,
+  "plan": {
+    "intervalMs": 2000,
+    "verifyEveryMs": 30000,
+    "durationMs": 600000,
+    "thresholds": "none added; diagnostic data only"
+  },
+  "hostPid": 24510,
+  "verifications": [
+    {
+      "at": 1792084183218,
+      "host": {
+        "pid": 24510,
+        "coalitionId": 35763
+      },
+      "members": [
+        {
+          "pid": 24510,
+          "coalitionId": 35763,
+          "kind": "host"
+        },
+        {
+          "pid": 24545,
+          "coalitionId": 35763,
+          "kind": "gpu"
+        },
+        {
+          "pid": 24546,
+          "coalitionId": 35763,
+          "kind": "renderer"
+        }
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "at": 1792084183218,
+      "processes": [
+        {
+          "pid": 24510,
+          "rssKiB": 187776,
+          "cpuTime": "0:00.32",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792084183218
+        },
+        {
+          "pid": 24545,
+          "rssKiB": 126192,
+          "cpuTime": "0:00.33",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792084183218
+        },
+        {
+          "pid": 24546,
+          "rssKiB": 124864,
+          "cpuTime": "0:00.43",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792084183218
+        }
+      ]
+    },
+    {
+      "at": 1792084185295,
+      "processes": [
+        {
+          "pid": 24510,
+          "rssKiB": 187808,
+          "cpuTime": "0:00.44",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792084183218
+        },
+        {
+          "pid": 24545,
+          "rssKiB": 122768,
+          "cpuTime": "0:00.46",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792084183218
+        },
+        {
+          "pid": 24546,
+          "rssKiB": 129104,
+          "cpuTime": "0:00.75",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792084183218
+        }
+      ]
+    },
+    {
+      "at": 1792084187351,
+      "processes": [
+        {
+          "pid": 24510,
+          "rssKiB": 187488,
+          "cpuTime": "0:00.61",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792084183218
+        },
+        {
+          "pid": 24545,
+          "rssKiB": 121664,
+          "cpuTime": "0:00.69",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792084183218
+        },
+        {
+          "pid": 24546,
+          "rssKiB": 130352,
+          "cpuTime": "0:01.18",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792084183218
+        }
+      ]
+    },
+    {
+      "at": 1792084189400,
+      "processes": [
+        {
+          "pid": 24510,
+          "rssKiB": 187440,
+          "cpuTime": "0:00.75",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792084183218
+        },
+        {
+          "pid": 24545,
+          "rssKiB": 121920,
+          "cpuTime": "0:00.91",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792084183218
+        },
+        {
+          "pid": 24546,
+          "rssKiB": 131328,
+          "cpuTime": "0:01.56",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792084183218
+        }
+      ]
+    },
+    {
+      "at": 1792084191460,
+      "processes": [
+        {
+          "pid": 24510,
+          "rssKiB": 187472,
+          "cpuTime": "0:00.91",
+          "coalitionId": 35763,
+          "kind": "host",
+          "verifiedAt": 1792084183218
+        },
+        {
+          "pid": 24545,
+          "rssKiB": 122240,
+          "cpuTime": "0:01.12",
+          "coalitionId": 35763,
+          "kind": "gpu",
+          "verifiedAt": 1792084183218
+        },
+        {
+          "pid": 24546,
+          "rssKiB": 132496,
+          "cpuTime": "0:01.98",
+          "coalitionId": 35763,
+          "kind": "renderer",
+          "verifiedAt": 1792084183218
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

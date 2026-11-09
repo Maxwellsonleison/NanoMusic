@@ -1,0 +1,16 @@
+{
+  "sourceCommit": "8f87ba77d10ca594f0b37d9ddb85c8b0073a2fcb",
+  "diagnosticStartAt": 1792171831915,
+  "inspectorOpenedApproxLocal": "2026-10-17 01:34:13 +08:00",
+  "snapshot1ApproxLocal": "2026-10-17 01:35:10 +08:00",
+  "snapshot2ApproxLocal": "2026-10-17 01:35:49 +08:00",
+  "finishReason": "explicit QA button",
+  "methods": [
+    "Natural and recovery Inspector closed; no forced GC or cache relief",
+    "Post-natural docked Inspector: SDK set_always_on_top false; detached Inspector; only Memory and JS Allocations configured, never started timeline recording",
+    "Two manual snapshots exported; native checks sequential, not atomic"
+  ],
+  "namingCorrection": "native-inspector-before-snapshot1 derives from /tmp directory named native-before-inspector; it was actually observed AFTER Inspector was opened. Only context-before-inspector and natural/recovery observer provide Inspector-closed native evidence.",
+  "cuaFinish": "Finish button caused expected app exit; driver returned exit0; subsequent AX cgWindowNotFound is after exit, not failure",
+  "thresholdsChanged": false
+}

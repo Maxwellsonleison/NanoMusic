@@ -1,0 +1,15 @@
+{
+  "at": 1792225245132,
+  "candidateBuildSource": "3d80030edeab72d7afcba5e90e142234c481a51e",
+  "runtimeQaControllerUnchanged": true,
+  "allFrozenSourceDependencyAndBinaryHashesMatch": true,
+  "AReuse": "run3/A completed688081ms, all7native and exact exits; do not repeat",
+  "userConfirmed": "Had external window/desktop/minimize/lock interaction; can now keep QA window visible. Exact failed viewport value was not captured; no claim identifying which changed.",
+  "BResume": "same frozen binary/QA; temporarily hold only closed isolated B QA store/cache namespaces, preserve old bytes and restore old paths; new state archived separately",
+  "wrapperSha256": "5910d6be87dff86450ae035da23775e2e04c27b79df16ff2855cb71e92987dd7",
+  "resetDuringNaturalRun": false,
+  "ordinaryStoreTouched": false,
+  "inspector": false,
+  "stackLogging": false,
+  "thresholdsChanged": false
+}

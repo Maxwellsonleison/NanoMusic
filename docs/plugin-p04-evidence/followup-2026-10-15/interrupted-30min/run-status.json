@@ -1,0 +1,8 @@
+{
+  "status": "incomplete, not a 30min pass",
+  "reason": "WebView hidden; OS console subsequently confirmed locked. Completed 15 minute checkpoints only; full 30min is pending, not passed.",
+  "lastCompletedSampleSeconds": 900,
+  "cleanup": "all managed counters zero",
+  "note": "No threshold or quality changes, no failed run deleted",
+  "consoleLockedSubsequentlyConfirmed": true
+}

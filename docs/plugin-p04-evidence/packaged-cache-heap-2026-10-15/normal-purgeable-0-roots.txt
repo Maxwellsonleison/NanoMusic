@@ -1,0 +1,194 @@
+Tracing: [address] [16809984]
+
+Found 43 roots referencing: [address] [16809984]
+
+This is a reverse reference tree showing how the specified block is referenced.
+The top node is the specified block, the next level down are blocks that reference that, and so on.
+The number at the start of each line is the number of paths-to-roots going through that node.
+
+    43 [address] [16809984]
+      43 [address] [256]    +72:  [address]
+        43 [address] [1536]  +1056:  [address]
+          43 [address] [320]    +96:  [address]
+            42 [address] [320]     +8:  [address]
+            + 42 [address] [320]     +8:  [address]
+            +   42 Region OS Alloc Once  region + 5952 [address]
+            +     36 [address] [16384] +15039:  [address]
+            +     ! 10 [address] [16384]   +496:  [address] --> offset 448
+            +     ! : 9 [address] [147456] +143248:  [address] --> offset 320
+            +     ! : | 2 [address] [16384]     +8:  [address]
+            +     ! : | + 2 <WebKit::GPUProcessConnection [address]> [224]    +88:  [address] --> offset 6336
+            +     ! : | +   1 [address] [416]     +8:  [address]
+            +     ! : | +   ! 1 <__NSMallocBlock__ [address]> [48]    +32: [capture] [address]
+            +     ! : | +   !   1 [address] [64]    +40:  [address]
+            +     ! : | +   !     1 [address] [80]    +40:  [address]
+            +     ! : | +   !       1 Region Stack thread 4 region + 96 [address]
+            +     ! : | +   1 <WebKit::WebProcess [address]> [1152]   +392:  [address]
+            +     ! : | +     1 [address] [16]     +8:  [address]
+            +     ! : | +       1 <__NSMallocBlock__ [address]> [64]    +32: [capture] [address]
+            +     ! : | +         1 [address] [64]    +24:  [address]
+            +     ! : | +           1 Region __DATA_DIRTY /usr/lib/system/libsystem_trace.dylib __DATA_DIRTY __data: 'os_state_blocks' [address]
+            +     ! : | 2 [address] [16384]     +8:  [address]
+            +     ! : | + 1 [address] [10240]  +5045:  [address]
+            +     ! : | + ! 1 Region __DATA_DIRTY /System/Library/PrivateFrameworks/CoreServicesInternal.framework/Versions/A/CoreServicesInternal __DATA_DIRTY __data: 'sFileProviderGlobals' + 232 [address]
+            +     ! : | + 1 [address] [1280]   +892:  [address] --> offset 124
+            +     ! : | +   1 <APComponentInstance [address]> [320]    +32:  [address]
+            +     ! : | +     1 [address] [16]     +8:  [address]
+            +     ! : | +       1 [address] [2560]  +1944:  [address]
+            +     ! : | +         1 [address] [112]     +8:  [address]
+            +     ! : | +           1 Region __DATA_DIRTY /System/Library/PrivateFrameworks/AudioToolboxCore.framework/Versions/A/AudioToolboxCore __DATA_DIRTY __bss: 'CA::OpaqueObject::(anonymous namespace)::OpaqueObjectMgr::sInstance' [address]
+            +     ! : | 2 Region Untagged  region + 1480 [address]
+            +     ! : | + 2 Region Untagged  region + 296 [address]
+            +     ! : | +   1 Region Stack thread 5 WTF::ParkingLot::parkConditionallyImpl(void const*, WTF::ScopedLambda<bool ()> const&, WTF::ScopedLambda<void ()> const&, WTF::TimeWithDynamicClockType const&) (in JavaScriptCore) + 16 [address] --> offset 256
+            +     ! : | +   1 Region __DATA_DIRTY /System/Library/Frameworks/JavaScriptCore.framework/Versions/A/JavaScriptCore __DATA_DIRTY __wtf_config: 'g_config' + 784 [address] --> offset 40
+            +     ! : | 1 [address] [96]    +16:  [address]
+            +     ! : | + 1 <WKWebProcessPlugInScriptWorld [address]> [64]    +48: _world + 40 [address]
+            +     ! : | +   1 Region WebKit __DATA __common: 'WebKit::InjectedBundleScriptWorld::normalWorldSingleton()::world (.0)' [address] --> offset 8
+            +     ! : | 1 [address] [16384]     +8:  [address]
+            +     ! : | + 1 [address] [4096]  +2944:  [address] --> offset 6816
+            +     ! : | +   1 [address] [160]     +0:  [address]
+            +     ! : | +     1 Region __DATA_DIRTY /usr/lib/dyld __DATA_DIRTY __common: '_main_thread' + 2344 [address]
+            +     ! : | 1 Region __DATA_DIRTY /System/Library/Frameworks/WebKit.framework/Versions/A/Frameworks/WebCore.framework/Versions/A/WebCore __DATA_DIRTY __common: 'WebCore::g_commonVMOrNull' [address]
+            +     ! : 1 [address] [16384]   +696:  [address] --> offset 15424
+            +     ! :   1 [address] [304]   +122:  [address] --> offset 400
+            +     ! :     1 [address] [416]   +384:  [address]
+            +     ! :       1 <__NSMallocBlock__ [address]> [48]    +32: [capture] [address]
+            +     ! :         1 [address] [64]    +40:  [address]
+            +     ! :           1 [address] [112]    +64:  [address]
+            +     ! :             1 [address] [96]    +16:  [address]
+            +     ! :               1 Region __DATA_DIRTY /usr/lib/system/libdispatch.dylib __DATA_DIRTY __bss: '_dispatch_sources' + 944 [address]
+            +     ! 8 [address] [128]     +8:  [address] --> offset 3264
+            +     ! : 8 Region Untagged  region + 5584 [address]
+            +     ! :   5 <WebCore::JSVMClientData [address]> [22528]  +5689:  [address]
+            +     ! :   | 5 <WKWebProcessPlugInBrowserContextController [address]> [2048]  +1320: _page + 1312 [address] --> offset 17664
+            +     ! :   |   3 [address] [304]    +40:  [address] --> offset 816
+            +     ! :   |   + 3 <WTF::RunLoop [address]> [160]    +24:  [address] --> offset 16
+            +     ! :   |   +   3 <CFRunLoopSource [address]> [192]   +112:  [address]
+            +     ! :   |   +     3 <CFSet (Value Storage) [address]> [192]   +120: __strong  [address]
+            +     ! :   |   +       3 <CFSet [address]> [48]    +40: __strong _values [address]
+            +     ! :   |   +         3 <CFRunLoop [address]> [3072]  +2648:  [address]
+            +     ! :   |   +           1 [address] [32]     +8:  [address]
+            +     ! :   |   +           ! 1 <CFBag [address]> [64]    +40:  [address]
+            +     ! :   |   +           !   1 <CFRunLoopSource [address]> [192]    +96:  [address]
+            +     ! :   |   +           !     1 <BSServiceMainRunLoopQueue [address]> [64]    +32: _source [address]
+            +     ! :   |   +           !       1 <FBSWorkspace [address]> [80]    +16: __strong _callOutQueue [address]
+            +     ! :   |   +           !         1 <FBSWorkspaceCoupler [address]> [32]     +8: __strong _lock_workspace [address]
+            +     ! :   |   +           !           1 Region __DATA_DIRTY /System/Library/PrivateFrameworks/FrontBoardServices.framework/Versions/A/FrontBoardServices __DATA_DIRTY __bss: '_sharedInstance.__sharedInstance' [address]
+            +     ! :   |   +           1 <RunLoopUpdateDriver [address]> [48]    +16: __strong runloop [address]
+            +     ! :   |   +           ! 1 <GestureNodeCoordinator [address]> [384]   +216: updateDriver [address]
+            +     ! :   |   +           !   1 <Swift._DictionaryStorage<Gestures.GestureNodeCoordinatorID, Gestures.GestureNodeCoordinatorRegistry.(UnownedCoordinator in $25326ecec)> [address]> [96]    +80:  [address]
+            +     ! :   |   +           !     1 <GestureNodeCoordinatorRegistry [address]> [48]    +32: __strong data.value._rawLayout.coordinators._variant [address]
+            +     ! :   |   +           !       1 Region __DATA_DIRTY /System/Library/PrivateFrameworks/Gestures.framework/Versions/A/Gestures __DATA_DIRTY __common + 24 [address]
+            +     ! :   |   +           1 Region __DATA_DIRTY /System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/HIServices.framework/Versions/A/HIServices __DATA_DIRTY __bss: 'gAXServicingRunLoop' [address]
+            +     ! :   |   2 [address] [16384]  +5600:  [address] --> offset 1544
+            +     ! :   |     1 Region __DATA_DIRTY /System/Library/Frameworks/Carbon.framework/Versions/A/Frameworks/HIToolbox.framework/Versions/A/HIToolbox __DATA_DIRTY __common: 'TypeManager::sCollection' [address] --> offset 88
+            +     ! :   |     1 Region __DATA_DIRTY /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/CarbonCore.framework/Versions/A/CarbonCore __DATA_DIRTY __bss: 'gHandleBlockList' [address]
+            +     ! :   3 [address] [5120]   +928:  [address] --> offset 222
+            +     ! :     3 <NSCache._cache (struct cache_s) [address]> [320]    +88:  [address]
+            +     ! :       2 <NSCache._cache (struct cache_s) [address]> [320]     +8:  [address]
+            +     ! :       + 2 <NSCache._cache (struct cache_s) [address]> [320]     +8:  [address]
+            +     ! :       +   1 [address] [320]     +8:  [address]
+            +     ! :       +   ! 1 [address] [320]     +8:  [address]
+            +     ! :       +   !   1 Region __DATA_DIRTY /System/Library/Frameworks/ImageIO.framework/Versions/A/ImageIO __DATA_DIRTY __common: 'gImageBlockCache' [address]
+            +     ! :       +   1 <NSCache [address]> [48]    +16: _cache [address]
+            +     ! :       +     1 Region __DATA_DIRTY /System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/ATS.framework/Versions/A/Resources/libFontRegistry.dylib __DATA_DIRTY __bss: '-[XTFontStaticRegistry propertyForKey:andFontRef:]::sCharacterSetCache' [address]
+            +     ! :       1 <NSCache [address]> [48]    +16: _cache [address]
+            +     ! :         1 [address] [16]     +0:  [address]
+            +     ! :           1 Region __DATA_DIRTY /System/Library/Frameworks/CoreText.framework/Versions/A/CoreText __DATA_DIRTY __common: 'TCGFontCache::sSharedCache' [address]
+            +     ! 4 [address] [16384] +10416:  [address] --> offset 5312
+            +     ! : 4 [address] [16384] +13040:  [address] --> offset 14467
+            +     ! :   4 Region WebKit Malloc WebKit Malloc_[address] region + 1008 [address]
+            +     ! :     1 Region Malloc Metadata  region + 24 [address]
+            +     ! :     | 1 Region __DATA_DIRTY /usr/lib/system/libsystem_malloc.dylib __DATA_DIRTY __data: 'malloc_zones' [address]
+            +     ! :     1 Region Stack thread 1 __psynch_cvwait (in libsystem_kernel.dylib) [address] --> offset 712
+            +     ! :     1 Region __DATA_DIRTY /System/Library/Frameworks/JavaScriptCore.framework/Versions/A/JavaScriptCore __DATA_DIRTY __data: 'bmalloc::api::gigacageHeaps' + 8 [address] --> offset 1616
+            +     ! :     1 Thread 1  Thread_6571673: JavaScriptCore libpas scavenger $x0 --> offset 712
+            +     ! 3 [address] [16384]  +2904:  [address] --> offset 960
+            +     ! : 2 [address] [16384]   +312:  [address] --> offset 808
+            +     ! : | 1 [address] [160]   +144:  [address] --> offset 928
+            +     ! : | + 1 [address] [16]     +0:  [address]
+            +     ! : | +   1 Region Stack thread 3 thread-specific-data key 268 [address]
+            +     ! : | 1 <JSC::AdaptiveValuePropertyInlineCacheClearingWatchpoint [address]> [128]     +8:  [address] --> offset 704
+            +     ! : |   1 Region Stack thread 2 semaphore_wait_trap (in libsystem_kernel.dylib) [address]
+            +     ! : 1 [address] [16384]   +392:  [address] --> offset 10376
+            +     ! :   1 [address] [80]    +41:  [address] --> offset 15936
+            +     ! :     1 [address] [32]    +24:  [address]
+            +     ! :       1 [address] [393232] +240010:  [address]
+            +     ! :         1 [address] [128]    +88:  [address] --> offset 16
+            +     ! :           1 [address] [32]    +16:  [address]
+            +     ! :             1 [address] [48]    +24:  [address]
+            +     ! :               1 Region JavaScriptCore __DATA __common: 'WTF::activeThreads()::activeThreads (.0)' [address]
+            +     ! 2 [address] [128]    +40:  [address] --> offset 1344
+            +     ! : 2 [address] [128]   +104:  [address]
+            +     ! :   2 [address] [512]   +416:  [address]
+            +     ! :     2 [address] [2048]  +1288:  [address]
+            +     ! :       2 [address] [1152]   +976:  [address] --> offset 16
+            +     ! :         2 [address] [2560]   +904:  [address]
+            +     ! :           2 <CFXNotificationRegistrar [address]> [192]   +144:  [address]
+            +     ! :             2 <CFNotificationCenter [address]> [48]    +16:  [address]
+            +     ! :               1 <NSNotificationCenter [address]> [32]     +8: _impl [address]
+            +     ! :               | 1 Region __DATA_DIRTY /System/Library/Frameworks/Foundation.framework/Versions/C/Foundation __DATA_DIRTY __bss: '_MergedGlobals' + 56 [address]
+            +     ! :               1 Region __DATA_DIRTY /System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation __DATA_DIRTY __bss: '__taskCenter' [address]
+            +     ! 1 [address] [96]    +88:  [address]
+            +     ! : 1 [address] [57344]     +0:  [address]
+            +     ! :   1 [address] [14336]  +6030:  [address] --> offset 53248
+            +     ! :     1 <TOpenTypeDataForkFont [address]> [640]    +88:  [address]
+            +     ! :       1 [address] [32]    +16:  [address]
+            +     ! :         1 [address] [4096]  +1488:  [address]
+            +     ! :           1 Region __DATA_DIRTY /System/Library/PrivateFrameworks/FontServices.framework/libFontParser.dylib __DATA_DIRTY __bss: '_MergedGlobals' + 8 [address]
+            +     ! 1 [address] [416]   +288:  [address] --> offset 1856
+            +     ! : 1 [address] [16384]  +7560:  [address] --> offset 80
+            +     ! :   1 [address] [96]    +40:  [address] --> offset 15952
+            +     ! :     1 [address] [368]   +312:  [address]
+            +     ! :       1 <JSC::JITWorklistThread [address]> [80]    +48:  [address]
+            +     ! :         1 [address] [160]   +120:  [address] --> offset 44
+            +     ! :           1 Thread 5  Thread_6630658: JIT Worklist Helper Thread $x0 --> offset 72
+            +     ! 1 [address] [128]    +56:  [address] --> offset 1280
+            +     ! : 1 <WebCore::AccessibilitySpinButton [address]> [128]    +48:  [address]
+            +     ! :   1 <WebAccessibilityObjectWrapper.m_axObject (struct) [address]> [16]     +8:  [address]
+            +     ! :     1 <WebAccessibilityObjectWrapper [address]> [32]     +8: m_axObject [address]
+            +     ! :       1 [address] [5120]  +4664:  [address]
+            +     ! :         1 <CFBasicHash [address]> [64]    +48:  [address]
+            +     ! :           1 <NSClassicMapTable [address]> [96]    +80: _ht [address]
+            +     ! :             1 Region __DATA_DIRTY /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit __DATA_DIRTY __data: 'sUIElementToUniqueIdTableStorage' [address]
+            +     ! 1 [address] [304]   +144:  [address] --> offset 1298
+            +     ! : 1 [address] [16896]  +4968:  [address] --> offset 16
+            +     ! :   1 [address] [1472]  +1232:  [address] --> offset 16
+            +     ! :     1 [address] [16]     +8:  [address]
+            +     ! :       1 [address] [64]    +40:  [address]
+            +     ! :         1 [address] [64]    +16:  [address]
+            +     ! :           1 [address] [64]    +16:  [address]
+            +     ! :             1 [address] [64]    +16:  [address]
+            +     ! :               1 [address] [64]    +16:  [address]
+            +     ! :                 1 [address] [64]    +16:  [address]
+            +     ! :                   1 [address] [64]    +16:  [address]
+            +     ! :                     1 [address] [64]    +16:  [address]
+            +     ! :                       1 [address] [80]    +40:  [address]
+            +     ! :                         1 <dispatch_source_t [address]> [128]    +88: [capture] [address]
+            +     ! :                           1 <caulk::concurrent::(anonymous namespace)::dispatch_impl [address]> [320]   +288:  [address]
+            +     ! :                             1 Region __DATA_DIRTY /System/Library/PrivateFrameworks/caulk.framework/Versions/A/caulk __DATA_DIRTY __bss: 'caulk::defLogMessenger()::global' [address]
+            +     ! 1 [address] [16384]   +504:  [address] --> offset 10176
+            +     ! : 1 [address] [16384]  +4048:  [address] --> offset 8352
+            +     ! :   1 [address] [128]     +8:  [address] --> offset 14528
+            +     ! :     1 Region WebCore __DATA __common: 'WebCore::allRegistries()::list' [address]
+            +     ! 1 [address] [16384]  +2320:  [address] --> offset 6400
+            +     ! : 1 [address] [128]   +112:  [address] --> offset 480
+            +     ! :   1 <WebKit::RemoteAudioDestinationProxy [address]> [304]    +64:  [address]
+            +     ! :     1 Thread 2  Thread_6572376: RemoteAudioDestinationProxy render thread $x19
+            +     ! 1 [address] [16384] +12960:  [address] --> offset 8256
+            +     ! : 1 [address] [416]   +368:  [address] --> offset 4064
+            +     ! :   1 [address] [416]   +192:  [address]
+            +     ! :     1 Region __DATA_DIRTY /System/Library/Frameworks/WebKit.framework/Versions/A/WebKit __DATA_DIRTY __common: 'IPC::connectionMap()::map' [address] --> offset 16
+            +     ! 1 <WebKit Owned>     +0: __strong  [address]
+            +     ! 1 Region Untagged  region + 240504 [address] --> offset 7616
+            +     !   1 Region __DATA_DIRTY /System/Library/Frameworks/JavaScriptCore.framework/Versions/A/JavaScriptCore __DATA_DIRTY __bss: 'WTF::SequesteredImmortalHeap::instance()::instance' + 5416 [address]
+            +     1 [address] [1280]     +0:  [address] --> offset 48
+            +     ! 1 Region __DATA_DIRTY /usr/lib/system/libsystem_c.dylib __DATA_DIRTY __bss: '__atexit' [address]
+            +     1 <dispatch_source_t [address]> [128]    +32: [capture] [address] --> offset 5344
+            +     ! 1 Kernel Pointers Into User Space 
+            +     1 Region Stack thread 0 _xpc_objc_main (in libxpc.dylib) + 8 [address] --> offset 1088
+            +     1 Region __DATA_DIRTY /usr/lib/system/libsystem_kernel.dylib __DATA_DIRTY __common: '_os_alloc_once_table' + 8 [address] --> offset 5344
+            +     1 Region __DATA_DIRTY /usr/lib/system/libsystem_platform.dylib __DATA_DIRTY __common: '_os_alloc_heap' [address]
+            +     1 Region __TPRO_CONST /usr/lib/dyld __TPRO_CONST __allocator: 'lsl::sPoolBytes' + 5544 [address]
+            1 [address] [80]    +64:  [address]
+              1 Region __DATA_DIRTY /System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics __DATA_DIRTY __bss: 'get_cache.image_cache' [address]

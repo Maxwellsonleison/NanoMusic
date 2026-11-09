@@ -1,0 +1,19 @@
+{
+  "at": 1792292083667,
+  "offlineReplay": "verification-replay.json",
+  "independentArithmetic": "verification-summary.json",
+  "graphToolTests": "graph-final-tests.txt",
+  "typescriptBeforeBuild": "tsc --noEmit exit0 before QA869c freeze; both Vite and native builds succeeded",
+  "nodeSyntax": 3,
+  "pythonCompile": 4,
+  "productDiffExcludingDevQaEmpty": true,
+  "originalPolicyBytesUnchanged": true,
+  "oldMachineFieldsDeepEqual": true,
+  "oldPlatformRowsDeepEqual": true,
+  "fullProductUnitSuiteRerun": false,
+  "reason": "No product code changed; graph/parser tests, complete native diagnostic and offline arithmetic are the affected checks",
+  "oldEvidenceVerification": "preservation-verification.json",
+  "windows": "pending",
+  "releaseAcceptance": "pending",
+  "p5Started": false
+}

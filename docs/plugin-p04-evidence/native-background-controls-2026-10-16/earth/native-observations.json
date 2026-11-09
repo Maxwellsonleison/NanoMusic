@@ -1,0 +1,146 @@
+[
+  {
+    "phase": "control-baseline",
+    "phaseAt": 1792156674428,
+    "startedAt": 1792156705269,
+    "endedAt": 1792156707415,
+    "phaseAfter": {
+      "name": "control-baseline",
+      "at": 1792156674428
+    },
+    "phaseStable": true,
+    "status": "observed, diagnostic only",
+    "nativeLeaks": {
+      "blocks": 4,
+      "bytes": 1664
+    },
+    "rendererPid": 2822,
+    "output": "/tmp/nanomusic-earth-control-20261016-attempt1/observations/control-baseline"
+  },
+  {
+    "phase": "control-active-1",
+    "phaseAt": 1792156735289,
+    "startedAt": 1792156765843,
+    "endedAt": 1792156768195,
+    "phaseAfter": {
+      "name": "control-active-1",
+      "at": 1792156735289
+    },
+    "phaseStable": true,
+    "status": "observed, diagnostic only",
+    "nativeLeaks": {
+      "blocks": 4,
+      "bytes": 1664
+    },
+    "rendererPid": 2822,
+    "output": "/tmp/nanomusic-earth-control-20261016-attempt1/observations/control-active-1"
+  },
+  {
+    "phase": "control-recovery-1",
+    "phaseAt": 1792156795848,
+    "startedAt": 1792156826606,
+    "endedAt": 1792156829068,
+    "phaseAfter": {
+      "name": "control-recovery-1",
+      "at": 1792156795848
+    },
+    "phaseStable": true,
+    "status": "observed, diagnostic only",
+    "nativeLeaks": {
+      "blocks": 4,
+      "bytes": 1664
+    },
+    "rendererPid": 2822,
+    "output": "/tmp/nanomusic-earth-control-20261016-attempt1/observations/control-recovery-1"
+  },
+  {
+    "phase": "control-active-2",
+    "phaseAt": 1792156856426,
+    "startedAt": 1792156886477,
+    "endedAt": 1792156888869,
+    "phaseAfter": {
+      "name": "control-active-2",
+      "at": 1792156856426
+    },
+    "phaseStable": true,
+    "status": "observed, diagnostic only",
+    "nativeLeaks": {
+      "blocks": 4,
+      "bytes": 1664
+    },
+    "rendererPid": 2822,
+    "output": "/tmp/nanomusic-earth-control-20261016-attempt1/observations/control-active-2"
+  },
+  {
+    "phase": "control-recovery-2",
+    "phaseAt": 1792156916984,
+    "startedAt": 1792156947303,
+    "endedAt": 1792156949851,
+    "phaseAfter": {
+      "name": "control-recovery-2",
+      "at": 1792156916984
+    },
+    "phaseStable": true,
+    "status": "observed, diagnostic only",
+    "nativeLeaks": {
+      "blocks": 4,
+      "bytes": 1664
+    },
+    "rendererPid": 2822,
+    "output": "/tmp/nanomusic-earth-control-20261016-attempt1/observations/control-recovery-2"
+  },
+  {
+    "phase": "control-active-3",
+    "phaseAt": 1792156977570,
+    "startedAt": 1792157008261,
+    "endedAt": 1792157010706,
+    "phaseAfter": {
+      "name": "control-active-3",
+      "at": 1792156977570
+    },
+    "phaseStable": true,
+    "status": "observed, diagnostic only",
+    "nativeLeaks": {
+      "blocks": 4,
+      "bytes": 1664
+    },
+    "rendererPid": 2822,
+    "output": "/tmp/nanomusic-earth-control-20261016-attempt1/observations/control-active-3"
+  },
+  {
+    "phase": "control-recovery-3",
+    "phaseAt": 1792157038132,
+    "startedAt": 1792157069129,
+    "endedAt": 1792157071803,
+    "phaseAfter": {
+      "name": "control-recovery-3",
+      "at": 1792157038132
+    },
+    "phaseStable": true,
+    "status": "observed, diagnostic only",
+    "nativeLeaks": {
+      "blocks": 4,
+      "bytes": 1664
+    },
+    "rendererPid": 2822,
+    "output": "/tmp/nanomusic-earth-control-20261016-attempt1/observations/control-recovery-3"
+  },
+  {
+    "phase": "control-final-recovery",
+    "phaseAt": 1792157098162,
+    "startedAt": 1792157268263,
+    "endedAt": 1792157270600,
+    "phaseAfter": {
+      "name": "control-final-recovery",
+      "at": 1792157098162
+    },
+    "phaseStable": true,
+    "status": "observed, diagnostic only",
+    "nativeLeaks": {
+      "blocks": 4,
+      "bytes": 1664
+    },
+    "rendererPid": 2822,
+    "output": "/tmp/nanomusic-earth-control-20261016-attempt1/observations/control-final-recovery"
+  }
+]

@@ -1,0 +1,103 @@
+{
+  "points": [
+    {
+      "label": "allocation-anchor",
+      "sourceSha256": "3055b81be2fb2d5c1bd2c3aa6c22737cfbc8ee40aae3c9ddf33ee14b62375f18",
+      "mallocNodes": 179799,
+      "mallocBytes": 44270180,
+      "nonObjectNodes": 154244,
+      "nonObjectBytes": 40640468,
+      "sixteenKiBBlocks": 654,
+      "sixteenKiBBlockBytes": 10715136
+    },
+    {
+      "label": "allocation-after-natural",
+      "sourceSha256": "ba8a93b9d6c1fb721bacc48a4a8b601fd2348afd70481376306a90d6071585b2",
+      "mallocNodes": 180507,
+      "mallocBytes": 48131940,
+      "nonObjectNodes": 155041,
+      "nonObjectBytes": 44599012,
+      "sixteenKiBBlocks": 896,
+      "sixteenKiBBlockBytes": 14680064
+    },
+    {
+      "label": "allocation-detached-baseline",
+      "sourceSha256": "cf25d487a623ee1bf3b7f54a30e023257e9da4969980372a80da72746d9851a2",
+      "mallocNodes": 184613,
+      "mallocBytes": 55706284,
+      "nonObjectNodes": 153841,
+      "nonObjectBytes": 51987436,
+      "sixteenKiBBlocks": 961,
+      "sixteenKiBBlockBytes": 15745024
+    },
+    {
+      "label": "allocation-after-snapshot1",
+      "sourceSha256": "bcfa7d6acbdcab711b68bdc1dc9350d4b6abb4bcba65f483946893359a68aecc",
+      "mallocNodes": 187983,
+      "mallocBytes": 53214172,
+      "nonObjectNodes": 156681,
+      "nonObjectBytes": 49437388,
+      "sixteenKiBBlocks": 780,
+      "sixteenKiBBlockBytes": 12779520
+    },
+    {
+      "label": "allocation-before-snapshot2",
+      "sourceSha256": "d0b1fa2335a6f193feb0b7708345914de8a2edbff5bb0e907552ec33661eca5e",
+      "mallocNodes": 192832,
+      "mallocBytes": 53132092,
+      "nonObjectNodes": 160577,
+      "nonObjectBytes": 49179548,
+      "sixteenKiBBlocks": 675,
+      "sixteenKiBBlockBytes": 11059200
+    },
+    {
+      "label": "allocation-after-snapshot2",
+      "sourceSha256": "89aef3b40b3190e84e52b8973919b3622a1f6a0b504f34384858ea047b966af1",
+      "mallocNodes": 196116,
+      "mallocBytes": 55447004,
+      "nonObjectNodes": 163827,
+      "nonObjectBytes": 51567436,
+      "sixteenKiBBlocks": 760,
+      "sixteenKiBBlockBytes": 12451840
+    }
+  ],
+  "comparisons": [
+    {
+      "from": "allocation-anchor",
+      "to": "allocation-after-natural",
+      "deltas": {
+        "mallocNodes": 708,
+        "mallocBytes": 3861760,
+        "nonObjectNodes": 797,
+        "nonObjectBytes": 3958544,
+        "sixteenKiBBlocks": 242,
+        "sixteenKiBBlockBytes": 3964928
+      }
+    },
+    {
+      "from": "allocation-detached-baseline",
+      "to": "allocation-after-snapshot1",
+      "deltas": {
+        "mallocNodes": 3370,
+        "mallocBytes": -2492112,
+        "nonObjectNodes": 2840,
+        "nonObjectBytes": -2550048,
+        "sixteenKiBBlocks": -181,
+        "sixteenKiBBlockBytes": -2965504
+      }
+    },
+    {
+      "from": "allocation-before-snapshot2",
+      "to": "allocation-after-snapshot2",
+      "deltas": {
+        "mallocNodes": 3284,
+        "mallocBytes": 2314912,
+        "nonObjectNodes": 3250,
+        "nonObjectBytes": 2387888,
+        "sixteenKiBBlocks": 85,
+        "sixteenKiBBlockBytes": 1392640
+      }
+    }
+  ],
+  "scope": "Malloc counts and exact printed 16KB size bucket. Bucket overlaps non-object/total; not additive. No allocation stacks, not an owner identification, no RSS bytes accounting. Queried serially, not atomic snapshots."
+}

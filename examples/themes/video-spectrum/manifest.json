@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "themeFormatVersion": 1,
+  "id": "dev.nanomusic.examples.video-spectrum",
+  "version": "1.0.0",
+  "name": {
+    "zh-CN": "视频与频谱"
+  },
+  "description": {
+    "zh-CN": "NanoMusic 自有最小声明式主题示例"
+  },
+  "author": {
+    "name": "NanoMusic contributors"
+  },
+  "license": "CC0-1.0",
+  "licenseFile": "LICENSE.txt",
+  "platforms": [
+    "macos",
+    "windows"
+  ],
+  "hostApi": {
+    "major": 1,
+    "minMinor": 0
+  },
+  "capabilities": {
+    "required": [
+      "assets.read-own"
+    ],
+    "optional": [
+      "media.current",
+      "audio.analysis",
+      "lyrics.current"
+    ]
+  },
+  "settings": {
+    "version": 1,
+    "fields": []
+  },
+  "contributions": {
+    "visuals": [
+      {
+        "id": "loop",
+        "name": {
+          "zh-CN": "视频频谱"
+        },
+        "file": "visual.json",
+        "poster": "assets/poster.png",
+        "lyricMode": "host",
+        "fallback": "poster"
+      }
+    ],
+    "lyrics": [
+      {
+        "id": "bottom",
+        "name": {
+          "zh-CN": "底部歌词"
+        },
+        "file": "lyrics.json"
+      }
+    ],
+    "presets": [
+      {
+        "id": "default",
+        "name": {
+          "zh-CN": "默认"
+        },
+        "visual": "loop",
+        "lyrics": "bottom",
+        "settings": {}
+      }
+    ]
+  }
+}

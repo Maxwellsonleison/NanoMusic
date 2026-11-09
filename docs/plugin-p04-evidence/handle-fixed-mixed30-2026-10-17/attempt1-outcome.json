@@ -1,0 +1,25 @@
+{
+  "status": "failed preflight; natural/recovery not started",
+  "sourceCommit": "14c703c6f7c7149342f10bccbb74c8e0bed64899",
+  "launchCommit": "be1c751",
+  "binarySha256": "c285546525a648a2a70fb9987d4e7f8fc0869dd2b614123ab47c1f3ae1a4915e",
+  "completedGroups": 241,
+  "declaredCases": 11,
+  "fourRoundChecksCompleted": 0,
+  "naturalDurationMs": 0,
+  "recoveryDurationMs": 0,
+  "failure": "external-scene resource release RAF2 versus baseline1; all other release predicates true",
+  "observedBaseline": {
+    "timers": 2,
+    "intervals": 1,
+    "raf": 1
+  },
+  "observedFailure": {
+    "timers": 0,
+    "intervals": 1,
+    "raf": 2
+  },
+  "interpretation": "May be a capped host animation alternating timeout and RAF; ownership not captured yet, not declared measurement noise or product leak. Separate targeted scheduler ownership diagnostic next; no gate change.",
+  "inspectorOpened": false,
+  "productChanged": false
+}

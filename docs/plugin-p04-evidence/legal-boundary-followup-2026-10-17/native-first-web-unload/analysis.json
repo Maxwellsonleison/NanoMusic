@@ -1,0 +1,73 @@
+{
+  "at": 1792201638247,
+  "selectedClasses": {
+    "WebCore::PerformanceMeasure": {
+      "count": 0,
+      "bytes": 0
+    },
+    "WebCore::PerformanceResourceTiming": {
+      "count": 9,
+      "bytes": 3168
+    },
+    "WebCore::MessageEvent": {
+      "count": 16,
+      "bytes": 3840
+    },
+    "WebCore::HTMLDocument": {
+      "count": 1,
+      "bytes": 4096
+    },
+    "WebCore::CachedImage": {
+      "count": 305,
+      "bytes": 244000
+    },
+    "WebCore::CachedScript": {
+      "count": 16,
+      "bytes": 12800
+    },
+    "WebCore::CachedRawResource": {
+      "count": 2,
+      "bytes": 1600
+    },
+    "WebCore::CachedCSSStyleSheet": {
+      "count": 1,
+      "bytes": 800
+    },
+    "WebKit::RemoteImageBufferSetProxy": {
+      "count": 18,
+      "bytes": 73728
+    },
+    "WebKit::MediaPlayerPrivateRemote": {
+      "count": 2,
+      "bytes": 2048
+    },
+    "JSC::BaselineJITCode": {
+      "count": 1210,
+      "bytes": 193600
+    },
+    "JSC::DFG::JITCode": {
+      "count": 329,
+      "bytes": 136864
+    },
+    "JSC::FTL::JITCode": {
+      "count": 217,
+      "bytes": 90272
+    }
+  },
+  "webkitAllocator": {
+    "residentBytes": 412929228.8,
+    "dirtyBytes": 125409689.6,
+    "allocationCount": 355303,
+    "allocatedBytes": 93952409.6,
+    "fragmentBytes": 31457280,
+    "precision": "rounded vmmap display, diagnostic only"
+  },
+  "graphicsRows": [
+    "Untagged (graphics)                240K     240K     240K       0K       0K     240K       0K        1 ",
+    "owned unmapped (graphics)        411.3M   270.3M   104.5M       0K       0K       0K       0K      295 "
+  ],
+  "nativeLeaks": {
+    "blocks": 4,
+    "bytes": 1664
+  }
+}

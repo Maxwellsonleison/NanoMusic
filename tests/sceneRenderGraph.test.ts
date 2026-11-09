@@ -3,6 +3,9 @@ import test from "node:test";
 
 import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
 import { compileRenderGraph, effectFramebufferDimensions, samplerIndex } from "../src/lib/scene/sceneRenderGraph.ts";
+import { scheduleIndependentBases } from "../src/lib/scene/sceneBaseSchedule.ts";
+import { validateRenderTargetAliases } from "../src/lib/scene/sceneRenderExecutor.ts";
+import type { RenderPassIR, RenderResourceIR } from "../src/lib/scene/sceneRenderGraph.ts";
 import { baseTextureNeedsNodeLocalRaster, builtinWpeSamplerDefault, genericImage4DirectLights, genericImageLightingProfile, isEmbeddedAudioMutedScript, shouldBootstrapPersistentEffectRead, wpeAuxiliarySamplerRepeats, wpeEffectQuadPointToThreeUv, wpeSamplerDefaultTexturePath, wpeTexelSize, wpeTextureResolution } from "../src/lib/scene/sceneGraphBackend.ts";
 import { resolveWpeBaseTextureUvWindow, wpeAutosizeUvWindow } from "../src/lib/scene/sceneTextureUv.ts";
 
@@ -472,6 +475,35 @@ test("rasterizes a Puppet attachment even when it has no effect dependency", () 
   const final = graph.passes.find((pass) => pass.nodeId === "eye" && pass.kind === "final-composite");
   assert.ok(raster?.output);
   assert.equal(final?.inputs[0], raster?.output);
+});
+
+test("a painted Puppet opacity mask executes in atlas space before mesh parts overlap", () => {
+  const maskedManifest = structuredClone(manifest) as any;
+  const effectFile = "effects/opacity/effect.json";
+  const materialPath = "materials/effects/opacity.json";
+  maskedManifest.dependencies.nodes[0].puppetPath = "models/puppet.mdl";
+  maskedManifest.dependencies.nodes[0].effects = [{ index: 0, file: effectFile, passes: [] }];
+  maskedManifest.assets.push({ path: "materials/masks/opacity.tex", texture: { width: 160, height: 90, channelLayout: "r", colorSpace: "linear", alphaMode: "none" } });
+  maskedManifest.dependencies.materials.push({
+    path: materialPath, textures: [], referencedByNodes: ["base"],
+    passes: [{ index: 0, shader: "effects/opacity", textures: [{ path: "materials/masks/opacity.tex", slot: "pass0[1]" }], combos: { MASK: 1 }, constants: { alpha: 1 } }],
+    shaders: [{ path: "shaders/effects/opacity.frag", source: "package", role: "effect" }],
+  });
+  maskedManifest.dependencies.effects = [{ path: effectFile, framebuffers: [], dependencies: [],
+    passes: [{ index: 0, material: materialPath, compose: false, binds: [] }] }];
+  const scene = parseSceneIr({ general: { orthogonalprojection: { width: 320, height: 180 } }, objects: [{
+    id: "base", image: "models/base.json", size: "320 180",
+    effects: [{ file: effectFile, passes: [{ textures: [null, "masks/opacity"], combos: { MASK: 1 } }] }],
+  }] }, maskedManifest);
+  const graph = compileRenderGraph(scene, maskedManifest);
+  const effect = graph.passes.find((pass) => pass.kind === "opacity-effect");
+  const raster = graph.passes.find((pass) => pass.kind === "puppet-raster");
+  const final = graph.passes.find((pass) => pass.kind === "final-composite");
+  assert.ok(effect?.output);
+  assert.equal(effect.inputDomain, "puppet-atlas");
+  assert.equal(raster?.inputs[0], effect.output);
+  assert.equal(final?.inputs[0], raster?.output);
+  assert.equal(graph.diagnostics.some((diagnostic) => diagnostic.code === "RenderGraphInputMissing"), false);
 });
 
 test("preserves TEX logical/storage UV scale and releases only the exact Iris interface", () => {
@@ -1556,4 +1588,61 @@ test("Mac keeps the base sampler boundary for layers displayed without a pixel c
   const copy = graph.passes.find(pass => pass.kind === "copy" && pass.inputs[0] === base.output)!;
   assert.equal(copy.physicalAlias, undefined, "final material sampler boundary stays physical");
   assert.ok(graph.resources.find(resource => resource.id === copy.output)?.allocation);
+});
+
+test('mobile independent image prefixes shorten lifetimes without dropping passes or reordering effects/composites', () => {
+  const m = { ...manifest, dependencies: { ...manifest.dependencies,
+    nodes: ['a','b','c'].map(id => ({ id, materials: ['materials/base.json'], compatibility: 'fully-supported' })),
+  }} as never;
+  const ir = parseSceneIr({ general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: ['a','b','c'].map(id => ({ id, image: 'models/base.json', size: '160 90' })),
+  }, m);
+  const old = compileRenderGraph(ir,m), next = compileRenderGraph(ir,m,{deferIndependentBases:true});
+  const prefix = (p: RenderPassIR) => ['base-texture','copy','tint','opacity'].includes(p.kind) && !p.output?.startsWith('scene:');
+  assert.deepEqual(next.passes.map(p=>p.id).sort(),old.passes.map(p=>p.id).sort());
+  assert.deepEqual(next.passes.filter(p=>!prefix(p)).map(p=>p.id),old.passes.filter(p=>!prefix(p)).map(p=>p.id));
+  const descriptors = (resources: RenderResourceIR[]) => resources.map(({allocation, ...r})=>r);
+  assert.deepEqual(descriptors(next.resources),descriptors(old.resources));
+  assert.deepEqual(validateRenderTargetAliases(next),[]);
+  const idx = (graph: typeof next,id: string) => graph.passes.findIndex(p=>p.id===id);
+  assert(idx(next,'pass:c:base') > idx(old,'pass:c:base'));
+  for (const p of next.passes) for (const id of p.inputs) {
+    const producer=next.resources.find(r=>r.id===id)?.producerPassId;
+    if(producer) assert(idx(next,producer)<idx(next,p.id));
+  }
+  assert.deepEqual(compileRenderGraph(ir,m),old,'default desktop graph remains exact');
+});
+
+test('mobile keeps the original graph and allocations when Puppet rasters share the target pool', () => {
+  const m = { ...manifest, dependencies: { ...manifest.dependencies,
+    nodes: ['a','b','c'].map(id => ({ id, materials: ['materials/base.json'], compatibility: 'fully-supported' })),
+  }} as never;
+  const ir = parseSceneIr({ general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: ['a','b','c'].map(id => ({ id, image: 'models/base.json', size: '160 90' })),
+  }, m);
+  const image = ir.nodes.find(node => node.kind === 'image')!;
+  assert.equal(image.kind, 'image');
+  image.puppetPath = 'models/actor.json';
+  const original = compileRenderGraph(ir,m);
+  assert(original.passes.some(pass => pass.kind === 'puppet-raster'), 'fixture exercises a real compiler raster boundary');
+  assert.deepEqual(compileRenderGraph(ir,m,{deferIndependentBases:true}),original,
+    'both pass order and every allocation remain exact, not just the drawn pass count');
+});
+
+test('base scheduling respects sampler-only readers, persistence, video and package command barriers', () => {
+  const resource = (id: string, extra = {}) => ({id,kind:'temporary',width:8,height:8,colorSpace:'linear',alphaMode:'straight',...extra}) as RenderResourceIR;
+  const resources = new Map([resource('image',{kind:'external-texture'}),resource('video',{kind:'external-texture',mediaKind:'video'}),...['a','b','h','v','cmd'].map(id=>resource(id,id==='h'?{persistenceKey:'history'}:{}))].map(r=>[r.id,r]));
+  const pass = (id: string,kind: RenderPassIR['kind'],inputs: string[],extra={}) => ({id,kind,inputs,output:id,samplers:[],combos:[],constants:{},blend:'disabled',clear:false,colorSpace:'linear',alphaMode:'straight',supported:true,diagnosticIds:[],...extra}) as RenderPassIR;
+  const a=pass('a','base-texture',['image']),b=pass('b','copy',['a']),history=pass('h','base-texture',['image']),video=pass('v','base-texture',['video']),cmd=pass('cmd','copy',['image'],{executionMode:'command'});
+  const consume=pass('effect','wpe-shader',[],{samplers:[{name:'g_Texture1',textureId:'virtual',resourceId:'b'}]});
+  const original=[a,b,history,video,cmd,consume];
+  assert.deepEqual(scheduleIndependentBases(original,resources).map(p=>p.id),['h','v','cmd','a','b','effect']);
+  assert.deepEqual(original.map(p=>p.id),['a','b','h','v','cmd','effect'],'input not mutated');
+  const dangling=[...original,pass('unused','base-texture',['image'])];
+  resources.set('unused',resource('unused'));
+  assert.deepEqual(scheduleIndependentBases(dangling,resources),dangling,
+    'unused outputs preserve the complete original order, never extend beyond final presentation');
+  resources.set('scene:color:0',resource('scene:color:0',{kind:'scene-output'}));
+  assert.deepEqual(scheduleIndependentBases(original,resources),original,
+    'SceneColor-compatible descriptors preserve original first-slot physical size inheritance');
 });

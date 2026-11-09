@@ -1,0 +1,34 @@
+// Paste only into the isolated user-path QA app after native UI selection.
+// Scalar samples and weak numeric identities; no media operations or DOM owners.
+void (async () => {
+  const invoke = window.__TAURI_INTERNALS__.invoke;
+  const id = await invoke("plugin:app|identifier");
+  if (!id.startsWith("com.nanomusic.p4paths.") || !location.pathname.endsWith("user-paths-native.html")) throw Error("Isolated user-path QA only");
+  if (window.__nanoP4LoopMonitor) throw Error("Monitor already exists");
+  const ids = new WeakMap(), sources = new Map(), rows = [];
+  let nextId = 0, nextSource = 0, stopped = false;
+  const describe = video => {
+    if (!ids.has(video)) ids.set(video, ++nextId);
+    const source = video.currentSrc || video.src || "";
+    if (source && !sources.has(source)) sources.set(source, ++nextSource);
+    return {id:ids.get(video),source:source ? sources.get(source) : 0,
+      connected:video.isConnected,time:video.currentTime,duration:Number.isFinite(video.duration)?video.duration:null,
+      paused:video.paused,loop:video.loop,readyState:video.readyState,error:video.error?.code??null};
+  };
+  const sample = () => {if(rows.length<4096) rows.push({at:Date.now(),kind:"sample",videos:[...document.querySelectorAll("video")].map(describe)});};
+  const event = e => {if(e.target instanceof HTMLVideoElement && rows.length<4096)rows.push({at:Date.now(),kind:e.type,video:describe(e.target)});};
+  const types=["loadstart","loadedmetadata","emptied","seeking","seeked","play","pause","ended","error"];
+  types.forEach(type=>document.addEventListener(type,event,true));
+  sample();
+  const interval=setInterval(sample,500);
+  const stop=async()=>{
+    if(stopped)return;stopped=true;clearInterval(interval);clearTimeout(timeout);
+    types.forEach(type=>document.removeEventListener(type,event,true));sample();
+    await invoke("write_acceptance_artifact",{sceneId:"native-userpaths",fileName:"video-loop-song-diagnostic.json",contents:[...new TextEncoder().encode(JSON.stringify({scope:"Separate Inspector-armed functional UI video diagnosis; not natural memory or performance. Numeric identities only; explicit UI seeks must be classified from checkpoint timestamps.",appIdentifier:id,startedAt:rows[0].at,endedAt:Date.now(),rows,thresholdsChanged:false},null,2))]});
+    delete window.__nanoP4LoopMonitor;
+    console.log("QA video loop diagnostic saved");
+  };
+  const timeout=setTimeout(()=>void stop(),60000);
+  window.__nanoP4LoopMonitor={stop};
+  console.log("QA numeric video loop diagnostic armed for60sec");
+})();

@@ -1,0 +1,69 @@
+vite v8.1.5 building client environment for production...
+[2Ktransforming...✓ 183 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/scripts/extensions/coexistence-native.html         0.60 kB │ gzip:   0.32 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/wave-_lohkpxD.jpg                           4.41 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/ocean--deaS5uM.jpg                          6.23 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/spatial-qkRP6rxe.jpg                        7.99 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/particles-XUdKccN9.jpg                      9.30 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/tunnel-Dpa6-ekf.jpg                        10.75 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/rain-C5ImIInc.jpg                          15.35 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/spectrum-Zj9Apw7p.mp4                      37.10 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/earth-BtsEOHb7.mp4                         57.28 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/rain-CeQ5bmqB.mp4                          67.07 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/ocean-Cm7BOSAN.mp4                         69.92 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/wave-DoaEBHQP.mp4                          71.88 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/spatial-CmBZiLqX.mp4                       73.40 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/particles-CW13PCL5.mp4                    102.34 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/tunnel-BtxgJyve.mp4                       139.59 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/earth-land-points-CLAE9KtE.bin            241.95 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/rainwindow-BOhXqfws.mp4                 4,541.06 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/main-pqzqrd9z.css                         128.56 kB │ gzip:  25.63 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/rolldown-runtime-QTnfLwEv.js                0.69 kB │ gzip:   0.42 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/dist-js-B4-BfU5t.js                         1.33 kB │ gzip:   0.52 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/macVisualPolicy-DhOvlSd7.js                 1.62 kB │ gzip:   0.82 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/sceneNativeMaterialWitness-Bmeiic3M.js      2.42 kB │ gzip:   1.07 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/nativeObservedCore-w7wSwtJP.js              3.24 kB │ gzip:   1.30 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/sentinelGraphCheck-MnuUU3o8.js              6.05 kB │ gzip:   2.73 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/b3cSentinel-C4LqN81c.js                     6.93 kB │ gzip:   2.35 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/react-CR1YV2jg.js                           7.55 kB │ gzip:   2.89 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/coexistence-native-DwmMwq8v.js             21.89 kB │ gzip:   7.53 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/acceptanceCapture-CspLExdl.js              35.36 kB │ gzip:  12.23 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/sceneRenderGraph-C9GlBjAP.js               39.27 kB │ gzip:  11.89 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/sceneRuntime-DRgk4feL.js                  330.96 kB │ gzip:  88.86 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/sceneRenderExecutor-DbPV6dXJ.js           347.26 kB │ gzip:  84.77 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/themeManager-DXn1gbnm.js                  454.47 kB │ gzip:  42.09 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/main-BjVDZYK1.js                          569.18 kB │ gzip: 175.28 kB
+../../../../var/folders/t3/7zymsf314pn6_7vmxzcdsvl00000gn/T/nanomusic-native-matrix-j0pgAN/frontend/assets/sceneGraphBackend-CUG34I35.js             572.54 kB │ gzip: 164.56 kB
+
+✓ built in 138ms
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+Building complete production QA .app: com.nanomusic.p4matrix.r1792110786019
+Native phase: native-fixture-import
+Native phase: prepare-spatial
+Native phase: prepare-ocean
+Native phase: prepare-wave
+Native phase: prepare-particles
+Native phase: prepare-spectrum
+Native phase: prepare-tunnel
+Native phase: prepare-earth
+Native phase: prepare-rain
+Native phase: prepare-external-video
+Native phase: prepare-external-web
+Native phase: prepare-external-scene
+Native phase: prepare-song-video
+Native phase: resource-warmup
+Native phase: resource-running-round-1
+Native phase: resource-round-1
+Native phase: resource-running-round-2
+Native phase: resource-round-2
+Native phase: resource-running-round-3
+Native phase: resource-round-3
+Native phase: resource-running-round-4
+Native phase: resource-round-4
+{"status":"passed within packaged native full-App fixture matrix","cases":12,"groups":264,"faults":12,"resourceRounds":4}

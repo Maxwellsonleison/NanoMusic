@@ -1,0 +1,23 @@
+[
+  {
+    "path": "earth/earth-released-canvas.json.gz",
+    "rawSha256": "b71ac9c620f81c3831bac5658a064b478a8326325ed6b731b46f9e52e59f272b",
+    "gzipSha256": "a14841519fa7e65fbab7cc4654b6e5848fdb15267bf4fd7d9014773041c860b1",
+    "rawBytes": 3192984,
+    "gzipBytes": 733962
+  },
+  {
+    "path": "earth/earth-recovered-baseline.json.gz",
+    "rawSha256": "ab173abc9a6de5d9f6897747a06fe147a6424eba611c292de1e755be6e303064",
+    "gzipSha256": "2fc072d523cf2e85ebbf5b375739148b3db3e56555e09cd8d4ffeb4488c5a5c2",
+    "rawBytes": 2870402,
+    "gzipBytes": 665158
+  },
+  {
+    "path": "earth/earth-held-canvas.json.gz",
+    "rawSha256": "b8ac0781c0178e5c23a02f2b12b86574c6c8a7758fa61b82d685cb12835872ab",
+    "gzipSha256": "2ec7be1892ac52de1461910ade887f5a0abc89a75201da3194990430677aff36",
+    "rawBytes": 3172568,
+    "gzipBytes": 731125
+  }
+]

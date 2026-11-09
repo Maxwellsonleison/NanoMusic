@@ -1,0 +1,2 @@
+/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Paths r1792202596950.app: valid on disk
+/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Paths r1792202596950.app: satisfies its Designated Requirement

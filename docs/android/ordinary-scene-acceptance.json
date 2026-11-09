@@ -1,0 +1,33 @@
+{
+  "fixedBeforeImplementation": "2026-10-27",
+  "scope": "Ordinary Android Scene smoothness. Three Body and independent model-heavy special Scenes deferred; no change to their visual work, resolution or audio protection.",
+  "target": {
+    "ordinaryScenePlayback": "60 submissions/s where original full rendering fits; minimum 90% of ordinary Scene/orientation windows >= 27 submissions/s, P95 submitted interval <= 50 ms",
+    "representativeImprovement": "Median ordinary representative submitted rate >= 1.5x baseline; no representative decreases >5%",
+    "ordinarySmooth60": "Report separately fraction >=54 submissions/s and P95 interval <=25 ms; do not label 30 fps as 60 fps smoothness",
+    "audio": "Keep PCM/FFT cadence, 500ms guard, two-frame GPU limit; PCM valid >=99%, no observed bridge-delay, report resolved RTT P50/P95/P99 and unavailable timeout accounting",
+    "visual": "Unchanged target sizes/types, models/effects/particles/shaders/order/history; frozen RGBA equality for changed rendering paths",
+    "desktop": "macOS build and signature, existing Scene and Mac regression suites",
+    "stability": "At least one representative ordinary Scene 20 minutes real music; report thermal, charging, PSS trend and frame/bridge tails"
+  },
+  "limits": "Complete frame submission is not measured physical presentation or end-to-end audio/video synchrony. Missing presentation, AV or controlled power evidence prevents overall M3 READY. Do not adjust thresholds after measurement.",
+  "ordinaryCorpus": {
+    "source": "70 imported Scene projects, new APK fresh list_visual_resources manifest captured during sweep",
+    "deferredSpecialIds": [
+      "we-da682dc534445c7a",
+      "we-3a43197a2eb1dc11",
+      "we-53c2361478176975",
+      "we-52ba0c325bf06292"
+    ],
+    "note": "Do not exclude slow ordinary scenes based on results. Special scenes still receive smoke regression but are outside ordinary smoothness target."
+  },
+  "overallM3Acceptance": {
+    "unchangedSource": "docs/android/m3-residency-acceptance.json",
+    "scope": "Ordinary iteration criteria add to, and do not replace or relax, existing M3 readiness gates. Special-scene long runs are deferred by the latest user request; they cannot be marked newly verified.",
+    "bridgeP95P99RatioMax": 1.1,
+    "plateauPssSlopeMiBPerMinuteMax": 1,
+    "plateauPssGrowthMiBMax": 32,
+    "lastQuarterVsFirstQuarterMin": 0.9,
+    "sustainedSeriousThermalAllowed": false
+  }
+}

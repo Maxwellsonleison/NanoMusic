@@ -1,0 +1,55 @@
+{
+  "date": "2026-10-15",
+  "scope": "P2 development preview; no product installation",
+  "frontend": {
+    "passed": 683,
+    "failed": 0
+  },
+  "rust": {
+    "passed": 85,
+    "failed": 0,
+    "ignored": 5
+  },
+  "schemas": {
+    "generated": 5,
+    "driftCheck": true
+  },
+  "examples": {
+    "passed": 3
+  },
+  "browserCases": 4,
+  "legacyVisualCases": 19,
+  "legacyChangedPixelRatio": 0,
+  "playbackComparison": true,
+  "macOS": {
+    "productBundle": true,
+    "nativeFrameGuard": true,
+    "authenticatedSubframeAttemptsRejected": 3
+  },
+  "notCovered": [
+    "Windows WebView2 native matrix",
+    "Older macOS and Intel Mac",
+    "Complete external content corpus",
+    "CPU/GPU/power and process memory trends",
+    "P3 installation, durable authorization, version transactions and recovery"
+  ],
+  "sourceHashes": {
+    "src/extensions/package/validate.ts": "88d17b2819781193c67a6a036c00a08737ae5afc882345c9fda3c69e2fe9209c",
+    "src/extensions/adapters/DeclarativeTheme.tsx": "a347e610903621000446d6e127a5d24abdd16532975147c026a26df158b49685",
+    "src/extensions/runtime/themeSession.ts": "73c6b1f11121e989ee84bd6742878e08b441b664ce6d64ee607b86086967c8c7",
+    "src/extensions/contracts/limits.json": "5f78a2994a3eab701b5fa531afa24d9cbbbf3125d202aec745643fa0da87a194",
+    "src-tauri/src/extensions/package.rs": "a9e59bb2f501ae851898fdd021728e1975967075d2a9b3d2ab4d1024e9031f7b",
+    "src-tauri/src/extensions/authority.rs": "8fb104ce96a5e2966a1277603c6b3b614817c51b93506568f70d5210e3d49380",
+    "src-tauri/src/web_visual.rs": "aeaafd82b51f8022016771c46947962b7aef3a25b2964ccb56db37b817fb6407",
+    "src-tauri/src/macos_ipc_guard.m": "e1994abbea9875dc658675890e2f9b8806ddbad5a51db6c496089df5472d8045",
+    "src/extensions/contracts/skinDefaults.ts": "5c69bae58aeee022a879c3d3b6d1d085908dc51d9756a5aff2c4bfeb40cee7b4",
+    "src/extensions/runtime/prepareMedia.ts": "9f0df67fb22ad4988e6e9d6844163544d8dfaa11f882fff4f95f88928a5a6cad",
+    "src/extensions/runtime/legacyWebBridge.js": "564fb68533723254fe61d60d2c64c4490ddc5fbeffd91f6137137c8bbf7ceb0c",
+    "src/extensions/runtime/legacyWebChannel.ts": "4bbfb7584622109058d1fdb287f477f03609dae3a8b042c7d53aa8cd9cade20e"
+  },
+  "productDevelopmentEntriesExcluded": true,
+  "themeCliDefaultEnabled": false,
+  "nodeVersion": "v24.19.0",
+  "previewInstanceIsolation": true,
+  "previewReloads": 2
+}

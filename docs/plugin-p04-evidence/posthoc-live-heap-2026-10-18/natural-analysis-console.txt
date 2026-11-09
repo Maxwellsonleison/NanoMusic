@@ -1,0 +1,329 @@
+{
+  "arms": {
+    "A": {
+      "wallMs": 688077,
+      "strictRows": {
+        "total": 2782,
+        "eligible": 2764,
+        "quiet": 2726,
+        "rejected": 18,
+        "probeOverlap": 38
+      },
+      "native": [
+        {
+          "label": "warm",
+          "mallocMiB": 47.22140884399414,
+          "allocatedMiB": 42,
+          "residentMiB": 100.6,
+          "blocks16k": 937,
+          "rss": {
+            "host": 181.5625,
+            "renderer": 141.3125,
+            "gpu": 76.953125
+          }
+        },
+        {
+          "label": "r1-10",
+          "mallocMiB": 46.62031936645508,
+          "allocatedMiB": 41.2,
+          "residentMiB": 101,
+          "blocks16k": 937,
+          "rss": {
+            "host": 182.5,
+            "renderer": 145.984375,
+            "gpu": 76.71875
+          }
+        },
+        {
+          "label": "r1-60",
+          "mallocMiB": 46.752811431884766,
+          "allocatedMiB": 41.5,
+          "residentMiB": 101.2,
+          "blocks16k": 937,
+          "rss": {
+            "host": 182.859375,
+            "renderer": 146.15625,
+            "gpu": 77.15625
+          }
+        },
+        {
+          "label": "r1-120",
+          "mallocMiB": 50.81850051879883,
+          "allocatedMiB": 45.6,
+          "residentMiB": 142.2,
+          "blocks16k": 1032,
+          "rss": {
+            "host": 183.671875,
+            "renderer": 182.96875,
+            "gpu": 77.140625
+          }
+        },
+        {
+          "label": "r2-10",
+          "mallocMiB": 50.8686408996582,
+          "allocatedMiB": 45.7,
+          "residentMiB": 142.6,
+          "blocks16k": 1033,
+          "rss": {
+            "host": 189.171875,
+            "renderer": 188,
+            "gpu": 77.484375
+          }
+        },
+        {
+          "label": "r2-60",
+          "mallocMiB": 50.7607307434082,
+          "allocatedMiB": 45.6,
+          "residentMiB": 142.8,
+          "blocks16k": 1033,
+          "rss": {
+            "host": 180.296875,
+            "renderer": 188.1875,
+            "gpu": 77.59375
+          }
+        },
+        {
+          "label": "r2-120",
+          "mallocMiB": 52.615543365478516,
+          "allocatedMiB": 47.4,
+          "residentMiB": 149,
+          "blocks16k": 1128,
+          "rss": {
+            "host": 180.390625,
+            "renderer": 188.59375,
+            "gpu": 77.625
+          }
+        }
+      ]
+    },
+    "B": {
+      "wallMs": 688109,
+      "strictRows": {
+        "total": 2789,
+        "eligible": 2770,
+        "quiet": 2735,
+        "rejected": 19,
+        "probeOverlap": 35
+      },
+      "native": [
+        {
+          "label": "warm",
+          "mallocMiB": 51.72934341430664,
+          "allocatedMiB": 46,
+          "residentMiB": 107.5,
+          "blocks16k": 1132,
+          "rss": {
+            "host": 188.390625,
+            "renderer": 149.046875,
+            "gpu": 82.421875
+          }
+        },
+        {
+          "label": "r1-10",
+          "mallocMiB": 55.243289947509766,
+          "allocatedMiB": 49.4,
+          "residentMiB": 113.4,
+          "blocks16k": 1161,
+          "rss": {
+            "host": 194.609375,
+            "renderer": 161.25,
+            "gpu": 77.046875
+          }
+        },
+        {
+          "label": "r1-60",
+          "mallocMiB": 54.96486282348633,
+          "allocatedMiB": 49.2,
+          "residentMiB": 113.6,
+          "blocks16k": 1160,
+          "rss": {
+            "host": 186.4375,
+            "renderer": 161.46875,
+            "gpu": 77.34375
+          }
+        },
+        {
+          "label": "r1-120",
+          "mallocMiB": 57.66061782836914,
+          "allocatedMiB": 51.8,
+          "residentMiB": 122.7,
+          "blocks16k": 1316,
+          "rss": {
+            "host": 192,
+            "renderer": 162.078125,
+            "gpu": 77.265625
+          }
+        },
+        {
+          "label": "r2-10",
+          "mallocMiB": 58.424564361572266,
+          "allocatedMiB": 52.6,
+          "residentMiB": 124.8,
+          "blocks16k": 1321,
+          "rss": {
+            "host": 200.171875,
+            "renderer": 173.4375,
+            "gpu": 77.421875
+          }
+        },
+        {
+          "label": "r2-60",
+          "mallocMiB": 58.518009185791016,
+          "allocatedMiB": 52.7,
+          "residentMiB": 124.9,
+          "blocks16k": 1320,
+          "rss": {
+            "host": 194.296875,
+            "renderer": 173.640625,
+            "gpu": 77.46875
+          }
+        },
+        {
+          "label": "r2-120",
+          "mallocMiB": 61.18416213989258,
+          "allocatedMiB": 55.4,
+          "residentMiB": 135.6,
+          "blocks16k": 1494,
+          "rss": {
+            "host": 187.625,
+            "renderer": 174.046875,
+            "gpu": 77.71875
+          }
+        }
+      ]
+    }
+  },
+  "differences": [
+    {
+      "label": "warm",
+      "deltaBMinusDeltaA": {
+        "mallocBytes": 0,
+        "mallocNodes": 0,
+        "sixteenKiBBlocks": 0,
+        "nonObjectBytes": 0,
+        "allocatorAllocatedBytes": 0,
+        "allocatorResidentBytes": 0,
+        "allocatorFragmentBytes": 0,
+        "hostRssBytes": 0,
+        "rendererRssBytes": 0,
+        "gpuRssBytes": 0
+      }
+    },
+    {
+      "label": "r1-10",
+      "deltaBMinusDeltaA": {
+        "mallocBytes": 4314928,
+        "mallocNodes": 11302,
+        "sixteenKiBBlocks": 29,
+        "nonObjectBytes": 4272544,
+        "allocatorAllocatedBytes": 4404019.1999999955,
+        "allocatorResidentBytes": 5767168,
+        "allocatorFragmentBytes": -734003.1999999993,
+        "hostRssBytes": 5537792,
+        "rendererRssBytes": 7897088,
+        "gpuRssBytes": -5390336
+      }
+    },
+    {
+      "label": "r1-60",
+      "deltaBMinusDeltaA": {
+        "mallocBytes": 3884048,
+        "mallocNodes": 11886,
+        "sixteenKiBBlocks": 28,
+        "nonObjectBytes": 3832880,
+        "allocatorAllocatedBytes": 3879731.200000003,
+        "allocatorResidentBytes": 5767167.999999985,
+        "allocatorFragmentBytes": -838860.8000000007,
+        "hostRssBytes": -3407872,
+        "rendererRssBytes": 7946240,
+        "gpuRssBytes": -5537792
+      }
+    },
+    {
+      "label": "r1-120",
+      "deltaBMinusDeltaA": {
+        "mallocBytes": 2447568,
+        "mallocNodes": 2397,
+        "sixteenKiBBlocks": 89,
+        "nonObjectBytes": 2410416,
+        "allocatorAllocatedBytes": 2306867.1999999955,
+        "allocatorResidentBytes": -27682406.39999999,
+        "allocatorFragmentBytes": -1048576,
+        "hostRssBytes": 1572864,
+        "rendererRssBytes": -30015488,
+        "gpuRssBytes": -5603328
+      }
+    },
+    {
+      "label": "r2-10",
+      "deltaBMinusDeltaA": {
+        "mallocBytes": 3196048,
+        "mallocNodes": 2031,
+        "sixteenKiBBlocks": 93,
+        "nonObjectBytes": 3171424,
+        "allocatorAllocatedBytes": 3040870.3999999985,
+        "allocatorResidentBytes": -25899827.200000003,
+        "allocatorFragmentBytes": -943718.4000000004,
+        "hostRssBytes": 4374528,
+        "rendererRssBytes": -23379968,
+        "gpuRssBytes": -5799936
+      }
+    },
+    {
+      "label": "r2-60",
+      "deltaBMinusDeltaA": {
+        "mallocBytes": 3407184,
+        "mallocNodes": 5086,
+        "sixteenKiBBlocks": 92,
+        "nonObjectBytes": 3362976,
+        "allocatorAllocatedBytes": 3250585.6000000015,
+        "allocatorResidentBytes": -26004684.800000012,
+        "allocatorFragmentBytes": -1572864,
+        "hostRssBytes": 7520256,
+        "rendererRssBytes": -23363584,
+        "gpuRssBytes": -5865472
+      }
+    },
+    {
+      "label": "r2-120",
+      "deltaBMinusDeltaA": {
+        "mallocBytes": 4257936,
+        "mallocNodes": -224,
+        "sixteenKiBBlocks": 171,
+        "nonObjectBytes": 4234208,
+        "allocatorAllocatedBytes": 4194304,
+        "allocatorResidentBytes": -21286092.800000012,
+        "allocatorFragmentBytes": 5138022.400000002,
+        "hostRssBytes": 425984,
+        "rendererRssBytes": -23363584,
+        "gpuRssBytes": -5636096
+      }
+    }
+  ],
+  "cycle2Minus1": {
+    "A": {
+      "mallocBytes": 1884336,
+      "mallocNodes": 2166,
+      "sixteenKiBBlocks": 96,
+      "nonObjectBytes": 1883680,
+      "allocatorAllocatedBytes": 1887436.799999997,
+      "allocatorResidentBytes": 7130316.800000012,
+      "allocatorFragmentBytes": 1782579.1999999993,
+      "hostRssBytes": -3440640,
+      "rendererRssBytes": 5898240,
+      "gpuRssBytes": 507904
+    },
+    "B": {
+      "mallocBytes": 3694704,
+      "mallocNodes": -455,
+      "sixteenKiBBlocks": 178,
+      "nonObjectBytes": 3707472,
+      "allocatorAllocatedBytes": 3774873.6000000015,
+      "allocatorResidentBytes": 13526630.399999991,
+      "allocatorFragmentBytes": 7969177.6000000015,
+      "hostRssBytes": -4587520,
+      "rendererRssBytes": 12550144,
+      "gpuRssBytes": 475136
+    }
+  }
+}

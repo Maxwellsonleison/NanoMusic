@@ -1,3 +1,4 @@
+import type { SceneModelScripts } from "./sceneModelScripts.ts";
 import { parse } from "acorn";
 
 import { evaluateScriptTimelineBase } from "./sceneIr.ts";
@@ -96,12 +97,12 @@ export type SceneScriptClockMode = "fixed-deterministic" | "render-synchronized"
 
 export type SceneScriptCoreRegistration = {
   status: "mapped" | "translated" | "deferred" | "rejected";
-  profile?: "core" | "media-event-vm" | "input-event-vm" | "audio-host-vm" | "origin-drag" | "hover-scale" | "media-text" | "media-playback" | "media-timeline" | "double-click-audio";
+  profile?: "model-quickjs-wasm" | "core" | "media-event-vm" | "input-event-vm" | "audio-host-vm" | "origin-drag" | "hover-scale" | "media-text" | "media-playback" | "media-timeline" | "double-click-audio";
   bindingId?: string;
   reason?: string;
   compatibilityDomain?: "wallpaper-standard" | "nanomusic-extension";
-  compileSource?: "generic-ast" | "profile-fast-compiler" | "static-translator";
-  executionRuntime?: "opcode-vm" | "legacy-profile-runtime" | "static-fallback" | "deferred";
+  compileSource?: "quickjs-module" | "generic-ast" | "profile-fast-compiler" | "static-translator";
+  executionRuntime?: "quickjs-wasm" | "opcode-vm" | "legacy-profile-runtime" | "static-fallback" | "deferred";
 };
 
 export type SceneScriptCoverageReport = {
@@ -109,6 +110,7 @@ export type SceneScriptCoverageReport = {
   inventoryBindings: number;
   registeredBindings: number;
   mappedBindings: number;
+  quickjsWasmBindings?: number;
   opcodeVmBindings: number;
   profileFastPathBindings: number;
   genericAstBindings: number;
@@ -188,6 +190,7 @@ export function buildSceneScriptCoverageReport(
     inventoryBindings: inventory.bindings.length,
     registeredBindings: reachedBindingIds.size,
     mappedBindings: mapped.length,
+    ...(mapped.some(registration => registration.executionRuntime === "quickjs-wasm") ? { quickjsWasmBindings: mapped.filter(registration => registration.executionRuntime === "quickjs-wasm").length } : {}),
     opcodeVmBindings: mapped.filter((registration) => executionRuntime(registration) === "opcode-vm").length,
     profileFastPathBindings: mapped.filter((registration) => executionRuntime(registration) === "legacy-profile-runtime").length,
     genericAstBindings: mapped.filter((registration) => compileSource(registration) === "generic-ast").length,
@@ -691,7 +694,17 @@ function executeCore(program: CoreProgram, initialValue: unknown, runtimeSeconds
   return cloneValue(env.get("value"));
 }
 
+/** Inspect compiled instructions, including init/input/media callbacks. A
+ * stored layer handle or implicit visibility write still needs live layers. */
+export function scriptNeedsSceneLayers(module: BoundedScriptModule) {
+  return Object.values(module.functions).some(fn => fn.code.some(opcode =>
+    (opcode.kind === "load" && opcode.scope === "host" && opcode.name === "thisScene")
+    || opcode.kind === "store-scene-layer-member"));
+}
+
 export class SceneScriptCoreRuntime {
+  mobileHostDataEnabled = false;
+  private readonly sceneHostRequirements = new WeakMap<BoundedScriptModule, boolean>();
   private inventory: SceneScriptInventory = { schemaVersion: 1, bindings: [], truncated: false, summary: { total: 0, translated: 0, coreCandidates: 0, deferred: 0, rejected: 0, capabilities: {} } };
   private readonly entries = new Map<RuntimeProperty<unknown>, RuntimeEntry>();
   private readonly nodeHosts = new Map<string, Record<string, unknown>>();
@@ -706,6 +719,15 @@ export class SceneScriptCoreRuntime {
   private mediaSnapshot = createSceneScriptMediaSnapshot({});
   private readonly clockMode: SceneScriptClockMode;
   private readonly macSceneCompatibility: boolean;
+  private modelScripts?: SceneModelScripts;
+  useModelScripts(scripts: SceneModelScripts) { this.modelScripts = scripts; }
+  private readonly degreeAngleNodeIds = new Set<string>();
+
+  /** New model nodes use the documented SceneScript degree ABI without
+   * changing the existing default image/desktop compatibility policy. */
+  useDegreeAngles(nodeIds: Iterable<string>) {
+    for (const id of nodeIds) this.degreeAngleNodeIds.add(id);
+  }
   private thumbnailGeneration?: number;
   private frameSequence = 0;
   private latestRuntimeSeconds = 0;
@@ -719,8 +741,9 @@ export class SceneScriptCoreRuntime {
   private readonly recentFaults: Omit<SceneScriptRuntimeFault, "disabled">[] = [];
   private deterministicBaseline: DeterministicBaseline | undefined;
 
-  constructor(options: { clockMode?: SceneScriptClockMode; macSceneCompatibility?: boolean } = {}) {
+  constructor(options: { clockMode?: SceneScriptClockMode; macSceneCompatibility?: boolean; mobileHostData?: boolean } = {}) {
     this.macSceneCompatibility = options.macSceneCompatibility === true;
+    this.mobileHostDataEnabled = options.mobileHostData === true;
     this.clockMode = options.clockMode ?? "fixed-deterministic";
   }
 
@@ -729,6 +752,8 @@ export class SceneScriptCoreRuntime {
       if (property.kind === "script") property.scriptMapped = false;
     }
     this.entries.clear();
+    this.modelScripts?.dispose(); this.modelScripts = undefined;
+    this.degreeAngleNodeIds.clear();
     this.nodeHosts.clear();
     this.crossLayerOverrides.clear();
     this.nodeNames.clear();
@@ -858,6 +883,7 @@ export class SceneScriptCoreRuntime {
   }
 
   get runtimeHealth(): SceneScriptRuntimeHealthReport {
+    if (this.modelScripts) return this.modelScripts.health();
     const entries = [...this.entries.values()];
     const byBinding = new Map(entries.map((entry) => [entry.binding.id, entry]));
     const disabledBindings = entries.filter((entry) => entry.disabled).length;
@@ -912,7 +938,7 @@ export class SceneScriptCoreRuntime {
     host[propertyName] = copy;
     if (propertyName === "position" || propertyName === "origin") { host.position = copy; host.origin = copy; }
     if (propertyName === "angles" || propertyName === "rotation") {
-      const angles = this.macSceneCompatibility && Array.isArray(copy) ? copy.map(component => Number(component) * 180 / Math.PI) : copy;
+      const angles = (this.macSceneCompatibility || this.degreeAngleNodeIds.has(nodeId)) && Array.isArray(copy) ? copy.map(component => Number(component) * 180 / Math.PI) : copy;
       host.angles = angles; host.rotation = angles;
     }
     if (propertyName === "alpha" || propertyName === "opacity") { host.alpha = copy; host.opacity = copy; }
@@ -920,6 +946,7 @@ export class SceneScriptCoreRuntime {
   }
 
   sceneLayerPropertyValue<T>(nodeId: string, propertyName: string, fallback: T): T {
+    if (this.modelScripts) return this.modelScripts.property(nodeId, propertyName, fallback);
     const value = this.crossLayerOverrides.get(`${nodeId}:${propertyName}`);
     return (value === undefined ? fallback : cloneValue(value)) as T;
   }
@@ -937,7 +964,7 @@ export class SceneScriptCoreRuntime {
 
   /** Files/IR use radians; SceneScript ILayer angles and update values use degrees. */
   private rotationValue(entry: RuntimeEntry, value: unknown, toScript: boolean): unknown {
-    if (!this.macSceneCompatibility || !["angles", "rotation"].includes(entry.binding.targetProperty) || !Array.isArray(value)) return cloneValue(value);
+    if (!(this.macSceneCompatibility || this.degreeAngleNodeIds.has(entry.binding.nodeId)) || !["angles", "rotation"].includes(entry.binding.targetProperty) || !Array.isArray(value)) return cloneValue(value);
     return value.map(component => Number(component) * (toScript ? 180 / Math.PI : Math.PI / 180));
   }
 
@@ -1029,6 +1056,23 @@ export class SceneScriptCoreRuntime {
     };
   }
 
+  private sceneHostFor(program: CoreProgram) {
+    if (this.mobileHostDataEnabled && program.vm) {
+      let needsLayers = this.sceneHostRequirements.get(program.vm);
+      if (needsLayers === undefined) {
+        needsLayers = scriptNeedsSceneLayers(program.vm);
+        this.sceneHostRequirements.set(program.vm, needsLayers);
+      }
+      if (!needsLayers) {
+        // Member validation still sees the real scene generation. No callable
+        // path in this module can query/write layers; retain live snapshots
+        // for every module that can, without caching mutable scene contents.
+        return { __vmKind: "scene", sceneGeneration: this.sceneGeneration };
+      }
+    }
+    return this.sceneHost();
+  }
+
   private dispatchInit(entry: CoreEntry | MediaEventEntry | InputEventVmEntry) {
     const fn = entry.program.vm?.functions.init;
     if (!fn || entry.lifecycleFaults >= 3) return false;
@@ -1091,7 +1135,7 @@ export class SceneScriptCoreRuntime {
       this.layerHost(entry),
       this.inputHost(),
       this.sharedState,
-      this.sceneHost(),
+      this.sceneHostFor(entry.program),
       audioBuffers,
       this.mediaHost(),
       hostMutations,
@@ -1358,6 +1402,7 @@ export class SceneScriptCoreRuntime {
 
   register<T>(nodeId: string, bindingPaths: readonly string[], property: RuntimeProperty<T>): SceneScriptCoreRegistration | undefined {
     this.captureNodeProperty(nodeId, bindingPaths, property as RuntimeProperty<unknown>);
+    if (this.modelScripts) return this.modelScripts.register(nodeId, bindingPaths, property as RuntimeProperty<unknown>);
     if (property.kind !== "script" || typeof property.scriptRef !== "string") return undefined;
     const fingerprint = fingerprintSceneScript(property.scriptRef);
     const compatibilityDomain = /\bengine\.nanoMusic\b/.test(property.scriptRef)
@@ -1645,8 +1690,10 @@ export class SceneScriptCoreRuntime {
         reason: `mapped ${exportedMediaHandlers.length} bounded media event handler(s) to NanoMusic current media`,
       };
     }
-    if (binding.compatibility !== "core-candidate") return { status: "deferred", bindingId: binding.id, reason: binding.reasons.join("; ") };
+    const modelCompatibility = this.degreeAngleNodeIds.has(nodeId);
+    if (binding.compatibility !== "core-candidate" && !modelCompatibility) return { status: "deferred", bindingId: binding.id, reason: binding.reasons.join("; ") };
     const compiled = compileSceneScriptCore(property.scriptRef, {
+      allowVectorInitializers: modelCompatibility,
       allowSceneLayerVisibilityWrites: /\bthisScene\.getLayer\s*\([^\r\n)]{1,512}\)\.visible\s*=/.test(property.scriptRef),
     });
     if (!compiled.program) return { status: "deferred", bindingId: binding.id, reason: compiled.reason ?? "Core compilation failed" };
@@ -1682,6 +1729,7 @@ export class SceneScriptCoreRuntime {
     this.latestFrameTimeSeconds = effectiveFrameTime;
     this.latestDate = new Date(date.getTime());
     const vmAudioBuffers = createVmAudioBuffers(audioFrame, audioGain);
+    if (this.modelScripts) { this.modelScripts.advance(safeRuntime, safeFrameTime, vmAudioBuffers, {cursorWorldPosition: this.cursorWorldPosition, cursorScreenPosition: this.cursorScreenPosition}, this.userPropertyValues); return; }
     for (const entry of this.entries.values()) this.resetTimelineFrameBase(entry, effectiveRuntime);
     for (const entry of this.entries.values()) {
       if (entry.mode === "media-event-vm" && entry.mediaUpdatePolicy === "snapshot") continue;
@@ -1700,7 +1748,7 @@ export class SceneScriptCoreRuntime {
   }
 
   get mappedBindings() {
-    return this.entries.size;
+    return this.modelScripts?.bindingCount ?? this.entries.size;
   }
 
   get animatedBindings() {
@@ -1709,16 +1757,19 @@ export class SceneScriptCoreRuntime {
   }
 
   hasInputBinding(nodeId: string) {
+    if (this.modelScripts) return this.modelScripts.hasHandler(nodeId, ["cursorDown", "cursorMove", "cursorUp"]);
     return [...this.entries.values()].some((entry) => entry.binding.nodeId === nodeId && entry.mode === "input-event-vm"
       && ["cursorDown", "cursorMove", "cursorUp"].some((name) => entry.program.vm?.functions[name]));
   }
 
   hasHoverBinding(nodeId: string) {
+    if (this.modelScripts) return this.modelScripts.hasHandler(nodeId, ["cursorEnter", "cursorLeave", "cursorMove"]);
     return [...this.entries.values()].some((entry) => entry.binding.nodeId === nodeId && entry.mode === "input-event-vm"
       && ["cursorEnter", "cursorLeave", "cursorMove"].some((name) => entry.program.vm?.functions[name]));
   }
 
   hasClickBinding(nodeId: string) {
+    if (this.modelScripts) return this.modelScripts.hasHandler(nodeId, ["cursorClick"]);
     return [...this.entries.values()].some((entry) => entry.binding.nodeId === nodeId
       && entry.mode === "input-event-vm" && entry.program.vm?.functions.cursorClick !== undefined);
   }
@@ -1726,6 +1777,7 @@ export class SceneScriptCoreRuntime {
   pointerClick(nodeId: string, eventSeconds: number, worldPosition?: readonly [number, number, number], screenPosition?: readonly [number, number]) {
     if (worldPosition) this.cursorWorldPosition = [...worldPosition];
     if (screenPosition) this.cursorScreenPosition = [...screenPosition];
+    if (this.modelScripts) return this.modelScripts.input(nodeId, "cursorClick", { position: worldPosition, button: 0 }) ? {kind: "input-updated" as const} : undefined;
     let inputUpdated = false;
     const now = Number.isFinite(eventSeconds) ? Math.max(0, eventSeconds) : 0;
     for (const candidate of this.entries.values()) {
@@ -1743,6 +1795,7 @@ export class SceneScriptCoreRuntime {
   pointerHover(nodeId: string | undefined, worldPosition?: readonly [number, number, number], screenPosition?: readonly [number, number]) {
     if (worldPosition) this.cursorWorldPosition = [...worldPosition];
     if (screenPosition) this.cursorScreenPosition = [...screenPosition];
+    if (this.modelScripts) return this.modelScripts.input(nodeId, "hover", { position: worldPosition });
     let changed = false;
     for (const entry of this.entries.values()) {
       if (entry.mode !== "input-event-vm") continue;
@@ -1760,6 +1813,7 @@ export class SceneScriptCoreRuntime {
     this.cursorWorldPosition = [...worldPosition];
     if (screenPosition) this.cursorScreenPosition = [...screenPosition];
     this.pointerButtons = 1;
+    if (this.modelScripts) return this.modelScripts.input(nodeId, "cursorDown", {position: worldPosition, button});
     let handled = false;
     for (const entry of this.entries.values()) {
       if (entry.binding.nodeId !== nodeId) continue;
@@ -1780,6 +1834,7 @@ export class SceneScriptCoreRuntime {
   pointerMove(worldPosition: readonly [number, number, number], designSize: readonly [number, number], screenPosition?: readonly [number, number]) {
     this.cursorWorldPosition = [...worldPosition];
     if (screenPosition) this.cursorScreenPosition = [...screenPosition];
+    if (this.modelScripts) return this.modelScripts.input(undefined, "cursorMove", {position: worldPosition});
     let changed = false;
     for (const candidate of this.entries.values()) {
       if (candidate.mode === "input-event-vm" && (candidate.hovered || candidate.pressed) && candidate.program.vm?.functions.cursorMove) {
@@ -1801,6 +1856,7 @@ export class SceneScriptCoreRuntime {
     if (worldPosition) this.cursorWorldPosition = [...worldPosition];
     if (screenPosition) this.cursorScreenPosition = [...screenPosition];
     this.pointerButtons = 0;
+    if (this.modelScripts) return this.modelScripts.input(undefined, "cursorUp", {position: worldPosition, button});
     let changed = false;
     for (const entry of this.entries.values()) {
       if (entry.mode !== "input-event-vm" || !entry.pressed) continue;
@@ -1873,6 +1929,6 @@ export class SceneScriptCoreRuntime {
   }
 
   isMapped(property: RuntimeProperty<unknown>) {
-    return this.entries.has(property);
+    return this.modelScripts?.hasProperty(property) ?? this.entries.has(property);
   }
 }

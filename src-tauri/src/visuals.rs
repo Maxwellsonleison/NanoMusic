@@ -772,6 +772,7 @@ fn resolve_external_effect_bundle_asset(
 
 #[tauri::command]
 pub fn list_scene_asset_roots(app: AppHandle) -> Result<Vec<SceneAssetRoot>, String> {
+    require_scene_diagnostics()?;
     let configured = configured_scene_asset_paths(&app)?;
     let mut result = Vec::new();
     for root in resolved_scene_asset_roots(&app)? {
@@ -798,6 +799,7 @@ pub fn add_scene_asset_root(
     app: AppHandle,
     directory: String,
 ) -> Result<Vec<SceneAssetRoot>, String> {
+    require_scene_diagnostics()?;
     let directory = canonical_directory(directory)?;
     database(&app)?
         .execute(
@@ -813,6 +815,7 @@ pub fn remove_scene_asset_root(
     app: AppHandle,
     directory: String,
 ) -> Result<Vec<SceneAssetRoot>, String> {
+    require_scene_diagnostics()?;
     database(&app)?
         .execute(
             "DELETE FROM scene_asset_roots WHERE lower(path)=lower(?1)",
@@ -822,7 +825,7 @@ pub fn remove_scene_asset_root(
     list_scene_asset_roots(app)
 }
 
-fn safe_relative_path(value: &str) -> Option<PathBuf> {
+pub(crate) fn safe_relative_path(value: &str) -> Option<PathBuf> {
     let path = Path::new(value);
     if path.is_absolute() {
         return None;
@@ -1041,7 +1044,7 @@ fn scan_root(root: &Path, allowed_kinds: &HashSet<String>) -> Vec<ScannedVisual>
         .collect()
 }
 
-fn web_url(id: &str, entry_file: &str) -> String {
+pub(crate) fn web_url(id: &str, entry_file: &str) -> String {
     let encoded = entry_file
         .split('/')
         .map(encode_uri_segment)
@@ -1115,6 +1118,7 @@ pub fn list_visual_libraries(app: AppHandle) -> Result<Vec<VisualLibrary>, Strin
 /// after the WebView has been closed without polluting source assets.
 #[tauri::command]
 pub fn write_scene_trace(app: AppHandle, trace: Value) -> Result<String, String> {
+    require_scene_diagnostics()?;
     const MAX_TRACE_BYTES: usize = 512 * 1024;
     let payload = serde_json::to_vec_pretty(&trace).map_err(|error| error.to_string())?;
     if payload.len() > MAX_TRACE_BYTES {
@@ -1160,6 +1164,8 @@ pub fn write_acceptance_artifact(
     file_name: String,
     contents: Vec<u8>,
 ) -> Result<String, String> {
+    let output_root =
+        scene_acceptance_output_root(std::env::var_os("NANOMUSIC_SCENE_ACCEPTANCE_OUTPUT"))?;
     const MAX_ARTIFACT_BYTES: usize = 32 * 1024 * 1024;
     if contents.len() > MAX_ARTIFACT_BYTES {
         return Err(format!("验收产物超过 {MAX_ARTIFACT_BYTES} 字节"));
@@ -1175,7 +1181,10 @@ pub fn write_acceptance_artifact(
     };
     let safe_scene = sanitize(&scene_id);
     let safe_name = sanitize(&file_name);
-    if safe_scene.is_empty() || safe_name.is_empty() || safe_name.starts_with('.') {
+    if crate::extensions::package::safe_path(&safe_scene).is_err()
+        || crate::extensions::package::safe_path(&safe_name).is_err()
+        || safe_name.starts_with('.')
+    {
         return Err("验收产物名称不合法".to_string());
     }
     let allowed_extension = safe_name.rsplit('.').next().is_some_and(|extension| {
@@ -1187,9 +1196,34 @@ pub fn write_acceptance_artifact(
     if !allowed_extension {
         return Err(format!("验收产物扩展名不允许：{safe_name}"));
     }
-    // `tauri dev` runs with src-tauri as cwd; walk up to the project root
-    // (identified by tests/.scene-fixtures) so artifacts land next to the
-    // conformance fixtures the review agent already reads.
+    let directory = output_root.join(&safe_scene);
+    fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
+    let path = directory.join(&safe_name);
+    let temporary = path.with_extension("tmp");
+    fs::write(&temporary, contents).map_err(|error| error.to_string())?;
+    fs::rename(&temporary, &path).map_err(|error| error.to_string())?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+fn require_scene_diagnostics() -> Result<(), String> {
+    if cfg!(debug_assertions) || env!("NANOMUSIC_BUILD_SCENE_DIAGNOSTICS") == "1" {
+        Ok(())
+    } else {
+        Err("Scene diagnostics require a diagnostic build".into())
+    }
+}
+
+fn scene_acceptance_output_root(configured: Option<std::ffi::OsString>) -> Result<PathBuf, String> {
+    if let Some(value) = configured {
+        let path = PathBuf::from(value);
+        return if path.is_absolute() {
+            Ok(path)
+        } else {
+            Err("NANOMUSIC_SCENE_ACCEPTANCE_OUTPUT 必须是绝对路径".into())
+        };
+    }
+    require_scene_diagnostics()?;
+    // `tauri dev` can start in src-tauri. Locate the conformance fixture root.
     let mut root = std::env::current_dir().map_err(|error| error.to_string())?;
     for _ in 0..4 {
         if root.join("tests").join(".scene-fixtures").is_dir() {
@@ -1199,23 +1233,7 @@ pub fn write_acceptance_artifact(
             break;
         }
     }
-    let output_root = match std::env::var_os("NANOMUSIC_SCENE_ACCEPTANCE_OUTPUT") {
-        Some(value) => {
-            let configured = PathBuf::from(value);
-            if !configured.is_absolute() {
-                return Err("NANOMUSIC_SCENE_ACCEPTANCE_OUTPUT 必须是绝对路径".to_string());
-            }
-            configured
-        }
-        None => root.join("tests").join(".scene-acceptance"),
-    };
-    let directory = output_root.join(&safe_scene);
-    fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
-    let path = directory.join(&safe_name);
-    let temporary = path.with_extension("tmp");
-    fs::write(&temporary, contents).map_err(|error| error.to_string())?;
-    fs::rename(&temporary, &path).map_err(|error| error.to_string())?;
-    Ok(path.to_string_lossy().into_owned())
+    Ok(root.join("tests").join(".scene-acceptance"))
 }
 
 #[tauri::command]
@@ -1376,6 +1394,8 @@ fn inspect_scene_value(value: &Value, capabilities: &mut SceneCapabilities) {
                 capabilities.image_layers += 1;
             } else if values.get("particle").and_then(Value::as_str).is_some() {
                 capabilities.particle_layers += 1;
+            } else if values.get("model").and_then(Value::as_str).is_some() {
+                capabilities.model_layers += 1;
             } else if values.contains_key("text") {
                 capabilities.text_layers += 1;
             } else if values.get("sound").and_then(Value::as_str).is_some() {
@@ -2122,6 +2142,45 @@ fn referenced_scene_font_paths(scene: &Value) -> Vec<(String, Vec<String>)> {
 fn json_asset(root: &Path, path: &str) -> Option<Value> {
     let path = safe_output_path(root, path).ok()?;
     json_file(&path)
+}
+
+/// Read only the bounded material table. Geometry validation belongs to the
+/// independent model decoder; a material filename is never inferred from a mesh name.
+fn standalone_model_material(root: &Path, path: &str) -> Option<String> {
+    let root = root.canonicalize().ok()?;
+    let path = safe_output_path(&root, path).ok()?.canonicalize().ok()?;
+    if !path.starts_with(&root) { return None; }
+    let mut bytes = Vec::new();
+    File::open(path).ok()?.take(8192).read_to_end(&mut bytes).ok()?;
+    if bytes.len() < 24 || !matches!(&bytes[..9], b"MDLV0016\0" | b"MDLV0023\0") { return None; }
+    if [9, 13, 17].into_iter().zip([15, 1, 1]).any(|(offset, expected)| u32::from_le_bytes(bytes[offset..offset+4].try_into().unwrap()) != expected) { return None; }
+    let end = bytes[21..].iter().position(|byte| *byte == 0)? + 21;
+    let material = std::str::from_utf8(&bytes[21..end]).ok()?;
+    if material.len() > 4096 || !material.starts_with("materials/") || !material.ends_with(".json") || safe_relative_path(material).is_none() { return None; }
+    Some(material.to_owned())
+}
+
+/// Hydrate derived fields even for older caches, without invalidating decoded
+/// textures or replacing user assets. Image/Puppet dependencies stay unchanged.
+fn hydrate_standalone_models(root: &Path, scene: &Value, manifest: &mut CachedSceneManifest) {
+    let Some(objects) = scene.get("objects").and_then(Value::as_array) else { return; };
+    let mut count = 0;
+    for object in objects {
+        let Some(path) = object.get("model").and_then(Value::as_str) else { continue; };
+        count += 1;
+        let Some(id) = scalar_id(object.get("id")) else { continue; };
+        let Some(material_path) = standalone_model_material(root, path) else { continue; };
+        let Some(material) = manifest.dependencies.materials.iter_mut().find(|m| m.path.eq_ignore_ascii_case(&material_path)) else { continue; };
+        push_unique_string(&mut material.referenced_by_nodes, id.clone());
+        let shaders = material.shaders.iter().map(|shader| shader.path.clone()).collect();
+        if let Some(node) = manifest.dependencies.nodes.iter_mut().find(|node| node.id == id) {
+            node.resource_path = Some(path.to_owned());
+            node.visual_kind = "model3d".to_owned();
+            node.materials = vec![material.path.clone()];
+            node.shaders = shaders;
+        }
+    }
+    manifest.capabilities.model_layers = count;
 }
 
 fn json_file(path: &Path) -> Option<Value> {
@@ -3621,7 +3680,7 @@ fn prepare_scene_sync(
             .map_err(|error| format!("无法完成场景缓存：{error}"))?;
     }
 
-    let package: CachedSceneManifest = serde_json::from_slice(
+    let mut package: CachedSceneManifest = serde_json::from_slice(
         &fs::read(&manifest_path).map_err(|error| format!("无法读取场景清单：{error}"))?,
     )
     .map_err(|error| format!("场景清单格式无效：{error}"))?;
@@ -3641,6 +3700,7 @@ fn prepare_scene_sync(
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
     });
+    if let Some(source) = scene.as_ref() { hydrate_standalone_models(&final_dir, source, &mut package); }
     let particle_presets = load_particle_presets(&final_dir, scene.as_ref());
     let project_properties = fs::read(final_dir.join("project.json"))
         .ok()
@@ -3688,7 +3748,7 @@ pub async fn prepare_scene_wallpaper(
         .map_err(|error| format!("场景资源准备任务失败：{error}"))?
 }
 
-const BRIDGE_SCRIPT: &str = r#"<script>(()=>{const listeners={};window.wallpaperRegisterAudioListener=fn=>listeners.audio=fn;window.wallpaperRegisterMediaStatusListener=fn=>listeners.mediaStatus=fn;window.wallpaperRegisterMediaPropertiesListener=fn=>listeners.mediaProperties=fn;window.wallpaperRegisterMediaPlaybackListener=fn=>listeners.mediaPlayback=fn;window.wallpaperRegisterMediaTimelineListener=fn=>listeners.mediaTimeline=fn;window.wallpaperRegisterMediaThumbnailListener=fn=>listeners.mediaThumbnail=fn;window.addEventListener('message',event=>{const data=event.data;if(!data||data.__nanoVisual!==true)return;try{if(data.type==='audio'&&listeners.audio)listeners.audio(data.value);else if(data.type==='media'){listeners.mediaStatus?.({enabled:true});listeners.mediaProperties?.(data.properties);listeners.mediaPlayback?.({state:data.playing?1:2});listeners.mediaTimeline?.(data.timeline);if(data.thumbnail)listeners.mediaThumbnail?.(data.thumbnail);}}catch(error){console.error('[NanoMusic wallpaper bridge]',error);}});window.parent.postMessage({__nanoVisualReady:true},'*');})();</script>"#;
+const BRIDGE_SCRIPT: &str = include_str!("../../src/extensions/runtime/legacyWebBridge.js");
 
 fn mime_type(path: &Path) -> &'static str {
     match path
@@ -3734,34 +3794,17 @@ pub fn serve_visual_resource(
     request: http::Request<Vec<u8>>,
 ) -> http::Response<Vec<u8>> {
     let path = request.uri().path().trim_start_matches('/');
-    let mut parts = path.splitn(2, '/');
-    let Some(id) = parts.next().filter(|value| !value.is_empty()) else {
-        return protocol_error(http::StatusCode::BAD_REQUEST, "missing visual id");
+    let mut parts = path.splitn(3, '/');
+    let token = parts.next().unwrap_or("");
+    let id = parts.next().unwrap_or("");
+    let project = match crate::web_visual::resolve(token, id) {
+        Ok(root) => root,
+        Err(_) => return protocol_error(http::StatusCode::FORBIDDEN, "invalid or expired visual session"),
     };
-    let Some(relative_value) = parts
-        .next()
-        .and_then(decode_uri_path)
-        .as_deref()
-        .and_then(safe_relative_path)
-    else {
+    let Some(relative_value) = parts.next().and_then(decode_uri_path).as_deref().and_then(safe_relative_path) else {
         return protocol_error(http::StatusCode::BAD_REQUEST, "invalid resource path");
     };
-    let connection = match database(app) {
-        Ok(value) => value,
-        Err(error) => return protocol_error(http::StatusCode::INTERNAL_SERVER_ERROR, &error),
-    };
-    let project_directory: String = match connection.query_row(
-        "SELECT project_directory FROM visual_resources WHERE id=?1 AND kind='web'",
-        params![id],
-        |row| row.get(0),
-    ) {
-        Ok(value) => value,
-        Err(_) => return protocol_error(http::StatusCode::NOT_FOUND, "visual resource not found"),
-    };
-    let project = match fs::canonicalize(project_directory) {
-        Ok(value) => value,
-        Err(_) => return protocol_error(http::StatusCode::NOT_FOUND, "visual directory missing"),
-    };
+    let _ = app;
     let file = match project.join(relative_value).canonicalize() {
         Ok(value) => value,
         Err(_) => return protocol_error(http::StatusCode::NOT_FOUND, "file not found"),
@@ -3776,18 +3819,23 @@ pub fn serve_visual_resource(
     let mime = mime_type(&file);
     if mime.starts_with("text/html") {
         if let Ok(mut html) = String::from_utf8(body.clone()) {
+            let bridge = format!("<script>{}</script>", BRIDGE_SCRIPT.replace("__NANO_VISUAL_NONCE__", &format!("\"{token}\"")));
             if let Some(index) = html.to_ascii_lowercase().find("<head>") {
-                html.insert_str(index + 6, BRIDGE_SCRIPT);
+                html.insert_str(index + 6, &bridge);
             } else {
-                html.insert_str(0, BRIDGE_SCRIPT);
+                html.insert_str(0, &bridge);
             }
             body = html.into_bytes();
         }
     }
+    let prefix = if cfg!(any(target_os="windows", target_os="android")) { format!("http://nanovisual.localhost/{token}/{id}/") } else { format!("nanovisual://localhost/{token}/{id}/") };
+    let csp = format!("default-src 'none'; script-src {prefix} 'unsafe-inline' blob:; style-src {prefix} 'unsafe-inline'; img-src {prefix} data: blob:; media-src {prefix} data: blob:; font-src {prefix} data:; connect-src {prefix}; worker-src {prefix} blob:; object-src 'none'; frame-src 'none'; base-uri {prefix}; form-action 'none'");
     http::Response::builder().status(http::StatusCode::OK)
         .header(http::header::CONTENT_TYPE, mime)
         .header(http::header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
-        .header("Content-Security-Policy", "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; frame-src 'none'")
+        .header("Cache-Control", "no-store")
+        .header("X-Content-Type-Options", "nosniff")
+        .header("Content-Security-Policy", csp)
         .body(body).unwrap()
 }
 
@@ -3795,10 +3843,49 @@ pub fn serve_visual_resource(
 mod tests {
     use super::*;
 
+    #[test]
+    fn scene_diagnostics_follow_build_policy() {
+        let enabled = cfg!(debug_assertions) || env!("NANOMUSIC_BUILD_SCENE_DIAGNOSTICS") == "1";
+        if let Ok(expected) = std::env::var("NANOMUSIC_TEST_EXPECT_SCENE_DIAGNOSTICS") {
+            assert_eq!(u8::from(enabled).to_string(), expected);
+        }
+        assert_eq!(require_scene_diagnostics().is_ok(), enabled);
+        assert_eq!(scene_acceptance_output_root(None).is_ok(), enabled);
+
+        let qa_output = std::env::temp_dir().join("nanomusic-scene-qa");
+        assert_eq!(
+            scene_acceptance_output_root(Some(qa_output.clone().into_os_string())).unwrap(),
+            qa_output,
+        );
+        assert!(scene_acceptance_output_root(Some("relative".into())).is_err());
+    }
+
     fn fixture(name: &str) -> PathBuf {
         let path = std::env::temp_dir().join(format!("nanomusic-visual-{name}-{}", now_ms()));
         fs::create_dir_all(&path).unwrap();
         path
+    }
+
+    #[test]
+    fn standalone_material_table_is_bounded_and_does_not_escape_package() {
+        let root = fixture("standalone-material");
+        let bytes = |version: &[u8], material: &[u8]| {
+            let mut bytes = version.to_vec();
+            for value in [15u32, 1, 1] { bytes.extend_from_slice(&value.to_le_bytes()); }
+            bytes.extend_from_slice(material); bytes.push(0); bytes
+        };
+        for version in [b"MDLV0016\0", b"MDLV0023\0"] {
+            fs::write(root.join("model.mdl"), bytes(version, b"materials/real.json")).unwrap();
+            assert_eq!(standalone_model_material(&root, "model.mdl"), Some("materials/real.json".to_owned()));
+        }
+        for material in [b"materials/../outside.json".as_slice(), b"/outside.json", b"materials/invalid\xff.json"] {
+            fs::write(root.join("model.mdl"), bytes(b"MDLV0023\0", material)).unwrap();
+            assert!(standalone_model_material(&root, "model.mdl").is_none());
+        }
+        fs::write(root.join("model.mdl"), b"MDLV0023\0").unwrap();
+        assert!(standalone_model_material(&root, "model.mdl").is_none());
+        assert!(standalone_model_material(&root, "../model.mdl").is_none());
+        fs::remove_dir_all(root).unwrap();
     }
 
     fn test_texture_descriptor(width: u32, height: u32) -> TextureDescriptor {

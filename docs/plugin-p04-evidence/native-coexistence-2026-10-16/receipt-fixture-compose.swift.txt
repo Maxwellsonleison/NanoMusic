@@ -1,0 +1,19 @@
+import Foundation
+import AVFoundation
+let source=AVURLAsset(url: URL(fileURLWithPath:CommandLine.arguments[1]))
+let composition=AVMutableComposition()
+let track=composition.addMutableTrack(withMediaType:.video,preferredTrackID:kCMPersistentTrackID_Invalid)!
+let original=source.tracks(withMediaType:.video)[0]
+let end=CMTime(seconds:120,preferredTimescale:600)
+var cursor=CMTime.zero
+while cursor<end {
+ let length=CMTimeMinimum(source.duration,end-cursor)
+ try track.insertTimeRange(CMTimeRange(start:.zero,duration:length),of:original,at:cursor)
+ cursor=cursor+length
+}
+track.preferredTransform=original.preferredTransform
+let exporter=AVAssetExportSession(asset:composition,presetName:AVAssetExportPresetPassthrough)!
+exporter.outputURL=URL(fileURLWithPath:CommandLine.arguments[2])
+exporter.outputFileType = .mp4
+exporter.exportAsynchronously { if exporter.status == .completed {print("owned-video-composed");exit(0)};fputs(String(describing:exporter.error),stderr);exit(1) }
+dispatchMain()

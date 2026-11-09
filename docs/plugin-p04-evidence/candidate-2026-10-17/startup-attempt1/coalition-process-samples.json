@@ -1,0 +1,14 @@
+{
+  "scope": "OS LaunchServices coalition matched to separately ancestry-verified acceptance host; RSS is process residency, GPU service RSS is not total VRAM",
+  "startedAt": 1792169468047,
+  "plan": {
+    "intervalMs": 2000,
+    "verifyEveryMs": 30000,
+    "durationMs": 3600000,
+    "thresholds": "none added; diagnostic data only"
+  },
+  "hostPid": 4065,
+  "verifications": [],
+  "samples": [],
+  "errors": []
+}

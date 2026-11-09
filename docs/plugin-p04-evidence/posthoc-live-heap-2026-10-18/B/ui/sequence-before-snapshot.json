@@ -1,0 +1,10 @@
+{
+  "at": 1792291182188,
+  "actionsCompleted": [
+    "Open first Inspector only postnatural; docked1280x320",
+    "Detach1280x820",
+    "Minimize Inspector only; record main invariants; CmdAltI close first Inspector"
+  ],
+  "next": "Reopen Inspector near A final Inspector birth offset191s; native anchor then snapshot near A223749ms. This controls elapsed time only; preceding UI histories are not identical.",
+  "scope": "Post-natural diagnostic; no explicit GC/console evaluation"
+}

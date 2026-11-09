@@ -1,6 +1,8 @@
 /** Per-runtime Mac submission budget. It never changes scene/video clocks. */
 export class SceneFrameBudget {
   private target = 60;
+  private readonly minimumFps: 15 | 30;
+  constructor(minimumFps: 15 | 30 = 15) { this.minimumFps = minimumFps; }
   private overloaded = 0;
   private healthy = 0;
   private previousLimit?: number;
@@ -30,8 +32,8 @@ export class SceneFrameBudget {
     this.overloaded = heavy ? this.overloaded + 1 : Math.max(0, this.overloaded - 1);
     this.healthy = !heavy && workMs < budget * .4 ? this.healthy + 1 : 0;
     const tiers = [60, 30, 20, 15];
-    if (this.overloaded >= 8 && limit > 15) {
-      this.target = tiers.find(fps => fps < limit) ?? 15;
+    if (this.overloaded >= 8 && limit > this.minimumFps) {
+      this.target = tiers.find(fps => fps < limit && fps >= this.minimumFps) ?? this.minimumFps;
       this.changes++;
       this.reductions.push({ fps: this.target, samples: [...this.recentWork] });
       if (this.reductions.length > 4) this.reductions.shift();

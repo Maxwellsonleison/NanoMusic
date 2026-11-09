@@ -1,0 +1,10 @@
+{
+  "at": 1792068266.030627,
+  "purpose": "allocation origin only; full MallocStackLogging alters allocator; not performance acceptance",
+  "env": {
+    "MallocStackLogging": "full",
+    "__XPC_MallocStackLogging": "full"
+  },
+  "content": "none",
+  "boundedSeconds": 120
+}

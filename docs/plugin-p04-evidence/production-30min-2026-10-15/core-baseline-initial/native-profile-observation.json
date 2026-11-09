@@ -1,0 +1,9 @@
+{
+  "at": "2026-10-15T12:17:10.472894+00:00",
+  "hostPid": 49184,
+  "loadedExecutablePaths": [
+    "/Users/cevil/develop/NanoMusic/src-tauri/target/release/nanomusic"
+  ],
+  "optimizedBinaryPathConfirmed": true,
+  "sha256": "8925ae5476b9685a1eb069483c0d98c0f4558b1a6bdf5a598a118463833e7ea3"
+}

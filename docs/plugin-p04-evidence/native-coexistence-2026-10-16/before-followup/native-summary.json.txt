@@ -1,0 +1,41 @@
+{
+  "evidence": "native-coexistence-2026-10-16/README.md",
+  "runtime": "complete packaged production full App with explicit QA observer and fault entry; real native backend, no API response mocks",
+  "successfulAttempt": 3,
+  "nativePaths": 12,
+  "operationGroups": 264,
+  "effectFaults": 12,
+  "faultCanvasCleanup": {
+    "null": 11,
+    "throw": 1,
+    "widthAndHeightAfterFailure": 0
+  },
+  "resourceSelections": 100,
+  "resourceRounds": 4,
+  "finalNative": {
+    "instances": 0,
+    "staging": 0
+  },
+  "pageErrors": [],
+  "scope": "8 builtins + native external video/web session and iframe/real owned PKG Scene + actual song-video; all22 lifecycle operations per path",
+  "webPositiveDocumentAndPortProof": "pending rerun after unlock; not covered by successful attempt3",
+  "revisedVideoResourceIdentitySampling": "pending rerun after unlock; attempt4 count2-to1 decline retained as failed sampling evidence",
+  "strictHostRss": "pending; attempt3 phase labels overlapped active switching; corrected protocol not yet completed",
+  "uninstrumentedPerformance": "pending",
+  "longRun": "pending",
+  "worstLegalLoad": "pending",
+  "fullSceneCorpus": "pending",
+  "windows": "pending",
+  "ordinaryRelease": {
+    "rebuilt": true,
+    "adHocCodesignVerified": true,
+    "newQaEntryAbsentFromDist": true,
+    "newUiExecution": false
+  },
+  "productChange": "AdditiveEffect null/throw context-acquisition failure explicitly clears width/height before single-instance failure; successful render/playback unchanged",
+  "thresholdsChanged": false,
+  "releaseAcceptance": "pending",
+  "p5Started": false,
+  "onlineStore": false,
+  "automaticUpdates": false
+}

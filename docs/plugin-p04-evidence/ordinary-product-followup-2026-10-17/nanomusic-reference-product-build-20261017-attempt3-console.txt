@@ -1,0 +1,41 @@
+vite v8.1.5 building client environment for production...
+[2Ktransforming...✓ 154 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/index.html                                  0.70 kB │ gzip:   0.36 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/wave-_lohkpxD.jpg                    4.41 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/ocean--deaS5uM.jpg                   6.23 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/spatial-qkRP6rxe.jpg                 7.99 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/particles-XUdKccN9.jpg               9.30 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/tunnel-Dpa6-ekf.jpg                 10.75 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/rain-C5ImIInc.jpg                   15.35 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/spectrum-Zj9Apw7p.mp4               37.10 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/earth-BtsEOHb7.mp4                  57.28 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/rain-CeQ5bmqB.mp4                   67.07 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/ocean-Cm7BOSAN.mp4                  69.92 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/wave-DoaEBHQP.mp4                   71.88 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/spatial-CmBZiLqX.mp4                73.40 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/particles-CW13PCL5.mp4             102.34 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/tunnel-BtxgJyve.mp4                139.59 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/earth-land-points-CLAE9KtE.bin     241.95 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/rainwindow-BOhXqfws.mp4          4,541.06 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/index-BiZPV49H.css                 124.94 kB │ gzip:  24.78 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/core-C48C46vp.js                     3.01 kB │ gzip:   1.22 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/sentinelGraphCheck-CetnPKsA.js       6.02 kB │ gzip:   2.73 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/b3cSentinel-DW2qKRbS.js              6.91 kB │ gzip:   2.34 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/acceptanceCapture-BOGwtGwQ.js       35.20 kB │ gzip:  12.17 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/sceneRenderExecutor-DR8RGLLM.js    347.29 kB │ gzip:  84.79 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/sceneGraphBackend-CEtXkz_S.js      572.53 kB │ gzip: 164.23 kB
+../../../../tmp/nanomusic-reference-product-build-20261017-attempt3/frontend/assets/index-aVBhHfUr.js                  940.71 kB │ gzip: 273.64 kB
+
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0mnode_modules/@tauri-apps/plugin-dialog/dist-js/index.js is dynamically imported by ../../../../private/tmp/nanomusic-reference-product-build-20261017-attempt3/source/src/lib/nativeDialog.ts but also statically imported by ../../../../private/tmp/nanomusic-reference-product-build-20261017-attempt3/source/src/App.tsx, ../../../../private/tmp/nanomusic-reference-product-build-20261017-attempt3/source/src/MacSettingsWindow.tsx, ../../../../private/tmp/nanomusic-reference-product-build-20261017-attempt3/source/src/lib/bilibili.ts, ../../../../private/tmp/nanomusic-reference-product-build-20261017-attempt3/source/src/lib/desktopLibrary.ts, ../../../../private/tmp/nanomusic-reference-product-build-20261017-attempt3/source/src/lib/visualLibrary.ts, dynamic import will not move module into another chunk.
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0m../../../../private/tmp/nanomusic-reference-product-build-20261017-attempt3/source/src/lib/scene/sceneNativeMaterialWitness.ts is dynamically imported by ../../../../private/tmp/nanomusic-reference-product-build-20261017-attempt3/source/src/main.tsx but also statically imported by ../../../../private/tmp/nanomusic-reference-product-build-20261017-attempt3/source/src/lib/scene/acceptanceCapture.ts, ../../../../private/tmp/nanomusic-reference-product-build-20261017-attempt3/source/src/lib/scene/sceneRuntime.ts, ../../../../private/tmp/nanomusic-reference-product-build-20261017-attempt3/source/src/themes/StaticSceneCanvas.tsx, dynamic import will not move module into another chunk.
+
+✓ built in 135ms
+{"app":"/Users/cevil/develop/NanoMusic/src-tauri/target/release/bundle/macos/NanoMusic P4 Reference r1792204721980.app","identifier":"com.nanomusic.p4ref.r1792204721980","reference":"998d5c623a20eeeeaacdf562d3dc7f7bd9baba3e"}

@@ -1,0 +1,9 @@
+{
+  "status": "128 actual native read/release operations passed; final instances0/staging0",
+  "durationMs": 2103,
+  "initialFailure": "QA compared SHA-256 to native BLAKE3 field; corrected to compare against original fixture bytes; not a product mismatch",
+  "nativeReportHashAlgorithm": "BLAKE3",
+  "fixtureAndReaderVerificationHashAlgorithm": "SHA-256",
+  "scope": "No image decoding, WebView cache,5sec media prepare,UI or performance verdict",
+  "thresholdsChanged": false
+}

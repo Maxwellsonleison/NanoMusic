@@ -1,0 +1,21 @@
+{
+  "decoderFault": {
+    "injection": "developer-only resource corruption after native inspection",
+    "injectedReads": 1,
+    "rejected": true,
+    "approved": false,
+    "failures": 1
+  },
+  "lateResource": {
+    "code": "CANCELLED",
+    "statistics": {
+      "pending": 0,
+      "assetBytes": 0,
+      "objectUrls": 0,
+      "disposed": true,
+      "suspended": false
+    }
+  },
+  "decoderFaultRejected": true,
+  "lateResourceCancelled": true
+}

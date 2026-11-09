@@ -1,0 +1,132 @@
+Window: "Web Inspector — localhost — coexistence-native.html", App: NanoMusic P4 Matrix r1792211449074.
+0 standard window Web Inspector — localhost — coexistence-native.html, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content inspector-resource:///Main.html
+			3 button Dock to left of window
+			4 button Dock to bottom of window
+			5 button Dock to right of window
+			6 button Start element selection (⇧⌘C)
+			7 button Device Settings
+			8 tab group (selectable)
+				9 tab (selectable) Elements
+				10 tab (selectable) Console
+				11 tab (selectable) Sources
+				12 tab (selectable) Network
+				13 tab (selected) Timelines
+				14 tab (selectable) Storage
+				15 tab (selectable) Graphics
+				16 tab (selectable) Layers
+				17 tab (selectable) Audit
+				18 tab (selectable) Search (⇧⌘F)
+				19 tab (selectable) Settings (⌘,)
+			20 container Timelines
+				21 button Start recording (Space)
+Create new recording (⇧Space)
+				22 tab (selected) Events
+				23 tab (selectable) Frames
+				24 button Back (⌃⌘←)
+				25 button (disabled) Forward (⌃⌘→)
+				26 image
+				27 text Timeline Recording 1
+				28 pop up button (collapsed) Secondary Actions: Expand
+				29 image
+				30 text JavaScript Allocations
+				31 pop up button (collapsed) Secondary Actions: Expand
+				32 image
+				33 text 0ms – 15s
+				34 pop up button (collapsed) Secondary Actions: Expand
+				35 checkbox (settable, integer) Stop recording once page loads, Value: 0
+				36 button Import
+				37 button (disabled) Export
+				38 button (disabled) Clear Timeline (⌘K)
+				39 text Enabled Timelines
+				40 toggle button Edit configuration, Value: off
+				41 outline (selectable)
+					42 row (selectable) Description: Memory, Value: Memory
+Memory
+					43 row (selected) JavaScript Allocations
+						44 image
+							45 image
+							46 image
+						47 image
+						48 text JavaScript Allocations
+				49 container
+					50 text 0ms
+					51 text 1000ms
+					52 text 2s
+					53 text 3s
+					54 text 4s
+					55 text 5s
+					56 text 6s
+					57 text 7s
+					58 text 8s
+					59 text 9s
+				60 image
+				61 text Details
+				62 pop up button (collapsed) Secondary Actions: Expand
+				63 image
+					64 image
+					65 image
+				66 text Snapshot List
+				67 pop up button (collapsed) Secondary Actions: Expand
+				68 button Import
+				69 button Take snapshot
+				70 toggle button (disabled) Compare snapshots, Value: off
+				71 search text field (settable) Filter
+					72 text Filter
+				73 container
+					74 table
+						75 row (selectable) Name
+Time
+Size
+Live Size
+					76 table
+						77 row (selectable)
+							78 cell (selectable)
+							79 cell (selectable)
+							80 cell (selectable)
+							81 cell (selectable)
+				82 link ?, Help: https://webkit.org/web-inspector/timelines-tab/#javascript-allocations-timeline, Value: webkit.org/web-inspector/timelines-tab/#javascript-allocations-timeline
+			83 button Hide Console (⎋)
+			84 search text field (settable)  
+			85 button (disabled) Find Previous (⇧⌘G)
+			86 button (disabled) Find Next (⌘G)
+			87 text All
+			88 text Evaluations
+			89 text Errors
+			90 text Warnings
+			91 text Logs
+			92 button Other filter options…
+			93 checkbox (settable, integer) Emulate User Gesture, Help: Run console commands as if inside a user gesture, Value: 0
+			94 button Run Console Snippet…
+			95 button Collect garbage
+			96 button Clear log (⌘K or ⌃L)
+			97 button Show Console Tab
+			98 container
+				99 text Console opened at 13:07:18
+				100 image
+				101 text window.TAURIINTERNALS.invoke'pluginwindowsetalwaysontop'label'main'valuefalse
+				102 image
+				103 text SyntaxError: Unexpected string literal 'pluginwindowsetalwaysontop'
+				104 image
+				105 text window.__TAURI_INTERNALS__.invoke('plugin:window|set_always_on_top',{label:'main',value:false})
+				106 image
+				107 text Promise {status: "pending"} = $1
+				108 image
+				109 text JSON.stringify({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,hidden:document.hidden,measureEntries:performance.getEntriesByType('measure').length})
+				110 image
+				111 text "{\"width\":1280,\"height\":820,\"dpr\":2,\"hidden\":false,\"measureEntries\":0}" = $2
+			112 text entry area (settable) Console prompt, Value: [text entry area: Console prompt], Secondary Actions: Show Writing Tools
+			113 container
+	114 close button
+	115 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	116 minimize button
+	117 text Web Inspector — localhost — coexistence-native.html
+118 menu bar
+	119 NanoMusic P4 Matrix r1792211449074
+	120 File
+	121 Edit
+	122 Playback
+	123 Window
+
+The focused UI element is 43 row (selected) JavaScript Allocations
