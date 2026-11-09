@@ -236,13 +236,14 @@ try {
     assert.ok(bounds.left >= bounds.navRight);
   });
   await check('Theme configuration opens in the home content and retains the selected background', async () => {
-    await nav('Themes & Plugins');
-    await waitFor(`document.querySelector('.theme-settings-page > .settings-group select')`, 'theme configuration');
-    assert.equal(await execute(`return document.querySelector('.theme-settings-page > .settings-group select').value;`), 'pkg/org.nanomusic.builtin/visual/wave');
+    await nav('Interface Themes');
+    await waitFor(`document.querySelector('.theme-settings-page .interface-theme-card[aria-pressed="true"]')`, 'interface theme configuration');
+    assert.equal(await execute(`return document.querySelector('.theme-settings-page .interface-theme-card[aria-pressed="true"] strong').textContent;`), 'NanoMusic Default');
     assert.equal((await command('GET', '/window/handles')).length, 1);
     await screenshot('windows-theme-settings');
     await nav('Settings');
     await waitFor(`document.querySelector('.settings-page .library-folder-actions')`, 'settings after theme configuration');
+    assert.equal(await execute(`return document.querySelector('.settings-page .playback-visual-setting select').value;`), 'wave');
   });
   await check('The native folder chooser grants access to the imported Chinese-path music', async () => {
     // The production dialog grants asset scope; direct scan IPC alone must not bypass it.

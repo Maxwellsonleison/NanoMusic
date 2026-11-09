@@ -194,7 +194,7 @@ mod tests {
         fs::write(&path, b"test media fingerprint").unwrap();
         let metadata = fs::metadata(&path).unwrap();
         let file = ProbeFile {
-            path: path.to_string_lossy().into(),
+            path: super::super::normalized_path_string(&path),
             expected_bytes: metadata.len() as i64,
             expected_modified_ms: super::super::file_modified_ms(&metadata),
         };
@@ -204,7 +204,7 @@ mod tests {
             "INSERT INTO library_tracks VALUES(?1,?2,'audio',NULL,?3,?4,1,7,8123)",
             params![
                 file.path,
-                root.to_string_lossy(),
+                super::super::normalized_path_string(&root),
                 file.expected_bytes,
                 file.expected_modified_ms
             ],
