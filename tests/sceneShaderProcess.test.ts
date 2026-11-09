@@ -89,6 +89,27 @@ test("scalar coercion preserves vector overloads and scalar-returning builtin ar
   assert.match(p, /alpha\(length\(color\)\)/);
 });
 
+test("a disabled VHS blend samples the original before evaluating the distortion", () => {
+  const shader = [
+    "uniform sampler2D g_Texture0;",
+    "uniform float g_NoiseAlpha;",
+    "varying vec4 v_TexCoord;",
+    "void main() {",
+    "  vec2 distortion = vec2(0.1);",
+    "  distortion *= g_NoiseAlpha;",
+    "  float vhsBlend = 1.0;",
+    "  vec4 orig = texSample2D(g_Texture0, v_TexCoord.xy + distortion * vhsBlend);",
+    "  vec4 albedo = vec4(1.0);",
+    "  gl_FragColor = mix(orig, albedo, g_NoiseAlpha * vhsBlend);",
+    "}",
+  ].join("\n");
+  const { source } = processWpeShader(shader, { stage: "fragment" });
+  assert.match(source, /void main\(\) \{\s+if \(g_NoiseAlpha == 0\.0\) \{\s+pc_fragColor = texSample2D\(g_Texture0, v_TexCoord\.xy\);\s+return;/);
+  assert.match(source, /pc_fragColor = mix\(orig,\s*albedo, vec4\(g_NoiseAlpha \* vhsBlend\)\);/);
+  const unrelated = shader.replace("distortion *= g_NoiseAlpha;", "distortion *= 1.0;");
+  assert.doesNotMatch(processWpeShader(unrelated, { stage: "fragment" }).source, /if \(g_NoiseAlpha == 0\.0\)/);
+});
+
 test("packed varying ABI preserves separate image and mask UV pairs", () => {
   const vertex = "out vec4 v_Uv;\nvoid main() { v_Uv.xy = vec2(0.1); v_Uv.zw = vec2(0.2); }";
   const fragment = "in vec2 v_Uv;\nvoid main() { vec4 image = texSample2D(g_Texture0, v_Uv); float mask = texSample2D(g_Texture1, v_Uv.zw).r; }";

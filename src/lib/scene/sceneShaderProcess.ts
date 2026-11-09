@@ -1845,6 +1845,24 @@ export function rewriteWpeAudioBarShapeUv(source: string) {
     );
 }
 
+function rewriteWpeVhsZeroBlend(source: string): string {
+  const scalesDistortion = /\bdistortion\s*\*=\s*g_NoiseAlpha\s*;/;
+  const samplesOriginal = /\bvec4\s+orig\s*=\s*texSample2D\(\s*g_Texture0\s*,\s*v_TexCoord\.xy\s*\+\s*distortion(?:\s*\*\s*vhsBlend)?\s*\)\s*;/;
+  const blendsOriginal = /\bgl_FragColor\s*=\s*mix\(\s*orig\s*,\s*albedo\s*,\s*g_NoiseAlpha\s*\*\s*vhsBlend\s*\)\s*;/;
+  if (![scalesDistortion, samplesOriginal, blendsOriginal].every((pattern) => pattern.test(source))) return source;
+
+  // At zero strength both the original UV displacement and the effect
+  // weight are zero. Skip the effect math so its intermediate samples
+  // cannot contaminate the disabled output.
+  return source.replace(/\bvoid\s+main\s*\(\s*\)\s*\{/, [
+    "$&",
+    "  if (g_NoiseAlpha == 0.0) {",
+    "    gl_FragColor = texSample2D(g_Texture0, v_TexCoord.xy);",
+    "    return;",
+    "  }",
+  ].join("\n"));
+}
+
 /**
  * Convert Wallpaper Engine shader source into GLSL 300 es. Never throws:
  * unrecoverable input yields an empty `source` plus diagnostics.
@@ -1865,7 +1883,10 @@ export function processWpeShader(source: string, options: ProcessWpeShaderOption
   const emitted = new Set<string>(["common.h"]);
   const expanded = expandIncludes(normalized, options.resolveInclude, diagnostics, 0, emitted);
   let body = normalizePreprocessorDirectiveSemicolons(sanitizePreprocessorNesting(stripGlslComments(expanded), diagnostics));
-  if (stage === "fragment") body = rewriteWpeAudioBarShapeUv(body);
+  if (stage === "fragment") {
+    body = rewriteWpeAudioBarShapeUv(body);
+    body = rewriteWpeVhsZeroBlend(body);
+  }
 
   // Desktop GLSL keyword mapping.
   if (stage === "vertex") {
