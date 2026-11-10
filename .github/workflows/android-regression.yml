@@ -30,6 +30,7 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: '1'
       CARGO_PROFILE_DEV_OPT_LEVEL: '1'
       JAVA_TOOL_OPTIONS: '-Dorg.gradle.workers.max=4'
+      ANDROID_DEBUG_APK: src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -67,11 +68,10 @@ jobs:
         run: ./gradlew --no-daemon :app:testArm64DebugUnitTest -x rustBuildArm64Debug
       - name: Verify package signature and 16 KiB ZIP alignment
         run: |
-          apk=src-tauri/gen/android/app/build/outputs/apk/arm64/debug/app-arm64-debug.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
-          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$ANDROID_DEBUG_APK"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 "$ANDROID_DEBUG_APK"
           mkdir -p android-build-evidence
-          sha256sum "$apk" > android-build-evidence/apk-sha256.txt
+          sha256sum "$ANDROID_DEBUG_APK" > android-build-evidence/apk-sha256.txt
           git rev-parse HEAD > android-build-evidence/source-commit.txt
           rustc --version > android-build-evidence/rust-version.txt
           # These are build/static checks. They do not certify device startup,
@@ -82,7 +82,7 @@ jobs:
         with:
           name: NanoMusic-android-arm64-debug-${{ github.sha }}
           path: |
-            src-tauri/gen/android/app/build/outputs/apk/arm64/debug/*.apk
+            ${{ env.ANDROID_DEBUG_APK }}
             src-tauri/gen/android/app/build/reports/tests/testArm64DebugUnitTest/
             src-tauri/gen/android/app/build/test-results/testArm64DebugUnitTest/
             android-build-evidence/

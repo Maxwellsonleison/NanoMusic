@@ -116,6 +116,16 @@
 /* Windows caption buttons float above the document without a separate title row. */
 .player-shell.is-windows .window-chrome { position: fixed; }
 .player-shell.is-windows .browse-shell { animation: none; }
+.player-shell.is-windows {
+  --mini-player-bottom: 24px;
+  --mini-player-height: 56px;
+}
+.player-shell.is-windows > .mini-player { bottom: var(--mini-player-bottom); height: var(--mini-player-height); }
+/* Give Windows browsing a scroll viewport that ends above the floating controls. */
+.player-shell.is-windows:has(> .mini-player) .browse-shell:not(.is-track-page) > .browse-content {
+  bottom: calc(var(--mini-player-bottom) + var(--mini-player-height) + 8px);
+  padding-bottom: 24px;
+}
 .player-shell.is-windows .is-track-page .browse-content { padding: 24px 52px 24px clamp(24px, 3.5vw, 48px); overflow: hidden; }
 .player-shell.is-windows:has(.mini-player) .is-track-page .browse-content { padding-bottom: 112px; }
 .player-shell.is-windows .is-track-page .list-page { display: flex; flex-direction: column; height: 100%; min-height: 0; max-width: none; }
@@ -158,6 +168,7 @@
   .browse-shell .media-card .cover { width: 48px; height: 48px; }
 }
 @media (max-width: 700px) {
+  .player-shell.is-windows { --mini-player-bottom: 76px; }
   .player-shell:not(.is-macos) .browse-content { padding: 24px 18px 145px; }
   .app-nav .nav-button { min-height: 40px; gap: 3px; }
   .app-nav .nav-label { font-size: 10px; text-align: center; }
