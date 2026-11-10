@@ -268,6 +268,18 @@ export const WPE_SCENE_COLOR_TRANSFER = `
   }
 `;
 
+/** The Workshop grading tool receives a display-space framebuffer and
+ * performs its own optional gamma conversion in the LINEAR permutation. */
+export function wpeDisplayColorGradingFragment(source: string) {
+  const read = /\bvec4\s+albedo\s*=\s*texSample2D\(g_Texture0,\s*v_TexCoord\.xy\s*\);/;
+  const write = /\bgl_FragColor\s*=\s*albedo\s*;/;
+  if (!source.includes("u_displayInitGamma") || !source.includes("u_channelMultiplier")
+    || !read.test(source) || !write.test(source)) return source;
+  return WPE_SCENE_COLOR_TRANSFER + source
+    .replace(read, (sample) => sample + "\n  albedo.rgb = wpeSceneEncodeSrgb(albedo.rgb);")
+    .replace(write, "gl_FragColor = vec4(wpeSceneDecodeSrgb(albedo.rgb), albedo.a);");
+}
+
 export function wpeDirectSceneOverlayFragment(source: string) {
   return source.replace(/\bvoid\s+main\s*\(/, "void wpeDrawOverlay(") + `
     ${WPE_SCENE_COLOR_TRANSFER}

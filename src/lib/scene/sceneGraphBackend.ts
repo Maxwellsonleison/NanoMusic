@@ -14,7 +14,7 @@ import type { RuntimeProperty } from "./sceneIr";
 import type { RenderExecutionEvent, RenderPassAdapter, SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRenderGraph.ts";
 import { createGraphRenderTarget, graphColorTargetType, graphTargetBytes, readGraphTargetRgba8, supportsGraphHalfFloat, wpeDisplayColorToLinear } from "./sceneColorBoundary.ts";
-import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, wpeActiveCodeReferencesIdentifier, wpeDirectSceneOverlayFragment, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
+import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, wpeActiveCodeReferencesIdentifier, wpeDirectSceneOverlayFragment, wpeDisplayColorGradingFragment, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
 import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
 import { evaluateWpeAudioConstant, silentSceneAudioFrame, wpeAudioSpectrum, wpeAudioConstantKind } from "./sceneAudioBridge.ts";
 import type { SceneAudioFrame, WpeAudioConstantState } from "./sceneAudioBridge.ts";
@@ -2097,7 +2097,11 @@ export class ResourceGraphBackend {
         this.wpeProgramErrors.set(pass.id, `shader-source-missing:${!vertexSource ? vertex : fragment}`);
         continue;
       }
-      const fragmentSource = pass.directSceneOverlay ? wpeDirectSceneOverlayFragment(authoredFragment) : authoredFragment;
+      const displayColorGrading = pass.geometry === "effect-quad" && pass.colorSpace === "linear"
+        && /(?:^|\/)effects\/color_grading$/i.test(pass.sourceShader ?? "");
+      let fragmentSource = authoredFragment;
+      if (pass.directSceneOverlay) fragmentSource = wpeDirectSceneOverlayFragment(authoredFragment);
+      else if (displayColorGrading) fragmentSource = wpeDisplayColorGradingFragment(authoredFragment);
       const resolveInclude = (name: string) => sourceCache.get(name.replaceAll("\\", "/").toLowerCase()) ?? null;
       const configuredCombos = Array.isArray(pass.combos) ? {} : pass.combos;
       // Compile-time combos must be identical across stages. In-file [COMBO]
@@ -2221,7 +2225,8 @@ export class ResourceGraphBackend {
         this.debugStates.push({ passId: pass.id, varyingAbi: varyingAbi.mismatches });
       }
       const key = `${vertex}\u0000${fragment}\u0000${JSON.stringify(effectiveCombos)}`;
-      const programKey = pass.directSceneOverlay ? `${key}\u0000directSceneOverlay` : key;
+      const fragmentDomain = pass.directSceneOverlay ? "direct-overlay" : displayColorGrading ? "display-grading" : "authored";
+      const programKey = `${key}\u0000${fragmentDomain}`;
       const cached = this.wpeProgramsByKey.get(programKey);
       if (cached) {
         this.wpeProgramByPass.set(pass.id, cached);
@@ -3937,6 +3942,11 @@ export class ResourceGraphBackend {
             const atlas = this.host.nodeTexture(pass.nodeId) ?? inputChain.texture;
             scale.copy(atlas.repeat); offset.copy(atlas.offset);
             offset.y += scale.y; scale.y *= -1;
+          } else if (inputChain.texture.isRenderTargetTexture && pass.inputDomain === "puppet-atlas") {
+            // These passes sample the MDL sheet and its masks from the top.
+            // Publish the usual bottom-left raster for the final mesh draw.
+            scale.y = -1;
+            offset.y = 1;
           }
           this.drawFullscreen(this.blitMaterial, target, true);
           this.chainByResource.set(pass.output, { ...inputChain, texture: target.texture });

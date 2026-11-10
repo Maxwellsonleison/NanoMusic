@@ -1097,9 +1097,7 @@ export class SceneRuntime {
   private readonly pointerFrameCurrent = new THREE.Vector2();
   private readonly pointerFramePrevious = new THREE.Vector2();
   private pointerInsideCanvas = false;
-  /** Parsed scene-wide camera-parallax controls.  They are intentionally
-   * retained before projection is enabled so native matrix evidence can set
-   * the formula rather than a scene-specific pixel offset. */
+  private readonly cameraParallaxOffset = new THREE.Vector2();
   private cameraParallax: SceneCameraParallaxIR = {
     enabled: { kind: "constant", value: false },
     amount: { kind: "constant", value: 0 },
@@ -1317,6 +1315,7 @@ export class SceneRuntime {
     this.ambientColor = ir.ambientColor;
     this.particleEnvironment = ir.particleEnvironment;
     this.cameraParallax = ir.cameraParallax;
+    this.cameraParallaxOffset.set(0, 0);
     this.cameraShake = ir.cameraShake;
     this.userPropertyValues = { ...ir.userPropertyValues };
     this.legacyLutPassByNode.clear();
@@ -4003,6 +4002,7 @@ export class SceneRuntime {
       );
     }
     this.pointerFrameTime = undefined;
+    this.updateCameraParallax(0, true);
     this.applyFrame();
     this.render(true);
     return this.getTraceSnapshot().cameraParallax;
@@ -4365,6 +4365,7 @@ export class SceneRuntime {
    * repeated baseline capture reproduces within tolerance.
    */
   resetSimulationState() {
+    this.cameraParallaxOffset.set(0, 0);
     this.elapsedSeconds = 0;
     this.particleSimulationRemainderSeconds = 0;
     this.pointerFrameTime = undefined;
@@ -5135,6 +5136,32 @@ export class SceneRuntime {
     }
   }
 
+  private updateCameraParallax(deltaSeconds: number, absoluteTimeTick: boolean) {
+    const read = <T,>(property: RuntimeProperty<T>) => evaluateProperty(property, this.elapsedSeconds, this.userPropertyValues);
+    if (!read(this.cameraParallax.enabled)) {
+      this.cameraParallaxOffset.set(0, 0);
+      return;
+    }
+    const strength = this.pointerActive ? read(this.cameraParallax.amount) * read(this.cameraParallax.mouseInfluence) : 0;
+    const x = (this.pointerScreen.x - this.designSize[0] * 0.5) * strength;
+    const y = (this.designSize[1] * 0.5 - this.pointerScreen.y) * strength;
+    const delay = read(this.cameraParallax.delay);
+    if (absoluteTimeTick || delay <= 0) {
+      this.cameraParallaxOffset.set(x, y);
+      return;
+    }
+    const blend = -Math.expm1(-Math.max(0, deltaSeconds) / delay);
+    this.cameraParallaxOffset.x += (x - this.cameraParallaxOffset.x) * blend;
+    this.cameraParallaxOffset.y += (y - this.cameraParallaxOffset.y) * blend;
+  }
+
+  private applyLayerParallax(position: THREE.Vector3, source: { parentId?: string; parallaxDepth?: readonly [number, number] }) {
+    // A Puppet and its attached pieces share its root displacement.
+    if (source.parentId || !source.parallaxDepth) return;
+    position.x -= this.cameraParallaxOffset.x * source.parallaxDepth[0];
+    position.y -= this.cameraParallaxOffset.y * source.parallaxDepth[1];
+  }
+
   private applyFrame(deltaSeconds = 0, absoluteTimeTick = false) {
     if (this.disposed || !this.loadReady) return;
     this.commitMediaFrame();
@@ -5172,6 +5199,7 @@ export class SceneRuntime {
     // once here moves the body Puppet, every attachment, and ordinary layers
     // coherently without contaminating any authored local/attachment matrix.
     this.updateSceneCameraProjection();
+    this.updateCameraParallax(deltaSeconds, absoluteTimeTick);
     this.syncSceneScriptNodeHosts();
     this.scriptCore.advance(
       this.frameSnapshot.runtimeSeconds,
@@ -5192,6 +5220,7 @@ export class SceneRuntime {
         evaluateProperty(source.visible, this.elapsedSeconds, this.userPropertyValues),
       );
       runtimeGroup.root.position.set(position[0], position[1], position[2]);
+      this.applyLayerParallax(runtimeGroup.root.position, source);
       runtimeGroup.root.scale.set(scale[0], scale[1], scale[2]);
       runtimeGroup.root.rotation.set(...wallpaperSceneEulerRadians(rotation));
       runtimeGroup.root.updateMatrix();
@@ -5231,6 +5260,7 @@ export class SceneRuntime {
       const lutVisible = legacySceneCompositeLutVisible(lutPass, this.elapsedSeconds, this.userPropertyValues);
       runtimeNode.root.visible = nodeVisible && lutVisible;
       runtimeNode.root.position.set(position[0], position[1], position[2]);
+      this.applyLayerParallax(runtimeNode.root.position, node);
       runtimeNode.root.scale.set(scale[0], scale[1], scale[2]);
       runtimeNode.root.rotation.set(...wallpaperSceneEulerRadians(rotation));
       if (runtimeNode.mesh.material instanceof THREE.MeshBasicMaterial) {
@@ -5337,6 +5367,7 @@ export class SceneRuntime {
       const anchorPlacement = imageAnchorPlacement(node, node.size, this.macMediaCompatibility);
       const anchorOffset = anchorPlacement.rootOffset;
       runtimeNode.root.position.set(position[0] + anchorOffset[0] + offsetX, position[1] + anchorOffset[1] + offsetY, position[2]);
+      this.applyLayerParallax(runtimeNode.root.position, node);
       runtimeNode.root.scale.set(scale[0] * scaleMultiplier, scale[1] * scaleMultiplier, scale[2]);
       const authoredRotation = wallpaperSceneEulerRadians(rotation);
       runtimeNode.root.rotation.set(
@@ -5502,6 +5533,7 @@ export class SceneRuntime {
       const scale = evaluateProperty(runtimeParticle.source.scale, this.elapsedSeconds, this.userPropertyValues);
       const rotation = evaluateProperty(runtimeParticle.source.rotation, this.elapsedSeconds, this.userPropertyValues);
       runtimeParticle.points.position.set(position[0], position[1], position[2]);
+      this.applyLayerParallax(runtimeParticle.points.position, runtimeParticle.source);
       runtimeParticle.points.scale.set(scale[0], scale[1], scale[2]);
       runtimeParticle.points.rotation.set(...wallpaperSceneEulerRadians(rotation));
       if (runtimeParticle.source.preset.orientation?.worldSpace) {

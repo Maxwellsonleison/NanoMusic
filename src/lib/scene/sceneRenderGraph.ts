@@ -987,6 +987,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
         samplers: [],
         combos: [],
         constants: { nodeSize: node.size },
+        ...(puppetAtlasEffects ? { inputDomain: "puppet-atlas" as const } : {}),
         blend: "disabled",
         clear: [0, 0, 0, 0],
         geometry: "layer",

@@ -501,6 +501,7 @@ test("a painted Puppet opacity mask executes in atlas space before mesh parts ov
   const final = graph.passes.find((pass) => pass.kind === "final-composite");
   assert.ok(effect?.output);
   assert.equal(effect.inputDomain, "puppet-atlas");
+  assert.equal(raster?.inputDomain, "puppet-atlas");
   assert.equal(raster?.inputs[0], effect.output);
   assert.equal(final?.inputs[0], raster?.output);
   assert.equal(graph.diagnostics.some((diagnostic) => diagnostic.code === "RenderGraphInputMissing"), false);

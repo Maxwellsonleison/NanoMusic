@@ -381,6 +381,7 @@ export type SolidLayerNodeIR = {
   id: string;
   name?: string;
   parentId?: string;
+  parallaxDepth?: [number, number];
   visible: RuntimeProperty<boolean>;
   position: RuntimeProperty<[number, number, number]>;
   scale: RuntimeProperty<[number, number, number]>;
@@ -403,6 +404,7 @@ export type SceneCompositeNodeIR = {
   id: string;
   name?: string;
   parentId?: string;
+  parallaxDepth?: [number, number];
   capture: "region" | "project";
   directLightShaft?: {
     constants: Record<string, unknown>;
@@ -3054,6 +3056,7 @@ export function parseSceneIr(
         parentId,
         visible: runtimeProperty(object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
         position,
+        parallaxDepth: fullscreen ? [0, 0] as [number, number] : vec2(object.parallaxDepth, [0, 0]),
         scale: runtimeProperty(object.scale, [1, 1, 1], vec3),
         rotation: runtimeProperty(object.angles ?? object.rotation, [0, 0, 0], vec3),
         opacity: runtimeProperty(object.alpha ?? object.opacity, 1, (value, fallback) => finite(value, fallback)),
