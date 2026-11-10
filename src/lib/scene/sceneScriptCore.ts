@@ -1729,7 +1729,7 @@ export class SceneScriptCoreRuntime {
     this.latestFrameTimeSeconds = effectiveFrameTime;
     this.latestDate = new Date(date.getTime());
     const vmAudioBuffers = createVmAudioBuffers(audioFrame, audioGain);
-    if (this.modelScripts) { this.modelScripts.advance(safeRuntime, safeFrameTime, vmAudioBuffers, {cursorWorldPosition: this.cursorWorldPosition, cursorScreenPosition: this.cursorScreenPosition}, this.userPropertyValues); return; }
+    if (this.modelScripts) { this.modelScripts.advance(safeRuntime, safeFrameTime, vmAudioBuffers, {cursorWorldPosition: this.cursorWorldPosition, cursorScreenPosition: this.cursorScreenPosition}, this.userPropertyValues, date); return; }
     for (const entry of this.entries.values()) this.resetTimelineFrameBase(entry, effectiveRuntime);
     for (const entry of this.entries.values()) {
       if (entry.mode === "media-event-vm" && entry.mediaUpdatePolicy === "snapshot") continue;

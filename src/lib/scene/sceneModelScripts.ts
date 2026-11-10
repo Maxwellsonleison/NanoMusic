@@ -30,6 +30,24 @@ const safeOutput = (value:unknown, depth=0):boolean => depth<8 && (value===null 
 
 // This source runs exclusively inside a bounded QuickJS WASM heap. It has no
 // browser globals, network, filesystem, Tauri handles, or host eval capability.
+const CAPTURE_PRELUDE = String.raw`
+let modelWallClock = 0;
+const NativeDate = Date;
+const captureDate = new Proxy(NativeDate, {
+  apply: () => new NativeDate(modelWallClock).toString(),
+  construct: (target, args, type) => Reflect.construct(target, args.length ? args : [modelWallClock], type),
+  get: (target, key, receiver) => key === "now" ? () => modelWallClock : Reflect.get(target, key, receiver),
+});
+globalThis.Date = captureDate;
+Object.defineProperty(NativeDate.prototype, "constructor", { value: captureDate, writable: true, configurable: true });
+let captureRandomState = 0x9e3779b9;
+Math.random = () => {
+  captureRandomState ^= captureRandomState << 13;
+  captureRandomState ^= captureRandomState >>> 17;
+  captureRandomState ^= captureRandomState << 5;
+  return (captureRandomState >>> 0) / 0x100000000;
+};`;
+
 const PRELUDE = String.raw`
 class Vec3 {
  constructor(x=0,y=x,z=x){if(typeof x==='object'){this.x=x.x??x[0]??0;this.y=x.y??x[1]??0;this.z=x.z??x[2]??0}else{this.x=x;this.y=y;this.z=z}}
@@ -65,6 +83,8 @@ export class SceneModelScripts {
   private readonly rawLayers: Record<string, unknown>[];
   private runtime?: QuickJSRuntime;
   private context?: QuickJSContext;
+  private size: readonly number[] = [];
+  private captureClock = false;
   private dynamicBuffer?:QuickJSHandle;
   private deadline=0;
   private poses: Record<string,Record<string,unknown>>={};
@@ -102,7 +122,36 @@ export class SceneModelScripts {
     const module=await newQuickJSWASMModuleFromVariant(wasmLocation?newVariant(RELEASE_SYNC,{wasmLocation}):RELEASE_SYNC);
     this.runtime=module.newRuntime();this.runtime.setMemoryLimit(48*1024*1024);this.runtime.setMaxStackSize(512*1024);
     this.runtime.setInterruptHandler(()=>performance.now()>this.deadline);
-    this.context=this.runtime.newContext();this.run(PRELUDE,100);
+    this.size = [...size];
+    this.openContext(users);
+  }
+
+  /** A fresh guest realm resets module closures, shared state and dynamic layers. */
+  rewind(users: Readonly<Record<string, unknown>>, epochMs: number) {
+    if (!this.runtime) return;
+    this.closeContext();
+    this.poses = {};
+    this.dynamic.length = 0;
+    this.faults = [];
+    this.sharedValues = {};
+    this.fatal = undefined;
+    this.previousTime = undefined;
+    this.pointerJson = '';
+    this.pressed = undefined;
+    this.hovered = undefined;
+    this.inputDirty = false;
+    for (const binding of this.bindings) {
+      if (binding.property?.kind === 'script') binding.property.defaultValue = binding.initial;
+    }
+    this.openContext(users, epochMs);
+  }
+
+  private openContext(users: Readonly<Record<string, unknown>>, epochMs?: number) {
+    this.context = this.runtime!.newContext();
+    this.run(PRELUDE, 100);
+    this.captureClock = epochMs !== undefined;
+    if (this.captureClock) this.run(CAPTURE_PRELUDE + "modelWallClock=" + encode(epochMs), 100);
+    const size = this.size;
     this.dynamicBuffer=this.context.getProp(this.context.global,"__modelDynamicBuffer");
     this.run(`engine.canvasSize=new Vec2(${size[0]},${size[1]});engine.screenResolution=engine.canvasSize;`);
     for(const object of this.rawLayers){const id=String(object.id);const props:Record<string,unknown>={id,name:object.name,origin:[0,0,0],angles:[0,0,0],scale:[1,1,1],color:[1,1,1],alpha:1,visible:true,size:[1,1]};for(const key of Object.keys(props))if(object[key]!==undefined)props[key]=decodeRaw(object[key],key);if(Array.isArray(props.angles))props.angles=props.angles.map(x=>Number(x)*180/Math.PI);
@@ -139,7 +188,7 @@ export class SceneModelScripts {
     for(const[k,value]of Object.entries(raw?.scriptproperties??{}))props[k]=userValue(value,k,users);
     return props;
   }
-  advance(time:number,delta:number,audio:unknown,pointer:unknown,users:Readonly<Record<string,unknown>>) {
+  advance(time:number,delta:number,audio:unknown,pointer:unknown,users:Readonly<Record<string,unknown>>, date?: Date) {
     if(!this.context)return;
     const pointerJson=encode(pointer);
     if(!this.inputDirty&&this.previousTime===time&&this.usersJson===encode(users)&&this.pointerJson===pointerJson)return;
@@ -149,7 +198,8 @@ export class SceneModelScripts {
     const start=performance.now();
     const updates:Record<string,Record<string,unknown>>={};for(const object of this.rawLayers)for(const[key,value]of Object.entries(object)){if(value&&typeof value==='object'&&'user'in value&&!('script'in value)){(updates[String(object.id)]??={})[key]=userValue(value,key,users)}}
     const nextUsers=encode(users), changed=nextUsers!==this.usersJson;this.usersJson=nextUsers;
-    const result=this.run(`engine.runtime=${time};engine.frametime=${delta};Object.assign(input,Object.fromEntries(Object.entries(${encode(pointer)}).map(([k,v])=>[k,vector(v)])));for(const[id,props]of Object.entries(${encode(updates)}))for(const[k,v]of Object.entries(props))layers[id][k]=vector(v);for(const[k,v]of Object.entries(${encode(audio)})){const target=engine.registerAudioBuffers(+k);for(const key of ['left','right','average'])target[key].splice(0,target[key].length,...v[key])}${changed?`modules.forEach((m,i)=>{if(m.scriptProperties)assignProps(m.scriptProperties,${encode(this.bindings.map(b=>this.bindingProperties(b,users)))}[i]);if(m.applyUserProperties)m.applyUserProperties(${nextUsers})});`:''}for(const m of modules){if(m.error)continue;try{if(m.update){const value=m.update(m.value);if(value!==undefined)m.value=m.width&&typeof value==='number'?new (m.width===2?Vec2:m.width===4?Vec4:Vec3)(value):value}if(m.path in layers[m.node])layers[m.node][m.path]=m.value}catch(e){m.error=String(e)}}snapshot()`,80);
+    const clock = this.captureClock && date ? "modelWallClock=" + encode(date.getTime()) + ";" : "";
+    const result=this.run(`${clock}engine.runtime=${time};engine.frametime=${delta};Object.assign(input,Object.fromEntries(Object.entries(${encode(pointer)}).map(([k,v])=>[k,vector(v)])));for(const[id,props]of Object.entries(${encode(updates)}))for(const[k,v]of Object.entries(props))layers[id][k]=vector(v);for(const[k,v]of Object.entries(${encode(audio)})){const target=engine.registerAudioBuffers(+k);for(const key of ['left','right','average'])target[key].splice(0,target[key].length,...v[key])}${changed?`modules.forEach((m,i)=>{if(m.scriptProperties)assignProps(m.scriptProperties,${encode(this.bindings.map(b=>this.bindingProperties(b,users)))}[i]);if(m.applyUserProperties)m.applyUserProperties(${nextUsers})});`:''}for(const m of modules){if(m.error)continue;try{if(m.update){const value=m.update(m.value);if(value!==undefined)m.value=m.width&&typeof value==='number'?new (m.width===2?Vec2:m.width===4?Vec4:Vec3)(value):value}if(m.path in layers[m.node])layers[m.node][m.path]=m.value}catch(e){m.error=String(e)}}snapshot()`,80);
     const executedAt=performance.now();
     if(typeof result!=='string'||result.length>3*1024*1024)throw Error('Model script output size exceeded');
     const state=JSON.parse(result);this.poses=state.layers;if(!Number.isInteger(state.dynamicCount)||state.dynamicCount<0||state.dynamicCount>2048)throw Error('Dynamic layer capacity exceeded');
@@ -208,5 +258,17 @@ export class SceneModelScripts {
     };
   }
   snapshot(){return {backend:'quickjs-wasm',fatal:this.fatal,framePhases:Object.fromEntries((['vmMs','outputMs','validationMs']as const).map(key=>[key,this.phaseTimes.reduce((sum,p)=>sum+p[key],0)/Math.max(1,this.phaseTimes.length)])),frameTiming:{meanMs:this.frameTimes.reduce((a,b)=>a+b,0)/Math.max(1,this.frameTimes.length),peakMs:Math.max(0,...this.frameTimes),samples:this.frameTimes.length},shared:this.sharedValues,bindings:this.bindings.length,faults:this.faults,frameMs:this.elapsedMs,dynamicLayers:this.dynamic.length,memoryBytes:this.runtime?.computeMemoryUsage().consume(v=>this.context!.dump(v))};}
-  dispose(){for(const b of this.bindings)if(b.property?.kind==='script')b.property.scriptMapped=false;this.dynamicBuffer?.dispose();this.dynamicBuffer=undefined;this.context?.dispose();this.runtime?.dispose();this.context=undefined;this.runtime=undefined;}
+  private closeContext() {
+    this.dynamicBuffer?.dispose();
+    this.dynamicBuffer = undefined;
+    this.context?.dispose();
+    this.context = undefined;
+  }
+
+  dispose() {
+    for (const binding of this.bindings) if (binding.property?.kind === 'script') binding.property.scriptMapped = false;
+    this.closeContext();
+    this.runtime?.dispose();
+    this.runtime = undefined;
+  }
 }

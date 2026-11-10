@@ -44,3 +44,47 @@ test("binary trail output still rejects nonfinite and oversized vectors",async()
     try{vm.register('1',['alpha'],property);await vm.initialize([1,1],{});assert.throws(()=>vm.advance(1,.01,{}, {},{}),/Invalid dynamic layer mutation/);}finally{vm.dispose();}
   }
 });
+
+test("model capture rewind restores module state, clock, random stream and dynamic layers", async () => {
+  const epoch = Date.UTC(2024, 0, 2, 4);
+  const source = `
+    let updates = 0;
+    const initializedAt = new Date().getTime();
+    export function update() {
+      shared.updates = ++updates;
+      shared.wallClock = Date.now();
+      shared.initializedAt = initializedAt;
+      shared.explicitDate = new Date(123).getTime();
+      shared.dateMatches = Date() === new Date().toString() ? 1 : 0;
+      shared.random = Math.random();
+      thisScene.createLayer({image: 'models/ta.json', origin: new Vec3(updates, 0, 0)});
+      return updates;
+    }
+  `;
+  const property: RuntimeProperty<number> = { kind: "script", defaultValue: 0, scriptRef: source };
+  const vm = new SceneModelScripts([{ id: 1 }]);
+  try {
+    vm.register("1", ["alpha"], property);
+    await vm.initialize([1, 1], {});
+    vm.rewind({}, epoch);
+    vm.advance(0, 0, {}, {}, {}, new Date(epoch));
+    const first = vm.snapshot().shared;
+    assert.equal(first.wallClock, epoch);
+    assert.equal(first.initializedAt, epoch);
+    assert.equal(first.explicitDate, 123);
+    assert.equal(first.dateMatches, 1);
+    vm.advance(1, 0.1, {}, {}, {}, new Date(epoch + 1000));
+    assert.equal(vm.snapshot().shared.wallClock, epoch + 1000);
+    assert.notEqual(vm.snapshot().shared.random, first.random);
+    assert.equal(vm.dynamicLayers.length, 2);
+    vm.rewind({}, epoch);
+    assert.equal(vm.dynamicLayers.length, 0);
+    assert.equal(property.defaultValue, 0);
+    vm.advance(0, 0, {}, {}, {}, new Date(epoch));
+    assert.deepEqual(vm.snapshot().shared, first);
+    assert.deepEqual(vm.dynamicLayers.map(layer => layer.origin), [[1, 0, 0]]);
+    assert.equal(vm.bindingCount, 1);
+  } finally {
+    vm.dispose();
+  }
+});

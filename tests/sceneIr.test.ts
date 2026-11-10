@@ -2583,3 +2583,51 @@ test("unsupported particles explain resource and renderer limits while perspecti
   assert.ok(ir.diagnostics.some((d) => d.nodeId === "depth" && d.code === "ParticlePerspectiveProjectionApproximated"));
   assert.equal(ir.nodes.find((n) => n.id === "depth")?.kind, "particle");
 });
+
+test("admits the stock matte emissive plate and preserves its sparse sampler slots", () => {
+  const albedo = { path: "materials/sky.tex", slot: "pass0[0]" };
+  const mask = { path: "materials/sky-mask.tex", slot: "pass0[2]" };
+  const pass = {
+    index: 0, shader: "genericimage4", blendMode: "translucent",
+    textures: [albedo, mask], combos: { LIGHTING: 1 },
+    constants: { roughness: 1, emissivecolor: "1 0.5 0.25", emissivebrightness: { user: "glow", value: 2 } },
+  };
+  const fixture = {
+    assets: [albedo, mask].map(({ path }) => ({ path, texture: { channelLayout: "rgba", width: 256, height: 128 } })),
+    dependencies: {
+      nodes: [{ id: "sky", materials: ["materials/sky.json"] }],
+      materials: [{
+        path: "materials/sky.json", blendMode: "translucent", textures: pass.textures,
+        shaders: [{ path: "shaders/genericimage4.frag", source: "builtin", role: "layer-required" }],
+        passes: [pass],
+      }],
+    },
+  };
+  const source = { general: { hdr: true }, objects: [{
+    id: "sky", image: "models/sky.json", colorBlendMode: 31,
+    visible: { user: { name: "preset", condition: "1" }, value: false },
+  }] };
+  const project = { glow: { value: 0.4 }, preset: { value: "1" } };
+  const ir = parseSceneIr(source, fixture as never, {}, project);
+  assert.equal(ir.nodes[0]?.kind, "unsupported", "unopted-in paths keep the prior policy");
+
+  const enabled = parseSceneIr(source, fixture as never, {}, project, { standaloneModels: true });
+  const node = enabled.nodes[0];
+  assert.equal(node?.kind, "image");
+  assert.ok(node?.kind === "image");
+  assert.equal(evaluateProperty(node.visible), false);
+  assert.equal(evaluateProperty(node.visible, 0, { preset: "2" }), false);
+  assert.equal(evaluateProperty(node.visible, 0, { preset: "1" }), true);
+  const graph = compileRenderGraph(enabled, fixture as never);
+  const base = graph.passes.find(p => p.id === "pass:sky:base");
+  assert.deepEqual(base?.samplers.map(s => [s.name, s.colorSpace]), [["g_Texture0", "srgb"], ["g_Texture2", "data"]]);
+  assert.deepEqual(base?.emissiveBase?.color, [1, 0.5, 0.25]);
+  assert.equal(base?.emissiveBase?.hdr, true);
+  assert.equal(evaluateProperty(base!.emissiveBase!.brightness, 0, enabled.userPropertyValues), 0.4);
+  assert.ok(graph.passes.some(p => p.kind === "color-blend" && p.colorBlendMode === 31));
+  assert.ok(enabled.diagnostics.some(d => d.code === "GenericImage4DirectLightingApproximated"));
+
+  mask.slot = "pass0[1]";
+  const unsupported = parseSceneIr(source, fixture as never, {}, project, { standaloneModels: true });
+  assert.equal(unsupported.nodes[0]?.kind, "unsupported", "a normal-map slot cannot be reused as an emissive mask");
+});

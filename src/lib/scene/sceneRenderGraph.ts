@@ -110,6 +110,7 @@ export type RenderPassIR = {
   sceneColorInput?: string;
   /** Wallpaper Engine image-level BLENDMODE combo, when present. */
   colorBlendMode?: number;
+  emissiveBase?: ImageNodeIR["emissiveBase"];
   colorSpace: RenderColorSpace;
   alphaMode: string;
   supported: boolean;
@@ -827,21 +828,22 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
       // the node's external image resource; auxiliary package textures are
       // resolved by their declared path at material preparation time.
       const baseSamplers = sourcePass?.textures.length
-        ? bindSceneMediaSamplers(sourcePass.textures, sourcePass.userTextures, options.mediaTextures === true).map((sampler, samplerIndex) => {
+        ? bindSceneMediaSamplers(sourcePass.textures, sourcePass.userTextures, options.mediaTextures === true).map((sampler, fallbackIndex) => {
+          const slot = samplerIndex(sampler.slot, fallbackIndex);
           const samplerTexture = textureByPath.get(sampler.path.toLocaleLowerCase())?.texture;
           return {
-            name: `g_Texture${samplerIndex}`,
+            name: `g_Texture${slot}`,
             textureId: sampler.path,
             ...(sampler.systemTexture ? { systemTexture: sampler.systemTexture } : {}),
             // Auxiliary slots in genericimage2/4 LIGHTING and REFLECTION are
             // data candidates.  A future native-witnessed executor determines
             // their exact semantic role; they must never be displayed as sRGB
             // colour layers merely because a package descriptor says RGBA.
-            colorSpace: pbrAuxiliarySamplers && samplerIndex > 0
+            colorSpace: pbrAuxiliarySamplers && slot > 0
               ? "data"
               : colorSpace(sourcePass.colorSpace ?? samplerTexture?.colorSpace, samplerTexture?.channelLayout),
             alphaMode: samplerTexture?.alphaMode ?? "straight",
-            uvScale: samplerIndex === 0
+            uvScale: slot === 0
               ? nodeBaseTextureUvScale(node, samplerTexture)
               : textureUvScale(samplerTexture),
           };
@@ -854,6 +856,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
       addPass({
         id: `pass:${node.id}:base`, nodeId: node.id, kind: baseShaderPaths ? "wpe-shader" : texture?.embeddedMime === "video/mp4" ? "video-texture" : "base-texture", inputs: [input], output: baseOutput,
         samplers: baseSamplers,
+        ...(node.emissiveBase ? { emissiveBase: node.emissiveBase } : {}),
         combos: sourcePass?.combos ?? [], constants: sourcePass?.constants ?? {}, blend: sourcePass?.blendMode ?? node.blendMode,
         clear: sourcePass?.clear ?? false, target: sourcePass?.target, input: sourcePass?.input, sourceMaterialPath: material?.path, sourceShader: sourcePass?.shader,
         ...(baseShaderPaths ? { sourceShaderPaths: baseShaderPaths, sceneColorInput: sceneColor } : {}),

@@ -1013,6 +1013,40 @@ export class ResourceGraphBackend {
    * at the final-composite boundary. They preserve the base-material ABI while the
    * graph still owns every effect/FBO pass that produced their uMap. */
   private readonly graphBaseLayerMaterials = new Map<string, THREE.ShaderMaterial>();
+  private readonly emissiveBaseByNode = new Map<string, RenderPassIR>();
+  private readonly emissiveBaseMaterial = new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: null }, uMask: { value: null },
+      uUvRepeat: { value: new THREE.Vector2(1, 1) }, uUvOffset: { value: new THREE.Vector2() },
+      uMaskScale: { value: new THREE.Vector2(1, 1) },
+      uTint: { value: new THREE.Color(1, 1, 1) }, uOpacity: { value: 1 },
+      uEmissiveColor: { value: new THREE.Vector3(1, 1, 1) }, uEmissiveBrightness: { value: 1 },
+      uAmbient: { value: new THREE.Vector3() }, uHdr: { value: false },
+    },
+    vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `
+      varying vec2 vUv;
+      uniform sampler2D uMap, uMask;
+      uniform vec2 uUvRepeat, uUvOffset, uMaskScale;
+      uniform vec3 uTint, uEmissiveColor, uAmbient;
+      uniform float uOpacity, uEmissiveBrightness;
+      uniform bool uHdr;
+      void main() {
+        vec4 base = texture2D(uMap, vUv * uUvRepeat + uUvOffset) * vec4(uTint, uOpacity);
+        float mask = texture2D(uMask, vUv * uMaskScale).a;
+        vec3 emissive = uEmissiveColor * base.rgb * (mask * uEmissiveBrightness);
+        vec3 color = uAmbient * base.rgb + emissive;
+        if (uHdr) {
+          float lightLength = length(emissive);
+          float overbright = clamp(lightLength - 2.0, 0.0, 1.0) * 0.5 / max(0.01, lightLength);
+          color = clamp(color, 0.0, 1.0) + emissive * overbright;
+          color += uEmissiveColor * color * max(0.0, mask * (uEmissiveBrightness - 1.0));
+        }
+        gl_FragColor = vec4(color, base.a);
+      }
+    `,
+    transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+  });
   private readonly particleScene = new THREE.Scene();
   private readonly particlePoints = new Map<string, THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>>();
   private readonly targetPool = new Map<string, THREE.WebGLRenderTarget[]>();
@@ -1349,6 +1383,24 @@ export class ResourceGraphBackend {
     sourceMaterial: THREE.Material,
     texture: THREE.Texture,
   ): THREE.Material {
+    const basePass = this.emissiveBaseByNode.get(nodeId);
+    const emissive = basePass?.emissiveBase;
+    if (basePass && emissive) {
+      const material = this.emissiveBaseMaterial;
+      const uniforms = material.uniforms;
+      const mask = basePass.samplers.find(sampler => sampler.name === "g_Texture2")!;
+      const uv = this.baseTextureUvTransform(nodeId, texture, basePass);
+      uniforms.uMap.value = texture;
+      uniforms.uMask.value = this.samplerTextures.get(mask.textureId.toLowerCase()) ?? null;
+      uniforms.uUvRepeat.value.copy(uv.scale);
+      uniforms.uUvOffset.value.copy(uv.offset);
+      uniforms.uMaskScale.value.fromArray(mask.uvScale ?? [1, 1]);
+      uniforms.uEmissiveColor.value.fromArray(emissive.color);
+      uniforms.uEmissiveBrightness.value = Math.max(0, this.evaluateConstant(emissive.brightness, 1));
+      uniforms.uAmbient.value.fromArray(this.host.sceneAmbientColor?.() ?? [0, 0, 0]);
+      uniforms.uHdr.value = emissive.hdr;
+      return material;
+    }
     if (sourceMaterial instanceof THREE.ShaderMaterial && sourceMaterial.userData.sceneBaseMaterial === true) {
       let material = this.graphBaseLayerMaterials.get(nodeId);
       if (!material || material.vertexShader !== sourceMaterial.vertexShader || material.fragmentShader !== sourceMaterial.fragmentShader) {
@@ -1636,6 +1688,7 @@ export class ResourceGraphBackend {
     this.puppetRasterBoundsByOutput.clear();
     this.proceduralSceneCompositeByOutput.clear();
     this.lightingProfileByNode.clear();
+    this.emissiveBaseByNode.clear();
     this.wpeProgramByPass.clear();
     this.wpeProgramErrors.clear();
     this.validatedWpePasses.clear();
@@ -1681,6 +1734,7 @@ export class ResourceGraphBackend {
       if (pass.output) this.passByOutput.set(pass.output, pass);
       if ((pass.kind === "base-texture" || pass.kind === "video-texture") && pass.nodeId) {
         this.lightingProfileByNode.set(pass.nodeId, genericImageLightingProfile(pass));
+        if (pass.emissiveBase) this.emissiveBaseByNode.set(pass.nodeId, pass);
         if (pass.output) this.baseOutputByNode.set(pass.nodeId, pass.output);
       }
     }
@@ -2153,6 +2207,7 @@ export class ResourceGraphBackend {
       this.colorBlendMaterial, this.solidMaterial, this.convertMaterial, this.lutMaterial]) {
       warmup.add(new THREE.Mesh(this.quad, material));
     }
+    if (this.emissiveBaseByNode.size) warmup.add(new THREE.Mesh(this.quad, this.emissiveBaseMaterial));
     const originalMap = this.layerMaterial.map;
     const instances: THREE.InstancedMesh[] = [];
     for (const nodeId of new Set(this.demandGraph?.passes.flatMap(pass => pass.nodeId ? [pass.nodeId] : []))) {
@@ -3782,6 +3837,11 @@ export class ResourceGraphBackend {
           record({ error: "texture-missing", inputTexture: this.textureInfo(handleTexture(inputs[0])) });
           return;
         }
+        const emissiveMask = pass.emissiveBase ? pass.samplers.find(sampler => sampler.name === "g_Texture2") : undefined;
+        if (pass.emissiveBase && (!emissiveMask || !this.samplerTextures.has(emissiveMask.textureId.toLowerCase()))) {
+          record({ error: "genericimage4-emissive-mask-missing" });
+          return;
+        }
         if (pass.nodeId && this.nodeLocalBaseOutputs.has(pass.output)) {
           const uv = this.baseTextureUvTransform(pass.nodeId, texture, pass);
           this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(texture, target, pass.id);
@@ -3803,7 +3863,7 @@ export class ResourceGraphBackend {
           return;
         }
         this.chainByResource.set(pass.output, { texture, color: [1, 1, 1], alpha: 1 });
-        record({ chainTexture: this.textureInfo(texture) });
+        record({ chainTexture: this.textureInfo(texture), ...(emissiveMask ? { emissiveMask } : {}) });
         return;
       }
       case "puppet-raster": {
@@ -4298,6 +4358,10 @@ export class ResourceGraphBackend {
             appliedTint: evaluatedLayer.color.toArray(),
             appliedOpacity: evaluatedLayer.opacity,
             execution: puppetRasterBounds ? "puppet-raster-color-blend" : "direct-color-blend",
+            ...(pass.nodeId && this.emissiveBaseByNode.has(pass.nodeId) ? {
+              materialProfile: "genericimage4-emissive",
+              emissiveBrightness: this.emissiveBaseMaterial.uniforms.uEmissiveBrightness.value,
+            } : {}),
             rasterBounds: puppetRasterBounds,
             sceneTexture: this.textureInfo(sceneTexture),
             layerTexture: this.textureInfo(layerChain.texture),
@@ -5040,6 +5104,7 @@ export class ResourceGraphBackend {
     this.persistentEffectTargets.clear();
     this.persistentEffectTargetSet.clear();
     this.layerMaterial.dispose();
+    this.emissiveBaseMaterial.dispose();
     this.blitMaterial.dispose(); this.modelCompositeMaterial?.dispose();
     this.regionCaptureMaterial.dispose();
     this.compositeMaterial.dispose();

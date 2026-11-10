@@ -4359,6 +4359,7 @@ export class SceneRuntime {
     this.pointerFrameTime = undefined;
     this.evaluatedFrameTime = undefined;
     this.scriptCore.restoreDeterministicBaseline();
+    this.modelScripts?.rewind(this.userPropertyValues, this.sceneWallClockMilliseconds());
     this.graphBackend?.resetHistory();
     for (const node of this.nodes.values()) {
       if (node.puppet) resetRuntimePuppet(node.puppet, this.userPropertyValues);
@@ -4606,6 +4607,7 @@ export class SceneRuntime {
           continue;
         }
         const node = layerEntry.node;
+        if (node.source.kind === "image" && node.source.emissiveBase) continue;
         const authoredVisible = meshVisibility.get(node.mesh) ?? true;
         const generated = "source" in node && (node.source.kind === "solid-layer" || node.source.kind === "scene-composite")
           ? node as RuntimeGeneratedNode

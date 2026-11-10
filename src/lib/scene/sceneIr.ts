@@ -326,6 +326,7 @@ export type ImageNodeIR = {
    * that samples the already-rendered frame.
    */
   colorBlendMode?: number;
+  emissiveBase?: { color: [number, number, number]; brightness: RuntimeProperty<number>; hdr: boolean };
   fitMode: "cover" | "contain" | "stretch";
   compatibility: "fully-supported" | "supported-with-effect-fallback" | "base-layer-only";
   effects: BuiltinEffectIR[];
@@ -2363,6 +2364,26 @@ function isCanonicalGenericImageBaseMaterial(
   return material.shaders.length > 0 && material.shaders.every((shader) => canonicalShader.test(shader.path));
 }
 
+/** Stock genericimage4 can use slot 2 as a packed PBR map without a normal
+ * map in slot 1. Admit only the bounded emissive, matte plate profile. */
+function genericImage4EmissiveBase(material: SceneManifest["dependencies"]["materials"][number] | undefined, hdr: boolean): ImageNodeIR["emissiveBase"] {
+  const pass = material?.passes?.[0];
+  if (!material || material.passes?.length !== 1 || !pass || pass.shader?.toLowerCase() !== "genericimage4"
+    || pass.input || pass.target || pass.clear || pass.blendMode !== "translucent" || pass.userTextures?.length
+    || !isCanonicalGenericImageBaseMaterial(material, pass) || material.shaders.some(shader => shader.source === "package")
+    || pass.textures.length !== 2 || pass.textures[0]?.slot !== "pass0[0]" || pass.textures[1]?.slot !== "pass0[2]") return undefined;
+  const combos = Object.entries(pass.combos ?? {});
+  if (combos.length !== 1 || combos[0]?.[0].toLowerCase() !== "lighting" || Number(combos[0][1]) !== 1) return undefined;
+  const constants = pass.constants ?? {};
+  if (constants.roughness !== 1 || Object.keys(constants).length !== 3) return undefined;
+  const color = vec3(constants.emissivecolor, [NaN, NaN, NaN]);
+  const rawBrightness = constants.emissivebrightness;
+  const initialBrightness = isRecord(rawBrightness) ? rawBrightness.value : rawBrightness;
+  if (!color.every(Number.isFinite) || typeof initialBrightness !== "number" || !Number.isFinite(initialBrightness)
+    || (isRecord(rawBrightness) && (typeof rawBrightness.user !== "string" || "script" in rawBrightness))) return undefined;
+  return { color, brightness: runtimeProperty(rawBrightness, initialBrightness, finite), hdr };
+}
+
 /** A self-contained, single-sampler material can run through the generic WPE
  * compiler as a node-local base pass. This is a topology/ABI gate, not a
  * Workshop or shader-name allow-list. */
@@ -2408,6 +2429,7 @@ function directRasterFailure(
   texture: SceneTextureDescriptor | undefined,
   hasDecodedDisplay: boolean,
   allowPuppetLightingBase = false,
+  allowEmissiveBase = false,
 ) {
   if (!material) return "缺少材质依赖";
   const passes = material.passes;
@@ -2416,7 +2438,7 @@ function directRasterFailure(
   const executableGraphBase = isGraphExecutableSinglePassBaseMaterial(material);
   if (pass?.target) return `材质 Pass 输出到 ${pass.target}，需要临时渲染目标`;
   const verifiedPuppetLightingBase = allowPuppetLightingBase && isVerifiedGenericImage2Version2PuppetLightingBase(pass);
-  if (pass && pass.textures.length !== 1 && !verifiedPuppetLightingBase) return `材质 Pass 绑定了 ${pass.textures.length} 张纹理，不能安全降级为单图层`;
+  if (pass && pass.textures.length !== 1 && !verifiedPuppetLightingBase && !allowEmissiveBase) return `材质 Pass 绑定了 ${pass.textures.length} 张纹理，不能安全降级为单图层`;
   // A combo changes a base shader variant.  Until that variant has an
   // explicit executor adapter, preserving only the first sampler can expose
   // an atlas or data texture as a visible layer (for example GENERICIMAGE2's
@@ -2427,6 +2449,7 @@ function directRasterFailure(
     const normalized = combo.toLocaleLowerCase();
     if (normalized === "spritesheet") return false;
     if (verifiedPuppetLightingBase && (normalized === "version" || normalized === "lighting")) return false;
+    if (allowEmissiveBase && normalized === "lighting") return false;
     return !(verifiedGenericImage2Version2 && normalized === "version");
   });
   if (isUnlitGenericLightingReflectionPreview(pass)) unmappedCombos.length = 0;
@@ -3007,11 +3030,17 @@ export function parseSceneIr(
     // genericimage2 lighting base. A plane using the same material would expose
     // its albedo atlas rather than its authored mesh geometry.
     const isPuppetMesh = typeof dependency?.puppetPath === "string" && dependency.puppetPath.length > 0;
+    const maskAsset = baseMaterial?.passes?.[0]?.textures[1];
+    const emissiveBase = options.standaloneModels && !isPuppetMesh && finite(object.colorBlendMode, 0) === 31
+      && !dependency?.effects?.length && (!Array.isArray(object.effects) || object.effects.length === 0)
+      && maskAsset && textureAssetByPath.get(maskAsset.path.toLowerCase())?.texture?.channelLayout === "rgba"
+      ? genericImage4EmissiveBase(baseMaterial, general.hdr === true) : undefined;
     const baseRasterFailure = directRasterFailure(
       baseMaterial,
       baseTexture,
       Boolean(baseTextureAsset?.debugPreviews?.some((path) => /(?:display\.png|embedded\.(?:png|jpe?g|gif))$/i.test(path))),
       isPuppetMesh,
+      emissiveBase !== undefined,
     );
     const mappedBuiltinEffects = builtinEffects(object, id, diagnostics);
     if (baseMaterial?.passes?.some((pass) => isUnlitGenericLightingReflectionPreview(pass))) {
@@ -3062,6 +3091,10 @@ export function parseSceneIr(
       });
       return { kind: "unsupported", id, name, sourceType, reason: rasterFailure };
     }
+    if (emissiveBase) diagnostics.push({
+      code: "GenericImage4DirectLightingApproximated", severity: "warning", nodeId: id,
+      message: "genericimage4 保留了颜色、发光遮罩和线性减淡合成；直接 PBR 光照仍未映射。",
+    });
     if (preserveVerifiedPuppetBase && requiredShaderFailure) {
       diagnostics.push({ code: "PuppetOptionalEffectPassIsolated", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 保留已验证的 Puppet 基础材质；后续自定义效果 Pass 已单独隔离。` });
     }
@@ -3179,6 +3212,7 @@ export function parseSceneIr(
       textureId,
       blendMode,
       colorBlendMode,
+      ...(emissiveBase ? { emissiveBase } : {}),
       fitMode: fit === "cover" ? "cover" : fit === "contain" ? "contain" : "stretch",
       compatibility,
       effects: mappedBuiltinEffects,
@@ -3457,7 +3491,9 @@ export function evaluateProperty<T>(property: RuntimeProperty<T>, timeSeconds = 
     const matches = String(actual) === property.condition
       || (property.condition === "1" && actual === true)
       || (property.condition === "0" && actual === false);
-    return matches ? property.defaultValue : property.inactiveValue;
+    // A serialized false can reflect the default selection of a different
+    // preset. When a condition is supplied it controls the active value.
+    return matches ? true as T : property.inactiveValue;
   }
   if (property.kind === "script") {
     if (property.timeline && property.scriptMapped !== true) {
