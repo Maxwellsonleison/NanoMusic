@@ -1,6 +1,7 @@
 import type { RenderGraphIR } from "./sceneRenderGraph.ts";
 import { getMacVisualPolicy, setMacVisualPolicy } from "../macVisualPolicy.ts";
 import { invoke } from "@tauri-apps/api/core";
+import { runtimePlatform } from "../platform.ts";
 
 import { listExternalVisualResources, prepareSceneWallpaper, sceneCacheFileUrl, visualFileUrl } from "../visualLibrary.ts";
 import type { PreparedSceneWallpaper } from "../visualLibrary.ts";
@@ -180,7 +181,7 @@ function canvasPixelsToPng(pixels: Uint8Array, width: number, height: number): U
   return dataUrlToBytes(canvas.toDataURL("image/png"));
 }
 
-function buildArtifacts(prepared: PreparedSceneWallpaper): Map<string, TextureArtifact> {
+function buildArtifacts(prepared: PreparedSceneWallpaper, includeModelJson = false): Map<string, TextureArtifact> {
   const artifacts = new Map<string, TextureArtifact>();
   const register = (path: string, artifact: TextureArtifact) => {
     for (const key of sceneArtifactPathKeys(path)) artifacts.set(key, artifact);
@@ -192,7 +193,7 @@ function buildArtifacts(prepared: PreparedSceneWallpaper): Map<string, TextureAr
       // FontFace can load the exact archived file during acceptance.
       const supportedMedia = /\.(?:mp3|ogg|wav|m4a|aac|flac|mdl)$/i.test(asset.path);
       const loadablePackageFont = isScenePackageFontPath(asset.path) && asset.fontWebCompatible !== false;
-      if (supportedMedia || loadablePackageFont) {
+      if (supportedMedia || loadablePackageFont || (includeModelJson && asset.kind === "json")) {
         const url = sceneCacheFileUrl(prepared.rootDir, asset.resolvedPath ?? asset.path);
         if (url) register(asset.path, { id: asset.path, url, colorSpace: "linear" });
       }
@@ -1091,16 +1092,16 @@ async function renderVariant(
 ): Promise<{ backendAccepted: boolean; status?: ReturnType<SceneRuntime["graphBackendStatus"]>; graph: ReturnType<typeof compileRenderGraph> }> {
   const projectProperties = withPropertyOverrides(prepared, overrides);
   const macMediaCompatibility = /^Mac/i.test(navigator.platform);
-  const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties, { macSceneCompatibility: macMediaCompatibility });
+  const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties, { macSceneCompatibility: macMediaCompatibility, standaloneModels: runtimePlatform() === "windows" });
   const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: macMediaCompatibility, hiddenCompositionProducers: macMediaCompatibility, identityProjectCopies: macMediaCompatibility, logicalLayerAliases: macMediaCompatibility });
   const historyFrames = graph.resources.some((resource) => resource.persistenceKey) ? 30 : 0;
   const canvas = document.createElement("canvas");
   canvas.width = CAPTURE_WIDTH;
   canvas.height = CAPTURE_HEIGHT;
-  const runtime = new SceneRuntime(canvas, { enableParticles: true, renderBackend: "legacy-node-pipeline", pixelRatio: 1, macMediaCompatibility });
+  const runtime = new SceneRuntime(canvas, { enableParticles: true, renderBackend: "legacy-node-pipeline", pixelRatio: 1, macMediaCompatibility, ...modelCaptureOptions(prepared, Boolean(ir.modelScene)) });
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
-    await runtime.load(ir, buildArtifacts(prepared), graph);
+    await runtime.load(ir, buildArtifacts(prepared, Boolean(ir.modelScene)), graph);
     const appliedAudioFixture = applyAcceptanceAudioFixture(runtime, audioFixture);
     runtime.setPuppetPlaybackMode(puppetPlaybackMode ?? "full");
     runtime.setPointerForTest(pointerFixture?.[0], pointerFixture?.[1]);
@@ -1178,6 +1179,16 @@ async function renderVariant(
   }
 }
 
+function modelCaptureOptions(prepared: PreparedSceneWallpaper, enabled: boolean) {
+  return enabled ? {
+    enableModels3D: true,
+    modelShaderUrls: (path: string) => (prepared.assetRoots ?? [])
+      .filter(root => root.available)
+      .map(root => sceneCacheFileUrl(root.path, path))
+      .filter((url): url is string => Boolean(url)),
+  } : {};
+}
+
 type AcceptanceCaptureRuntime = { canvas: HTMLCanvasElement; runtime: SceneRuntime };
 
 async function captureScene(
@@ -1201,15 +1212,16 @@ async function captureScene(
   const projectProperties = withPropertyOverrides(prepared, options?.userPropertyOverrides ?? {});
   const effectivePrepared = { ...prepared, projectProperties };
   const macMediaCompatibility = /^Mac/i.test(navigator.platform);
-  const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties, { macSceneCompatibility: macMediaCompatibility });
+  const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties, { macSceneCompatibility: macMediaCompatibility, standaloneModels: runtimePlatform() === "windows" });
   const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: macMediaCompatibility, hiddenCompositionProducers: macMediaCompatibility, identityProjectCopies: macMediaCompatibility, logicalLayerAliases: macMediaCompatibility });
   const historyFrames = Math.max(graph.resources.some((resource) => resource.persistenceKey) ? 30 : 0, options?.statePrerollFrames ?? 0);
-  const ownsCaptureRuntime = sharedCaptureRuntime === undefined;
-  const canvas = sharedCaptureRuntime?.canvas ?? document.createElement("canvas");
+  const shared = ir.modelScene ? undefined : sharedCaptureRuntime;
+  const ownsCaptureRuntime = shared === undefined;
+  const canvas = shared?.canvas ?? document.createElement("canvas");
   canvas.width = CAPTURE_WIDTH;
   canvas.height = CAPTURE_HEIGHT;
-  const runtime = sharedCaptureRuntime?.runtime
-    ?? new SceneRuntime(canvas, { enableParticles: true, renderBackend: options?.liveStartup ? "resource-graph" : "legacy-node-pipeline", pixelRatio: 1, macMediaCompatibility });
+  const runtime = shared?.runtime
+    ?? new SceneRuntime(canvas, { enableParticles: true, renderBackend: options?.liveStartup ? "resource-graph" : "legacy-node-pipeline", pixelRatio: 1, macMediaCompatibility, ...modelCaptureOptions(prepared, Boolean(ir.modelScene)) });
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
     if (options?.mediaFixture) runtime.setMediaSnapshot(options.mediaFixture);
@@ -1221,7 +1233,7 @@ async function captureScene(
     const resizeDuringLoad = options?.liveStartup
       ? window.setInterval(() => runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT), 16)
       : undefined;
-    const loadResult = await runtime.load(ir, buildArtifacts(prepared), graph)
+    const loadResult = await runtime.load(ir, buildArtifacts(prepared, Boolean(ir.modelScene)), graph)
       .finally(() => { if (resizeDuringLoad !== undefined) window.clearInterval(resizeDuringLoad); });
     runtime.setMediaArtwork(options?.mediaArtworkPath ? visualFileUrl(options.mediaArtworkPath) : undefined);
     if (options?.mediaArtworkPath) await sleep(LEGACY_SETTLE_MS);
@@ -1430,6 +1442,7 @@ async function captureScene(
       directory,
       capturedAt: new Date().toISOString(),
       captureSize: [CAPTURE_WIDTH, CAPTURE_HEIGHT],
+      modelRuntime: ir.modelScene ? runtime.getModelTraceSnapshot() : undefined,
       candidateResources: {
         cacheKey: effectivePrepared.cacheKey,
         manifestVersion: effectivePrepared.manifest.manifestVersion,

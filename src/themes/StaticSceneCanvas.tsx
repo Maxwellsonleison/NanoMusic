@@ -19,6 +19,7 @@ import { compileRenderGraph } from "../lib/scene/sceneRenderGraph";
 import { readNativeMaterialShaderWitnesses } from "../lib/scene/sceneNativeMaterialWitness";
 import { isScenePackageFontPath } from "../lib/scene/sceneScriptCompatibility";
 import { SCENE_DIAGNOSTICS_ENABLED } from "../lib/scene/sceneDiagnostics";
+import { runtimePlatform } from "../lib/platform";
 
 const traceNodeIds = new Set(String(import.meta.env.VITE_NANOMUSIC_SCENE_TRACE_NODES ?? "").split(",").filter(Boolean));
 
@@ -36,6 +37,7 @@ type Props = {
 };
 
 export default function StaticSceneCanvas({ scene, analysisRef, playing, continueWhenPaused = false, animateWhenPaused = false, audioIntensity, media, mediaArtworkUrl, onReady, onFailure }: Props) {
+  const enableModels3D = animateWhenPaused || runtimePlatform() === "windows";
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const runtimeRef = useRef<SceneRuntime | null>(null);
   const audioBridgeRef = useRef<SceneAudioBridge | null>(null);
@@ -57,8 +59,8 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
   ), [propertyOverrides, scene.projectProperties]);
   const effectiveUserPropertyValues = useMemo(() => Object.fromEntries(Object.entries(effectiveProjectProperties).map(([name, definition]) => [name, definition.value])), [effectiveProjectProperties]);
   const ir = useMemo(() => scene.scene ? parseSceneIr(
-    scene.scene, scene.manifest, scene.particlePresets, effectiveProjectProperties, { macSceneCompatibility: continueWhenPaused, standaloneModels: animateWhenPaused },
-  ) : undefined, [effectiveProjectProperties, scene.manifest, scene.particlePresets, scene.scene, continueWhenPaused, animateWhenPaused]);
+    scene.scene, scene.manifest, scene.particlePresets, effectiveProjectProperties, { macSceneCompatibility: continueWhenPaused, standaloneModels: enableModels3D },
+  ) : undefined, [effectiveProjectProperties, scene.manifest, scene.particlePresets, scene.scene, continueWhenPaused, enableModels3D]);
   const renderGraph = useMemo(() => ir ? compileRenderGraph(ir, scene.manifest, {
     mediaTextures: continueWhenPaused,
     // A hidden mask may still feed a visible layer. Android needs the same
@@ -89,7 +91,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
     const runtime = new SceneRuntime(canvas, {
       macMediaCompatibility: continueWhenPaused,
       mobileMediaCompatibility: animateWhenPaused,
-      enableModels3D: animateWhenPaused,
+      enableModels3D,
       onModelFailure: onFailure,
       modelShaderUrls: path => (scene.assetRoots ?? []).filter(root => root.available).map(root => sceneCacheFileUrl(root.path, path)).filter((url): url is string => Boolean(url)),
       enableParticles: true,
@@ -505,7 +507,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
       runtimeRef.current = null;
       audioBridgeRef.current = null;
     };
-  }, [propertiesReady, analysisRef, continueWhenPaused, ir, onFailure, onReady, renderGraph, scene]);
+  }, [propertiesReady, analysisRef, continueWhenPaused, animateWhenPaused, enableModels3D, ir, onFailure, onReady, renderGraph, scene]);
 
   useEffect(() => runtimeRef.current?.setDebug(debug), [debug]);
   useEffect(() => {
