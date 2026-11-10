@@ -13,10 +13,14 @@ button { color: inherit; }
 .player-shell { height: 100vh; height: 100dvh; min-height: 100vh; overflow: hidden; position: relative; background: #0b0a12; isolation: isolate; user-select: none; }
 .player-shell.is-android { min-height: 0; }
 .player-shell.is-player-page { overflow: clip; }
-.player-shell.is-windows { border: 1px solid rgba(255,255,255,.1); }
+.player-shell.is-windows {
+  --window-chrome-top: 1px;
+  --window-chrome-height: 35px;
+  border: 1px solid rgba(255,255,255,.1);
+}
 .player-shell.is-cursor-hidden, .player-shell.is-cursor-hidden * { cursor: none !important; }
-.window-chrome { position: fixed; z-index: 1000; top: 1px; right: 1px; display: flex; height: 35px; align-items: stretch; border: 0; background: transparent; }
-.window-control { display: grid; width: 46px; height: 35px; padding: 0; place-items: center; border: 0; border-radius: 0; outline-offset: -2px; background: transparent; color: rgba(255,255,255,.78); cursor: default; transition: background .12s ease, color .12s ease; }
+.window-chrome { position: fixed; z-index: 1000; top: var(--window-chrome-top); right: 1px; display: flex; height: var(--window-chrome-height); align-items: stretch; border: 0; background: transparent; }
+.window-control { display: grid; width: 46px; height: var(--window-chrome-height); padding: 0; place-items: center; border: 0; border-radius: 0; outline-offset: -2px; background: transparent; color: rgba(255,255,255,.78); cursor: default; transition: background .12s ease, color .12s ease; }
 .window-control:hover { background: rgba(255,255,255,.11); color: #fff; }
 .window-control:active { background: rgba(255,255,255,.17); }
 .window-control.close:hover { background: #c42b1c; color: #fff; }
@@ -539,6 +543,11 @@ button { color: inherit; }
 
 /* Listening journal — shared by the macOS and Windows browse layouts. */
 .listening-review { width: 100%; max-width: 1160px; margin: 0 auto; container-type: inline-size; }
+/* Keep the listening journal's scroll viewport below the fixed caption buttons. */
+.player-shell.is-windows .browse-content:has(> .listening-review) {
+  top: calc(var(--window-chrome-top) + var(--window-chrome-height));
+  padding-top: 12px;
+}
 .review-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 28px; }
 .review-heading h1 { margin: 14px 0 8px; font-size: clamp(28px, 3.5vw, 44px); line-height: 1.18; letter-spacing: -.035em; }
 .review-heading p, .review-section-heading p { margin: 6px 0 0; color: rgba(255,255,255,.5); font-size: 13px; line-height: 1.6; }

@@ -106,12 +106,12 @@ async function waitFor(script, message, timeout = 20000) {
   }
   throw Error(`Timed out: ${message}`);
 }
-async function click(selector) {
+async function click(selector, { retryOnIntercept = true } = {}) {
   const element = await command('POST', '/element', { using: 'css selector', value: selector });
   const route = `/element/${element['element-6066-11e4-a52e-4f735466cecf']}/click`;
   try { await command('POST', route, {}); }
   catch (error) {
-    if (!error.message.includes('element click intercepted')) throw error;
+    if (!retryOnIntercept || !error.message.includes('element click intercepted')) throw error;
     // Native scrolling can leave a target beneath the floating mini-player,
     // especially on displays with scaling. Keep the retry a real driver click.
     await execute(`document.querySelector(arguments[0]).scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });`, [selector]);
@@ -429,7 +429,7 @@ try {
     await screenshot('windows-listening-day-review');
   });
   await check('Listening calendar supports historical periods and the minimum window', async () => {
-    await click('.review-period-controls .period-toggle button:last-child');
+    await click('.review-period-controls .period-toggle button:last-child', { retryOnIntercept: false });
     await waitFor(`document.querySelectorAll('.review-day').length >= 28`, 'calendar month');
     assert.equal(await execute(`return document.querySelectorAll('.review-day.selected').length;`), 0);
     assert.equal(await execute(`return document.querySelector('.review-date-nav button:last-child').disabled;`), true);
