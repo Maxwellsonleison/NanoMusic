@@ -223,7 +223,9 @@ export class SceneModelRuntime {
         g_LightAmbientColor: { value: new THREE.Vector3() },
         g_EmissiveColor: { value: new THREE.Vector3(1, 1, 1) },
         g_EmissiveBrightness: { value: 1 },
-        g_SpecularTint: { value: new THREE.Vector3(1, 1, 1) },
+        // An additive matte emissive plate must not lift its opaque black
+        // texels through dielectric specular. Keep its direct diffuse term.
+        g_SpecularTint: { value: new THREE.Vector3() },
         g_Roughness: { value: 1 }, g_Metallic: { value: 0 },
       },
       side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
