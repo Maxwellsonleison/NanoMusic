@@ -5821,6 +5821,9 @@ export class SceneRuntime {
       uniforms: {
         uViewportScale: { value: this.height / this.designSize[1] * this.renderer.getPixelRatio() },
         uParticlePerspective: { value: source.preset.perspectiveRendering ? 1 : 0 },
+        // Native's world-space perspective burst fixture sends half the
+        // authored size to the sprite vertex stage (128 is delivered as 64).
+        uParticleQuadScale: { value: source.preset.persistentPerspectiveBurst ? 0.5 : 1 },
         uParticleViewProjection: { value: particlePerspectiveViewProjection(this.designSize, projectionSettings) },
         uParticleProjectionSettings: { value: projectionSettings },
         uParticleEye: { value: new THREE.Vector3(this.designSize[0] / 2, this.designSize[1] / 2, projectionSettings.distance) },
@@ -5878,6 +5881,7 @@ export class SceneRuntime {
         varying vec4 vRefractionTangents;
         varying vec2 vSpriteUv;
         uniform float uParticlePerspective;
+        uniform float uParticleQuadScale;
         uniform mat4 uParticleViewProjection;
         uniform mat4 uParticleModelInverse;
         uniform vec3 uParticleEye;
@@ -5927,7 +5931,8 @@ export class SceneRuntime {
               up = velocity / speed;
             }
           }
-          vec3 world = particlePosition + (right * position.x + up * position.y * trailStretch * uTextureRatio) * particleSize;
+          float quadSize = particleSize * uParticleQuadScale;
+          vec3 world = particlePosition + (right * position.x + up * position.y * trailStretch * uTextureRatio) * quadSize;
           if (uRopeMode > 0.5) {
             float sampleIndex = uv.x * (uTrailHistorySize.x - 1.0);
             vec3 centre = trailPoint(sampleIndex);
@@ -6026,9 +6031,11 @@ export class SceneRuntime {
             outputColor *= texture2D(uSceneColor, clamp(screenUv + offset, 0.0, 1.0)).rgb;
           }
           ${source.preset.persistentPerspectiveBurst ? `
-            // Decode the alpha-weighted contribution to match the native
-            // display-space falloff of faint sprites over the dark sky.
-            vec3 displayColor = vColor * wpeSceneEncodeSrgb(spriteColor) * uBrightness;
+            // The native particle pass clamps its display-space source
+            // before applying straight alpha. Decode the weighted emission
+            // for our linear target, which matches the native mix over black.
+            vec3 displayColor = clamp(vColor * wpeSceneEncodeSrgb(spriteColor) * uBrightness, 0.0, 1.0);
+            outputAlpha = clamp(outputAlpha, 0.0, 1.0);
             outputColor = wpeSceneDecodeSrgb(displayColor * outputAlpha) / max(outputAlpha, 0.000001);
           ` : ""}
           gl_FragColor = vec4(outputColor, outputAlpha);
