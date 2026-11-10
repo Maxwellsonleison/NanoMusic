@@ -3091,10 +3091,6 @@ export function parseSceneIr(
       });
       return { kind: "unsupported", id, name, sourceType, reason: rasterFailure };
     }
-    if (emissiveBase) diagnostics.push({
-      code: "GenericImage4DirectLightingApproximated", severity: "warning", nodeId: id,
-      message: "genericimage4 保留了颜色、发光遮罩和线性减淡合成；直接 PBR 光照仍未映射。",
-    });
     if (preserveVerifiedPuppetBase && requiredShaderFailure) {
       diagnostics.push({ code: "PuppetOptionalEffectPassIsolated", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 保留已验证的 Puppet 基础材质；后续自定义效果 Pass 已单独隔离。` });
     }

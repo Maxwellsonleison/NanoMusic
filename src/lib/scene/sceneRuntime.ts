@@ -3082,6 +3082,8 @@ export class SceneRuntime {
       updateTransforms: () => { this.scene.updateMatrixWorld(true); this.modelRuntime?.update(this.elapsedSeconds, this.frameDeltaSeconds); },
       modelScene: Boolean(this.modelRuntime),
       renderModelLayer: (id, width, height, textures) => this.modelRuntime?.renderLayer(id, width, height, textures),
+      prepareFlatImageLighting: this.modelRuntime ? hdr => this.modelRuntime!.prepareFlatImageLighting(hdr) : undefined,
+      writeModelLightUniforms: this.modelRuntime ? uniforms => this.modelRuntime!.writeLightUniforms(uniforms).map(light => light.id) : undefined,
       sceneTimeSeconds: () => this.elapsedSeconds,
       sceneFrameDeltaSeconds: () => this.frameDeltaSeconds,
       sceneAudioFrame: () => this.frameSnapshot.audio as SceneAudioFrame,
@@ -3096,6 +3098,10 @@ export class SceneRuntime {
       this.graphBackend?.prepare(this.renderExecutor, renderGraph);
       await this.graphBackend?.prepareSamplers(renderGraph, preupload ? {pending: earlyTail, uploads: earlyUploads} : undefined);
       assertLoadActive();
+      if (this.graphBackend?.flatImageLightingError) diagnostics.push({
+        code: "GenericImage4DirectLightingDeferred", severity: "warning",
+        message: "genericimage4 使用发光回退，无法准备直接光照：" + this.graphBackend.flatImageLightingError,
+      });
       if (this.macMediaCompatibility) {
         await this.graphBackend?.prepareGpuPrograms(() => this.disposed || loadGeneration !== this.loadGeneration);
         assertLoadActive();

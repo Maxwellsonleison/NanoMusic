@@ -352,6 +352,8 @@ export type ResourceGraphBackendHost = {
   } | undefined;
   registerTexture(texture: THREE.Texture): void;
   sceneLights?(): readonly SceneLightInput[];
+  prepareFlatImageLighting?(hdr: boolean): Promise<THREE.RawShaderMaterial>;
+  writeModelLightUniforms?(uniforms: Record<string, THREE.IUniform>): string[];
   /** Scene-wide `general.ambientcolor`, kept distinct from clear colour. */
   sceneAmbientColor?(): readonly [number, number, number];
 };
@@ -1014,6 +1016,8 @@ export class ResourceGraphBackend {
    * graph still owns every effect/FBO pass that produced their uMap. */
   private readonly graphBaseLayerMaterials = new Map<string, THREE.ShaderMaterial>();
   private readonly emissiveBaseByNode = new Map<string, RenderPassIR>();
+  private flatImageLighting?: THREE.RawShaderMaterial;
+  flatImageLightingError?: string;
   private readonly emissiveBaseMaterial = new THREE.ShaderMaterial({
     uniforms: {
       uMap: { value: null }, uMask: { value: null },
@@ -1817,9 +1821,60 @@ export class ResourceGraphBackend {
       await samplers;
       if (this.disposed || this.preparationCancelled) return;
       await this.prepareWpePrograms(graph);
+      await this.prepareFlatImageLighting();
     };
     if (!preupload) return preparePrograms();
     await Promise.all([preparePrograms(), this.prepareFirstFrameUploads(graph, samplers, preupload)]);
+  }
+
+  private async prepareFlatImageLighting() {
+    const profile = this.emissiveBaseByNode.values().next().value?.emissiveBase;
+    if (!profile || this.disposed || this.preparationCancelled) return;
+    try {
+      if (!this.host.prepareFlatImageLighting || !this.host.writeModelLightUniforms) throw new Error("Model light inputs unavailable");
+      const material = await this.host.prepareFlatImageLighting(profile.hdr);
+      if (this.disposed || this.preparationCancelled) material.dispose();
+      else this.flatImageLighting = material;
+    } catch (error) {
+      this.flatImageLightingError = error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  private bindFlatImageLighting(
+    material: THREE.RawShaderMaterial,
+    pass: RenderPassIR,
+    mesh: THREE.Mesh,
+    texture: THREE.Texture,
+    tint: THREE.Color,
+    opacity: number,
+  ) {
+    const base = this.emissiveBaseByNode.get(pass.nodeId!)!;
+    const profile = base.emissiveBase!;
+    const maskSampler = base.samplers.find(sampler => sampler.name === "g_Texture2")!;
+    const mask = this.samplerTextures.get(maskSampler.textureId.toLowerCase())!;
+    const image = mask.image as { width: number; height: number };
+    const [scaleX, scaleY] = maskSampler.uvScale ?? [1, 1];
+    const uv = this.baseTextureUvTransform(pass.nodeId!, texture, base);
+    const uniforms = material.uniforms;
+    uniforms.g_Texture0.value = texture;
+    uniforms.g_Texture2.value = mask;
+    uniforms.g_Texture0Rotation.value.set(uv.scale.x, 0, 0, uv.scale.y);
+    uniforms.g_Texture0Translation.value.copy(uv.offset);
+    uniforms.g_Texture2Resolution.value.set(image.width, image.height, image.width * scaleX, image.height * scaleY);
+    uniforms.g_ModelMatrix.value.copy(mesh.matrixWorld);
+    uniforms.g_NormalModelMatrix.value.getNormalMatrix(mesh.matrixWorld);
+    this.designCamera.updateMatrixWorld();
+    uniforms.g_ViewProjectionMatrix.value.multiplyMatrices(this.designCamera.projectionMatrix, this.designCamera.matrixWorldInverse);
+    uniforms.g_EyePosition.value.setFromMatrixPosition(this.designCamera.matrixWorld);
+    uniforms.g_Color4.value.set(tint.r, tint.g, tint.b, opacity);
+    uniforms.g_LightAmbientColor.value.fromArray(this.host.sceneAmbientColor?.() ?? [0, 0, 0]);
+    uniforms.g_EmissiveColor.value.fromArray(profile.color);
+    uniforms.g_EmissiveBrightness.value = Math.max(0, this.evaluateConstant(profile.brightness, 1));
+
+    const geometry = mesh.geometry;
+    if (!geometry.getAttribute("a_Position")) geometry.setAttribute("a_Position", geometry.getAttribute("position"));
+    if (!geometry.getAttribute("a_TexCoord")) geometry.setAttribute("a_TexCoord", geometry.getAttribute("uv"));
+    return this.host.writeModelLightUniforms!(uniforms);
   }
 
   private async prepareFirstFrameUploads(graph: RenderGraphIR, samplers: Promise<void[]>, early: EarlyTextureUploads) {
@@ -4269,6 +4324,8 @@ export class ResourceGraphBackend {
             ? this.puppetRasterAncestor(pass.inputs[0])
             : undefined;
           const evaluatedLayer = evaluatedLayerTintOpacity(sourceMaterial, layerChain.color, layerChain.alpha);
+          const flatLighting = pass.nodeId && this.emissiveBaseByNode.has(pass.nodeId) ? this.flatImageLighting : undefined;
+          let directLightIds: string[] | undefined;
           if (puppetRasterBounds) {
             // `puppet-raster` has already deformed the sparse MDL atlas into a
             // node-local rectangular image. Reusing the source Puppet mesh at
@@ -4301,7 +4358,7 @@ export class ResourceGraphBackend {
             // (normally genericimage2) before effectpassthrough combines it
             // with SceneColor. Rendering only a MeshBasic map loses
             // genericimage2's g_Color4 path on alpha-mask assets.
-            const graphLayerMaterial = this.graphFinalMaterial(pass.nodeId!, sourceMaterial ?? this.layerMaterial, layerChain.texture);
+            const graphLayerMaterial = flatLighting ?? this.graphFinalMaterial(pass.nodeId!, sourceMaterial ?? this.layerMaterial, layerChain.texture);
             let mesh = this.layerMeshes.get(pass.nodeId!);
             if (!mesh || mesh.geometry !== sourceMesh.geometry) {
               mesh = new THREE.Mesh(sourceMesh.geometry, graphLayerMaterial);
@@ -4316,7 +4373,9 @@ export class ResourceGraphBackend {
             mesh.matrix.copy(sourceMesh.matrixWorld);
             mesh.matrixWorld.copy(sourceMesh.matrixWorld);
             const safeLayerTexture = this.feedbackSafeSource(layerChain.texture, layerTarget, pass.id);
-            if (graphLayerMaterial instanceof THREE.MeshBasicMaterial) {
+            if (flatLighting) {
+              directLightIds = this.bindFlatImageLighting(flatLighting, pass, sourceMesh, safeLayerTexture, evaluatedLayer.color, evaluatedLayer.opacity);
+            } else if (graphLayerMaterial instanceof THREE.MeshBasicMaterial) {
               graphLayerMaterial.map = safeLayerTexture;
               graphLayerMaterial.color.copy(evaluatedLayer.color);
               graphLayerMaterial.opacity = evaluatedLayer.opacity;
@@ -4359,8 +4418,9 @@ export class ResourceGraphBackend {
             appliedOpacity: evaluatedLayer.opacity,
             execution: puppetRasterBounds ? "puppet-raster-color-blend" : "direct-color-blend",
             ...(pass.nodeId && this.emissiveBaseByNode.has(pass.nodeId) ? {
-              materialProfile: "genericimage4-emissive",
-              emissiveBrightness: this.emissiveBaseMaterial.uniforms.uEmissiveBrightness.value,
+              materialProfile: flatLighting ? "genericimage4-lighting-v1" : "genericimage4-emissive",
+              emissiveBrightness: flatLighting?.uniforms.g_EmissiveBrightness.value ?? this.emissiveBaseMaterial.uniforms.uEmissiveBrightness.value,
+              ...(flatLighting ? { directLightIds, shaderPaths: { vertex: "shaders/genericimage4.vert", fragment: "shaders/genericimage4.frag" } } : {}),
             } : {}),
             rasterBounds: puppetRasterBounds,
             sceneTexture: this.textureInfo(sceneTexture),
@@ -5105,6 +5165,7 @@ export class ResourceGraphBackend {
     this.persistentEffectTargetSet.clear();
     this.layerMaterial.dispose();
     this.emissiveBaseMaterial.dispose();
+    this.flatImageLighting?.dispose();
     this.blitMaterial.dispose(); this.modelCompositeMaterial?.dispose();
     this.regionCaptureMaterial.dispose();
     this.compositeMaterial.dispose();

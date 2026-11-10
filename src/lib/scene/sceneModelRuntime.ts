@@ -34,6 +34,13 @@ const uniformValue = (type: string, value: unknown) => {
   if (/sampler/.test(type)) return null;
   return Number.isFinite(n[0]) ? n[0] : 0;
 };
+function createModelLightUniforms(): Record<string, THREE.IUniform> {
+  const uniforms: Record<string, THREE.IUniform> = { nm_ModelLightCount: { value: 0 } };
+  for (const name of ["Position", "Color", "Direction", "Params"]) {
+    uniforms["nm_ModelLight" + name] = { value: Array.from({ length: MODEL_MAX_LIGHTS }, () => new THREE.Vector4()) };
+  }
+  return uniforms;
+}
 const stripVersion = (source: string) => source.replace(/^\s*#version\s+300\s+es\s*\n/, "");
 
 /** A graph-owned model renderer. No preview/atlas surrogate or alternate scene loop. */
@@ -182,6 +189,59 @@ export class SceneModelRuntime {
     (this.trails.material.uniforms.g_ModelViewProjectionMatrix!.value as THREE.Matrix4).multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     if (points.length) { this.host.renderer.render(this.trailScene, camera); this.trailDraws++; }
   }
+  async prepareFlatImageLighting(hdr: boolean): Promise<THREE.RawShaderMaterial> {
+    if (this.host.ir.modelScene!.full3D) throw new Error("Flat image lighting requires an orthographic scene");
+    const [vertex, fragment] = await Promise.all([
+      this.source("shaders/genericimage4.vert"),
+      this.source("shaders/genericimage4.frag"),
+    ]);
+    // Slot 2 in this plate profile carries the emissive channel. Roughness
+    // and metallic use the scalar material inputs, with no normal map.
+    const processed = processModelShaders(vertex, fragment, {
+      LIGHTING: 1, NORMALMAP: 0, PBRMASKS: 1, EMISSIVE_MAP: 1, METALLIC_MAP: 0, ROUGHNESS_MAP: 0,
+      REFLECTION: 0, SCENE_ORTHO: 1, HDR: Number(hdr), HLSL: 0, GLSL: 1,
+      FOG: 0, FOG_DIST: 0, FOG_HEIGHT: 0, LIGHTS_SHADOW_MAPPING: 0, LIGHTS_COOKIE: 0,
+      // The stock vertex uses these uniforms for the graph's albedo UV window.
+      SPRITESHEET: 1,
+    }, name => this.sources.get("shaders/" + name.toLowerCase()) ?? null);
+    const material = new THREE.RawShaderMaterial({
+      name: "genericimage4:LightingV1",
+      vertexShader: stripVersion(processed.vertex.source),
+      fragmentShader: stripVersion(processed.fragment.source),
+      glslVersion: THREE.GLSL3,
+      uniforms: {
+        ...createModelLightUniforms(),
+        g_Texture0: { value: null }, g_Texture2: { value: null },
+        g_Texture0Rotation: { value: new THREE.Vector4(1, 0, 0, 1) },
+        g_Texture0Translation: { value: new THREE.Vector2() },
+        g_Texture2Resolution: { value: new THREE.Vector4(1, 1, 1, 1) },
+        g_ModelMatrix: { value: new THREE.Matrix4() },
+        g_NormalModelMatrix: { value: new THREE.Matrix3() },
+        g_ViewProjectionMatrix: { value: new THREE.Matrix4() },
+        g_EyePosition: { value: new THREE.Vector3() },
+        g_Color4: { value: new THREE.Vector4(1, 1, 1, 1) },
+        g_LightAmbientColor: { value: new THREE.Vector3() },
+        g_EmissiveColor: { value: new THREE.Vector3(1, 1, 1) },
+        g_EmissiveBrightness: { value: 1 },
+        g_SpecularTint: { value: new THREE.Vector3(1, 1, 1) },
+        g_Roughness: { value: 1 }, g_Metallic: { value: 0 },
+      },
+      side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+    });
+    const geometry = new THREE.PlaneGeometry();
+    const scene = new THREE.Scene();
+    scene.add(new THREE.Mesh(geometry, material));
+    try {
+      this.assertProgramsLink(() => this.host.renderer.compile(scene, this.orthographic));
+      return material;
+    } catch (error) {
+      material.dispose();
+      throw error;
+    } finally {
+      geometry.dispose();
+    }
+  }
+
   async load() {
     const modelNodes = this.host.ir.nodes.filter((n): n is ModelNodeIR => n.kind === "model");
     // The audited scenes request no model shadow receivers/casters pair. Do
@@ -237,8 +297,7 @@ export class SceneModelRuntime {
           if (!path.includes("_rt_")) uniforms[u.name]!.value = await this.texture(path, slot !== 0);
         }
       }
-      uniforms.nm_ModelLightCount = { value: 0 };
-      for (const name of ["Position", "Color", "Direction", "Params"]) uniforms[`nm_ModelLight${name}`] = { value: Array.from({ length: MODEL_MAX_LIGHTS }, () => new THREE.Vector4()) };
+      Object.assign(uniforms, createModelLightUniforms());
       const cull = String(state.cullmode ?? "back").toLowerCase();
       const side = cull === "none" || cull === "nocull" || cull === "disabled" ? THREE.DoubleSide : cull === "front" ? THREE.BackSide : THREE.FrontSide;
       const material = new THREE.RawShaderMaterial({ vertexShader: stripVersion(processed.vertex.source), fragmentShader: stripVersion(processed.fragment.source), glslVersion: THREE.GLSL3, uniforms,
@@ -253,24 +312,37 @@ export class SceneModelRuntime {
     }
     await this.loadDynamicImages();
     this.update(0, 0);
-    const errors: string[] = [];
-    const prior = this.host.renderer.debug.onShaderError;
-    const previousPrograms = new Set(this.host.renderer.info.programs ?? []);
-    this.host.renderer.debug.onShaderError = (gl, program, vertex, fragment) => { errors.push([gl.getProgramInfoLog(program), gl.getShaderInfoLog(vertex), gl.getShaderInfoLog(fragment)].filter(Boolean).join("\n")); };
     try {
-      for (const draw of this.draws.values()) draw.mesh.visible = true;
-      this.host.renderer.compile(this.scene, this.perspective);
-      if (this.trails) this.host.renderer.compile(this.trailScene, this.perspective);
-      for (const draw of this.draws.values()) draw.mesh.material = draw.depth;
-      this.host.renderer.compile(this.scene, this.perspective);
-      // Three.js defers link diagnostics until the uniform table is requested.
-      for (const program of this.host.renderer.info.programs ?? []) if (!previousPrograms.has(program)) program.getUniforms();
-      if (errors.length) throw new Error(`Model GPU program: ${errors.join("\n")}`);
+      this.assertProgramsLink(() => {
+        for (const draw of this.draws.values()) draw.mesh.visible = true;
+        this.host.renderer.compile(this.scene, this.perspective);
+        if (this.trails) this.host.renderer.compile(this.trailScene, this.perspective);
+        for (const draw of this.draws.values()) draw.mesh.material = draw.depth;
+        this.host.renderer.compile(this.scene, this.perspective);
+      });
     } finally {
-      this.host.renderer.debug.onShaderError = prior;
       for (const draw of this.draws.values()) { draw.mesh.material = this.colorMaterial(draw); draw.mesh.visible = draw.visible; }
     }
   }
+
+  private assertProgramsLink(compile: () => void) {
+    const renderer = this.host.renderer;
+    const errors: string[] = [];
+    const previousPrograms = new Set(renderer.info.programs ?? []);
+    const prior = renderer.debug.onShaderError;
+    renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
+      errors.push([gl.getProgramInfoLog(program), gl.getShaderInfoLog(vertex), gl.getShaderInfoLog(fragment)].filter(Boolean).join("\n"));
+    };
+    try {
+      compile();
+      // Three defers link diagnostics until the uniform table is requested.
+      for (const program of renderer.info.programs ?? []) if (!previousPrograms.has(program)) program.getUniforms();
+      if (errors.length) throw new Error("Model GPU program: " + errors.join("\n"));
+    } finally {
+      renderer.debug.onShaderError = prior;
+    }
+  }
+
   private colorMaterial(draw: ModelDraw) {
     // Depth and colour keep the same uniform bag. The original colour material
     // is stored before any temporary depth-only draw replaces the mesh material.
@@ -359,6 +431,10 @@ export class SceneModelRuntime {
       u[name]!.value = texture; const image = texture.image as { width?: number; height?: number } | undefined;
       put(`${name}Resolution`, new THREE.Vector4(image?.width ?? 1, image?.height ?? 1, image?.width ?? 1, image?.height ?? 1));
     }
+    this.writeLightUniforms(u);
+  }
+
+  writeLightUniforms(u: Record<string, THREE.IUniform>) {
     const lights = this.host.ir.modelScene!.lights.filter(light => this.transform(light).visible && this.value(light.intensity) > 0);
     if (lights.length > MODEL_MAX_LIGHTS) throw new Error(`Model light capacity exceeded: ${lights.length}`);
     u.nm_ModelLightCount!.value = lights.length;
@@ -369,6 +445,7 @@ export class SceneModelRuntime {
       (u.nm_ModelLightDirection!.value as THREE.Vector4[])[i]!.set(direction.x, direction.y, direction.z, 0);
       (u.nm_ModelLightParams!.value as THREE.Vector4[])[i]!.set(this.value(light.radius), this.value(light.exponent), Math.cos(THREE.MathUtils.degToRad(this.value(light.innerCone)) * .5), Math.cos(THREE.MathUtils.degToRad(this.value(light.outerCone)) * .5));
     });
+    return lights;
   }
   renderLayer(id: string, width: number, height: number, textures: ReadonlyMap<string, THREE.Texture>): ModelLayerResult {
     const draw = this.draws.get(id); if (!draw) return { id, error: "Model not loaded", triangles: 0, drawCalls: 0 };

@@ -2625,7 +2625,6 @@ test("admits the stock matte emissive plate and preserves its sparse sampler slo
   assert.equal(base?.emissiveBase?.hdr, true);
   assert.equal(evaluateProperty(base!.emissiveBase!.brightness, 0, enabled.userPropertyValues), 0.4);
   assert.ok(graph.passes.some(p => p.kind === "color-blend" && p.colorBlendMode === 31));
-  assert.ok(enabled.diagnostics.some(d => d.code === "GenericImage4DirectLightingApproximated"));
 
   mask.slot = "pass0[1]";
   const unsupported = parseSceneIr(source, fixture as never, {}, project, { standaloneModels: true });
