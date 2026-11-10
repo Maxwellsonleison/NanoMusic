@@ -1723,9 +1723,9 @@ test("infers an exact particle strip grid from TEX dimensions when playback mode
   assert.equal(ir.diagnostics.some((entry) => entry.code === "ParticleSequenceGridInferred" && entry.nodeId === "92"), true);
 });
 
-test("keeps a single-frame randomframe particle as a valid static sprite", () => {
+test("keeps a numbered square randomframe texture as a single sprite", () => {
   const path = "particles/workshop/splash.json";
-  const texturePath = "materials/particle/chromaticdot.tex";
+  const texturePath = "materials/particle/chromaticdot_5.tex";
   const atlasManifest = {
     assets: [{ path: texturePath, texture: { width: 64, height: 64, channelLayout: "rgba" } }],
     dependencies: { nodes: [], materials: [{

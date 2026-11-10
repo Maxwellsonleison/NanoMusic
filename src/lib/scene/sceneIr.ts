@@ -1670,8 +1670,14 @@ function particleSpriteSequence(
   // to sampling the complete atlas as one sprite. That creates moving
   // square/icon matrices instead of a particle animation.
   if (textureWidth <= 0 || textureHeight <= 0) return { inferredFromAspect: false, inferredAlphaGrid: false, inferredImplicitGrid: false, unsafeAtlas: true };
-  const explicitMatch = textureId?.match(/(?:spritesheet|sheet)[-_]?(\d+)|[-_](\d+)[a-z]*\.tex$/i);
-  const explicitCount = Math.floor(finite(explicitMatch?.[1] ?? explicitMatch?.[2], 0));
+  const taggedCount = Math.floor(finite(textureId?.match(/(?:spritesheet|sheet)[-_]?(\d+)/i)?.[1], 0));
+  const suffixCount = Math.floor(finite(textureId?.match(/[-_](\d+)[a-z]*\.tex$/i)?.[1], 0));
+  // A numeric asset suffix can identify a variant of a single sprite.
+  // Accept it as a frame count only when the decoded dimensions fit a strip.
+  const shortSide = Math.min(textureWidth, textureHeight);
+  const longSide = Math.max(textureWidth, textureHeight);
+  const suffixMatchesStrip = suffixCount > 1 && Math.abs(longSide - suffixCount * shortSide) <= 1;
+  const explicitCount = taggedCount > 1 ? taggedCount : suffixMatchesStrip ? suffixCount : 0;
   let frameCount = explicitCount;
   let columns = textureWidth >= textureHeight ? frameCount : 1;
   let rows = textureWidth >= textureHeight ? 1 : frameCount;
