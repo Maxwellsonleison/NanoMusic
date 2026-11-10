@@ -172,6 +172,8 @@ export type PuppetAnimationLayerIR = {
   /** Bounded translation of the standard SceneScript animation-event gate. */
   startOnAnimationEvent?: { name: string; once: boolean };
 };
+export const SCENE_PARTICLE_BUDGET = 8_192;
+
 export type ParticlePresetIR = {
   renderer: { kind: "sprite" } | { kind: "sprite-trail" | "rope-trail"; length: number; minLength: number; maxLength: number };
   /** `renderer` is optional in WE presets; its engine default is a sprite.
@@ -185,6 +187,7 @@ export type ParticlePresetIR = {
   rate: number;
   /** One-shot emitter burst at system activation. */
   instantaneous: number;
+  persistentPerspectiveBurst?: boolean;
   maxCount: number;
   lifetime: [number, number];
   size: [number, number];
@@ -401,6 +404,11 @@ export type SceneCompositeNodeIR = {
   name?: string;
   parentId?: string;
   capture: "region" | "project";
+  directLightShaft?: {
+    constants: Record<string, unknown>;
+    points: [number, number][];
+    shaderPaths: { vertex: string; fragment: string };
+  };
   /** Mirrors the authored `copybackground` flag. Omitted legacy data keeps
    * the historical capture default; explicit false must never sample the
    * SceneColor accumulator. */
@@ -1894,7 +1902,7 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
   const lifetime = namedRecord(source.initializer, "lifetimerandom");
   const size = namedRecord(source.initializer, "sizerandom");
   const velocity = namedRecord(source.initializer, "velocityrandom");
-  const color = namedRecord(source.initializer, "colorrandom");
+  const colorInitializers = namedRecords(source.initializer, "colorrandom");
   const alpha = namedRecord(source.initializer, "alpharandom");
   const hsvColor = namedRecord(source.initializer, "hsvcolorrandom");
   const rotations = namedRecords(source.initializer, "rotationrandom");
@@ -1976,7 +1984,15 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     Math.min(1, Math.max(0, finite(emitter.audioprocessingfrequencystart, 0))),
     Math.min(1, Math.max(0, finite(emitter.audioprocessingfrequencyend, 1))),
   ];
-  const lifetimeRange = boundedPair(lifetime?.min, lifetime?.max, [4, 8], 0.1, 120);
+  const flags = Math.max(0, Math.floor(finite(source.flags, 0)));
+  const rate = Math.min(1_000, Math.max(0, finite(emitter.rate, 10)));
+  const instantaneous = Math.max(0, Math.floor(finite(emitter.instantaneous, 0)));
+  // World-space perspective sprite bursts can describe an entire persistent
+  // starfield. Let one use the existing shared scene budget without raising it.
+  const persistentBurst = !!spriteRenderer && (flags & 5) === 5 && rate === 0 && instantaneous > 0;
+  const particleLimit = persistentBurst ? SCENE_PARTICLE_BUDGET : 2_048;
+  const color = persistentBurst ? colorInitializers.at(-1) : colorInitializers[0];
+  const lifetimeRange = boundedPair(lifetime?.min, lifetime?.max, [4, 8], 0.1, persistentBurst ? 10_000 : 120);
   const sizeRange = boundedPair(size?.min, size?.max, [4, 12], 0.25, 512);
   const velocityMin = velocity?.min ?? remappedVelocity?.outputrangemin;
   const velocityMax = velocity?.max ?? remappedVelocity?.outputrangemax;
@@ -2001,10 +2017,11 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     },
     // The General component serializes Worldspace as bit 0. Perspective and
     // shell/3D flags occupy separate bits and are not implied here.
-    worldSpace: (Math.max(0, Math.floor(finite(source.flags, 0))) & 1) !== 0,
-    rate: Math.min(1_000, Math.max(0, finite(emitter.rate, 10))),
-    instantaneous: Math.min(2_048, Math.max(0, Math.floor(finite(emitter.instantaneous, 0)))),
-    maxCount: Math.min(2_048, Math.max(1, Math.floor(finite(source.maxcount, 256)))),
+    worldSpace: (flags & 1) !== 0,
+    rate,
+    instantaneous: Math.min(particleLimit, instantaneous),
+    ...(persistentBurst ? { persistentPerspectiveBurst: true } : {}),
+    maxCount: Math.min(particleLimit, Math.max(1, Math.floor(finite(source.maxcount, 256)))),
     lifetime: lifetimeRange,
     size: sizeRange,
     sizeExponent: Math.min(20, Math.max(0.01, finite(size?.exponent, 1))),
@@ -2019,7 +2036,9 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
       value: boundedPair(hsvColor.valuemin, hsvColor.valuemax, [1, 1], 0, 2),
     } : undefined,
     emitterOrigin: boundedVec3(emitter.origin, [0, 0, 0], 20_000),
-    emitterControlPoint: Math.min(7, Math.max(-1, Math.floor(finite(emitter.controlpoint, 0)))),
+    // A standalone burst without an authored control-point selector emits
+    // around its node. An unrelated world-space CP0 must not relocate it.
+    emitterControlPoint: Math.min(7, Math.max(-1, Math.floor(finite(emitter.controlpoint, persistentBurst ? -1 : 0)))),
     emitterDistance,
     emitterSpeed: boundedPair(emitter.speedmin, emitter.speedmax, [0, 0], -10_000, 10_000),
     // `directions` is the authored axis scale of SphereRandom's ellipsoid.
@@ -2704,7 +2723,7 @@ export function parseSceneIr(
       const presetRecord = isRecord(presetSource) ? presetSource : {};
       if ((Math.floor(finite(presetRecord.flags, 0)) & 4) !== 0) {
         diagnostics.push({ code: "ParticlePerspectiveProjectionApproximated", severity: "warning", nodeId: id,
-          message: `粒子节点 ${name ?? id} 请求透视深度；已启用独立透视投影及 Z 深度；相机距离采用兼容参考 1000，尚无原生相机矩阵见证，粒子透明排序／场景深度交互仍未还原。` });
+          message: `粒子节点 ${name ?? id} 请求透视深度；已启用独立透视投影及 Z 深度；相机距离采用${preset.persistentPerspectiveBurst ? "场景平面等比例投影" : "兼容参考 1000"}，尚无原生相机矩阵见证，粒子透明排序／场景深度交互仍未还原。` });
       }
       if (preset.renderer.kind !== "sprite" && namedRecords(presetRecord.operator, "remapvalue").some((item) => String(item.output ?? "").toLowerCase() === "velocity")) {
         diagnostics.push({ code: "ParticleVelocityRemapApproximated", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 的显式速度 Remap 已按有界随机初速度近似。` });
@@ -2927,6 +2946,52 @@ export function parseSceneIr(
     // Wallpaper Engine allows a visual layer to parent other layers. Treating
     // every referenced parent as a transform-only group drops the parent's own
     // image (notably the body layer in character-sheet scenes).
+    // Direct radial Light Shafts are generated by their shader, with no
+    // raster/model input. Admit only the single-pass, color-only interface.
+    const dependency = dependencyByNode.get(id);
+    if (sourceType === "unknown" && object.shape === "quad" && object.size === undefined
+      && parentId === undefined && !referencedParentIds.has(id) && dependency?.effects?.length === 1) {
+      const [instance] = dependency.effects;
+      const [override] = instance.passes;
+      const definition = manifest?.dependencies.effects?.find((effect) => effect.path === instance.file);
+      const authored = definition?.passes[0];
+      const material = authored?.material ? materialByPath.get(authored.material.toLowerCase()) : undefined;
+      const materialPass = material?.passes?.[0];
+      const vertex = "shaders/effects/lightshafts.vert";
+      const fragment = "shaders/effects/lightshafts.frag";
+      const points = ["point0", "point1", "point2", "point3"]
+        .map((name) => vec2(override?.constants[name], [NaN, NaN]));
+      const origin = vec3(object.origin, [0, 0, 0]);
+      const angles = vec3(object.angles, [0, 0, 0]);
+      if (instance.visible === true && instance.passes.length === 1
+        && points.every((point) => point.every(Number.isFinite))
+        && typeof object.origin === "string" && (object.angles === undefined || typeof object.angles === "string")
+        && angles[0] === 0 && angles[1] === 0 && object.scale === undefined
+        && (override.visible == null || override.visible === true)
+        && override.combos.DIRECTDRAW === 1 && override.combos.RAYMODE === 1
+        && Object.entries(override.combos).every(([key, value]) => key === "DIRECTDRAW" || key === "RAYMODE" || value === 0)
+        && !override.textures.length && !override.userTextures.length
+        && definition?.passes.length === 1 && !definition.framebuffers.length
+        && authored && !authored.command && !authored.source && !authored.target && !authored.compose && !authored.binds.length
+        && material?.passes?.length === 1 && materialPass?.shader === "effects/lightshafts"
+        && materialPass.blendMode === "normal" && !materialPass.textures.length
+        && !materialPass.input && !materialPass.target && !materialPass.clear && !Object.keys(materialPass.combos).length
+        && [vertex, fragment].every((path) => material.shaders.some((stage) => stage.source === "package" && stage.path === path))
+        && textureAssetByPath.has("materials/util/noise.tex")) {
+        return {
+          kind: "scene-composite", id, name, capture: "project", copyBackground: false,
+          directLightShaft: { constants: { ...materialPass.constants, ...override.constants }, points, shaderPaths: { vertex, fragment } },
+          visible: runtimeProperty(object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
+          position: runtimeProperty(origin, origin, vec3),
+          scale: runtimeProperty([1, 1, 1], [1, 1, 1], vec3),
+          rotation: runtimeProperty(angles, angles, vec3),
+          opacity: runtimeProperty(1, 1, finite),
+          color: runtimeProperty([1, 1, 1], [1, 1, 1], vec3),
+          brightness: runtimeProperty(1, 1, finite),
+          size: designSize, zIndex: index, blendMode: "normal", effects: [],
+        };
+      }
+    }
     if (referencedParentIds.has(id) && sourceType !== "image") {
       diagnostics.push({ code: "TransformGroupMapped", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 已映射为安全变换组。` });
       return {
@@ -2963,7 +3028,6 @@ export function parseSceneIr(
       diagnostics.push({ code: "NodeTypeUnsupported", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 的 ${sourceType} 类型不在 Static Runtime 范围内。` });
       return { kind: "unsupported", id, name, sourceType, reason: "Static runtime only accepts image nodes." };
     }
-    const dependency = dependencyByNode.get(id);
     const virtualModel = dependency?.model;
     if (virtualModel?.kind === "solid-layer" || virtualModel?.kind === "scene-composite" || virtualModel?.kind === "project-composite") {
       const fullscreen = virtualModel.fullscreen || virtualModel.kind === "project-composite";

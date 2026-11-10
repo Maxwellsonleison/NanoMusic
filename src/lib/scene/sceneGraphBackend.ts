@@ -14,7 +14,7 @@ import type { RuntimeProperty } from "./sceneIr";
 import type { RenderExecutionEvent, RenderPassAdapter, SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRenderGraph.ts";
 import { createGraphRenderTarget, graphColorTargetType, graphTargetBytes, readGraphTargetRgba8, supportsGraphHalfFloat, wpeDisplayColorToLinear } from "./sceneColorBoundary.ts";
-import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, wpeActiveCodeReferencesIdentifier, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
+import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, wpeActiveCodeReferencesIdentifier, wpeDirectSceneOverlayFragment, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
 import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
 import { evaluateWpeAudioConstant, silentSceneAudioFrame, wpeAudioSpectrum, wpeAudioConstantKind } from "./sceneAudioBridge.ts";
 import type { SceneAudioFrame, WpeAudioConstantState } from "./sceneAudioBridge.ts";
@@ -2091,12 +2091,13 @@ export class ResourceGraphBackend {
       if (this.disposed || this.preparationCancelled) return;
       if (!WPE_PROGRAM_KINDS.has(pass.kind) || !pass.sourceShaderPaths) continue;
       const { vertex, fragment } = pass.sourceShaderPaths;
-      const [vertexSource, fragmentSource] = await Promise.all([load(vertex), load(fragment)]);
+      const [vertexSource, authoredFragment] = await Promise.all([load(vertex), load(fragment)]);
       if (this.disposed || this.preparationCancelled) return;
-      if (!vertexSource || !fragmentSource) {
+      if (!vertexSource || !authoredFragment) {
         this.wpeProgramErrors.set(pass.id, `shader-source-missing:${!vertexSource ? vertex : fragment}`);
         continue;
       }
+      const fragmentSource = pass.directSceneOverlay ? wpeDirectSceneOverlayFragment(authoredFragment) : authoredFragment;
       const resolveInclude = (name: string) => sourceCache.get(name.replaceAll("\\", "/").toLowerCase()) ?? null;
       const configuredCombos = Array.isArray(pass.combos) ? {} : pass.combos;
       // Compile-time combos must be identical across stages. In-file [COMBO]
@@ -2220,7 +2221,8 @@ export class ResourceGraphBackend {
         this.debugStates.push({ passId: pass.id, varyingAbi: varyingAbi.mismatches });
       }
       const key = `${vertex}\u0000${fragment}\u0000${JSON.stringify(effectiveCombos)}`;
-      const cached = this.wpeProgramsByKey.get(key);
+      const programKey = pass.directSceneOverlay ? `${key}\u0000directSceneOverlay` : key;
+      const cached = this.wpeProgramsByKey.get(programKey);
       if (cached) {
         this.wpeProgramByPass.set(pass.id, cached);
         continue;
@@ -2240,7 +2242,7 @@ export class ResourceGraphBackend {
       });
       material.name = `wpe:${pass.sourceShader ?? pass.id}`;
       const program = { material, uniforms: [...uniforms.values()], defines: processedFragment.defines };
-      this.wpeProgramsByKey.set(key, program);
+      this.wpeProgramsByKey.set(programKey, program);
       this.wpeProgramByPass.set(pass.id, program);
     }
   }

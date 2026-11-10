@@ -96,6 +96,8 @@ export type RenderPassIR = {
   /** `previous` is the immutable image entering this authored Effect. */
   originalEffectInput?: string;
   geometry?: "layer" | "effect-quad";
+  /** Draw directly over the previous SceneColor with source-over blending. */
+  directSceneOverlay?: boolean;
   executionMode?: "executor" | "command" | "isolated";
   /** Mac logical copy/tint/opacity: preserve the source allocation through
    * every downstream consumer instead of materializing identity pixel copies. */
@@ -649,6 +651,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
   const virtualSolidResources = new Map<string, string>();
   for (const node of scene.nodes) {
     if (node.kind === "scene-composite") {
+      if (node.directLightShaft) continue;
       const textureId = `materials/_rt_imageLayerComposite_${node.id}_a.tex`;
       virtualCompositeResources.set(textureId.toLowerCase(), resourceId(node.id, "base"));
       continue;
@@ -710,7 +713,11 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
     const map = drawable.find(node => node.id === id)?.kind === "scene-composite" ? virtualCompositeResources : virtualSolidResources;
     map.set(`materials/_rt_imageLayerComposite_${id}_a.tex`.toLowerCase(), resourceId(id, "layer-output"));
   }
-  const visible = drawable.filter((node) => requiredIds.has(node.id)).sort(wallpaperLayerPaintOrder);
+  // Keep property-gated direct draws compiled when their initial preset is
+  // off. Their SceneColor fallback aliases the previous layer at runtime.
+  const visible = drawable.filter((node) => requiredIds.has(node.id)
+    || (node.kind === "scene-composite" && node.directLightShaft && node.visible.kind !== "constant"))
+    .sort(wallpaperLayerPaintOrder);
   let graphArea = 0;
   const bypassedOptionalEffects = 0;
   // A scene colour is an accumulator, not a single mutable render target.
@@ -732,6 +739,39 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
   }
 
   for (const [nodeIndex, node] of visible.entries()) {
+    if (node.kind === "scene-composite" && node.directLightShaft) {
+      const output = `scene:color:${nodeIndex + 1}`;
+      const [width, height] = scene.designSize;
+      const [x, y] = evaluateProperty(node.position, 0, scene.userPropertyValues);
+      const [, , angle] = evaluateProperty(node.rotation, 0, scene.userPropertyValues);
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const constants = { ...node.directLightShaft.constants };
+      // Native direct-quad UV is centered on its authored origin and uses
+      // scene-height units on both axes. Express its homography control
+      // points in full-frame UV so the fullscreen draw keeps that basis.
+      node.directLightShaft.points.forEach(([u, v], index) => {
+        const dx = u - 0.5;
+        const dy = v - 0.5;
+        constants[`point${index}`] = [
+          (x + height * (cos * dx + sin * dy)) / width,
+          1 - (y + height * (sin * dx - cos * dy)) / height,
+        ];
+      });
+      addResource({ id: output, kind: "scene-output", width, height, colorSpace: "linear", alphaMode: "straight" });
+      addPass({
+        id: `pass:${node.id}:direct-light-shafts`, nodeId: node.id, kind: "wpe-shader",
+        inputs: [sceneColor], output, samplers: [{ name: "g_Texture1", textureId: "materials/util/noise.tex", colorSpace: "data", alphaMode: "opaque" }],
+        combos: { DIRECTDRAW: 1, RAYMODE: 1, BLENDMODE: 31 }, constants,
+        sourceShader: "effects/lightshafts", sourceShaderPaths: node.directLightShaft.shaderPaths,
+        blend: "normal", clear: false, geometry: "effect-quad", directSceneOverlay: true,
+        visibility: node.visible, fallbackInput: sceneColor,
+        executionMode: "executor", colorSpace: "linear", alphaMode: "straight", supported: true, diagnosticIds: [],
+      });
+      sceneColor = output;
+      if (visibleIds.has(node.id)) graphArea += width * height;
+      continue;
+    }
     if (node.kind === "model") {
       const output = `scene:color:${nodeIndex + 1}`;
       const samplers = node.materials.flatMap(material => material.textures.map(texture => {

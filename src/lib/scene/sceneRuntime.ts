@@ -11,7 +11,7 @@ import { getMacVisualPolicy, startVisualAnimation, visualPixelRatio, observeScen
 import { fitSceneLegacyTargets, sceneHighResolutionPixelRatio, SCENE_LEGACY_MAX_PIXELS } from "./sceneResolution.ts";
 import { SceneFrameBudget } from "./sceneFrameBudget.ts";
 import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, ParticlePresetIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCameraParallaxIR, SceneCameraShakeIR, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SceneParticleEnvironmentIR, SolidLayerNodeIR } from "./sceneIr.ts";
-import { evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects, wallpaperLayerHitOrder, wallpaperLayerPaintOrder } from "./sceneIr.ts";
+import { SCENE_PARTICLE_BUDGET, evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects, wallpaperLayerHitOrder, wallpaperLayerPaintOrder } from "./sceneIr.ts";
 import { evaluateDynamicText } from "./sceneDynamicText.ts";
 import { captureWallClockDate, captureWallClockMilliseconds } from "./sceneCaptureClock.ts";
 import type { SceneAudioFrame } from "./sceneAudioBridge.ts";
@@ -37,7 +37,7 @@ import { FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode, readG
 import type { SceneRenderBackendId } from "./sceneGraphBackend.ts";
 import { wpeAutosizeUvWindow, wpePuppetAtlasUvWindow } from "./sceneTextureUv.ts";
 import { sceneImageBlendKind } from "./sceneImageBlend.ts";
-import { WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
+import { WPE_SCENE_COLOR_TRANSFER, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
 
 export type SceneTextureUv = {
   repeat: [number, number];
@@ -1431,9 +1431,8 @@ export class SceneRuntime {
       ? allParticleNodes.filter((node) => !renderGraph || graphParticleNodeIds.has(node.id))
       : [];
     const particleNodes: ParticleNodeIR[] = [];
-    const particleBudget = 8_192;
     const authoredParticleCapacities = sourceParticleNodes.map((node) => particleInstanceCapacity(node.preset.maxCount, node.instanceOverride.count));
-    const allocatedParticleCapacities = allocateParticleInstanceCapacities(authoredParticleCapacities, particleBudget);
+    const allocatedParticleCapacities = allocateParticleInstanceCapacities(authoredParticleCapacities, SCENE_PARTICLE_BUDGET);
     for (const [index, node] of sourceParticleNodes.entries()) {
       const maxCount = allocatedParticleCapacities[index] ?? 0;
       if (maxCount <= 0) continue;
@@ -3315,8 +3314,14 @@ export class SceneRuntime {
     this.camera.bottom = projection.bottom;
     this.camera.top = projection.top;
     this.camera.updateProjectionMatrix();
-    const particleMatrix = particlePerspectiveViewProjection(this.designSize, this.particlePerspective, [projection.left, projection.right, projection.bottom, projection.top]);
-    for (const node of this.particleNodes.values()) node.points.material.uniforms.uParticleViewProjection.value.copy(particleMatrix);
+    const bounds = [projection.left, projection.right, projection.bottom, projection.top] as const;
+    const particleMatrix = particlePerspectiveViewProjection(this.designSize, this.particlePerspective, bounds);
+    for (const node of this.particleNodes.values()) {
+      const uniforms = node.points.material.uniforms;
+      uniforms.uParticleViewProjection.value.copy(node.source.preset.persistentPerspectiveBurst
+        ? particlePerspectiveViewProjection(this.designSize, uniforms.uParticleProjectionSettings.value, bounds)
+        : particleMatrix);
+    }
   }
 
   resize(width: number, height: number) {
@@ -5506,6 +5511,12 @@ export class SceneRuntime {
           runtimeParticle.points.material.uniforms[name]!.value.set(...value);
         }
       }
+      if (runtimeParticle.initialBurstPending && runtimeParticle.source.spawnMode === "independent"
+        && runtimeParticle.source.preset.persistentPerspectiveBurst) {
+        // A one-shot background exists at activation, before the first fixed
+        // simulation step. The regular update also initializes GPU attributes.
+        this.updateParticles(0, runtimeParticle);
+      }
     }
     if (deltaSeconds > 0) this.advanceParticleSimulation(deltaSeconds);
   }
@@ -5799,13 +5810,20 @@ export class SceneRuntime {
     const spriteImage = spriteTexture?.image as { width?: number; height?: number } | undefined;
     const textureRatio = (spriteImage?.height ?? 1) / (source.sequence?.rows ?? 1) / ((spriteImage?.width ?? 1) / (source.sequence?.columns ?? 1));
     const basis = particleOrientationBasis(source.preset.orientation);
+    let projectionSettings = this.particlePerspective ?? { fov: 50, near: 0.01, far: 10000, distance: 1000 };
+    if (source.preset.persistentPerspectiveBurst) {
+      // Match the orthographic scene scale at z=0, keeping the full
+      // background volume in front of the perspective camera.
+      const distance = this.designSize[1] / (2 * Math.tan(THREE.MathUtils.degToRad(projectionSettings.fov) / 2));
+      projectionSettings = { ...projectionSettings, distance, far: projectionSettings.far + distance };
+    }
     const material = new THREE.ShaderMaterial({
       uniforms: {
         uViewportScale: { value: this.height / this.designSize[1] * this.renderer.getPixelRatio() },
         uParticlePerspective: { value: source.preset.perspectiveRendering ? 1 : 0 },
-        uParticleViewProjection: { value: particlePerspectiveViewProjection(this.designSize, this.particlePerspective ?? { fov: 50, near: 0.01, far: 10000, distance: 1000 }) },
-        uParticleProjectionSettings: { value: { ...(this.particlePerspective ?? { fov: 50, near: 0.01, far: 10000, distance: 1000 }) } },
-        uParticleEye: { value: new THREE.Vector3(this.designSize[0] / 2, this.designSize[1] / 2, 1000) },
+        uParticleViewProjection: { value: particlePerspectiveViewProjection(this.designSize, projectionSettings) },
+        uParticleProjectionSettings: { value: projectionSettings },
+        uParticleEye: { value: new THREE.Vector3(this.designSize[0] / 2, this.designSize[1] / 2, projectionSettings.distance) },
         uParticleModelInverse: { value: new THREE.Matrix4() },
         uBrightness: { value: materialOverbright },
         uMap: { value: spriteTexture ?? null },
@@ -5962,6 +5980,7 @@ export class SceneRuntime {
         uniform float uFrameCount;
         uniform float uFrameBlend;
         uniform float uTrailMode;
+        ${source.preset.persistentPerspectiveBurst ? WPE_SCENE_COLOR_TRANSFER : ""}
         vec2 frameUv(float frame, vec2 spriteUv) {
           float column = mod(frame, uAtlasGrid.x);
           float row = floor(frame / uAtlasGrid.x);
@@ -6006,6 +6025,12 @@ export class SceneRuntime {
             vec2 screenUv = gl_FragCoord.xy / max(uViewport, vec2(1.0));
             outputColor *= texture2D(uSceneColor, clamp(screenUv + offset, 0.0, 1.0)).rgb;
           }
+          ${source.preset.persistentPerspectiveBurst ? `
+            // Decode the alpha-weighted contribution to match the native
+            // display-space falloff of faint sprites over the dark sky.
+            vec3 displayColor = vColor * wpeSceneEncodeSrgb(spriteColor) * uBrightness;
+            outputColor = wpeSceneDecodeSrgb(displayColor * outputAlpha) / max(outputAlpha, 0.000001);
+          ` : ""}
           gl_FragColor = vec4(outputColor, outputAlpha);
         }
       `,

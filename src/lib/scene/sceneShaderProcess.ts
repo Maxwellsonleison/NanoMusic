@@ -257,12 +257,7 @@ vec3 ContrastSaturationBrightness(vec3 color, float brt, float sat, float con) {
  * shader for Legacy and Graph prevents the two migration paths from drifting
  * in either blend-mode coverage or colour-space semantics.
  */
-export const WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER = `
-  ${WPE_COMMON_BLENDING_H}
-  varying vec2 vUv;
-  uniform sampler2D uSceneColor;
-  uniform sampler2D uLayerColor;
-  uniform int uBlendMode;
+export const WPE_SCENE_COLOR_TRANSFER = `
   vec3 wpeSceneEncodeSrgb(vec3 color) {
     color = max(color, vec3(0.0));
     return mix(color * 12.92, 1.055 * pow(color, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, color));
@@ -271,6 +266,32 @@ export const WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER = `
     color = max(color, vec3(0.0));
     return mix(color / 12.92, pow((color + 0.055) / 1.055, vec3(2.4)), step(0.04045, color));
   }
+`;
+
+export function wpeDirectSceneOverlayFragment(source: string) {
+  return source.replace(/\bvoid\s+main\s*\(/, "void wpeDrawOverlay(") + `
+    ${WPE_SCENE_COLOR_TRANSFER}
+    void main() {
+      wpeDrawOverlay();
+      vec4 overlay = gl_FragColor;
+      vec4 backdrop = texelFetch(g_Texture0, ivec2(gl_FragCoord.xy), int(0));
+      // The native direct pass uses ordinary source-over on display values.
+      // Its RGB is already in that domain, while SceneColor is linear.
+      gl_FragColor = overlay.a == 0.0 ? backdrop : vec4(
+        wpeSceneDecodeSrgb(mix(wpeSceneEncodeSrgb(backdrop.rgb), overlay.rgb, overlay.a)),
+        overlay.a + backdrop.a * (1.0 - overlay.a)
+      );
+    }
+  `;
+}
+
+export const WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER = `
+  ${WPE_COMMON_BLENDING_H}
+  ${WPE_SCENE_COLOR_TRANSFER}
+  varying vec2 vUv;
+  uniform sampler2D uSceneColor;
+  uniform sampler2D uLayerColor;
+  uniform int uBlendMode;
   void main() {
     vec4 backdrop = texture2D(uSceneColor, vUv);
     vec4 source = texture2D(uLayerColor, vUv);
