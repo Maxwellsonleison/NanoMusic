@@ -583,6 +583,11 @@ try {
     await waitFor(`!document.querySelector('.effect-picker')`, 'Escape closes search panel');
     assert.equal((await previewMetrics()).length, 0);
   });
+  // The CI animation clock delays both frames before the dock restore transition.
+  const playerRestored = `(() => {
+    const layer = document.querySelector('.player-shell.is-player-page .player-page-layer:not(.is-restoring, .is-minimizing)');
+    return layer && layer.getAnimations().every(animation => !animation.pending && animation.playState !== 'running');
+  })()`;
   await check('Queue and player settings share navigation without opening a second window', async () => {
     await click('.top-actions button[aria-label="Queue"]');
     await waitFor(`document.querySelector('.queue-drawer')`, 'queue opens');
@@ -591,8 +596,7 @@ try {
     await click('.more-wrap > button'); await click('.more-menu button:first-child');
     await waitFor(`document.querySelector('.settings-page') && !document.querySelector('.player-page-layer')`, 'player settings');
     assert.equal((await command('GET', '/window/handles')).length, 1);
-    await click('.mini-player'); await waitFor(`document.querySelector('.player-shell.is-player-page')`, 'restore player');
-    await sleep(300);
+    await click('.mini-player'); await waitFor(playerRestored, 'restore player');
   });
   await check('Browse window controls maximize and restore while the player retains a single action row', async () => {
     await reveal(); await click('.top-actions button[aria-label="Home"]');
@@ -600,14 +604,14 @@ try {
     await click('.window-control:nth-child(2)');
     await waitFor(`document.querySelector('.window-control:nth-child(2)').getAttribute('aria-label') === 'Restore window'`, 'maximize');
     assert.equal(await invoke('plugin:window|is_maximized', { label: 'main' }), true);
-    await click('.mini-player'); await waitFor(`document.querySelector('.player-shell.is-player-page')`, 'maximized player');
+    await click('.mini-player'); await waitFor(playerRestored, 'maximized player');
     assert.equal(await execute(`return getComputedStyle(document.querySelector('.window-chrome')).display;`), 'none');
     await reveal(); await click('.top-actions button[aria-label="Home"]');
     await waitFor(`document.querySelector('.player-shell.is-browse-page')`, 'browse restore control');
     await click('.window-control:nth-child(2)');
     await waitFor(`document.querySelector('.window-control:nth-child(2)').getAttribute('aria-label') === 'Maximize'`, 'restore');
     assert.equal(await invoke('plugin:window|is_maximized', { label: 'main' }), false);
-    await click('.mini-player'); await waitFor(`document.querySelector('.player-shell.is-player-page')`, 'restored player');
+    await click('.mini-player'); await waitFor(playerRestored, 'restored player');
   });
   await check('Dragging the empty player header moves the native window', async () => {
     const before = await nativeWindow();
