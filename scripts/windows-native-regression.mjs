@@ -235,6 +235,20 @@ try {
     const bounds = await execute(`const nav = document.querySelector('.app-nav').getBoundingClientRect(), page = document.querySelector('.settings-page').getBoundingClientRect(); return { left: page.left, navRight: nav.right };`);
     assert.ok(bounds.left >= bounds.navRight);
   });
+  await check('Visual resource types open and toggle through native clicks', async () => {
+    const summary = '.visual-kind-filter summary';
+    await click(summary, { retryOnIntercept: false });
+    await waitFor(`document.querySelector('.visual-kind-filter[open]')`, 'visual type disclosure opens');
+
+    const checkbox = '.visual-kind-filter-panel input[type="checkbox"]';
+    const checked = await execute(`return document.querySelector(${JSON.stringify(checkbox)}).checked;`);
+    await click(checkbox, { retryOnIntercept: false });
+    await waitFor(`document.querySelector(${JSON.stringify(checkbox)}).checked === ${!checked}`, 'visual type changes');
+    await click(checkbox, { retryOnIntercept: false });
+    await waitFor(`document.querySelector(${JSON.stringify(checkbox)}).checked === ${checked}`, 'visual type restored');
+    await click(summary, { retryOnIntercept: false });
+    await waitFor(`document.querySelector('.visual-kind-filter:not([open])')`, 'visual type disclosure closes');
+  });
   await check('Theme configuration opens in the home content and retains the selected background', async () => {
     await nav('Interface Themes');
     await waitFor(`document.querySelector('.theme-settings-page .interface-theme-card[aria-pressed="true"]')`, 'interface theme configuration');

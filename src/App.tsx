@@ -81,7 +81,7 @@ type DesktopPlatform = {
   traySupported: boolean;
 };
 
-const interactiveWindowTargets = "button, a, input, select, textarea, label, [role='button'], [role='slider'], [contenteditable='true'], [data-no-window-drag]";
+const interactiveWindowTargets = "button, a, input, select, textarea, label, summary, [role='button'], [role='slider'], [contenteditable='true'], [data-no-window-drag]";
 
 function detectDesktopPlatform(): DesktopPlatform | undefined {
   if (!isTauriRuntime()) return undefined;
