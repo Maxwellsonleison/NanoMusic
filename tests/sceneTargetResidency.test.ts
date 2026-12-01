@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import * as THREE from 'three';
-import{mobileTargetKey,targetStorageSignature}from'../src/lib/scene/sceneTargetResidency.ts';
+import{DEFAULT_TARGET_POOL_BYTES,mobileTargetKey,targetStorageSignature,windowsTargetPoolBudget}from'../src/lib/scene/sceneTargetResidency.ts';
 test('storage and semantic contracts cannot alias across precision or alpha changes',()=>{
  const key=mobileTargetKey(32,16,THREE.HalfFloatType,'linear','straight');
  for(const args of [[16,32,THREE.HalfFloatType,'linear','straight'],[32,16,THREE.UnsignedByteType,'linear','straight'],[32,16,THREE.HalfFloatType,'data','straight'],[32,16,THREE.HalfFloatType,'linear','premultiplied']]as const)assert.notEqual(key,mobileTargetKey(...args));
@@ -64,4 +64,14 @@ test('every pooled acquire refreshes capture origin, so image/effect reuse canno
   const r={id:'test',kind:'temporary',width:t.width,height:t.height,colorSpace:'linear',alphaMode:'straight',producerPassId:'effect'};assert.equal(acquire.call(b,r),t);assert.equal(record.capture,false);
   b.targetPool.set(key,[t]);b.pooledTargetOrder.add(t);b.pooledBytes=graphTargetBytes(t);assert.equal(acquire.call(b,{...r,producerPassId:'capture'}),t);assert.equal(record.capture,true);assert.equal(b.targetReuses,2);
  }finally{t.dispose()}
+});
+
+test("Windows retains a bounded working set on the adapter backing the WebGL context", () => {
+  const GiB = 1024 ** 3;
+  const adapters = [{ name: "Integrated GPU", availableBytes: GiB }, { name: "Discrete GPU", availableBytes: 12 * GiB }];
+  assert.equal(windowsTargetPoolBudget("ANGLE (Discrete GPU, D3D11)", adapters), 2 * GiB);
+  assert.equal(windowsTargetPoolBudget("ANGLE (integrated gpu)", adapters), DEFAULT_TARGET_POOL_BYTES);
+  assert.equal(windowsTargetPoolBudget("SwiftShader", adapters), DEFAULT_TARGET_POOL_BYTES);
+  assert.equal(windowsTargetPoolBudget("", undefined), DEFAULT_TARGET_POOL_BYTES);
+  assert.equal(windowsTargetPoolBudget("Discrete GPU", [...adapters, { name: "Discrete GPU", availableBytes: 3 * GiB }]), 0.75 * GiB);
 });

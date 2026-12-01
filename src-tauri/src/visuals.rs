@@ -98,9 +98,68 @@ struct ScannedVisual {
     modified_ms: i64,
 }
 
+#[cfg(windows)]
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SceneGpuMemory {
+    name: String,
+    available_bytes: u64,
+}
+
+#[cfg(windows)]
+fn scene_gpu_memory() -> Vec<SceneGpuMemory> {
+    use windows::core::Interface;
+    use windows::Win32::Graphics::Dxgi::{
+        CreateDXGIFactory1, IDXGIAdapter3, IDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE,
+        DXGI_MEMORY_SEGMENT_GROUP_LOCAL, DXGI_QUERY_VIDEO_MEMORY_INFO,
+    };
+
+    // Query at Scene load. WebView2 can select a different adapter on hybrid
+    // machines, so leave matching the actual WebGL renderer to the client.
+    let mut adapters = Vec::new();
+    unsafe {
+        let Ok(factory) = CreateDXGIFactory1::<IDXGIFactory1>() else {
+            return adapters;
+        };
+        for index in 0.. {
+            let Ok(adapter) = factory.EnumAdapters1(index) else {
+                break;
+            };
+            let Ok(desc) = adapter.GetDesc1() else {
+                continue;
+            };
+            if desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32 != 0
+                || desc.DedicatedVideoMemory == 0
+            {
+                continue;
+            }
+            let Ok(adapter) = adapter.cast::<IDXGIAdapter3>() else {
+                continue;
+            };
+            let mut memory = DXGI_QUERY_VIDEO_MEMORY_INFO::default();
+            if adapter
+                .QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &mut memory)
+                .is_err()
+            {
+                continue;
+            }
+            let end = desc.Description.iter().position(|&ch| ch == 0)
+                .unwrap_or(desc.Description.len());
+            adapters.push(SceneGpuMemory {
+                name: String::from_utf16_lossy(&desc.Description[..end]),
+                available_bytes: memory.Budget.saturating_sub(memory.CurrentUsage)
+                    .min(desc.DedicatedVideoMemory as u64),
+            });
+        }
+    }
+    adapters
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PreparedScene {
+    #[cfg(windows)]
+    gpu_memory: Vec<SceneGpuMemory>,
     cache_key: String,
     root_dir: String,
     scene_json_path: Option<String>,
@@ -3742,6 +3801,8 @@ fn prepare_scene_sync(
         .map(|properties| properties.into_iter().collect())
         .unwrap_or_default();
     Ok(PreparedScene {
+        #[cfg(windows)]
+        gpu_memory: scene_gpu_memory(),
         cache_key,
         root_dir: normalized_path(&final_dir),
         scene_json_path: package.scene_json_path.as_deref().map(|path| {

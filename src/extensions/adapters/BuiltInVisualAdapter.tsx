@@ -15,11 +15,11 @@ const renderers: Record<BuiltInThemeId, (frame: VisualAdapterFrame) => ReactNode
   spatial: frame => <SpatialLyricsTheme analysisRef={frame.analysisRef} lyrics={frame.lyrics} lyricIndex={frame.lyricIndex} />,
   ocean: frame => <OceanGridTheme analysisRef={frame.analysisRef} playing={frame.playing} />,
   wave: frame => <WaveTheme analysisRef={frame.analysisRef} playing={frame.playing} />,
-  particles: frame => <ParticlesTheme analysisRef={frame.analysisRef} playing={frame.playing} />,
+  particles: frame => <ParticlesTheme analysisRef={frame.analysisRef} />,
   spectrum: frame => <SpectrumRingTheme analysisRef={frame.analysisRef} text={frame.text} />,
   tunnel: frame => <TunnelGridTheme analysisRef={frame.analysisRef} playing={frame.playing} />,
   earth: frame => <MatrixEarthTheme analysisRef={frame.analysisRef} lyrics={frame.lyrics} lyricIndex={frame.lyricIndex} playing={frame.playing} />,
-  rain: frame => <RainWindowTheme text={frame.text} playing={frame.playing} />,
+  rain: frame => <RainWindowTheme text={frame.text} />,
 };
 
 export default function BuiltInVisualAdapter({ id, frame }: { id: BuiltInThemeId; frame: VisualAdapterFrame }) {

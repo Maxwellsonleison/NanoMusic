@@ -37,6 +37,7 @@ export type VisualLibraryFolder = {
 };
 
 export type PreparedSceneWallpaper = {
+  gpuMemory?: { name: string; availableBytes: number }[];
   cacheKey: string;
   rootDir: string;
   sceneJsonPath?: string;

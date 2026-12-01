@@ -41,7 +41,7 @@ async function run() {
       const ready = () => { clearTimeout(timer); resolve(); };
       root.render(<div style={{ position: "absolute", inset: 0 }}><StaticSceneCanvas key={cycle} scene={scene}
         analysisRef={{ current: { frequency: new Uint8Array(512) } } as never}
-        playing={false} continueWhenPaused audioIntensity="off" media={media} onReady={ready}
+        playing={false} macMediaCompatibility audioIntensity="off" media={media} onReady={ready}
         onFailure={message => { clearTimeout(timer); reject(Error(message)); }} /></div>);
     });
     await delay(400);

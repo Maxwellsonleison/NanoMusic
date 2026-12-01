@@ -524,7 +524,7 @@ export async function runLightingV1Probe(
     });
     try {
       diagnosticRuntime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
-      const diagnosticLoad = await diagnosticRuntime.load(ir, buildArtifacts(prepared), graph);
+      const diagnosticLoad = await diagnosticRuntime.load(ir, buildArtifacts(prepared), graph, prepared.gpuMemory);
       diagnosticRuntime.setPlaying(false);
       diagnosticRuntime.setCaptureWallClockEpoch(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS);
       diagnosticRuntime.resetSimulationState();
@@ -551,7 +551,7 @@ export async function runLightingV1Probe(
   };
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
-    const load = await runtime.load(ir, buildArtifacts(prepared), graph);
+    const load = await runtime.load(ir, buildArtifacts(prepared), graph, prepared.gpuMemory);
     runtime.setPlaying(false);
     runtime.setCaptureWallClockEpoch(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS);
     runtime.resetSimulationState();
@@ -1101,7 +1101,7 @@ async function renderVariant(
   const runtime = new SceneRuntime(canvas, { enableParticles: true, renderBackend: "legacy-node-pipeline", pixelRatio: 1, macMediaCompatibility, ...modelCaptureOptions(prepared, Boolean(ir.modelScene)) });
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
-    await runtime.load(ir, buildArtifacts(prepared, Boolean(ir.modelScene)), graph);
+    await runtime.load(ir, buildArtifacts(prepared, Boolean(ir.modelScene)), graph, prepared.gpuMemory);
     const appliedAudioFixture = applyAcceptanceAudioFixture(runtime, audioFixture);
     runtime.setPuppetPlaybackMode(puppetPlaybackMode ?? "full");
     runtime.setPointerForTest(pointerFixture?.[0], pointerFixture?.[1]);
@@ -1233,7 +1233,7 @@ async function captureScene(
     const resizeDuringLoad = options?.liveStartup
       ? window.setInterval(() => runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT), 16)
       : undefined;
-    const loadResult = await runtime.load(ir, buildArtifacts(prepared, Boolean(ir.modelScene)), graph)
+    const loadResult = await runtime.load(ir, buildArtifacts(prepared, Boolean(ir.modelScene)), graph, prepared.gpuMemory)
       .finally(() => { if (resizeDuringLoad !== undefined) window.clearInterval(resizeDuringLoad); });
     runtime.setMediaArtwork(options?.mediaArtworkPath ? visualFileUrl(options.mediaArtworkPath) : undefined);
     if (options?.mediaArtworkPath) await sleep(LEGACY_SETTLE_MS);

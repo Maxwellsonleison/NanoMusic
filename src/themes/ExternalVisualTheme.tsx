@@ -1,3 +1,4 @@
+import { useWallpaperVideo } from "./useWallpaperVideo";
 import { invoke } from "@tauri-apps/api/core";
 import { startVisualAnimation } from "../lib/macVisualPolicy";
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -97,7 +98,6 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
   const [preparedScene, setPreparedScene] = useState<PreparedSceneWallpaper>();
   const [sceneError, setSceneError] = useState<string>();
   const [sceneRuntimeNodes, setSceneRuntimeNodes] = useState(0);
-  const [holdOpeningPreview, setHoldOpeningPreview] = useState(false);
   const [loadedModels, setLoadedModels] = useState(0);
   const [sceneRuntimeError, setSceneRuntimeError] = useState<string>();
   const [retryEpoch, setRetryEpoch] = useState(0);
@@ -162,9 +162,7 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
     return () => { cancelled = true; };
   }, [resource.id, resource.kind, resource.projectDirectory, retryEpoch]);
 
-  useEffect(() => { if (playing) setHoldOpeningPreview(false); }, [playing]);
-  const handleSceneReady = useCallback((renderedNodes: number, models = 0, blackPausedOpening = false) => {
-    setHoldOpeningPreview(blackPausedOpening);
+  const handleSceneReady = useCallback((renderedNodes: number, models = 0) => {
     setLoadedModels(models);
     setSceneRuntimeNodes(renderedNodes);
     setSceneRuntimeError(undefined);
@@ -180,28 +178,7 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
     return () => window.clearTimeout(timer);
   }, [independentWallpaperPlayback, resource.id, resource.kind, sceneRuntimeNodes, sceneError, sceneRuntimeError, scenePreparationFailure, preparedScene, retryEpoch]);
 
-  useEffect(() => {
-    if ((!macVideoPlayback && !independentWallpaperPlayback) || resource.kind !== "video") return;
-    const video = videoRef.current;
-    // Removing a blocked video must stop its decoder immediately, rather than
-    // relying on eventual DOM/JavaScript collection after the resource changes.
-    return () => { if (video) { video.pause(); video.removeAttribute("src"); video.load(); } };
-  }, [macVideoPlayback, independentWallpaperPlayback, resource.kind, resource.id, retryEpoch]);
-
-  const resumeWallpaperVideo = () => {
-    const video = videoRef.current;
-    if (video && (playing || macVideoPlayback || independentWallpaperPlayback) && active) void video.play().catch(() => undefined);
-  };
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    video.defaultMuted = true;
-    video.muted = true;
-    video.volume = 0;
-    if ((playing || macVideoPlayback || independentWallpaperPlayback) && active) void video.play().catch(() => undefined);
-    else video.pause();
-  }, [playing, macVideoPlayback, independentWallpaperPlayback, mediaUrl, active, retryEpoch]);
+  useWallpaperVideo(videoRef, mediaUrl, `${resource.id}:${retryEpoch}`);
 
   useEffect(() => { setVideoLoaded(false); setVideoError(undefined); }, [resource.id, retryEpoch]);
 
@@ -231,12 +208,12 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
   const missingModels = independentWallpaperPlayback && resource.kind === "scene" ? unsupportedSceneModelLayers(preparedScene?.scene) : [];
   const limitation = missingModels.length > loadedModels ? `此场景含 ${missingModels.length} 个尚未支持的 3D 模型，当前仅显示可用图层` : undefined;
   const ready = resource.kind === "scene" ? sceneRuntimeNodes > 0 : resource.kind === "video" ? videoLoaded : Boolean(webSession);
-  const showSceneCanvas = sceneRuntimeNodes > 0 && (playing || !holdOpeningPreview || !scenePreviewUrl);
+  const showSceneCanvas = sceneRuntimeNodes > 0;
   return <div className="external-visual-theme" data-resource-id={resource.id} data-visual-state={failure ? "failed" : ready ? limitation ? "limited" : "ready" : "loading"} data-visual-error={failure} data-visual-limitation={limitation}>
     {resource.kind === "video"
       ? <video key={`${resource.id}:${retryEpoch}`} ref={videoRef} className="external-visual-media" src={mediaUrl} muted loop playsInline preload="auto" aria-hidden="true"
           poster={independentWallpaperPlayback ? (visualFileUrl(resource.previewPath) || "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=") : undefined}
-          onLoadedData={() => setVideoLoaded(true)} onCanPlay={resumeWallpaperVideo}
+          onLoadedData={() => setVideoLoaded(true)}
           onError={() => setVideoError(videoRef.current?.error?.message || "视频无法解码或读取")} />
       : resource.kind === "web"
         ? active && (webSession?.resourceId === resource.id
@@ -254,7 +231,7 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
               remain stuck on their preview without ever trying the renderer. */}
           {preparedScene?.scene && preparedScene.compatibility.level !== "failed" && <div className={`static-scene-host ${showSceneCanvas ? "is-ready" : ""}${SCENE_DIAGNOSTICS_ENABLED ? " scene-dev-interactive" : ""}${independentWallpaperPlayback && missingModels.length ? " scene-model-interactive" : ""}`}>
             <SceneRuntimeBoundary cacheKey={preparedScene.cacheKey} onFailure={independentWallpaperPlayback ? handleSceneFailure : undefined}>
-              <StaticSceneCanvas scene={preparedScene} analysisRef={analysisRef} playing={playing} continueWhenPaused={macVideoPlayback} animateWhenPaused={independentWallpaperPlayback} audioIntensity={sceneAudioIntensity} media={sceneMedia} mediaArtworkUrl={macVideoPlayback ? coverUrl : undefined} onReady={handleSceneReady} onFailure={handleSceneFailure} />
+              <StaticSceneCanvas scene={preparedScene} analysisRef={analysisRef} playing={playing} macMediaCompatibility={macVideoPlayback} mobileMediaCompatibility={independentWallpaperPlayback} audioIntensity={sceneAudioIntensity} media={sceneMedia} mediaArtworkUrl={macVideoPlayback ? coverUrl : undefined} onReady={handleSceneReady} onFailure={handleSceneFailure} />
             </SceneRuntimeBoundary>
           </div>}
           {independentWallpaperPlayback && sceneRuntimeNodes === 0 && <div className="mobile-visual-status" role="status">{failure ? "此场景暂时无法播放" : preparedScene ? "正在创建场景画面…" : "正在准备场景资源…"}{failure && <button onClick={() => { setSceneRuntimeError(undefined); setRetryEpoch(n => n + 1); }}>重试</button>}</div>}

@@ -4,7 +4,7 @@ import type { ModelLayerResult } from "./sceneModelRuntime.ts";
 import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
 import * as THREE from "three";
 import { waitForSceneShaderPrograms } from "./sceneShaderWarmup.ts";
-import { mobileTargetKey, targetStorageSignature } from "./sceneTargetResidency.ts";
+import { DEFAULT_TARGET_POOL_BYTES, mobileTargetKey, targetStorageSignature } from "./sceneTargetResidency.ts";
 import { SceneTargetTelemetry } from "./sceneTargetTelemetry.ts";
 import { buildSceneFrameDemand, type SceneFrameDemand } from "./sceneFrameDemand.ts";
 import { isMediaThumbnailAnimation } from "./sceneMediaTextures.ts";
@@ -327,6 +327,7 @@ export type ResourceGraphBackendHost = {
   mobileResourcePool?: boolean;
   /** Cull unused layer branches and retire transient attachments after their last reader. */
   windows2DTargetLifetimes?: boolean;
+  targetPoolBytes?: number;
   nodeMesh(nodeId: string): THREE.Mesh | undefined;
   /** True only for an MDL Puppet mesh.  Its base texture is a sparse parts
    * atlas, so it must be rasterized through the mesh before image-space WPE
@@ -1305,7 +1306,7 @@ export class ResourceGraphBackend {
    * across frames or they become an unbounded source of GPU memory pressure. */
   private readonly feedbackScratchTargets: THREE.WebGLRenderTarget[] = [];
   private pooledBytes = 0;
-  private static readonly MAX_POOLED_BYTES = 256 * 1024 * 1024;
+  private readonly lastPooledFrame = new WeakMap<THREE.WebGLRenderTarget, number>();
   /** Last scene-output target, pinned across the frame boundary so the pool
    * budget can never dispose it before present/readback completes. Released
    * (pooled or disposed) only when the next frame starts. */
@@ -2542,6 +2543,7 @@ export class ResourceGraphBackend {
   }
 
   private releaseTarget(target: THREE.WebGLRenderTarget) {
+    const poolBudgetBytes = this.host.targetPoolBytes ?? DEFAULT_TARGET_POOL_BYTES;
     const bytes = graphTargetBytes(target);
     const descriptor = this.mobileTargetRecords.get(target);
     if (this.host.mobileResourcePool && this.mobileTargetResidencyEnabled && descriptor && descriptor.signature !== targetStorageSignature(target)) {
@@ -2563,19 +2565,19 @@ export class ResourceGraphBackend {
     // order and retaining them can increase both churn and the live peak.
     const preferOneLarge = mobilePooling && this.mobileTargetResidencyEnabled && this.mobileLargeIdleEnabled
       && this.mobileLargeIdleEligible && descriptor?.capture === true && this.initializedTargets.has(target)
-      && bytes > ResourceGraphBackend.MAX_POOLED_BYTES / 2 && bytes <= ResourceGraphBackend.MAX_POOLED_BYTES
-      && ![...this.pooledTargetOrder].some(entry => graphTargetBytes(entry) > ResourceGraphBackend.MAX_POOLED_BYTES / 2);
+      && bytes > poolBudgetBytes / 2 && bytes <= poolBudgetBytes
+      && ![...this.pooledTargetOrder].some(entry => graphTargetBytes(entry) > poolBudgetBytes / 2);
     if (mobilePooling && this.initializedTargets.has(target)
-      && bytes <= ResourceGraphBackend.MAX_POOLED_BYTES) {
+      && bytes <= poolBudgetBytes) {
       for (const oldest of this.pooledTargetOrder) {
-        if (this.pooledBytes + bytes <= ResourceGraphBackend.MAX_POOLED_BYTES) break;
+        if (this.pooledBytes + bytes <= poolBudgetBytes) break;
         const entry = this.mobileTargetRecords.get(oldest);
         // Coupled with slot retirement: do not evict a last-frame target
         // which this frame has not acquired yet to admit a just-retired one.
         // Resized/unused entries expire after one intervening frame.
         const recent = (entry?.lastAcquiredFrame ?? 0) >= this.poolFrame - 1;
         if (this.mobileTargetResidencyEnabled && recent
-          && !(preferOneLarge && graphTargetBytes(oldest) <= ResourceGraphBackend.MAX_POOLED_BYTES / 2)) continue;
+          && !(preferOneLarge && graphTargetBytes(oldest) <= poolBudgetBytes / 2)) continue;
         this.pooledTargetOrder.delete(oldest);
         const key = this.mobileTargetResidencyEnabled ? entry?.key ?? `${oldest.width}x${oldest.height}:${oldest.texture.type}` : `${oldest.width}x${oldest.height}:${oldest.texture.type}`;
         const bucket = this.targetPool.get(key)!;
@@ -2589,7 +2591,7 @@ export class ResourceGraphBackend {
       }
     }
     if (((this.host.designSpaceLayerProjection || mobilePooling) && !this.initializedTargets.has(target))
-      || this.pooledBytes + bytes > ResourceGraphBackend.MAX_POOLED_BYTES) {
+      || this.pooledBytes + bytes > poolBudgetBytes) {
       if (mobilePooling && this.initializedTargets.has(target)) this.poolAdmissionRejects++;
       this.targetDisposals++;
       target.dispose();
@@ -2597,6 +2599,7 @@ export class ResourceGraphBackend {
     }
     const key = this.host.mobileResourcePool && this.mobileTargetResidencyEnabled ? descriptor?.key ?? `${target.width}x${target.height}:${target.texture.type}` : `${target.width}x${target.height}:${target.texture.type}`;
     const pool = this.targetPool.get(key) ?? [];
+    if (this.host.windows2DTargetLifetimes) this.lastPooledFrame.set(target, this.poolFrame);
     pool.push(target);
     this.targetPool.set(key, pool);
     if (this.host.mobileResourcePool) this.pooledTargetOrder.add(target);
@@ -2709,7 +2712,7 @@ export class ResourceGraphBackend {
       graphRenderScale: Math.round(this.targetRenderScale * 1000) / 1000,
       pooledMiB: Math.round(this.pooledBytes / 104857.6) / 10,
       peakPooledMiB: Math.round(this.peakPooledBytes / 104857.6) / 10,
-      poolBudgetMiB: Math.round(ResourceGraphBackend.MAX_POOLED_BYTES / 1048576),
+      poolBudgetMiB: Math.round((this.host.targetPoolBytes ?? DEFAULT_TARGET_POOL_BYTES) / 1048576),
       ...(this.host.mobileResourcePool ? { residency: { enabled: this.mobileTargetResidencyEnabled, frame: this.poolFrame,
         logicalTargets: { allocations: this.targetAllocations, reuses: this.targetReuses, disposals: this.targetDisposals },
         evictions: this.poolEvictions, admissionRejects: this.poolAdmissionRejects, descriptorRejects: this.poolDescriptorRejects,
@@ -5001,7 +5004,23 @@ export class ResourceGraphBackend {
     if (viewportAspect > designAspect) viewHeight = designWidth / viewportAspect;
     else viewWidth = designHeight * viewportAspect;
     this.presentUvScale = [viewWidth / designWidth, viewHeight / designHeight];
-    if (this.host.mobileResourcePool) this.poolFrame++;
+    if (this.host.mobileResourcePool || this.host.windows2DTargetLifetimes) this.poolFrame++;
+    // Keep the larger Windows allowance for attachments reused across frames.
+    // Drop old viewport sizes and previously visible branches after a frame
+    // of inactivity; the pinned presentation target is outside this pool.
+    if (this.host.windows2DTargetLifetimes && this.pooledBytes > DEFAULT_TARGET_POOL_BYTES) {
+      for (const [key, bucket] of this.targetPool) {
+        for (let index = bucket.length - 1; index >= 0; index--) {
+          const target = bucket[index]!;
+          if ((this.lastPooledFrame.get(target) ?? 0) >= this.poolFrame - 1) continue;
+          bucket.splice(index, 1);
+          this.pooledBytes -= graphTargetBytes(target);
+          this.targetDisposals++;
+          target.dispose();
+        }
+        if (!bucket.length) this.targetPool.delete(key);
+      }
+    }
     this.targetsByResource.clear();
     this.chainByResource.clear();
     this.puppetRasterBoundsByOutput.clear();

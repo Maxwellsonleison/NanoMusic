@@ -1,4 +1,6 @@
 import { SceneModelRuntime } from "./sceneModelRuntime.ts";
+import type { PreparedSceneWallpaper } from "../visualLibrary";
+import { windowsTargetPoolBudget } from "./sceneTargetResidency.ts";
 import { runtimePlatform } from "../platform.ts";
 import { SceneMobileGpuFence } from "./sceneMobileGpuFence.ts";
 import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
@@ -1178,7 +1180,7 @@ export class SceneRuntime {
     this.startLoop();
   };
   private readonly visibilityHandler = () => {
-    if (this.macMediaCompatibility) this.syncVideoPlayback();
+    this.syncVideoPlayback();
     if (document.hidden) this.stopLoop();
     else this.startLoop();
   };
@@ -1255,7 +1257,7 @@ export class SceneRuntime {
     return !this.contextLost && !this.renderer.getContext().isContextLost();
   }
 
-  async load(ir: SceneIR, artifacts: Map<string, TextureArtifact>, renderGraph?: RenderGraphIR): Promise<RuntimeLoadResult> {
+  async load(ir: SceneIR, artifacts: Map<string, TextureArtifact>, renderGraph?: RenderGraphIR, gpuMemory?: PreparedSceneWallpaper["gpuMemory"]): Promise<RuntimeLoadResult> {
     if (this.disposed) throw new DOMException("SceneRuntime has been disposed.", "AbortError");
     const loadGeneration = ++this.loadGeneration;
     this.loadReady = false;
@@ -3044,6 +3046,13 @@ export class SceneRuntime {
       }
       return undefined;
     };
+    const windows2D = !ir.modelScene && !this.mobileMediaCompatibility && !this.macMediaCompatibility && runtimePlatform() === "windows";
+    let targetPoolBytes: number | undefined;
+    if (windows2D && gpuMemory?.length) {
+      const gl = this.renderer.getContext();
+      const info = gl.getExtension("WEBGL_debug_renderer_info");
+      if (info) targetPoolBytes = windowsTargetPoolBudget(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)), gpuMemory);
+    }
     this.graphBackend = renderGraph ? new ResourceGraphBackend({
       renderer: this.renderer,
       designSize: () => this.designSize,
@@ -3062,8 +3071,8 @@ export class SceneRuntime {
       mediaThumbnailElapsedSeconds: () => this.mediaTextures?.elapsedSeconds(this.elapsedSeconds),
       designSpaceLayerProjection: this.macMediaCompatibility,
       mobileResourcePool: this.mobileMediaCompatibility,
-      windows2DTargetLifetimes: !ir.modelScene && !this.mobileMediaCompatibility && !this.macMediaCompatibility
-        && runtimePlatform() === "windows",
+      windows2DTargetLifetimes: windows2D,
+      targetPoolBytes,
       nodeMesh: (nodeId) => this.nodes.get(nodeId)?.mesh ?? this.generatedNodes.get(nodeId)?.mesh,
       nodeIsPuppet: (nodeId) => this.nodes.get(nodeId)?.puppet !== undefined,
       nodePuppetEffectSpace: (nodeId) => this.nodes.get(nodeId)?.puppet?.model.effectCoordinateSpace,
@@ -3173,7 +3182,7 @@ export class SceneRuntime {
   }
 
   private syncVideoPlayback() {
-    const playing = this.playing && (!this.macMediaCompatibility || (!document.hidden && (getMacVisualPolicy()?.active ?? true)));
+    const playing = this.playing && !document.hidden && (getMacVisualPolicy()?.active ?? true);
     for (const surface of this.videoSurfaces.values()) surface.setPlaying(playing, this.elapsedSeconds);
   }
 
@@ -4726,27 +4735,6 @@ export class SceneRuntime {
       this.debugRoot.visible = debugVisibility;
       this.scene.background = previousBackground;
       this.renderer.autoClear = previousAutoClear;
-    }
-  }
-
-  /** Only used for the first paused frame, which can be the black start of a fade. */
-  hasBlackPausedOpening() {
-    if (this.playing || !this.finalCompositeTarget || !this.hasUsableContext()) return false;
-    const sample = document.createElement("canvas");
-    sample.width = 96;
-    sample.height = 54;
-    const context = sample.getContext("2d");
-    if (!context) return false;
-    try {
-      this.presentFinalComposite();
-      context.drawImage(this.renderer.domElement, 0, 0, sample.width, sample.height);
-      const pixels = context.getImageData(0, 0, sample.width, sample.height).data;
-      for (let i = 0; i < pixels.length; i += 4) {
-        if (pixels[i] || pixels[i + 1] || pixels[i + 2]) return false;
-      }
-      return true;
-    } catch {
-      return false;
     }
   }
 

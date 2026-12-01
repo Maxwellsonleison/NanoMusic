@@ -1,4 +1,17 @@
 import type * as THREE from "three";
+import type { PreparedSceneWallpaper } from "../visualLibrary";
+
+export const DEFAULT_TARGET_POOL_BYTES = 256 * 1024 ** 2;
+
+/** Limit retained attachments to a quarter of the matched adapter's local
+ * budget, with a 2 GiB ceiling. Unidentified adapters keep the normal pool. */
+export function windowsTargetPoolBudget(rendererName: string, adapters: PreparedSceneWallpaper["gpuMemory"]) {
+  const matches = adapters?.filter(a => a.name && rendererName.toLowerCase().includes(a.name.toLowerCase()));
+  if (!matches?.length) return DEFAULT_TARGET_POOL_BYTES;
+  const available = Math.min(...matches.map(a => a.availableBytes));
+  if (!Number.isFinite(available)) return DEFAULT_TARGET_POOL_BYTES;
+  return Math.max(DEFAULT_TARGET_POOL_BYTES, Math.min(2 * 1024 ** 3, Math.floor(available / 4)));
+}
 
 /** Logical color/alpha contracts remain part of matching even though the
  * graph deliberately stores every attachment in THREE.NoColorSpace. */
