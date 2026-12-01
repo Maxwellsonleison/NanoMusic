@@ -974,12 +974,11 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
      * otherwise the exact branch remains inspectable and the last verified
      * node-local image continues to the next optional Effect. */
     const effectMaterialPaths = new Set<string>();
-    // A painted Puppet opacity mask addresses the unassembled character
-    // sheet. Its image-effect chain must finish in that domain before the
-    // mesh overlaps the parts; a post-assembly mask cannot distinguish an
-    // intentionally hidden atlas part from the visible part behind it.
+    // Painted opacity and wave masks address parts on the unassembled
+    // character sheet. Sampling after skinning puts displacement on unrelated
+    // body parts. Unmasked waves still act on the assembled image.
     const puppetAtlasEffects = node.kind === "image" && Boolean(node.puppetPath)
-      && node.effects.some((effect) => effect.kind === "opacity-mask" && Boolean(effect.maskTextureId));
+      && node.effects.some((effect) => (effect.kind === "opacity-mask" || effect.kind === "water-wave") && Boolean(effect.maskTextureId));
     const requiresPuppetRaster = node.kind === "image"
       && Boolean(node.puppetPath);
     const addPuppetRaster = () => {

@@ -472,6 +472,24 @@ test("maps the allow-listed WaterWaves shader profile to a UV graph adapter", ()
     graph.resources.find((resource) => resource.id === base?.output)?.allocation?.lastUse,
     graph.passes.findIndex((candidate) => candidate.id === final?.id),
   );
+  // Painted waves use the atlas even without an opacity effect. Compile two
+  // instances so the second also has to consume the first one's atlas FBO.
+  const paintedWave = { file: "effects/waterwaves/effect.json", passes: [{ textures: [null, "masks/hair"] }] };
+  const paintedSource = { ...source, objects: [{ ...source.objects[0], effects: [paintedWave, paintedWave] }] };
+  const maskedManifest = structuredClone(waterWaveManifest) as any;
+  maskedManifest.assets.push({ path: "materials/masks/hair.tex", texture: { width: 160, height: 90, channelLayout: "r", colorSpace: "linear", alphaMode: "none" } });
+  maskedManifest.dependencies.nodes[0].effects = [0, 1].map(index => ({
+    index, file: paintedWave.file, visible: true, passes: [{ index: 0, textures: [{ path: "materials/masks/hair.tex", slot: "pass0[1]" }] }],
+  }));
+  const masked = compileRenderGraph(parseSceneIr(paintedSource, maskedManifest), maskedManifest);
+  const waves = masked.passes.filter(p => p.kind === "uv-displacement");
+  const assembly = masked.passes.find(p => p.kind === "puppet-raster");
+  assert.equal(waves.length, 2);
+  assert.deepEqual(waves.map(p => p.inputDomain), ["puppet-atlas", "puppet-atlas"]);
+  assert.equal(waves[1].inputs[0], waves[0].output);
+  assert.equal(assembly?.inputs[0], waves[1].output);
+  assert.equal(assembly?.inputDomain, "puppet-atlas");
+
 });
 
 test("rasterizes a Puppet attachment even when it has no effect dependency", () => {
