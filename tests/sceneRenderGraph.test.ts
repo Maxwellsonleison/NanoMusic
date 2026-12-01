@@ -22,6 +22,23 @@ const manifest = {
   },
 } as never;
 
+test("viewport-scaled scene outputs cannot inherit an authored layer's slot", () => {
+  const ids = ["back", "middle", "front"];
+  const layers = structuredClone<Parameters<typeof compileRenderGraph>[1]>(manifest);
+  layers.dependencies.nodes = ids.map(id => ({ ...layers.dependencies.nodes[0]!, id }));
+  const scene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: ids.map(id => ({ id, image: "models/base.json", origin: "160 90 0", size: "320 180" })),
+  }, layers);
+  const graph = compileRenderGraph(scene, layers);
+  const outputs = graph.resources.filter(r => r.kind === "scene-output" && r.allocation);
+  const intermediates = graph.resources.filter(r => r.kind === "temporary" && r.allocation && r.width === 320 && r.height === 180);
+  assert.ok(outputs.length >= 3 && intermediates.length >= 3);
+  const sceneSlots = new Set(outputs.map(r => r.allocation!.slot));
+  assert.ok(intermediates.every(r => !sceneSlots.has(r.allocation!.slot)));
+  assert.deepEqual(validateRenderTargetAliases(graph), []);
+});
+
 test("normalizes direct and bracketed WPE sampler slot spelling to one ABI index", () => {
   assert.equal(samplerIndex("g_Texture3", 0), 3);
   assert.equal(samplerIndex("effect0:pass1[3]", 0), 3);

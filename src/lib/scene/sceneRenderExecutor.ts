@@ -1,6 +1,7 @@
 import { evaluateProperty } from "./sceneIr.ts";
 import type { SceneDiagnostic } from "./sceneIr";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRenderGraph";
+import { canShareRenderTarget } from "./sceneRenderGraph.ts";
 import type { SceneFrameDemand } from "./sceneFrameDemand.ts";
 
 export type RenderExecutionEvent = {
@@ -52,12 +53,7 @@ export function validateRenderTargetAliases(graph: RenderGraphIR): SceneDiagnost
         severity: "error",
         message: `资源 ${left.id} 与 ${right.id} 在 slot ${left.allocation!.slot} 的生命周期重叠。`,
       });
-      const compatible = left.width === right.width
-        && left.height === right.height
-        && left.format === right.format
-        && left.colorSpace === right.colorSpace
-        && left.alphaMode === right.alphaMode;
-      if (!compatible) diagnostics.push({
+      if (!canShareRenderTarget(left, right)) diagnostics.push({
         code: "RenderTargetAliasDescriptorConflict",
         severity: "error",
         message: `资源 ${left.id} 与 ${right.id} 共享 slot ${left.allocation!.slot}，但尺寸/格式/ColorSpace/AlphaMode 不一致。`,

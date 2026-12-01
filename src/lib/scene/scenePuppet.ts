@@ -886,7 +886,9 @@ export function parsePuppetModel(source: ArrayBuffer, requestedAnimationIds: rea
         weightSum += weight;
       }
     }
-    if (weightSum < 0.999 || weightSum > 1.001) fail(`顶点 ${vertexIndex} 的权重和为 ${weightSum}`);
+    // A vertex may have no bone assigned. Its authored position is already
+    // in mesh space. Weighted vertices still require normalized influences.
+    if (weightSum !== 0 && (weightSum < 0.999 || weightSum > 1.001)) fail(`顶点 ${vertexIndex} 的权重和为 ${weightSum}`);
     for (let component = 0; component < 2; component += 1) {
       uvs[vertexIndex * 2 + component] = finiteFloat(view, vertexOffset + layout.uvOffset + component * 4, `顶点 ${vertexIndex} UV`);
     }

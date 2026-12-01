@@ -848,9 +848,11 @@ function updateRuntimePuppet(
     let skinnedTangentX = 0;
     let skinnedTangentY = 0;
     let skinnedTangentZ = 0;
+    let influenced = false;
     for (let influence = 0; influence < 4; influence += 1) {
       const weight = skinWeights[vertexIndex * 4 + influence];
       if (weight <= 1e-6) continue;
+      influenced = true;
       const elements = puppet.poseMatrices[skinIndices[vertexIndex * 4 + influence]].elements;
       skinnedX += (elements[0] * x + elements[4] * y + elements[8] * z + elements[12]) * weight;
       skinnedY += (elements[1] * x + elements[5] * y + elements[9] * z + elements[13]) * weight;
@@ -862,6 +864,8 @@ function updateRuntimePuppet(
       skinnedTangentY += (elements[1] * tangentX + elements[5] * tangentY + elements[9] * tangentZ) * weight;
       skinnedTangentZ += (elements[2] * tangentX + elements[6] * tangentY + elements[10] * tangentZ) * weight;
     }
+    // Unbound vertices retain the position and basis from createPuppetGeometry.
+    if (!influenced) continue;
     output[vertexIndex * 3] = skinnedX;
     output[vertexIndex * 3 + 1] = skinnedY;
     output[vertexIndex * 3 + 2] = skinnedZ;
@@ -3332,7 +3336,7 @@ export class SceneRuntime {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
     const highResolution = Boolean(getMacVisualPolicy()?.sceneRenderScale);
-    const original = getMacVisualPolicy() || this.legacyHighResolutionApplied
+    const original = runtimePlatform() === "windows" || getMacVisualPolicy() || this.legacyHighResolutionApplied
       ? visualPixelRatio(normalizeScenePixelRatio(this.requestedPixelRatio, window.devicePixelRatio || 1))
       : this.renderer.getPixelRatio();
     const gl = this.renderer.getContext();

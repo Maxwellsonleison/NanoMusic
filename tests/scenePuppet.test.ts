@@ -668,6 +668,18 @@ test("rejects Puppet data whose weighted bone index is out of range", () => {
   assert.throws(() => parsePuppetModel(source, [42]), /越界骨骼/);
 });
 
+test("preserves unbound Puppet vertices while rejecting partially weighted vertices", () => {
+  const source = syntheticPuppet();
+  const weightsOffset = 16 + 8 + 56;
+  const view = new DataView(source);
+  view.setFloat32(weightsOffset, 0, true);
+  const model = parsePuppetModel(source);
+  assert.deepEqual([...model.skinWeights], [0, 0, 0, 0]);
+  assert.deepEqual([...model.positions], [2, 3, 0]);
+  view.setFloat32(weightsOffset, 0.5, true);
+  assert.throws(() => parsePuppetModel(source), /权重和/);
+});
+
 test("rejects an unverified mesh and skeleton version tuple", () => {
   const source = syntheticPuppet();
   const bytes = new Uint8Array(source);

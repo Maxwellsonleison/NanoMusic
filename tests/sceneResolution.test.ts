@@ -2,13 +2,19 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import * as THREE from "three";
 import { SceneRuntime, legacyColorPassTargetSize } from "../src/lib/scene/sceneRuntime.ts";
-import { ResourceGraphBackend, graphResourceRenderScale, graphTargetRenderScale } from "../src/lib/scene/sceneGraphBackend.ts";
+import { ResourceGraphBackend, graphResourceRenderScale, graphTargetRenderScale, scenePresentationUv } from "../src/lib/scene/sceneGraphBackend.ts";
 import { fitSceneLegacyTargets, normalizeSceneRenderScale, sceneResolutionLimits, sceneHighResolutionPixelRatio, SCENE_HD_GRAPH_BYTES, SCENE_HD_MAX_PIXELS, SCENE_LEGACY_MAX_PIXELS } from "../src/lib/scene/sceneResolution.ts";
 import { observeSceneResolution, observeVisualPixelRatio, resolveMacVisualPolicy, setMacVisualPolicy, visualPixelRatio } from "../src/lib/macVisualPolicy.ts";
 
 afterEach(() => setMacVisualPolicy(undefined));
 const system = { visible: true, reduceMotion: false, lowPower: false, scaleFactor: 1 };
 const options = { mode: "auto" as const, player: true, playing: true, reduceMotion: false, documentVisible: true };
+
+test("cover presentation samples whole texels at display density and centres genuine upscales", () => {
+  assert.deepEqual(scenePresentationUv(2277, 1281, 1872, 1281), { scale: [1872 / 2277, 1], offset: [203 / 2277, 0] });
+  assert.deepEqual(scenePresentationUv(720, 1281, 720, 920), { scale: [1, 920 / 1281], offset: [0, 181 / 1281] });
+  assert.deepEqual(scenePresentationUv(640, 360, 960, 720), { scale: [0.75, 1], offset: [0.125, 0] });
+});
 
 test("resolution preferences migrate the switch once and preserve an explicit Default choice", () => {
   assert.equal(normalizeSceneRenderScale(undefined, true), 2);

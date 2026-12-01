@@ -34,6 +34,14 @@ export type RenderResourceIR = {
   producerPassId?: string;
   allocation?: { slot: number; firstUse: number; lastUse: number; pingPongWith?: string };
 };
+/** Scene outputs follow the viewport, while layer/effect buffers retain their
+ * authored dimensions. The slot's first allocation serves every later use. */
+export function canShareRenderTarget(a: RenderResourceIR, b: RenderResourceIR) {
+  return (a.kind === "scene-output") === (b.kind === "scene-output")
+    && a.width === b.width && a.height === b.height && a.format === b.format
+    && a.colorSpace === b.colorSpace && a.alphaMode === b.alphaMode;
+}
+
 export type RenderSamplerIR = {
   name: string;
   textureId: string;
@@ -1765,7 +1773,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
       }
     }
   }
-  const allocated: { slot: number; lastUse: number; width: number; height: number; format?: string; colorSpace: RenderColorSpace; alphaMode: string; resourceId: string }[] = [];
+  const allocated: { slot: number; lastUse: number; resource: RenderResourceIR }[] = [];
   // Resource declaration follows authored node/material discovery, not the
   // final topological pass order. Interval allocation must therefore sort by
   // the producing pass before choosing a reusable slot. Iterating the Map
@@ -1799,16 +1807,11 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
     if (resource.persistenceKey) continue;
     const producerIndex = resource.producerPassId ? resultPassIndex.get(resource.producerPassId) ?? 0 : 0;
     const lastUse = lastUseByResource.get(resource.id) ?? producerIndex;
-    const reusable = allocated.find((entry) => entry.lastUse < producerIndex
-      && entry.width === resource.width
-      && entry.height === resource.height
-      && entry.format === resource.format
-      && entry.colorSpace === resource.colorSpace
-      && entry.alphaMode === resource.alphaMode);
+    const reusable = allocated.find((entry) => entry.lastUse < producerIndex && canShareRenderTarget(entry.resource, resource));
     const slot = reusable?.slot ?? allocated.length;
-    resource.allocation = { slot, firstUse: producerIndex, lastUse, ...(reusable ? { pingPongWith: reusable.resourceId } : {}) };
-    if (reusable) Object.assign(reusable, { lastUse, resourceId: resource.id });
-    else allocated.push({ slot, lastUse, width: resource.width, height: resource.height, format: resource.format, colorSpace: resource.colorSpace, alphaMode: resource.alphaMode, resourceId: resource.id });
+    resource.allocation = { slot, firstUse: producerIndex, lastUse, ...(reusable ? { pingPongWith: reusable.resource.id } : {}) };
+    if (reusable) Object.assign(reusable, { lastUse, resource });
+    else allocated.push({ slot, lastUse, resource });
   }
   if (options.captureTargetPairs && !scene.nodes.some(node => node.kind === "model")) pairCanonicalCaptureTargets(result, resources);
   if (options.baseTargetPairs && !scene.nodes.some(node => node.kind === "model")) pairCanonicalBaseTargets(result, resources);

@@ -484,8 +484,18 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, macMedi
     }).catch((error: unknown) => {
       if (!disposed) onFailure(error instanceof Error ? error.message : String(error));
     });
+    const useDevicePixels = runtimePlatform() === "windows" && "devicePixelContentBoxSize" in ResizeObserverEntry.prototype;
     const observer = new ResizeObserver(([entry]) => {
-      if (entry) runtime.resize(entry.contentRect.width, entry.contentRect.height);
+      if (!entry) return;
+      const physical = useDevicePixels && entry.devicePixelContentBoxSize?.[0];
+      if (physical) {
+        // Fractional CSS layout can round down one pixel short of the actual
+        // compositor surface (e.g. at Windows 150% display scaling).
+        const dpr = window.devicePixelRatio || 1;
+        runtime.resize(physical.inlineSize / dpr, physical.blockSize / dpr);
+      } else {
+        runtime.resize(entry.contentRect.width, entry.contentRect.height);
+      }
     });
     const healthTimer = SCENE_DIAGNOSTICS_ENABLED ? window.setInterval(() => {
       if (disposed) return;
@@ -496,7 +506,7 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, macMedi
     // gives an actionable live log while avoiding self-induced presentation
     // races in a newly loaded Scene.
     const traceTimer = SCENE_DIAGNOSTICS_ENABLED ? window.setInterval(writeTrace, 5_000) : undefined;
-    observer.observe(canvas);
+    observer.observe(canvas, { box: useDevicePixels ? "device-pixel-content-box" : "content-box" });
     return () => {
       disposed = true;
       releaseDiagnosticHooks?.();

@@ -234,6 +234,22 @@ export function graphResourceRenderScale(resource: Pick<RenderResourceIR, "kind"
   return resource.kind === "scene-output" ? sceneOutputScale : 1;
 }
 
+/** At display density, a centred cover crop is a rectangle of whole texels.
+ * An odd overhang leaves the extra texel on one side. Sampling half a texel
+ * between neighbours would filter the entire finished frame. */
+export function scenePresentationUv(width: number, height: number, outputWidth: number, outputHeight: number) {
+  const texelsPerPixel = Math.min(width / outputWidth, height / outputHeight);
+  const cropWidth = outputWidth * texelsPerPixel;
+  const cropHeight = outputHeight * texelsPerPixel;
+  const left = (width - cropWidth) / 2;
+  const top = (height - cropHeight) / 2;
+  return {
+    scale: [cropWidth / width, cropHeight / height] as [number, number],
+    offset: [(texelsPerPixel === 1 ? Math.round(left) : left) / width,
+      (texelsPerPixel === 1 ? Math.round(top) : top) / height] as [number, number],
+  };
+}
+
 /**
  * An unavailable processor can honestly preserve its input, but a generator
  * cannot: a capture-fed procedural generator would otherwise composite the
@@ -4995,15 +5011,9 @@ export class ResourceGraphBackend {
       finalCompositeTarget.height,
       this.host.sceneHighResolution?.() === true,
     );
-    // Calculate the exact centred cover window before executing terminal WPE
-    // layers. The final blit below already computes the same centred window.
-    const viewportAspect = finalCompositeTarget.width / Math.max(1, finalCompositeTarget.height);
-    const designAspect = designWidth / Math.max(1, designHeight);
-    let viewWidth = designWidth;
-    let viewHeight = designHeight;
-    if (viewportAspect > designAspect) viewHeight = designWidth / viewportAspect;
-    else viewWidth = designHeight * viewportAspect;
-    this.presentUvScale = [viewWidth / designWidth, viewHeight / designHeight];
+    const sceneSize = this.targetDimensions({ kind: "scene-output", width: designWidth, height: designHeight });
+    const crop = scenePresentationUv(...sceneSize, finalCompositeTarget.width, finalCompositeTarget.height);
+    this.presentUvScale = crop.scale;
     if (this.host.mobileResourcePool || this.host.windows2DTargetLifetimes) this.poolFrame++;
     // Keep the larger Windows allowance for attachments reused across frames.
     // Drop old viewport sizes and previously visible branches after a frame
@@ -5099,21 +5109,9 @@ export class ResourceGraphBackend {
       this.historyTargetUsed = false;
     }
     if (sceneTarget) {
-      // The scene accumulator is design-sized; the runtime camera fits the
-      // design into the viewport with cover semantics (see resize()). Apply
-      // the same crop here so the graph backend matches legacy framing.
-      const viewportAspect = finalCompositeTarget.width / Math.max(1, finalCompositeTarget.height);
-      const designAspect = designWidth / Math.max(1, designHeight);
-      let viewWidth = designWidth;
-      let viewHeight = designHeight;
-      if (viewportAspect > designAspect) viewHeight = designWidth / viewportAspect;
-      else viewWidth = designHeight * viewportAspect;
       this.blitMaterial.uniforms.uMap.value = sceneTarget.texture;
-      (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(viewWidth / designWidth, viewHeight / designHeight);
-      (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(
-        (designWidth - viewWidth) / 2 / designWidth,
-        (designHeight - viewHeight) / 2 / designHeight,
-      );
+      (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(...crop.scale);
+      (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(...crop.offset);
       this.drawFullscreen(this.blitMaterial, finalCompositeTarget, false);
     }
     this.host.renderer.setRenderTarget(null);
