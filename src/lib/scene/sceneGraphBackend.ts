@@ -1,4 +1,5 @@
 import { SCENE_DIAGNOSTICS_ENABLED } from "./sceneDiagnostics.ts";
+import { PuppetClipRenderer } from "./scenePuppetClipRenderer.ts";
 import type { ModelLayerResult } from "./sceneModelRuntime.ts";
 import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
 import * as THREE from "three";
@@ -315,6 +316,7 @@ export type ResourceGraphBackendHost = {
   sceneFrameDeltaSeconds?(): number;
   /** Player-owned analyser frame, adapted once by SceneAudioBridge. */
   sceneAudioFrame?(): SceneAudioFrame;
+  puppetClipTexture?(path: string): THREE.Texture | undefined;
   nodeTexture(nodeId: string): THREE.Texture | undefined;
   systemTexture?(name: SceneMediaTexture): THREE.Texture | undefined;
   mediaThumbnailElapsedSeconds?(): number | undefined;
@@ -323,6 +325,8 @@ export type ResourceGraphBackendHost = {
   designSpaceLayerProjection?: boolean;
   /** Mobile idle-pool policy, independent of desktop storage/projection. */
   mobileResourcePool?: boolean;
+  /** Cull unused layer branches and retire transient attachments after their last reader. */
+  windows2DTargetLifetimes?: boolean;
   nodeMesh(nodeId: string): THREE.Mesh | undefined;
   /** True only for an MDL Puppet mesh.  Its base texture is a sparse parts
    * atlas, so it must be rasterized through the mesh before image-space WPE
@@ -972,11 +976,16 @@ export function wpeLayerProjectionTrace(
  * cover-fit crop applied only at the final present blit (matching the legacy
  * camera fit in resize()).
  */
-/** MDL UVs address image rows from the top. A materialized atlas is an FBO
- * with bottom-left UVs; convert that sampling boundary exactly once. Keep
- * the shared graph texture/material state unchanged for later consumers. */
-export function withPuppetAtlasRasterUv(material: THREE.Material, texture: THREE.Texture, draw: () => void) {
-  if (!texture.isRenderTargetTexture) { draw(); return; }
+/** MDL UVs address image rows from the top. Graph passes on the unassembled
+ * sheet keep that row order even in an FBO. Only a bottom-left raster needs
+ * a conversion when the mesh samples it. */
+export function withPuppetAtlasRasterUv(
+  material: THREE.Material,
+  texture: THREE.Texture,
+  draw: () => void,
+  inputDomain?: RenderPassIR["inputDomain"],
+) {
+  if (!texture.isRenderTargetTexture || inputDomain === "puppet-atlas") { draw(); return; }
   if (material instanceof THREE.ShaderMaterial && material.uniforms.uUvRepeat && material.uniforms.uUvOffset) {
     const repeat = material.uniforms.uUvRepeat.value as THREE.Vector2;
     const offset = material.uniforms.uUvOffset.value as THREE.Vector2;
@@ -1006,6 +1015,7 @@ export class ResourceGraphBackend {
   private readonly fullscreenCamera = new THREE.Camera();
   private readonly designCamera = new THREE.OrthographicCamera(0, 1, 1, 0, 0.1, 20_000);
   private readonly puppetRasterCamera = new THREE.OrthographicCamera(0, 1, 1, 0, 0.1, 20_000);
+  private puppetClipRenderer?: PuppetClipRenderer;
   private readonly layerScene = new THREE.Scene();
   private readonly layerMeshes = new Map<string, THREE.Mesh>();
   private modelCompositeMaterial?: THREE.ShaderMaterial;
@@ -1381,6 +1391,14 @@ export class ResourceGraphBackend {
   private readonly host: ResourceGraphBackendHost;
   private disposed = false;
   private preparationCancelled = false;
+
+  private drawLayerMesh(nodeId: string, mesh: THREE.Mesh, camera: THREE.Camera, target: THREE.WebGLRenderTarget) {
+    const draw = () => this.host.renderer.render(this.layerScene, camera);
+    const atlas = mesh.geometry.userData.puppetClipping && this.host.nodeTexture(nodeId);
+    if (!atlas || !this.host.puppetClipTexture) { draw(); return; }
+    this.puppetClipRenderer ??= new PuppetClipRenderer();
+    this.puppetClipRenderer.draw(this.host.renderer, mesh, camera, target, atlas, this.host.puppetClipTexture, draw);
+  }
 
   private graphFinalMaterial(
     nodeId: string,
@@ -2724,7 +2742,7 @@ export class ResourceGraphBackend {
       meanCpuMs: Math.round(this.meanFrameCpuMs * 100) / 100,
       peakCpuMs: Math.round(this.peakFrameCpuMs * 100) / 100,
       samples: this.timedFrameCount,
-      ...(this.host.mobileResourcePool ? { demandPrunedPasses: this.lastEvents.filter(e => e.demandPruned).length, demandPlanBuilds: this.demandPlanBuilds } : {}),
+      ...(this.host.mobileResourcePool || this.host.windows2DTargetLifetimes ? { demandPrunedPasses: this.lastEvents.filter(e => e.demandPruned).length, demandPlanBuilds: this.demandPlanBuilds } : {}),
       ...(topPassCpu ? { topPassCpu,
         targetAllocations: this.targetAllocations, targetReuses: this.targetReuses, targetDisposals: this.targetDisposals, targetAllocatedMiB: this.targetAllocatedBytes / 1048576,
         passCosts: [...this.passCosts].map(([passId, cost]) => ({ passId, kind: this.passById.get(passId)?.kind, ...cost })).sort((a, b) => b.cpuMs - a.cpuMs),
@@ -4001,7 +4019,8 @@ export class ResourceGraphBackend {
         renderer.setRenderTarget(target);
         renderer.setClearColor(new THREE.Color(0, 0, 0), 0);
         renderer.clear(true, false, false);
-        withPuppetAtlasRasterUv(graphMaterial, inputChain.texture, () => renderer.render(this.layerScene, this.puppetRasterCamera));
+        withPuppetAtlasRasterUv(graphMaterial, inputChain.texture,
+          () => this.drawLayerMesh(pass.nodeId!, mesh, this.puppetRasterCamera, target), pass.inputDomain);
         renderer.setClearColor(previousClearColor, previousClearAlpha);
         renderer.autoClear = previousAutoClear;
         this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
@@ -4398,7 +4417,7 @@ export class ResourceGraphBackend {
               if (graphLayerMaterial.uniforms.uOpacity) graphLayerMaterial.uniforms.uOpacity.value = evaluatedLayer.opacity;
             }
             graphLayerMaterial.blending = THREE.NormalBlending;
-            renderer.render(this.layerScene, this.designCamera);
+            this.drawLayerMesh(pass.nodeId!, mesh, this.designCamera, layerTarget);
           }
           renderer.autoClear = previousAutoClear;
 
@@ -4906,8 +4925,9 @@ export class ResourceGraphBackend {
         const previousAutoClear = this.host.renderer.autoClear;
         this.host.renderer.autoClear = false;
         this.host.renderer.setRenderTarget(target);
-        if (atlasPuppet) withPuppetAtlasRasterUv(graphMaterial, safeLayerTexture, () => this.host.renderer.render(this.layerScene, this.designCamera));
-        else this.host.renderer.render(this.layerScene, this.designCamera);
+        const drawLayer = () => this.drawLayerMesh(pass.nodeId!, mesh, this.designCamera, target);
+        if (atlasPuppet) withPuppetAtlasRasterUv(graphMaterial, safeLayerTexture, drawLayer);
+        else drawLayer();
         this.host.renderer.autoClear = previousAutoClear;
         if (pass.output) this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
         if (pass.output) this.drawnResources.add(pass.output);
@@ -5002,7 +5022,7 @@ export class ResourceGraphBackend {
     }
     this.host.updateTransforms();
     let frameDemand: SceneFrameDemand | undefined;
-    if (this.host.mobileResourcePool && this.mobileDemandPruningEnabled && this.demandGraph) {
+    if (((this.host.mobileResourcePool && this.mobileDemandPruningEnabled) || this.host.windows2DTargetLifetimes) && this.demandGraph) {
       const hidden = new Set<string>();
       for (const pass of this.demandGraph.passes) if (pass.kind === "final-composite" && pass.nodeId) {
         const mesh = this.host.nodeMesh(pass.nodeId);
@@ -5032,8 +5052,8 @@ export class ResourceGraphBackend {
       userPropertyValues: this.host.userPropertyValues(),
       profilePasses: this.profilePasses,
       frameDemand,
-      releaseExpiredSlots: this.host.mobileResourcePool && this.mobileTargetResidencyEnabled,
-      preciseMaterializedLifetimes: this.host.mobileResourcePool && !this.host.modelScene && this.mobilePreciseLifetimesEnabled,
+      releaseExpiredSlots: this.host.windows2DTargetLifetimes || (this.host.mobileResourcePool && this.mobileTargetResidencyEnabled),
+      preciseMaterializedLifetimes: this.host.windows2DTargetLifetimes || (this.host.mobileResourcePool && !this.host.modelScene && this.mobilePreciseLifetimesEnabled),
     });
     if (this.profilePasses) for (const event of this.lastEvents) {
       const cost = this.passCosts.get(event.passId) ?? { calls: 0, cpuMs: 0, peakMs: 0 };
@@ -5175,6 +5195,7 @@ export class ResourceGraphBackend {
     for (const target of this.persistentEffectTargets.values()) target.dispose();
     this.persistentEffectTargets.clear();
     this.persistentEffectTargetSet.clear();
+    this.puppetClipRenderer?.dispose();
     this.layerMaterial.dispose();
     this.emissiveBaseMaterial.dispose();
     this.flatImageLighting?.dispose();

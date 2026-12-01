@@ -32,7 +32,7 @@ type Props = {
   audioIntensity: SceneAudioIntensity;
   media: SceneScriptMediaSnapshot;
   mediaArtworkUrl?: string;
-  onReady: (renderedNodes: number, loadedModels?: number) => void;
+  onReady: (renderedNodes: number, loadedModels?: number, blackPausedOpening?: boolean) => void;
   onFailure: (message: string) => void;
 };
 
@@ -475,7 +475,9 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, continu
           return;
         }
         if (SCENE_DIAGNOSTICS_ENABLED) setSummary(`${result.renderedImageNodes} 图片 · ${result.renderedParticleNodes} 粒子层${scriptSummary} · ${result.diagnostics.length} 项节点诊断`);
-        onReady(result.renderedNodes, result.loadedModelNodes);
+        const blackPausedOpening = !continueWhenPaused && !animateWhenPaused && !musicPlayingRef.current
+          && Boolean(scene.previewPath) && runtime.hasBlackPausedOpening();
+        onReady(result.renderedNodes, result.loadedModelNodes, blackPausedOpening);
         // The trace performs deliberate readback/visibility probes.  Let the
         // just-presented FinalComposite settle first; otherwise development
         // diagnostics can compete with the first visible GPU frame.

@@ -2,8 +2,33 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as THREE from "three";
 import { evaluateDynamicText, recognizeDynamicTextBinding } from "../src/lib/scene/sceneDynamicText.ts";
-import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
+import { evaluateProperty, parseSceneIr } from "../src/lib/scene/sceneIr.ts";
+import { compileRenderGraph } from "../src/lib/scene/sceneRenderGraph.ts";
 import { configureWpeTextBufferSampling, sceneTextContentBox, sceneTextLayoutLines, sceneTextRasterScale, WPE_TEXT_BUFFER_COLOR_SPACE } from "../src/lib/scene/sceneRuntime.ts";
+
+test("renders literal scene text with authored whitespace, visibility and backdrop blending", () => {
+  const label = "生\nL    I    F    E";
+  const ir = parseSceneIr({ objects: [
+    { id: 40, text: label, visible: { user: "life", value: true }, colorBlendMode: 23 },
+    { id: 41, text: { user: "caption", value: "default" } },
+  ] });
+  const [literal, bound] = ir.nodes;
+  assert.ok(literal.kind === "image" && literal.rasterText);
+  assert.equal(literal.rasterText.value, label);
+  assert.equal(evaluateProperty(literal.rasterText.valueProperty, 0, {}), label);
+  assert.equal(evaluateProperty(literal.visible, 0, { life: false }), false);
+  const blend = compileRenderGraph(ir).passes.find(pass => pass.nodeId === "40" && pass.kind === "color-blend");
+  assert.equal(blend?.colorBlendMode, 23);
+  assert.ok(bound.kind === "image" && bound.rasterText);
+  assert.equal(evaluateProperty(bound.rasterText.valueProperty, 0, { caption: "updated" }), "updated");
+});
+
+test("text can be the primary visual on a clear backdrop without hiding a broken image layer", () => {
+  const caption = { id: "caption", text: "12:30", size: "100 40" };
+  assert.equal(parseSceneIr({ objects: [caption] }).primaryLayerId, "caption");
+  assert.equal(parseSceneIr({ objects: [{ ...caption, visible: false }] }).primaryLayerId, undefined);
+  assert.equal(parseSceneIr({ objects: [caption, { id: "bg", image: "missing.json" }] }).primaryLayerId, undefined);
+});
 
 test("complete calendar labels retain their date when they also return a weekday", () => {
   const source = `export function update(value) { let date=new Date();
@@ -12,6 +37,27 @@ test("complete calendar labels retain their date when they also return a weekday
   const binding = recognizeDynamicTextBinding(source, { showDay: true, monthFormat: "1", dayFormat: "2", useDelimiter: true, addDelimiter: "/" });
   assert.equal(binding?.kind, "calendar-date");
   assert.equal(binding && evaluateDynamicText(binding, new Date(2026, 9, 22)), "Thursday 22/10/2026");
+});
+
+test("selected seven-literal weekday tables preserve authored punctuation, spacing and case", () => {
+  const script = `export function update() {
+    let day;
+    if (scriptProperties.dayFormat == 1) day = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+    if (scriptProperties.dayFormat == 2) {
+      day = ['| S U N |', '| M O N |', '| T U E |', '| W E D |', '| T H U |', '| F R I |', '| S A T |'];
+    }
+    let date = new Date(); return day[date.getDay()];
+  }`;
+  const evaluate = (source: string, format: string) => {
+    const binding = recognizeDynamicTextBinding(source, { showDay: true, dayFormat: format, alignVertical: true });
+    return binding && evaluateDynamicText(binding, new Date(2026, 11, 1));
+  };
+  assert.equal(evaluate(script, "1"), "Tu");
+  assert.equal(evaluate(script, "2"), "| T U E |");
+  for (const invalid of ["makeLabel()", "'T' + 'ue'", "`Tu${value}`", "...parts", ""]) {
+    const binding = recognizeDynamicTextBinding(script.replace("'| T U E |'", invalid), { showDay: true, dayFormat: "2" });
+    assert.notEqual(binding?.kind, "weekday-literals");
+  }
 });
 
 test("clock labels unwrap authored delimiter braces", () => {

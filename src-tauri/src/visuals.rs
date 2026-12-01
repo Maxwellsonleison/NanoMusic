@@ -53,9 +53,9 @@ const MANIFEST_LIMIT: u64 = 1024 * 1024;
 // incorrectly reject valid packaged fonts such as MiSans Heavy.
 // v27 resolves depth-tested solid models and Mac embedded AVC level-6 cache surfaces.
 #[cfg(not(target_os = "macos"))]
-const SCENE_MANIFEST_VERSION: u32 = 27;
+const SCENE_MANIFEST_VERSION: u32 = 28;
 #[cfg(target_os = "macos")]
-const SCENE_MANIFEST_VERSION: u32 = 29;
+const SCENE_MANIFEST_VERSION: u32 = 30;
 
 /// Scene preparation is normally invoked from a React effect. Development
 /// StrictMode may invoke that effect twice, so two blocking tasks can prepare
@@ -1527,7 +1527,17 @@ fn repair_webview_vhea_version(source: &[u8]) -> Result<Option<Vec<u8>>, String>
     if version == 0x0001_0000 {
         return Ok(None);
     }
-    if version != 0x0001_1000 {
+    // Some packaged TrueType fonts encode the minor version as an integer.
+    // The installed calligraphy font has the 36-byte vertical header, zero
+    // reserved fields and metric format, and a nonempty vertical metric table.
+    let integer_minor = version == 0x0001_0001
+        && vhea.length == 36
+        && source[vhea.offset + 24..vhea.offset + 34] == [0; 10]
+        && {
+            let count = u16::from_be_bytes(source[vhea.offset + 34..vhea.offset + 36].try_into().unwrap());
+            count > 0 && records.iter().any(|r| r.tag == u32::from_be_bytes(*b"vmtx") && r.length >= usize::from(count) * 4)
+        };
+    if version != 0x0001_1000 && !integer_minor {
         return Err(format!("vhea 表版本 0x{version:08x} 不受支持"));
     }
     let head = records
@@ -3509,8 +3519,12 @@ fn scene_cache_header_is_current(bytes: &[u8]) -> bool {
     serde_json::from_slice::<Value>(bytes)
         .ok()
         .is_some_and(|manifest| {
-            manifest.get("manifestVersion").and_then(Value::as_u64)
-                == Some(SCENE_MANIFEST_VERSION as u64)
+            let version = manifest.get("manifestVersion").and_then(Value::as_u64);
+            // Only caches that rejected a font need another preparation pass.
+            let unaffected = version == Some(u64::from(SCENE_MANIFEST_VERSION - 1))
+                && manifest.get("assets").and_then(Value::as_array).is_some_and(|assets|
+                    assets.iter().all(|asset| asset.get("fontWebCompatible").and_then(Value::as_bool) != Some(false)));
+            (version == Some(u64::from(SCENE_MANIFEST_VERSION)) || unaffected)
                 && manifest.get("decoderSchemaVersion").and_then(Value::as_u64)
                     == Some(DECODER_SCHEMA_VERSION as u64)
                 && manifest.get("conversionProfile").and_then(Value::as_str)
@@ -3618,11 +3632,11 @@ fn prepare_scene_sync(
     let (package_path, _package_entry) = scene_package_path(&project, &project_manifest)
         .ok_or_else(|| "未找到与 project.json 场景入口对应的 .pkg".to_string())?;
     let cache_key = hash_file(&package_path)?;
-    let app_cache = app
+    let cache_base = app
         .path()
         .app_cache_dir()
-        .map_err(|error| format!("无法确定场景缓存目录：{error}"))?;
-    let cache_base = app_cache.join("wallpaper-scenes");
+        .map_err(|error| format!("无法确定场景缓存目录：{error}"))?
+        .join("wallpaper-scenes");
     let final_dir = cache_base.join(&cache_key);
     let manifest_path = final_dir.join("scene-manifest.json");
     let asset_roots = resolved_scene_asset_roots(app)?;
@@ -3686,12 +3700,11 @@ fn prepare_scene_sync(
     .map_err(|error| format!("场景清单格式无效：{error}"))?;
     #[cfg(windows)]
     {
-        // The Windows asset scope can be initialized before the Scene cache exists.
-        // Register the completed cache entry once its canonical path is available.
-        let expected = app_cache
+        // Resolve the Scene cache root itself because it can be a Windows junction.
+        // Only authorize the completed entry at its expected location under that root.
+        let expected = cache_base
             .canonicalize()
-            .map_err(|error| format!("无法定位应用缓存：{error}"))?
-            .join("wallpaper-scenes")
+            .map_err(|error| format!("无法定位场景缓存根目录：{error}"))?
             .join(&cache_key);
         let resolved = final_dir
             .canonicalize()
@@ -3987,6 +4000,23 @@ mod tests {
         );
         let already_compatible = repair_webview_vhea_version(&repaired).unwrap();
         assert!(already_compatible.is_none());
+    }
+
+    #[test]
+    fn repairs_integer_minor_vhea_only_with_a_matching_metric_layout() {
+        let mut source = synthetic_vhea_1_1_font();
+        source[96..100].copy_from_slice(&0x0001_0001u32.to_be_bytes());
+        source[130..132].copy_from_slice(&1u16.to_be_bytes());
+        assert!(repair_webview_vhea_version(&source).is_err());
+        source[4..6].copy_from_slice(&3u16.to_be_bytes());
+        source[44..48].copy_from_slice(b"vmtx");
+        source[52..56].copy_from_slice(&140u32.to_be_bytes());
+        source[56..60].copy_from_slice(&4u32.to_be_bytes());
+        let repaired = repair_webview_vhea_version(&source).unwrap().unwrap();
+        assert_eq!(&repaired[96..100], &0x0001_0000u32.to_be_bytes());
+        assert_eq!(sfnt_checksum(&repaired), SFNT_CHECKSUM_MAGIC);
+        source[128..130].copy_from_slice(&1u16.to_be_bytes());
+        assert!(repair_webview_vhea_version(&source).is_err());
     }
 
     #[test]
@@ -4447,6 +4477,19 @@ mod tests {
         );
         assert!(!scene_cache_header_is_current(stale.as_bytes()));
         assert!(!scene_cache_header_is_current(b"{}"));
+    }
+
+    #[test]
+    fn previous_font_cache_is_reused_unless_it_rejected_a_font() {
+        let mut manifest = serde_json::json!({
+            "manifestVersion": SCENE_MANIFEST_VERSION - 1,
+            "decoderSchemaVersion": DECODER_SCHEMA_VERSION,
+            "conversionProfile": "raw-channels+debug-rgba-v2",
+            "assets": [{"path": "fonts/face.ttf"}]
+        });
+        assert!(scene_cache_header_is_current(&serde_json::to_vec(&manifest).unwrap()));
+        manifest["assets"][0]["fontWebCompatible"] = Value::Bool(false);
+        assert!(!scene_cache_header_is_current(&serde_json::to_vec(&manifest).unwrap()));
     }
 
     #[test]

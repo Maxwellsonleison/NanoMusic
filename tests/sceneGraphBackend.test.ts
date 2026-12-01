@@ -4,6 +4,46 @@ import test from "node:test";
 import * as THREE from "three";
 import { withPuppetAtlasRasterUv } from "../src/lib/scene/sceneGraphBackend.ts";
 
+import { PuppetClipRenderer } from "../src/lib/scene/scenePuppetClipRenderer.ts";
+
+test("a clipped host contributes its posed coverage to its dependent limb and restores shared draw state", () => {
+  const material = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending });
+  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material) as THREE.Mesh;
+  mesh.geometry.userData.puppetClipping = {
+    groups: [0, 3, 6].map(start => ({ start, count: 3 })), drawOrder: [0, 1, 2],
+    masks: [{ texture: "first", hosts: [0], subjects: [1] }, { texture: "second", hosts: [1], subjects: [2] }],
+  };
+  const output = new THREE.WebGLRenderTarget(8, 8);
+  let currentTarget = output;
+  const renderer = {
+    autoClear: true, getClearColor: (color: THREE.Color) => color, getClearAlpha: () => 1,
+    getRenderTarget: () => currentTarget, setRenderTarget: (rt: THREE.WebGLRenderTarget) => { currentTarget = rt; },
+    setClearColor() {}, clear() {}, render() {},
+  };
+  const draws: [number, string][] = [];
+  const clip = new PuppetClipRenderer();
+  const draw = () => {
+    const range = mesh.geometry.drawRange.start;
+    if (mesh.material instanceof THREE.ShaderMaterial) {
+      const nested = mesh.material.uniforms.hasParent!.value;
+      draws.push([range, nested ? "nested coverage" : "coverage"]);
+      if (nested) assert.ok(mesh.material.uniforms.parentMask!.value instanceof THREE.Texture);
+    } else {
+      draws.push([range, currentTarget === output ? "direct" : "subject"]);
+      if (range === 6) throw Error("interrupted");
+    }
+  };
+  assert.throws(() => clip.draw(renderer as unknown as THREE.WebGLRenderer, mesh, new THREE.Camera(),
+    output, output.texture, () => output.texture, draw), /interrupted/);
+  assert.deepEqual(draws, [[0, "direct"], [0, "coverage"], [3, "subject"], [3, "nested coverage"], [6, "subject"]]);
+  assert.deepEqual(mesh.geometry.drawRange, { start: 0, count: Infinity });
+  assert.equal(mesh.material, material);
+  assert.equal(material.blending, THREE.AdditiveBlending);
+  assert.equal(renderer.autoClear, true);
+  assert.equal(currentTarget, output);
+  clip.dispose(); mesh.geometry.dispose(); material.dispose(); output.dispose();
+});
+
 test("Puppet atlas rasters convert FBO UV rows and restore shared sampler state even on failure", () => {
   const target = new THREE.WebGLRenderTarget(16, 16), material = new THREE.MeshBasicMaterial({ map: target.texture });
   target.texture.matrix.makeTranslation(.1, .2);
@@ -28,6 +68,32 @@ test("Puppet image uploads keep their UVs while shader-backed FBO rasters flip o
   });
   assert.deepEqual(repeat.toArray(), [.8, .7]); assert.deepEqual(offset.toArray(), [.1, .2]);
   image.dispose(); target.dispose(); material.dispose();
+});
+
+test("the Puppet raster draw samples the authored row after an atlas-space effect", () => {
+  const atlas = new THREE.WebGLRenderTarget(16, 16);
+  const output = new THREE.WebGLRenderTarget(16, 16);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial());
+  const sampledRows: number[] = [];
+  const renderer = {
+    getContext: () => ({ getExtension: () => null, isContextLost: () => false }),
+    getClearColor: (color: THREE.Color) => color, getClearAlpha: () => 0,
+    setRenderTarget() {}, setClearColor() {}, clear() {},
+    render(scene: THREE.Scene) {
+      const layer = scene.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+      assert.equal(layer.material.map, atlas.texture);
+      sampledRows.push(new THREE.Vector2(.25, .125).applyMatrix3(atlas.texture.matrix).y);
+    },
+  };
+  const backend = new ResourceGraphBackend({ renderer, nodeMesh: () => mesh } as unknown as ConstructorParameters<typeof ResourceGraphBackend>[0]);
+  const executor = backend as unknown as { executePass(pass: unknown, inputs: unknown[], output: unknown): void };
+  for (const inputDomain of ["puppet-atlas", undefined]) {
+    executor.executePass({ id: "assemble", kind: "puppet-raster", nodeId: "head", inputs: ["effect-result"], output: "assembled", inputDomain },
+      [{ kind: "target", target: atlas }], { kind: "target", target: output });
+  }
+  assert.deepEqual(sampledRows, [.125, .875]);
+  backend.dispose();
+  atlas.dispose(); output.dispose(); mesh.material.dispose(); mesh.geometry.dispose();
 });
 
 import { ResourceGraphBackend, canReadProducedResourceAtPassOrder, criticalPassCoverage, packWpeFlowSamplerPixels, packWpeRgSamplerPixels, texturesShareImageSource } from "../src/lib/scene/sceneGraphBackend.ts";

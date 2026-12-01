@@ -97,6 +97,7 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
   const [preparedScene, setPreparedScene] = useState<PreparedSceneWallpaper>();
   const [sceneError, setSceneError] = useState<string>();
   const [sceneRuntimeNodes, setSceneRuntimeNodes] = useState(0);
+  const [holdOpeningPreview, setHoldOpeningPreview] = useState(false);
   const [loadedModels, setLoadedModels] = useState(0);
   const [sceneRuntimeError, setSceneRuntimeError] = useState<string>();
   const [retryEpoch, setRetryEpoch] = useState(0);
@@ -128,7 +129,7 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
     });
     return () => { cancelled = true; };
   }, [macVideoPlayback, resource.id, resource.entryPath, resource.kind, resource.macCompatibleVideoPath]);
-  const scenePreviewUrl = useMemo(() => visualFileUrl(preparedScene?.previewPath), [preparedScene?.previewPath]);
+  const scenePreviewUrl = useMemo(() => visualFileUrl(preparedScene?.previewPath || resource.previewPath), [preparedScene?.previewPath, resource.previewPath]);
   const scenePreparationFailure = useMemo(() => {
     if (sceneError) return sceneError;
     if (preparedScene?.compatibility.level !== "failed") return undefined;
@@ -161,7 +162,9 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
     return () => { cancelled = true; };
   }, [resource.id, resource.kind, resource.projectDirectory, retryEpoch]);
 
-  const handleSceneReady = useCallback((renderedNodes: number, models = 0) => {
+  useEffect(() => { if (playing) setHoldOpeningPreview(false); }, [playing]);
+  const handleSceneReady = useCallback((renderedNodes: number, models = 0, blackPausedOpening = false) => {
+    setHoldOpeningPreview(blackPausedOpening);
     setLoadedModels(models);
     setSceneRuntimeNodes(renderedNodes);
     setSceneRuntimeError(undefined);
@@ -228,6 +231,7 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
   const missingModels = independentWallpaperPlayback && resource.kind === "scene" ? unsupportedSceneModelLayers(preparedScene?.scene) : [];
   const limitation = missingModels.length > loadedModels ? `此场景含 ${missingModels.length} 个尚未支持的 3D 模型，当前仅显示可用图层` : undefined;
   const ready = resource.kind === "scene" ? sceneRuntimeNodes > 0 : resource.kind === "video" ? videoLoaded : Boolean(webSession);
+  const showSceneCanvas = sceneRuntimeNodes > 0 && (playing || !holdOpeningPreview || !scenePreviewUrl);
   return <div className="external-visual-theme" data-resource-id={resource.id} data-visual-state={failure ? "failed" : ready ? limitation ? "limited" : "ready" : "loading"} data-visual-error={failure} data-visual-limitation={limitation}>
     {resource.kind === "video"
       ? <video key={`${resource.id}:${retryEpoch}`} ref={videoRef} className="external-visual-media" src={mediaUrl} muted loop playsInline preload="auto" aria-hidden="true"
@@ -240,7 +244,7 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
           : <>{resource.previewPath && <img className="external-visual-media" src={visualFileUrl(resource.previewPath)} alt="" />}<div className="scene-visual-placeholder" role="status">{webError ? "网页视觉无法加载，已使用默认画面" : "正在加载网页视觉…"}</div></>)
         : <>
           {!independentWallpaperPlayback && (scenePreviewUrl
-            ? <img className={`external-visual-media scene-visual-preview${sceneRuntimeNodes > 0 ? " is-runtime-covered" : ""}`} src={scenePreviewUrl} alt="" />
+            ? <img className={`external-visual-media scene-visual-preview${showSceneCanvas ? " is-runtime-covered" : ""}`} src={scenePreviewUrl} alt="" />
             : <div className="scene-visual-placeholder" role="status">{scenePreparationFailure
               ? SCENE_DIAGNOSTICS_ENABLED ? `Scene 加载失败：${scenePreparationFailure}` : "Scene 无法加载，已使用预览回退"
               : "正在解析 Scene 资源…"}</div>)}
@@ -248,7 +252,7 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
               Let the runtime validate decoded nodes and primary-layer coverage;
               otherwise scenes with safe bases and isolated optional shaders
               remain stuck on their preview without ever trying the renderer. */}
-          {preparedScene?.scene && preparedScene.compatibility.level !== "failed" && <div className={`static-scene-host ${sceneRuntimeNodes > 0 ? "is-ready" : ""}${SCENE_DIAGNOSTICS_ENABLED ? " scene-dev-interactive" : ""}${independentWallpaperPlayback && missingModels.length ? " scene-model-interactive" : ""}`}>
+          {preparedScene?.scene && preparedScene.compatibility.level !== "failed" && <div className={`static-scene-host ${showSceneCanvas ? "is-ready" : ""}${SCENE_DIAGNOSTICS_ENABLED ? " scene-dev-interactive" : ""}${independentWallpaperPlayback && missingModels.length ? " scene-model-interactive" : ""}`}>
             <SceneRuntimeBoundary cacheKey={preparedScene.cacheKey} onFailure={independentWallpaperPlayback ? handleSceneFailure : undefined}>
               <StaticSceneCanvas scene={preparedScene} analysisRef={analysisRef} playing={playing} continueWhenPaused={macVideoPlayback} animateWhenPaused={independentWallpaperPlayback} audioIntensity={sceneAudioIntensity} media={sceneMedia} mediaArtworkUrl={macVideoPlayback ? coverUrl : undefined} onReady={handleSceneReady} onFailure={handleSceneFailure} />
             </SceneRuntimeBoundary>

@@ -1,4 +1,5 @@
 import { SceneModelRuntime } from "./sceneModelRuntime.ts";
+import { runtimePlatform } from "../platform.ts";
 import { SceneMobileGpuFence } from "./sceneMobileGpuFence.ts";
 import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
 import { appendParticleTrail, PARTICLE_TRAIL_SEGMENTS, writeParticleTrailRow, type ParticleTrailSample } from "./sceneParticleTrail.ts";
@@ -6,6 +7,7 @@ import { SceneVideoSurface } from "./sceneVideoSurface.ts";
 import { SceneMediaTextureOwner } from "./sceneMediaTextureOwner.ts";
 import * as THREE from "three";
 import { SceneFontOwner } from "./sceneFontOwner.ts";
+import { PuppetClipRenderer } from "./scenePuppetClipRenderer.ts";
 import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
 import { getMacVisualPolicy, startVisualAnimation, visualPixelRatio, observeSceneResolution, subscribeMacVisualPolicy } from "../macVisualPolicy.ts";
 import { fitSceneLegacyTargets, sceneHighResolutionPixelRatio, SCENE_LEGACY_MAX_PIXELS } from "./sceneResolution.ts";
@@ -22,7 +24,7 @@ import { createSceneFrameSnapshot, createSceneScriptMediaSnapshot, isScenePackag
 import type { SceneFrameSnapshot, SceneScriptMediaSnapshot } from "./sceneScriptCompatibility.ts";
 import { genericImage2PuppetSurfaceBasis, inspectPuppetTrackTimeline, PUPPET_ATLAS_FLIP_Y, parsePuppetModel, samplePuppetTrack, samplePuppetTrackFrames } from "./scenePuppet.ts";
 import type { PuppetAnimation, PuppetAnimationEvent, PuppetModel } from "./scenePuppet.ts";
-import { advancePuppetLayerClock, composePuppetAttachmentLocal, createPuppetBindPose, puppetEulerToQuaternion, resolvePuppetAttachmentLocal, setPuppetLayerClockPlayback } from "./scenePuppetPose.ts";
+import { advancePuppetLayerClock, composePuppetAttachmentLocal, createPuppetBindPose, initialPuppetLayerClock, puppetEulerToQuaternion, puppetPoseWeight, resolvePuppetAttachmentLocal, setPuppetLayerClockPlayback } from "./scenePuppetPose.ts";
 import type { PuppetLayerClock, PuppetLayerPlayback } from "./scenePuppetPose.ts";
 import { puppetAtlasFrameUv, samplePuppetAtlasFrame } from "./scenePuppetAtlas.ts";
 import { SceneRenderExecutor } from "./sceneRenderExecutor.ts";
@@ -556,8 +558,10 @@ export function particleSpriteFrame(sequence: NonNullable<ParticleNodeIR["sequen
 /** Bounded turbulent birth direction; the native noise kernel remains unverified. */
 const particleNoise = new ImprovedNoise();
 
-export function particleRandomSize(bounds: readonly [number, number], exponent: number, unitRandom: number) {
-  return bounds[0] + (bounds[1] - bounds[0]) * Math.pow(THREE.MathUtils.clamp(unitRandom, 0, 1), Math.max(0.01, exponent));
+export function particleRandomScalar(bounds: readonly [number, number], exponent: number, unitRandom: number) {
+  // High exponents bias toward the first authored endpoint, including reversed ranges.
+  const weight = Math.pow(THREE.MathUtils.clamp(unitRandom, 0, 1), Math.max(0, exponent));
+  return bounds[0] + (bounds[1] - bounds[0]) * weight;
 }
 
 export function particleOrientationBasis(orientation?: ParticlePresetIR["orientation"], worldToLocal?: THREE.Matrix4) {
@@ -627,6 +631,7 @@ function createPuppetGeometry(model: PuppetModel) {
   geometry.setAttribute("puppetTangent", tangentAttribute);
   geometry.setAttribute("uv", new THREE.BufferAttribute(model.uvs, 2));
   geometry.setIndex(new THREE.BufferAttribute(model.indices, 1));
+  if (model.clipping) geometry.userData.puppetClipping = model.clipping;
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   return { geometry, positionAttribute, normalAttribute, tangentAttribute };
@@ -649,7 +654,7 @@ function createRuntimePuppet(model: PuppetModel, layers: PuppetAnimationLayerIR[
     animationById,
     layers: layers.map((source) => ({
       source,
-      clock: { playback: source.initialPlayback === "stopped" ? "stopped" : "running", elapsedSeconds: 0 },
+      clock: initialPuppetLayerClock(source, animationById.get(source.animationId)),
       consumedAnimationEvents: new Set<string>(),
     })),
     lastAnimationEvents: [],
@@ -689,15 +694,6 @@ function trackHasAuthoredTransform(track: PuppetAnimation["tracks"][number]) {
     if (positionOrRotation > 1e-6 || (!scaleIsZero && !scaleIsOne)) return true;
   }
   return false;
-}
-
-function samplePuppetCurve(curves: PuppetAnimation["blendCurves"], boneIndex: number, left: number, right: number, blend: number) {
-  const values = curves[boneIndex]?.values;
-  if (!values || values.length === 0) return 1;
-  const a = values[Math.min(left, values.length - 1)];
-  const b = values[Math.min(right, values.length - 1)];
-  const value = a + (b - a) * blend;
-  return Number.isFinite(value) ? Math.max(0, value) : 1;
 }
 
 function updateRuntimePuppet(
@@ -745,7 +741,7 @@ function updateRuntimePuppet(
     if (!evaluateProperty(layer.visible, sceneElapsedSeconds, userPropertyValues)) return [];
     const animation = puppet.animationById.get(layer.animationId);
     if (!animation) return [];
-    const blend = THREE.MathUtils.clamp(evaluateProperty(layer.blend, sceneElapsedSeconds, userPropertyValues), 0, 1);
+    const blend = THREE.MathUtils.clamp(evaluateProperty(layer.blend, sceneElapsedSeconds, userPropertyValues), 0, layer.additive ? 8 : 1);
     if (blend <= 0) return [];
     // A sprite-sheet Puppet has two authored animation channels: MDLA changes
     // mesh pose while TEXS changes the sampled cell.  Keeping the layer clock
@@ -781,16 +777,12 @@ function updateRuntimePuppet(
       const track = animation.tracks[boneIndex];
       if (!track || !trackHasAuthoredTransform(track)) return false;
       // A non-additive MDLA track becomes the frame-zero replacement only
-      // while its own sampled blend/scalar curves actually contribute.  The
+      // while its own sampled blend curves actually contribute.  The
       // Wallpaper Engine layer contract is per-bone: an authored track whose
       // curve is at zero must not replace a lower layer's base pose merely
       // because it exists in the animation file.
       const frameSample = samplePuppetTrackFrames(animation, track, sampleElapsedSeconds);
-      return Math.max(0,
-        blend
-        * samplePuppetCurve(animation.blendCurves, boneIndex, frameSample.left, frameSample.right, frameSample.blend)
-        * samplePuppetCurve(animation.scalarCurves, boneIndex, frameSample.left, frameSample.right, frameSample.blend),
-      ) > 0;
+      return puppetPoseWeight(animation, boneIndex, frameSample, blend) > 0;
     });
     if (replacement) {
       const track = replacement.animation.tracks[boneIndex];
@@ -818,14 +810,7 @@ function updateRuntimePuppet(
       basePosition.set(keyframes[0], keyframes[1], keyframes[2]);
       baseScale.set(keyframes[6], keyframes[7], keyframes[8]);
       puppetEulerToQuaternion(baseRotation, keyframes[3], keyframes[4], keyframes[5]);
-      // MDLA blend/scalar curves are contribution weights, not a normalized
-      // layer mix.  The reference implementation only clamps the lower bound;
-      // authored values above one are meaningful and must not be flattened.
-      const deltaWeight = Math.max(0,
-        blend
-        * samplePuppetCurve(animation.blendCurves, boneIndex, frameSample.left, frameSample.right, frameSample.blend)
-        * samplePuppetCurve(animation.scalarCurves, boneIndex, frameSample.left, frameSample.right, frameSample.blend),
-      );
+      const deltaWeight = puppetPoseWeight(animation, boneIndex, frameSample, blend);
       targetPosition.sub(basePosition);
       targetScale.sub(baseScale);
       localPosition.addScaledVector(targetPosition, deltaWeight);
@@ -893,10 +878,7 @@ function updateRuntimePuppet(
 /** Restore a Puppet's animation cursors and skinned geometry to authored t=0. */
 function resetRuntimePuppet(puppet: RuntimePuppet, userPropertyValues: Readonly<Record<string, unknown>>) {
   for (const layer of puppet.layers) {
-    layer.clock = {
-      playback: layer.source.initialPlayback === "stopped" ? "stopped" : "running",
-      elapsedSeconds: 0,
-    };
+    layer.clock = initialPuppetLayerClock(layer.source, puppet.animationById.get(layer.source.animationId));
     layer.consumedAnimationEvents.clear();
   }
   puppet.lastAnimationEvents = [];
@@ -925,6 +907,8 @@ export class SceneRuntime {
   private particleSimulationRemainderSeconds = 0;
   private readonly audioNodes = new Map<string, RuntimeAudioNode>();
   private readonly textures = new Set<THREE.Texture>();
+  private readonly puppetClipTextures = new Map<string, THREE.Texture>();
+  private legacyPuppetClipping?: PuppetClipRenderer;
   private readonly renderTargets = new Set<THREE.WebGLRenderTarget>();
   private readonly renderExecutor = new SceneRenderExecutor();
   /**
@@ -1098,6 +1082,7 @@ export class SceneRuntime {
   private readonly pointerFramePrevious = new THREE.Vector2();
   private pointerInsideCanvas = false;
   private readonly cameraParallaxOffset = new THREE.Vector2();
+  private cameraParallaxAmount = 0;
   private cameraParallax: SceneCameraParallaxIR = {
     enabled: { kind: "constant", value: false },
     amount: { kind: "constant", value: 0 },
@@ -1677,7 +1662,7 @@ export class SceneRuntime {
     const loadMaskTexture = async (
       maskTextureId: string,
       nodeId: string,
-      effectName: "Iris" | "WaterWave" | "MultiStageWave" | "FoliageSway" | "Swing" | "WaterRipple" | "Shake" | "Glitter" | "GodRays" | "Blur" | "BlurPrecise" | "Opacity",
+      effectName: "Iris" | "WaterWave" | "MultiStageWave" | "FoliageSway" | "Swing" | "WaterRipple" | "Shake" | "Glitter" | "GodRays" | "Blur" | "BlurPrecise" | "Opacity" | "PuppetClipping",
       coordinateSpace: "layer" | "puppet-atlas" = "layer",
     ) => {
       const maskArtifact = artifacts.get(maskTextureId.toLocaleLowerCase());
@@ -2155,6 +2140,14 @@ export class SceneRuntime {
       if (puppet) {
         nodeTexture.flipY = PUPPET_ATLAS_FLIP_Y;
         nodeTexture.needsUpdate = true;
+        const clipping = puppet.model.clipping;
+        if (clipping) {
+          for (const path of new Set(clipping.masks.map(mask => mask.texture))) {
+            if (this.puppetClipTextures.has(path)) continue;
+            const paint = await loadMaskTexture(path, node.id, "PuppetClipping", "puppet-atlas");
+            if (paint) this.puppetClipTextures.set(path, paint);
+          }
+        }
       }
       enqueueEarlyTexture(node.id, nodeTexture);
       const graphBasePass = graphBasePassByNode.get(node.id);
@@ -3064,17 +3057,20 @@ export class SceneRuntime {
         return { current: normalize(this.pointerFrameCurrent), previous: normalize(this.pointerFramePrevious) };
       },
       nodeTexture: (nodeId) => this.nodes.get(nodeId)?.texture,
+      puppetClipTexture: (path) => this.puppetClipTextures.get(path),
       systemTexture: (name) => this.mediaTextures?.texture(name),
       mediaThumbnailElapsedSeconds: () => this.mediaTextures?.elapsedSeconds(this.elapsedSeconds),
       designSpaceLayerProjection: this.macMediaCompatibility,
       mobileResourcePool: this.mobileMediaCompatibility,
+      windows2DTargetLifetimes: !ir.modelScene && !this.mobileMediaCompatibility && !this.macMediaCompatibility
+        && runtimePlatform() === "windows",
       nodeMesh: (nodeId) => this.nodes.get(nodeId)?.mesh ?? this.generatedNodes.get(nodeId)?.mesh,
       nodeIsPuppet: (nodeId) => this.nodes.get(nodeId)?.puppet !== undefined,
       nodePuppetEffectSpace: (nodeId) => this.nodes.get(nodeId)?.puppet?.model.effectCoordinateSpace,
       particlePoints: (nodeId) => this.particleNodes.get(nodeId)?.points,
       registerTarget: (target) => {
         this.renderTargets.add(target);
-        if (this.macMediaCompatibility || this.mobileMediaCompatibility) target.addEventListener("dispose", () => { this.renderTargets.delete(target); });
+        target.addEventListener("dispose", () => { this.renderTargets.delete(target); });
       },
       userPropertyValues: () => this.userPropertyValues,
       updateTransforms: () => { this.scene.updateMatrixWorld(true); this.modelRuntime?.update(this.elapsedSeconds, this.frameDeltaSeconds); },
@@ -4538,7 +4534,7 @@ export class SceneRuntime {
       this.setFinalCompositeDecodeSrgb(false);
       const compositionPasses = this.renderExecutor.getSceneCompositionPasses();
       const hasSceneCapture = [...this.generatedNodes.values()].some(({ source }) => source.kind === "scene-composite");
-      if (hasSceneCapture || compositionPasses.some((pass) => pass.kind === "color-blend" || pass.kind === "particle-sprite" || pass.kind === "particle-refract")) {
+      if (hasSceneCapture || this.puppetClipTextures.size > 0 || compositionPasses.some((pass) => pass.kind === "color-blend" || pass.kind === "particle-sprite" || pass.kind === "particle-refract")) {
         this.renderSceneComposition(finalCompositeTarget, compositionPasses);
       } else {
         this.renderer.setRenderTarget(finalCompositeTarget);
@@ -4666,9 +4662,17 @@ export class SceneRuntime {
         }
         node.mesh.visible = authoredVisible;
         const pass = passByNode.get(node.id);
+        const drawLayer = (target: THREE.WebGLRenderTarget) => {
+          this.renderer.setRenderTarget(target);
+          const draw = () => this.renderer.render(this.scene, this.camera);
+          if ("puppet" in node && node.puppet?.model.clipping && authoredVisible && node.root.visible) {
+            this.legacyPuppetClipping ??= new PuppetClipRenderer();
+            this.legacyPuppetClipping.draw(this.renderer, node.mesh, this.camera, target, node.texture,
+              path => this.puppetClipTextures.get(path), draw);
+          } else draw();
+        };
         if (pass?.kind !== "color-blend") {
-          this.renderer.setRenderTarget(finalTarget);
-          this.renderer.render(this.scene, this.camera);
+          drawLayer(finalTarget);
           if (this.recordLegacyCompositionDumps && (!this.legacyCompositionDumpNodeIds || this.legacyCompositionDumpNodeIds.has(node.id))) {
             const pixels = new Uint8Array(finalTarget.width * finalTarget.height * 4);
             this.renderer.readRenderTargetPixels(finalTarget, 0, 0, finalTarget.width, finalTarget.height, pixels);
@@ -4686,7 +4690,7 @@ export class SceneRuntime {
         this.renderer.setRenderTarget(layer);
         this.renderer.setClearColor(0x000000, 0);
         this.renderer.clear(true, true, true);
-        this.renderer.render(this.scene, this.camera);
+        drawLayer(layer);
 
         this.sceneBlendMaterial.uniforms.uSceneColor.value = finalTarget.texture;
         this.sceneBlendMaterial.uniforms.uLayerColor.value = layer.texture;
@@ -4722,6 +4726,27 @@ export class SceneRuntime {
       this.debugRoot.visible = debugVisibility;
       this.scene.background = previousBackground;
       this.renderer.autoClear = previousAutoClear;
+    }
+  }
+
+  /** Only used for the first paused frame, which can be the black start of a fade. */
+  hasBlackPausedOpening() {
+    if (this.playing || !this.finalCompositeTarget || !this.hasUsableContext()) return false;
+    const sample = document.createElement("canvas");
+    sample.width = 96;
+    sample.height = 54;
+    const context = sample.getContext("2d");
+    if (!context) return false;
+    try {
+      this.presentFinalComposite();
+      context.drawImage(this.renderer.domElement, 0, 0, sample.width, sample.height);
+      const pixels = context.getImageData(0, 0, sample.width, sample.height).data;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] || pixels[i + 1] || pixels[i + 2]) return false;
+      }
+      return true;
+    } catch {
+      return false;
     }
   }
 
@@ -4903,6 +4928,9 @@ export class SceneRuntime {
   }
 
   private clearScene() {
+    this.legacyPuppetClipping?.dispose();
+    this.legacyPuppetClipping = undefined;
+    this.puppetClipTextures.clear();
     this.modelRuntime?.dispose(); this.modelRuntime = undefined;
     this.modelScripts?.dispose(); this.modelScripts = undefined;
     this.macFonts?.clear();
@@ -5138,11 +5166,12 @@ export class SceneRuntime {
 
   private updateCameraParallax(deltaSeconds: number, absoluteTimeTick: boolean) {
     const read = <T,>(property: RuntimeProperty<T>) => evaluateProperty(property, this.elapsedSeconds, this.userPropertyValues);
-    if (!read(this.cameraParallax.enabled)) {
+    this.cameraParallaxAmount = read(this.cameraParallax.enabled) ? read(this.cameraParallax.amount) : 0;
+    if (this.cameraParallaxAmount === 0) {
       this.cameraParallaxOffset.set(0, 0);
       return;
     }
-    const strength = this.pointerActive ? read(this.cameraParallax.amount) * read(this.cameraParallax.mouseInfluence) : 0;
+    const strength = this.pointerActive ? this.cameraParallaxAmount * read(this.cameraParallax.mouseInfluence) : 0;
     const x = (this.pointerScreen.x - this.designSize[0] * 0.5) * strength;
     const y = (this.designSize[1] * 0.5 - this.pointerScreen.y) * strength;
     const delay = read(this.cameraParallax.delay);
@@ -5155,11 +5184,15 @@ export class SceneRuntime {
     this.cameraParallaxOffset.y += (y - this.cameraParallaxOffset.y) * blend;
   }
 
-  private applyLayerParallax(position: THREE.Vector3, source: { parentId?: string; parallaxDepth?: readonly [number, number] }) {
-    // A Puppet and its attached pieces share its root displacement.
-    if (source.parentId || !source.parallaxDepth) return;
-    position.x -= this.cameraParallaxOffset.x * source.parallaxDepth[0];
-    position.y -= this.cameraParallaxOffset.y * source.parallaxDepth[1];
+  private applyLayerParallax(
+    position: THREE.Vector3,
+    source: { parentId?: string; parallaxDepth?: readonly [number, number] },
+    origin: readonly [number, number, number],
+  ) {
+    // Children inherit their root's displacement, including when they specify their own depth.
+    if (!this.cameraParallaxAmount || source.parentId || !source.parallaxDepth) return;
+    position.x += sceneLayerParallaxOffset(origin[0], this.designSize[0], source.parallaxDepth[0], this.cameraParallaxAmount, this.cameraParallaxOffset.x);
+    position.y += sceneLayerParallaxOffset(origin[1], this.designSize[1], source.parallaxDepth[1], this.cameraParallaxAmount, this.cameraParallaxOffset.y);
   }
 
   private applyFrame(deltaSeconds = 0, absoluteTimeTick = false) {
@@ -5220,7 +5253,7 @@ export class SceneRuntime {
         evaluateProperty(source.visible, this.elapsedSeconds, this.userPropertyValues),
       );
       runtimeGroup.root.position.set(position[0], position[1], position[2]);
-      this.applyLayerParallax(runtimeGroup.root.position, source);
+      this.applyLayerParallax(runtimeGroup.root.position, source, position);
       runtimeGroup.root.scale.set(scale[0], scale[1], scale[2]);
       runtimeGroup.root.rotation.set(...wallpaperSceneEulerRadians(rotation));
       runtimeGroup.root.updateMatrix();
@@ -5260,7 +5293,7 @@ export class SceneRuntime {
       const lutVisible = legacySceneCompositeLutVisible(lutPass, this.elapsedSeconds, this.userPropertyValues);
       runtimeNode.root.visible = nodeVisible && lutVisible;
       runtimeNode.root.position.set(position[0], position[1], position[2]);
-      this.applyLayerParallax(runtimeNode.root.position, node);
+      this.applyLayerParallax(runtimeNode.root.position, node, position);
       runtimeNode.root.scale.set(scale[0], scale[1], scale[2]);
       runtimeNode.root.rotation.set(...wallpaperSceneEulerRadians(rotation));
       if (runtimeNode.mesh.material instanceof THREE.MeshBasicMaterial) {
@@ -5367,7 +5400,7 @@ export class SceneRuntime {
       const anchorPlacement = imageAnchorPlacement(node, node.size, this.macMediaCompatibility);
       const anchorOffset = anchorPlacement.rootOffset;
       runtimeNode.root.position.set(position[0] + anchorOffset[0] + offsetX, position[1] + anchorOffset[1] + offsetY, position[2]);
-      this.applyLayerParallax(runtimeNode.root.position, node);
+      this.applyLayerParallax(runtimeNode.root.position, node, position);
       runtimeNode.root.scale.set(scale[0] * scaleMultiplier, scale[1] * scaleMultiplier, scale[2]);
       const authoredRotation = wallpaperSceneEulerRadians(rotation);
       runtimeNode.root.rotation.set(
@@ -5533,7 +5566,7 @@ export class SceneRuntime {
       const scale = evaluateProperty(runtimeParticle.source.scale, this.elapsedSeconds, this.userPropertyValues);
       const rotation = evaluateProperty(runtimeParticle.source.rotation, this.elapsedSeconds, this.userPropertyValues);
       runtimeParticle.points.position.set(position[0], position[1], position[2]);
-      this.applyLayerParallax(runtimeParticle.points.position, runtimeParticle.source);
+      this.applyLayerParallax(runtimeParticle.points.position, runtimeParticle.source, position);
       runtimeParticle.points.scale.set(scale[0], scale[1], scale[2]);
       runtimeParticle.points.rotation.set(...wallpaperSceneEulerRadians(rotation));
       if (runtimeParticle.source.preset.orientation?.worldSpace) {
@@ -6289,7 +6322,7 @@ export class SceneRuntime {
       }
     }
     node.followParentIndices[index] = followParentIndex;
-    const lifetime = randomBetween(preset.lifetime[0], preset.lifetime[1], random) * node.source.instanceOverride.lifetime;
+    const lifetime = particleRandomScalar(preset.lifetime, preset.lifetimeExponent ?? 1, random()) * node.source.instanceOverride.lifetime;
     const age = Math.min(initialAge, lifetime * 0.95);
     node.ages[index] = age;
     node.lifetimes[index] = lifetime;
@@ -6385,8 +6418,8 @@ export class SceneRuntime {
     const sizeAttribute = node.points.geometry.getAttribute("particleSize") as THREE.BufferAttribute;
     const alphaAttribute = node.points.geometry.getAttribute("particleAlpha") as THREE.BufferAttribute;
     const stretchAttribute = node.points.geometry.getAttribute("particleStretch") as THREE.BufferAttribute;
-    node.baseSizes[index] = particleRandomSize(preset.size, preset.sizeExponent ?? 1, random()) * node.source.instanceOverride.size;
-    node.baseAlphas[index] = randomBetween(preset.alpha[0], preset.alpha[1], random);
+    node.baseSizes[index] = particleRandomScalar(preset.size, preset.sizeExponent ?? 1, random()) * node.source.instanceOverride.size;
+    node.baseAlphas[index] = particleRandomScalar(preset.alpha, preset.alphaExponent ?? 1, random());
     sizeAttribute.array[index] = node.baseSizes[index];
     alphaAttribute.array[index] = 0;
     stretchAttribute.array[index] = 1;
@@ -6698,11 +6731,11 @@ function applyEffectScriptBindings(node: Pick<ImageNodeIR | SolidLayerNodeIR | S
   }
 }
 
-/** Mac preserves the authored anchor as the root/pivot. Scale and rotation
- * must act on the rectangle offset too, and children inherit the authored root. */
+/** Keep text anchored to its authored origin as the layer scales or rotates.
+ * Children inherit the pivot, without inheriting the glyph rectangle offset. */
 export function imageAnchorPlacement(node: Pick<ImageNodeIR, "alignment" | "rasterText">, size: readonly [number, number], localAnchor = false) {
   const offset = imageAnchorOffset(node, size);
-  return localAnchor ? { rootOffset: [0, 0] as [number, number], meshOffset: offset }
+  return localAnchor || node.rasterText ? { rootOffset: [0, 0] as [number, number], meshOffset: offset }
     : { rootOffset: offset, meshOffset: [0, 0] as [number, number] };
 }
 
@@ -6770,6 +6803,13 @@ export type SceneCameraProjection = {
   viewWidth: number;
   viewHeight: number;
 };
+
+/** Native parallax spreads layer pivots around the canvas center, even with a stationary cursor. */
+export function sceneLayerParallaxOffset(
+  origin: number, designExtent: number, depth: number, amount: number, pointerOffset: number,
+) {
+  return depth * ((origin - designExtent * 0.5) * amount - pointerOffset);
+}
 
 /** Orthographic camera bounds shared by legacy and resource-graph drawing.
  * The shake value shifts the camera center, so every final layer receives the
@@ -7027,7 +7067,7 @@ function drawRasterTextCanvas(
   const width = canvas.width;
   const height = canvas.height;
   const family = layout.fontFamily ?? sceneTextCssFamily(rasterText.fontPath, node.id);
-  let fontSize = wallpaperTextPointSizePixels(rasterText.pointSize, rasterScale);
+  let fontSize = wallpaperTextPointSizePixels(rasterText.pointSize, rasterScale, layout.textBuffer);
   const letterSpacing = rasterText.spacing[0] * rasterScale;
   let lineHeight = Math.max(1, fontSize * 1.2 + rasterText.spacing[1] * rasterScale);
   const contentBox = sceneTextContentBox(width, height, rasterText.padding, rasterScale);
@@ -7084,6 +7124,20 @@ function drawRasterTextCanvas(
       x += context.measureText(glyph).width + letterSpacing;
     }
   };
+  if (!layout.textBuffer && lines.length === 1) {
+    context.textBaseline = "alphabetic";
+    // Native positions a line using its font's ascent/descent, even for
+    // strings whose ink has no descenders or uses a fallback CJK glyph.
+    const metrics = context.measureText("M");
+    if (Number.isFinite(metrics.fontBoundingBoxAscent) && Number.isFinite(metrics.fontBoundingBoxDescent)) {
+      const baseline = rasterText.verticalAlign === "top" ? contentBox.top + metrics.fontBoundingBoxAscent
+        : rasterText.verticalAlign === "bottom" ? contentBox.bottom - metrics.fontBoundingBoxDescent
+        : (contentBox.top + contentBox.bottom + metrics.fontBoundingBoxAscent) / 2;
+      drawLine(lines[0], baseline);
+      return;
+    }
+    context.textBaseline = "middle";
+  }
   lines.forEach((line, index) => drawLine(line, firstCenterY + index * lineHeight));
 }
 
@@ -7136,15 +7190,14 @@ export function sceneTextLayoutLines(
 
 /**
  * Wallpaper Engine stores text size in typographic points, while text-layer
- * geometry and Canvas rasterization use scene design pixels. Native witnesses
- * across 1080p, 2K and 4K scenes resolve one authored point to four design
- * pixels; treating the raw value as CSS pixels shrinks a 32-point clock to one
- * quarter of its authored extent.
+ * geometry and Canvas rasterization use scene design pixels. Direct text
+ * measurements with two fonts match 300 dpi. Effect input buffers retain
+ * their independently calibrated four-pixel-per-point sampling layout.
  */
-export function wallpaperTextPointSizePixels(pointSize: number, rasterScale = 1) {
+export function wallpaperTextPointSizePixels(pointSize: number, rasterScale = 1, textBuffer = false) {
   const safePointSize = Number.isFinite(pointSize) ? Math.max(1, pointSize) : 1;
   const safeRasterScale = Number.isFinite(rasterScale) ? Math.max(0, rasterScale) : 1;
-  return Math.max(1, safePointSize * 4 * safeRasterScale);
+  return Math.max(1, safePointSize * (textBuffer ? 4 : 300 / 72) * safeRasterScale);
 }
 
 /** Scene object `angles` are serialized in radians, matching Three.js Euler. */
