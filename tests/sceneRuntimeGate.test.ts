@@ -41,10 +41,11 @@ test("Mac dropped frames preserve timeline speed while simulation and Windows ke
   assert.deepEqual(sceneLiveFrameStep(-1, true), { delta: 0, elapsed: 0 });
 });
 
-test("Wallpaper Engine text point sizes retain the engine's four design-pixels-per-point contract", () => {
-  assert.equal(wallpaperTextPointSizePixels(32), 128);
-  assert.equal(wallpaperTextPointSizePixels(9, 2), 72);
-  assert.equal(wallpaperTextPointSizePixels(Number.NaN), 4);
+test("visible text uses 300 dpi while effect buffers retain their four pixels per point", () => {
+  assert.equal(wallpaperTextPointSizePixels(18), 75);
+  assert.equal(wallpaperTextPointSizePixels(9, 2), 75);
+  assert.equal(wallpaperTextPointSizePixels(Number.NaN), 300 / 72);
+  assert.equal(wallpaperTextPointSizePixels(32, 1, true), 128);
 });
 
 test("preserves Wallpaper Engine scene angles already authored in radians", () => {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, parseSceneIr, partitionLocalShakeEffects, segmentOrderedLayerEffects, summarizeParticleCapabilities, wallpaperLayerHitOrder, wallpaperLayerPaintOrder } from "../src/lib/scene/sceneIr.ts";
+import { evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, materialConstantRuntimeProperty, parseSceneIr, partitionLocalShakeEffects, segmentOrderedLayerEffects, summarizeParticleCapabilities, wallpaperLayerHitOrder, wallpaperLayerPaintOrder } from "../src/lib/scene/sceneIr.ts";
 import { compileRenderGraph } from "../src/lib/scene/sceneRenderGraph.ts";
 
 const manifest = {
@@ -353,6 +353,27 @@ test("evaluates looping typed timelines with interpolation", () => {
   assert.equal(evaluateProperty(node.opacity, 2.5), 0.25);
 });
 
+test("animated effect constants follow the scene clock independently of their editor preview", () => {
+  const animation = { options: { fps: 30, length: 90, mode: "single" }, c0: [{ frame: 0, value: 0 }, { frame: 60, value: 1 }] };
+  const amount = materialConstantRuntimeProperty({ value: 0.958, animation });
+  assert.equal(amount?.kind, "timeline");
+  for (const [t, expected] of [[0, 0], [1, 0.5], [2, 1], [8, 1]]) assert.equal(evaluateProperty(amount!, t), expected);
+  assert.equal(materialConstantRuntimeProperty({ value: 1, user: "amount" }), undefined);
+  assert.equal(materialConstantRuntimeProperty({ value: 1, animation: { ...animation, options: { startpaused: true } } }), undefined);
+});
+
+test("scalar component tracks animate opacity and hold their last key for a single run", () => {
+  const ir = parseSceneIr({ objects: [{ id: 16, image: "models/bg.json", alpha: {
+    value: 0.83, animation: { options: { fps: 30, length: 600, mode: "single" },
+      c0: [{ frame: 0, value: 0 }, { frame: 297, value: 0 }, { frame: 327, value: 0.8 }, { frame: 555, value: 0.1 }] },
+  } }] }, manifest);
+  const node = ir.nodes[0];
+  assert.ok(node.kind === "image");
+  assert.equal(evaluateProperty(node.opacity, 2), 0);
+  assert.ok(Math.abs(evaluateProperty(node.opacity, 10.4) - 0.4) < 1e-6);
+  assert.equal(evaluateProperty(node.opacity, 22), 0.1);
+});
+
 test("preserves bounded component timelines as the input stage of SceneScript composition", () => {
   const ir = parseSceneIr({
     objects: [{
@@ -580,6 +601,29 @@ test("maps a static MDLA event gate without executing SceneScript", () => {
   assert.equal(node.kind, "image");
   if (node.kind !== "image") return;
   assert.deepEqual(node.puppetAnimationLayers?.[0]?.startOnAnimationEvent, { name: "start-head", once: true });
+});
+
+test("maps only an unconditional self-animation startup seek and retains additive motion strength", () => {
+  const manifest = { dependencies: {
+    nodes: [{ id: "36", materials: ["materials/body.json"], puppetPath: "models/body_puppet.mdl", visualKind: "puppet-mesh", compatibility: "fully-supported" }],
+    materials: [{ path: "materials/body.json", blendMode: "translucent", textures: [{ path: "materials/body.tex", slot: "pass0[0]" }], shaders: [], referencedByNodes: ["36"] }],
+  } } as never;
+  const seek = "a.setFrame(a.frameCount * scriptProperties.offset)";
+  const script = `export function init(value) { const a = 'addEndedCallback' in thisObject ? thisObject : thisObject.getAnimation(); a.play(); ${seek}; return value; }`;
+  const scripts = [script, script.replace("init(value)", "update(value)"), script.replace(seek, `if (value) ${seek}`), script.replace(seek, seek.replace("a.frameCount", "b.frameCount"))];
+  const node = parseSceneIr({ objects: [{
+    id: 36, image: "models/body.json", size: "64 64",
+    animationlayers: scripts.map((script, animation) => ({
+      animation, additive: animation === 0, blend: { user: "amount", value: 1.3 },
+      visible: { value: true, scriptproperties: { offset: 0.93 }, script },
+    })),
+  }] }, manifest).nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  const layers = node.puppetAnimationLayers!;
+  assert.deepEqual(layers.map(layer => layer.initialFrameFraction), [0.93, undefined, undefined, undefined]);
+  assert.deepEqual(layers[0].blend, { kind: "user-property", propertyName: "amount", defaultValue: 1.3 });
+  assert.deepEqual(layers[1].blend, { kind: "user-property", propertyName: "amount", defaultValue: 1 });
 });
 
 test("prefers TEXS frame rectangles and variable durations over grid FPS inference", () => {

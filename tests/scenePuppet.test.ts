@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { genericImage2PuppetSurfaceBasis, inspectPuppetTrackTimeline, PUPPET_ATLAS_FLIP_Y, parsePuppetModel, samplePuppetTrack, samplePuppetTrackFrames } from "../src/lib/scene/scenePuppet.ts";
 import type { PuppetModel } from "../src/lib/scene/scenePuppet.ts";
-import { advancePuppetLayerClock, calculatePuppetLayerBlendWeights, composePuppetAttachmentLocal, createPuppetBindPose, puppetEulerToQuaternion, resolvePuppetAttachmentLocal, setPuppetLayerClockPlayback } from "../src/lib/scene/scenePuppetPose.ts";
+import { advancePuppetLayerClock, calculatePuppetLayerBlendWeights, composePuppetAttachmentLocal, createPuppetBindPose, initialPuppetLayerClock, puppetEulerToQuaternion, puppetPoseWeight, resolvePuppetAttachmentLocal, setPuppetLayerClockPlayback } from "../src/lib/scene/scenePuppetPose.ts";
 import * as THREE from "three";
 
 function matrixMaxDelta(left: THREE.Matrix4, right: THREE.Matrix4) {
@@ -55,7 +55,7 @@ test("genericimage2 keeps Wallpaper Engine's canonical skinned Puppet surface ba
   assert.deepEqual(genericImage2PuppetSurfaceBasis(), { normal: [0, 0, 1], tangent: [1, 0, 0], bitangentSign: 1 });
 });
 
-function syntheticPuppet(boneName = "", includeMdlsExtension = false) {
+function syntheticPuppet(boneName = "", includeMdlsExtension = false, clipping?: { hosts: number[]; texture?: string }) {
   const bytes: number[] = [];
   const pushAscii = (value: string, terminated = true) => {
     for (const character of value) bytes.push(character.charCodeAt(0));
@@ -89,9 +89,23 @@ function syntheticPuppet(boneName = "", includeMdlsExtension = false) {
   pushU32(0); pushU32(0); pushU32(0); pushU32(0); // skin indices
   pushF32(1); pushF32(0); pushF32(0); pushF32(0); // skin weights
   pushF32(0.25); pushF32(0.75); // UV
-  pushU32(6);
+  pushU32(clipping ? 18 : 6);
   pushU32(0); // three u16 indices
   pushU8(0); pushU8(0);
+  if (clipping) {
+    for (let i = 0; i < 6; i++) pushI16(0);
+    pushU8(1); pushU32(1); pushU32(12); // one original vertex
+    for (let i = 0; i < 3; i++) pushF32(0);
+    pushU8(1); pushU32(3 * 16);
+    for (let i = 0; i < 3; i++) {
+      pushU32(0); pushU32(0); pushU32(i * 3); pushU32(3);
+    }
+    pushU32(1);
+    pushU32(289); pushU32(0); pushAscii(clipping.texture ?? "masks/clipping_mask_test");
+    pushU32(0); pushU32(1); pushU32(0);
+    pushU32(clipping.hosts.length);
+    for (const host of clipping.hosts) pushU32(host);
+  }
 
   const mdlsOffset = bytes.length;
   pushAscii("MDLS0004");
@@ -843,6 +857,42 @@ test("advances Puppet animation clocks independently from the Scene clock", () =
   assert.deepEqual(advancePuppetLayerClock({ playback: "running", elapsedSeconds: 2 }, 0.5, 1.5), { playback: "running", elapsedSeconds: 2.75 });
   assert.deepEqual(advancePuppetLayerClock({ playback: "paused", elapsedSeconds: 2 }, 0.5, 1.5), { playback: "paused", elapsedSeconds: 2 });
   assert.deepEqual(advancePuppetLayerClock({ playback: "stopped", elapsedSeconds: 0 }, 4, 1), { playback: "stopped", elapsedSeconds: 0 });
+});
+
+test("starts and resets an authored phase relative to the selected clip length and fps", () => {
+  const layer = { initialFrameFraction: 0.93 };
+  const animation = { frameCount: 360, fps: 30 };
+  const initial = initialPuppetLayerClock(layer, animation);
+  assert.deepEqual(initial, { playback: "running", elapsedSeconds: 11.16 });
+  assert.deepEqual(advancePuppetLayerClock(initial, 2, 1), { playback: "running", elapsedSeconds: 13.16 });
+  assert.deepEqual(initialPuppetLayerClock(layer, animation), initial);
+  assert.deepEqual(initialPuppetLayerClock({ initialPlayback: "stopped" }, animation), { playback: "stopped", elapsedSeconds: 0 });
+});
+
+test("independent MDLA0006 scalar tracks cannot freeze or amplify a bone transform", () => {
+  const [animation] = parsePuppetModel(syntheticPuppet(), [42]).animations;
+  const frame = { left: 0, right: 1, blend: 0.5 };
+  for (const value of [0, 133, 247]) {
+    animation.scalarCurves = [{ values: Float32Array.of(value, value) }];
+    animation.blendCurves = [];
+    assert.equal(puppetPoseWeight(animation, 0, frame, 1.3), 1.3);
+    animation.blendCurves = [{ values: Float32Array.of(0, 1) }];
+    assert.equal(puppetPoseWeight(animation, 0, frame, 1.3), 0.65);
+  }
+});
+
+test("MDLV0023 overlays clipped groups immediately after their last host", () => {
+  const model = parsePuppetModel(syntheticPuppet("", false, { hosts: [1] }));
+  assert.deepEqual(model.clipping, {
+    drawOrder: [1, 0, 2],
+    groups: [{ start: 3, count: 3 }, { start: 0, count: 3 }, { start: 6, count: 3 }],
+    masks: [{ texture: "materials/masks/clipping_mask_test.tex", subjects: [0], hosts: [1] }],
+  });
+  for (const clipping of [{ hosts: [3] }, { hosts: [0] }, { hosts: [1, 1] }, { hosts: [1], texture: "../bad" }]) {
+    const other = parsePuppetModel(syntheticPuppet("", false, clipping));
+    assert.equal(other.clipping, undefined);
+    assert.equal(other.indices.length, 9);
+  }
 });
 
 test("applies documented Puppet layer play, pause, stop and explicit frame cursor semantics", () => {

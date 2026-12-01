@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import type { PuppetModel } from "./scenePuppet.ts";
+import type { PuppetAnimation, PuppetModel } from "./scenePuppet.ts";
+import type { PuppetAnimationLayerIR } from "./sceneIr.ts";
 
 /**
  * MDLA angles are composed in the same order as Wallpaper Engine's reference
@@ -101,6 +102,29 @@ export function resolvePuppetAttachmentLocal(
 
 export type PuppetLayerPlayback = "running" | "paused" | "stopped";
 export type PuppetLayerClock = { playback: PuppetLayerPlayback; elapsedSeconds: number };
+
+export function initialPuppetLayerClock(
+  layer: Pick<PuppetAnimationLayerIR, "initialFrameFraction" | "initialPlayback">,
+  animation?: Pick<PuppetAnimation, "frameCount" | "fps">,
+): PuppetLayerClock {
+  return {
+    playback: layer.initialPlayback ?? "running",
+    elapsedSeconds: animation && layer.initialFrameFraction !== undefined ? layer.initialFrameFraction * animation.frameCount / animation.fps : 0,
+  };
+}
+
+/** The MDLA0006 scalar table after the AABB is separate from blending.
+ * It can be zero on moving bones or in the hundreds on an adjacent limb. */
+export function puppetPoseWeight(
+  animation: PuppetAnimation, boneIndex: number, frame: { left: number; right: number; blend: number }, strength: number,
+) {
+  const values = animation.blendCurves[boneIndex]?.values;
+  if (!values?.length) return strength;
+  const a = values[Math.min(frame.left, values.length - 1)];
+  const b = values[Math.min(frame.right, values.length - 1)];
+  const value = a + (b - a) * frame.blend;
+  return Number.isFinite(value) ? Math.max(0, value) * strength : strength;
+}
 
 /**
  * Animation layers own a playback cursor. A Scene clock may continue while a

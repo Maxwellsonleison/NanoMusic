@@ -1160,14 +1160,12 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
           });
           const mergedCombos = { ...comboRecord(materialPass?.combos), ...(override?.combos ?? {}) };
           const overrideConstants = override?.constants ?? {};
-          const materialScriptProperties = Object.fromEntries(Object.entries(overrideConstants).flatMap(([name, raw]) => {
+          const materialProperties = Object.fromEntries(Object.entries(overrideConstants).flatMap(([name, raw]) => {
             const property = materialConstantRuntimeProperty(options.mediaTextures ? normalizeMediaThumbnailAnimation(raw) : raw, options.mediaTextures === true);
-            return property ? [[name, property]] : [];
+            return property ? [[name, property] as const] : [];
           }));
-          const constantBindingPaths = Object.fromEntries(Object.keys(materialScriptProperties).map((name) => [
-            name,
-            [`effects[${effectInstance.index}].passes[${authoredPass.index}].constantshadervalues.${name}`],
-          ]));
+          const constantBindingPaths = Object.fromEntries(Object.entries(materialProperties).filter(([, property]) => property.kind === "script")
+            .map(([name]) => [name, [`effects[${effectInstance.index}].passes[${authoredPass.index}].constantshadervalues.${name}`]]));
           const constantScriptSources = Object.fromEntries(Object.entries(overrideConstants).flatMap(([name, raw]) => {
             if (!raw || typeof raw !== "object" || Array.isArray(raw) || typeof (raw as Record<string, unknown>).script !== "string") return [];
             const source = raw as Record<string, unknown>;
@@ -1177,7 +1175,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
               : {};
             return [[name, { serializedValue: source.value, scriptProperties }]];
           }));
-          const mergedConstants = { ...(materialPass?.constants ?? {}), ...overrideConstants, ...materialScriptProperties };
+          const mergedConstants = { ...(materialPass?.constants ?? {}), ...overrideConstants, ...materialProperties };
           const samplerSources = materialPass ? overriddenSamplers(materialPass, effectInstance, authoredPass.index, scene.userPropertyValues, options.mediaTextures === true) : [];
           const samplers = samplerSources.map((sampler, index) => {
             const samplerTexture = textureByPath.get(sampler.path.toLowerCase())?.texture;

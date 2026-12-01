@@ -75,6 +75,12 @@ export type PuppetBone = {
   bindMatrix: Float32Array;
 };
 
+export type PuppetClipping = {
+  groups: { start: number; count: number }[];
+  masks: { texture: string; subjects: number[]; hosts: number[] }[];
+  drawOrder: number[];
+};
+
 /** A named MDAT anchor exported by the Puppet authoring tool. */
 export type PuppetAttachment = {
   name: string;
@@ -133,7 +139,7 @@ export type PuppetAnimation = {
   tracks: PuppetAnimationTrack[];
   /** MDLA >= 3 per-bone layer weights. */
   blendCurves: PuppetAnimationCurve[];
-  /** MDLA0006 per-bone scalar multipliers. */
+  /** Separate MDLA0006 per-bone scalar table following the animation AABB. */
   scalarCurves: PuppetAnimationCurve[];
   events: PuppetAnimationEvent[];
 };
@@ -165,6 +171,7 @@ export type PuppetModel = {
   skinIndices: Uint16Array;
   skinWeights: Float32Array;
   indices: Uint16Array;
+  clipping?: PuppetClipping;
   bones: PuppetBone[];
   skeletonAudit?: PuppetSkeletonAudit;
   attachments: PuppetAttachment[];
@@ -230,6 +237,89 @@ function finiteFloat(view: DataView, offset: number, label: string) {
   const value = view.getFloat32(offset, true);
   if (!Number.isFinite(value)) fail(`${label} 包含非有限浮点数`);
   return value;
+}
+
+/** MDLV0023 writes per-limb draw ranges and clipping dependencies after its
+ * index buffer. A clipped limb is overlaid on its hosts before later limbs
+ * (for example an eyelid) cover them. Preserve the order of unrelated limbs. */
+function readPuppetClipping(view: DataView, bytes: Uint8Array, start: number, end: number, vertexCount: number, indices: Uint16Array) {
+  if (start >= end) return;
+  let offset = start;
+  const readU32 = () => {
+    offset = checkedEnd(offset, 4, end, "MDLV clipping");
+    return view.getUint32(offset - 4, true);
+  };
+  try {
+    const hasOriginalPositions = view.getUint8(offset++);
+    if (hasOriginalPositions === 1) {
+      if (readU32() !== 1 || readU32() !== vertexCount * 12) return;
+      offset = checkedEnd(offset, vertexCount * 12, end, "MDLV original positions");
+    } else if (hasOriginalPositions !== 0) return;
+    if (offset >= end || view.getUint8(offset++) !== 1) return;
+    const groupBytes = readU32();
+    if (groupBytes === 0 || groupBytes % 16 !== 0 || groupBytes / 16 > MAX_PUPPET_BONES) return;
+    const groups: PuppetClipping["groups"] = [];
+    let covered = 0;
+    for (let i = 0; i < groupBytes / 16; i++) {
+      readU32(); // bone id
+      if (readU32() !== 0) return;
+      const first = readU32();
+      const count = readU32();
+      if (first !== covered || count === 0 || count % 3 !== 0 || count > indices.length - first) return;
+      groups.push({ start: first, count });
+      covered += count;
+    }
+    if (covered !== indices.length) return;
+    const maskCount = readU32();
+    if (maskCount === 0 || maskCount > groups.length) return;
+    const readGroupList = () => {
+      const length = readU32();
+      if (length === 0 || length > groups.length) return;
+      const list = Array.from({ length }, readU32);
+      if (list.every(id => id < groups.length) && new Set(list).size === length) return list;
+    };
+    const masks: PuppetClipping["masks"] = [];
+    const dependencies = groups.map(() => new Set<number>());
+    for (let i = 0; i < maskCount; i++) {
+      readU32(); // authored mask id
+      if (readU32() !== 0) return;
+      const name = readCString(bytes, offset, end);
+      offset = name.next;
+      const parts = name.value.split("/");
+      if (parts.some(part => !part || part === "." || part === ".." || /[:\\\x00-\x1f]/.test(part))) return;
+      if (readU32() !== 0) return;
+      const subjects = readGroupList();
+      const hosts = readGroupList();
+      if (!subjects || !hosts) return;
+      const texture = `materials/${name.value}.tex`;
+      masks.push({ texture, subjects, hosts });
+      for (const subject of subjects) for (const host of hosts) dependencies[subject].add(host);
+    }
+    if (offset !== end) return;
+
+    // Emit ready limbs in authored order. A blocked limb only moves as far
+    // as its last host, and becomes eligible before later overlays.
+    const drawOrder: number[] = [];
+    const drawn = new Set<number>();
+    while (drawOrder.length < groups.length) {
+      const next = dependencies.findIndex((hosts, i) => !drawn.has(i) && [...hosts].every(host => drawn.has(host)));
+      if (next < 0) return;
+      drawOrder.push(next);
+      drawn.add(next);
+    }
+    const original = indices.slice();
+    let cursor = 0;
+    for (const id of drawOrder) {
+      const group = groups[id];
+      indices.set(original.subarray(group.start, group.start + group.count), cursor);
+      group.start = cursor;
+      cursor += group.count;
+    }
+    return { groups, masks, drawOrder } satisfies PuppetClipping;
+  } catch {
+    // Other optional exporter revisions retain their original mesh and order.
+    return;
+  }
 }
 
 function findMeshBlock(view: DataView, bytes: Uint8Array, meshLimit: number, layouts: readonly PuppetVertexLayout[]) {
@@ -803,6 +893,9 @@ export function parsePuppetModel(source: ArrayBuffer, requestedAnimationIds: rea
   }
   const indices = new Uint16Array(mesh.indexCount);
   for (let index = 0; index < mesh.indexCount; index += 1) indices[index] = view.getUint16(mesh.indicesOffset + index * 2, true);
+  const clipping = version === "MDLV0023" && mdlsOffset >= 0
+    ? readPuppetClipping(view, bytes, mesh.indicesOffset + mesh.indexCount * 2, mdlsOffset, mesh.vertexCount, indices)
+    : undefined;
   const animations = mdlaOffset >= 0 ? findRequestedAnimations(view, bytes, mdlaOffset, bones.length, requestedAnimationIds, animationVersion as PuppetAnimationVersion) : [];
   return {
     version,
@@ -818,6 +911,7 @@ export function parsePuppetModel(source: ArrayBuffer, requestedAnimationIds: rea
     skinIndices,
     skinWeights,
     indices,
+    ...(clipping ? { clipping } : {}),
     bones,
     ...(parsedSkeleton.audit ? { skeletonAudit: parsedSkeleton.audit } : {}),
     attachments,

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Matrix4, Vector3 } from "three";
 
-import { particleSizeChangeMultiplier, particleRandomSize, particleOrientationBasis, integrateParticleAngularVelocity, particleAlphaChangeMultiplier, particleAlphaFadeMultiplier, particleColorChangeMultiplier, particleEventFollowDelta, particleMapSequenceAroundControlPoint, particleMapSequenceBetweenControlPoints, particleRandomTrace, particleSpriteFrame, particleTurbulentBirthVelocity, particleSeedForId, particleTurbulenceVelocityDelta, particleVortexVelocityDelta, sampleSphereRandomOffset } from "../src/lib/scene/sceneRuntime.ts";
+import { particleSizeChangeMultiplier, particleRandomScalar, particleOrientationBasis, integrateParticleAngularVelocity, particleAlphaChangeMultiplier, particleAlphaFadeMultiplier, particleColorChangeMultiplier, particleEventFollowDelta, particleMapSequenceAroundControlPoint, particleMapSequenceBetweenControlPoints, particleRandomTrace, particleSpriteFrame, particleTurbulentBirthVelocity, particleSeedForId, particleTurbulenceVelocityDelta, particleVortexVelocityDelta, sampleSphereRandomOffset } from "../src/lib/scene/sceneRuntime.ts";
 import { particleCurlNoise, particleTurbulenceVelocityVector } from "../src/lib/scene/sceneRuntime.ts";
 import { SceneRuntime } from "../src/lib/scene/sceneRuntime.ts";
 import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
@@ -142,11 +142,15 @@ test("turbulent initializer contributes a birth velocity along its declared forw
   assert.ok(Math.abs(Math.hypot(...velocity) - 100) < 1e-9);
 });
 
-test("size exponent biases the distribution without changing authored limits", () => {
-  assert.equal(particleRandomSize([10, 100], 2, 0), 10);
-  assert.equal(particleRandomSize([10, 100], 2, 1), 100);
-  assert.equal(particleRandomSize([10, 100], 2, 0.5), 32.5);
-  assert.equal(particleRandomSize([10, 100], 1, 0.5), 55);
+test("scalar exponents preserve authored endpoints and range direction", () => {
+  assert.equal(particleRandomScalar([10, 100], 2, 0), 10);
+  assert.equal(particleRandomScalar([10, 100], 2, 1), 100);
+  assert.equal(particleRandomScalar([10, 100], 2, 0.5), 32.5);
+  assert.equal(particleRandomScalar([10, 100], 1, 0.5), 55);
+  assert.equal(particleRandomScalar([1, 0], 2, 0.5), 0.75);
+  assert.equal(particleRandomScalar([0, 1], 0, 0.25), 1);
+  assert.equal(particleRandomScalar([0, 1], 0.5, 0.25), 0.5);
+  assert.equal(particleRandomScalar([0, 1], 100, 0.99), 0.99 ** 100);
 });
 
 test("upright rain splashes occupy the authored horizontal plane", () => {
@@ -212,6 +216,29 @@ function particleSimulation(preset: Record<string, unknown>, instanceoverride: R
   };
   return { runtime, node, advance };
 }
+
+test("authored alpha and lifetime exponents bias the same birth samples independently", () => {
+  const burst = (alpha: number | undefined, lifetime: number | undefined) => {
+    const { node, advance } = particleSimulation({
+      emitter: [{ name: "boxrandom", rate: 0, instantaneous: 8 }],
+      initializer: [
+        { name: "lifetimerandom", min: 2, max: 4, exponent: lifetime },
+        { name: "alpharandom", min: 0.1, max: 0.2, exponent: alpha },
+      ],
+    });
+    advance(0.1);
+    assert.equal(node.activeCount, 8);
+    return node;
+  };
+  const uniform = burst(undefined, undefined);
+  const biased = burst(2, 4);
+  for (let i = 0; i < uniform.activeCount; i++) {
+    const alphaUnit = (uniform.baseAlphas[i] - 0.1) / 0.1;
+    const lifeUnit = (uniform.lifetimes[i] - 2) / 2;
+    assert.ok(Math.abs(biased.baseAlphas[i] - (0.1 + 0.1 * alphaUnit ** 2)) < 1e-6);
+    assert.ok(Math.abs(biased.lifetimes[i] - (2 + 2 * lifeUnit ** 4)) < 1e-6);
+  }
+});
 
 test("particle opacity follows linked settings for living sprites without multiplying twice", () => {
   const { runtime, node, advance } = particleSimulation({

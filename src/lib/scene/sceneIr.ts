@@ -1,3 +1,4 @@
+import { parse } from "acorn";
 import type { SceneManifest, SceneTextureDescriptor, SceneUserPropertyDefinition, SceneMaterialDependency } from "../visualLibrary";
 import { recognizeDynamicTextBinding } from "./sceneDynamicText.ts";
 import type { DynamicTextBindingIR } from "./sceneDynamicText.ts";
@@ -169,6 +170,8 @@ export type PuppetAnimationLayerIR = {
    * source in the renderer.
    */
   initialPlayback?: "stopped";
+  /** Authored setFrame(frameCount * fraction) at animation-layer startup. */
+  initialFrameFraction?: number;
   /** Bounded translation of the standard SceneScript animation-event gate. */
   startOnAnimationEvent?: { name: string; once: boolean };
 };
@@ -190,12 +193,14 @@ export type ParticlePresetIR = {
   persistentPerspectiveBurst?: boolean;
   maxCount: number;
   lifetime: [number, number];
+  lifetimeExponent?: number;
   size: [number, number];
   sizeExponent?: number;
   velocity: [[number, number, number], [number, number, number]];
   color: [[number, number, number], [number, number, number]];
   /** Authored initializer alpha. This multiplies alpha-fade at runtime. */
   alpha: [number, number];
+  alphaExponent?: number;
   hsvColor?: { hue: [number, number]; saturation: [number, number]; value: [number, number] };
   emitterOrigin: [number, number, number];
   /** Emitter origins are relative to an authored control point. WPE's
@@ -300,8 +305,7 @@ export type ImageNodeIR = {
   position: RuntimeProperty<[number, number, number]>;
   scale: RuntimeProperty<[number, number, number]>;
   rotation: RuntimeProperty<[number, number, number]>;
-  /** Object parallax plane (depth, optional authored offset).  This stays in
-   * editor/design coordinates; the runtime owns the camera projection. */
+  /** Signed horizontal and vertical parallax depths in editor coordinates. */
   parallaxDepth: [number, number];
   opacity: RuntimeProperty<number>;
   color: RuntimeProperty<[number, number, number]>;
@@ -439,8 +443,7 @@ export type ParticleNodeIR = {
   position: RuntimeProperty<[number, number, number]>;
   scale: RuntimeProperty<[number, number, number]>;
   rotation: RuntimeProperty<[number, number, number]>;
-  /** Object parallax plane (depth, optional authored offset).  This stays in
-   * editor/design coordinates; the runtime owns the camera projection. */
+  /** Signed horizontal and vertical parallax depths in editor coordinates. */
   parallaxDepth: [number, number];
   zIndex: number;
   presetPath: string;
@@ -764,10 +767,41 @@ function vec2(value: unknown, fallback: [number, number]): [number, number] {
   return vector(value, 2, fallback) as [number, number];
 }
 
+function initialPuppetFrameFraction(source: string, properties: Record<string, unknown>) {
+  if (!source.includes("setFrame")) return;
+  try {
+    const program = parse(source, { ecmaVersion: "latest", sourceType: "module" });
+    for (const entry of program.body) {
+      if (entry.type !== "ExportNamedDeclaration" || entry.declaration?.type !== "FunctionDeclaration") continue;
+      const init = entry.declaration;
+      if (init.id?.name !== "init" || init.params.length !== 1 || init.params[0]?.type !== "Identifier" || init.body.body.length !== 4) continue;
+      const [alias, play, seek, done] = init.body.body;
+      if (alias?.type !== "VariableDeclaration" || alias.declarations.length !== 1 || play?.type !== "ExpressionStatement" || seek?.type !== "ExpressionStatement") continue;
+      const variable = alias.declarations[0];
+      if (variable?.id.type !== "Identifier" || !variable.init || done?.type !== "ReturnStatement" || done.argument?.type !== "Identifier" || done.argument.name !== init.params[0].name) continue;
+      // Only the stock self-animation bindings are supported. Parse statement
+      // boundaries before inspecting expressions so quoted code, comments and
+      // conditional seeks cannot become startup directives.
+      const receiver = source.slice(variable.init.start, variable.init.end);
+      if (!/^(?:(["'])addEndedCallback\1\s+in\s+thisObject\s*\?\s*thisObject\s*:\s*)?thisObject\s*\.\s*getAnimation\s*\(\s*\)$/.test(receiver)) continue;
+      const name = variable.id.name;
+      if (source.slice(play.expression.start, play.expression.end).replace(/\s+/g, "") !== name + ".play()") continue;
+      const expr = source.slice(seek.expression.start, seek.expression.end).replace(/\s+/g, "");
+      const prefix = name + ".setFrame(" + name + ".frameCount*scriptProperties.";
+      if (!expr.startsWith(prefix) || !expr.endsWith(")")) continue;
+      const key = expr.slice(prefix.length, -1);
+      if (!/^[A-Za-z_$][\w$]*$/.test(key)) continue;
+      const fraction = properties[key];
+      if (typeof fraction === "number" && fraction >= 0 && fraction <= 1) return fraction;
+    }
+  } catch { /* Invalid or truncated SceneScript does not change the clock. */ }
+}
+
 function puppetAnimationLayers(value: unknown): PuppetAnimationLayerIR[] {
   const records = Array.isArray(value) ? value.filter(isRecord) : isRecord(value) ? [value] : [];
   const boundedRecords = records.slice(0, 32);
   const initialStops = new Set<string>();
+  const initialFrames = new Map<JsonRecord, number>();
   const animationEventStarts = new Map<string, { name: string; once: boolean }>();
   for (const record of boundedRecords) {
     const visibility = isRecord(record.visible) ? record.visible : undefined;
@@ -777,6 +811,8 @@ function puppetAnimationLayers(value: unknown): PuppetAnimationLayerIR[] {
     // name; later event-driven play directives remain a Script capability.
     if (!/export\s+function\s+init\s*\(/.test(source)) continue;
     const metadata = safeScriptProperties(visibility?.scriptproperties);
+    const initialFrame = initialPuppetFrameFraction(source, metadata.values);
+    if (initialFrame !== undefined) initialFrames.set(record, initialFrame);
     const callPattern = /thisLayer\s*\.\s*getAnimationLayer\s*\(\s*(?:scriptProperties\s*\.\s*([A-Za-z_$][\w$]*)|["']([^"']+)["'])\s*\)\s*\.\s*stop\s*\(\s*\)/g;
     for (const match of source.matchAll(callPattern)) {
       const target = match[1] ? metadata.values[match[1]] : match[2];
@@ -805,9 +841,10 @@ function puppetAnimationLayers(value: unknown): PuppetAnimationLayerIR[] {
       animationId,
       name,
       rate: runtimeProperty(layer.rate, 1, (candidate, fallback) => Math.min(8, Math.max(0, finite(candidate, fallback)))),
-      blend: runtimeProperty(layer.blend, 1, (candidate, fallback) => Math.min(1, Math.max(0, finite(candidate, fallback)))),
+      blend: runtimeProperty(layer.blend, 1, (candidate, fallback) => Math.min(layer.additive === true ? 8 : 1, Math.max(0, finite(candidate, fallback)))),
       visible: runtimeProperty(layer.visible, true, (candidate, fallback) => typeof candidate === "boolean" ? candidate : fallback),
       additive: layer.additive === true,
+      ...(initialFrames.has(layer) ? { initialFrameFraction: initialFrames.get(layer) } : {}),
       ...(name && initialStops.has(name) ? { initialPlayback: "stopped" as const } : {}),
       ...(name && animationEventStarts.has(name) ? { startOnAnimationEvent: animationEventStarts.get(name)! } : {}),
     }];
@@ -910,7 +947,14 @@ function recognizeAudioBarInstances(value: unknown): ImageNodeIR["audioBarInstan
 export function materialConstantRuntimeProperty(value: unknown): RuntimeProperty<number> | undefined;
 export function materialConstantRuntimeProperty(value: unknown, vectorConstants: boolean): RuntimeProperty<number | number[]> | undefined;
 export function materialConstantRuntimeProperty(value: unknown, vectorConstants = false): RuntimeProperty<number | number[]> | undefined {
-  if (!isRecord(value) || typeof value.script !== "string") return undefined;
+  if (!isRecord(value)) return undefined;
+  if (typeof value.script !== "string") {
+    // Effect constants use the same scalar animation tracks as layer alpha.
+    // Keep plain values and user bindings in their original material format.
+    if (typeof value.value !== "number" || !(value.animation || value.timeline)) return undefined;
+    const property = runtimeProperty(value, value.value, finite);
+    return property.kind === "timeline" ? property : undefined;
+  }
   const components = Array.isArray(value.value) ? value.value : typeof value.value === "string" ? value.value.trim().split(/\s+/).map(Number) : [];
   if (vectorConstants && components.length >= 2 && components.length <= 4 && components.every(component => typeof component === "number" && Number.isFinite(component) && Math.abs(component) <= 1e6)) {
     return runtimeProperty(value, [...components] as number[], (candidate, fallback) => {
@@ -970,8 +1014,13 @@ function parseTimeline<T>(source: unknown, fallback: T, decode: (value: unknown,
 }
 
 function parseComponentTimeline<T>(source: unknown, fallback: T, decode: (value: unknown, fallback: T) => T): TimelineTrack<T> | undefined {
-  if (!isRecord(source) || !Array.isArray(fallback)) return undefined;
-  const componentCount = Math.min(4, fallback.length);
+  if (!isRecord(source) || !(Array.isArray(fallback) || typeof fallback === "number")) return undefined;
+  const options = isRecord(source.options) ? source.options : {};
+  // Paused scalar animations start on an authored event. The media adapter
+  // supplies ordinary keyframes when it has a clock for that event.
+  if (typeof fallback === "number" && options.startpaused === true) return undefined;
+  const components = Array.isArray(fallback) ? fallback : [fallback];
+  const componentCount = Math.min(4, components.length);
   const channelFrames = Array.from({ length: componentCount }, (_, channel) => {
     const rawFrames = source[`c${channel}`];
     if (!Array.isArray(rawFrames)) return [];
@@ -986,25 +1035,25 @@ function parseComponentTimeline<T>(source: unknown, fallback: T, decode: (value:
     }).sort((left, right) => left.frame - right.frame);
   });
   if (!channelFrames.some((frames) => frames.length > 0)) return undefined;
-  const options = isRecord(source.options) ? source.options : {};
   const fps = Math.min(240, Math.max(1, finite(options.fps ?? source.fps, 30)));
   const frames = [...new Set(channelFrames.flatMap((items) => items.map((item) => item.frame)))].sort((left, right) => left - right).slice(0, 4_096);
   if (frames.length === 0) return undefined;
   const relative = source.relative === true;
   const componentAt = (channel: number, frame: number) => {
     const items = channelFrames[channel];
-    if (items.length === 0) return relative ? 0 : finite(fallback[channel], 0);
+    if (items.length === 0) return relative ? 0 : finite(components[channel], 0);
     const nextIndex = items.findIndex((item) => item.frame >= frame);
-    if (nextIndex <= 0) return items[0].value;
     if (nextIndex < 0) return items.at(-1)?.value ?? 0;
+    if (nextIndex === 0) return items[0].value;
     const previous = items[nextIndex - 1];
     const next = items[nextIndex];
+    if (frame === next.frame) return next.value;
     const amount = (frame - previous.frame) / Math.max(Number.EPSILON, next.frame - previous.frame);
     const eased = previous.smooth ? amount * amount * (3 - 2 * amount) : amount;
     return previous.value + (next.value - previous.value) * eased;
   };
   const keyframes = frames.map((frame): TimelineKeyframe<T> => {
-    const values = fallback.map((component, channel) => {
+    const values = components.map((component, channel) => {
       if (channel >= componentCount) return component;
       const value = componentAt(channel, frame);
       return relative ? finite(component, 0) + value : value;
@@ -1013,7 +1062,7 @@ function parseComponentTimeline<T>(source: unknown, fallback: T, decode: (value:
       const previous = [...items].reverse().find((item) => item.frame <= frame);
       return previous?.smooth === true;
     });
-    return { time: frame / fps, value: decode(values, fallback), easing: smooth ? "smooth" : "linear" };
+    return { time: frame / fps, value: decode(Array.isArray(fallback) ? values : values[0], fallback), easing: smooth ? "smooth" : "linear" };
   });
   const declaredLength = Math.max(0, finite(options.length ?? source.length, 0)) / fps;
   const mode = String(options.mode ?? source.mode ?? "loop").toLowerCase();
@@ -2031,13 +2080,15 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     ...(persistentBurst ? { persistentPerspectiveBurst: true } : {}),
     maxCount: Math.min(particleLimit, Math.max(1, Math.floor(finite(source.maxcount, 256)))),
     lifetime: lifetimeRange,
+    lifetimeExponent: finite(lifetime?.exponent, 1),
     size: sizeRange,
-    sizeExponent: Math.min(20, Math.max(0.01, finite(size?.exponent, 1))),
+    sizeExponent: finite(size?.exponent, 1),
     // Native initializes velocity at zero. Emitter radial speed and explicit
     // velocity initializers add to it independently at spawn time.
     velocity: [boundedVec3(velocityMin, [0, 0, 0], 10_000), boundedVec3(velocityMax, [0, 0, 0], 10_000)],
     color: [boundedVec3(color?.min, [255, 255, 255], 255), boundedVec3(color?.max, [255, 255, 255], 255)],
     alpha: boundedPair(alpha?.min, alpha?.max, alpha ? [0.05, 1] : [1, 1], 0, 1),
+    alphaExponent: finite(alpha?.exponent, 1),
     hsvColor: hsvColor ? {
       hue: boundedPair(hsvColor.huemin, hsvColor.huemax, [0, 1], 0, 1),
       saturation: boundedPair(hsvColor.saturationmin, hsvColor.saturationmax, [1, 1], 0, 1),
@@ -2857,7 +2908,7 @@ export function parseSceneIr(
       };
     }
     if (sourceType === "text") {
-      const textSource = isRecord(object.text) ? object.text : {};
+      const textSource = isRecord(object.text) ? object.text : { value: typeof object.text === "string" ? object.text : "" };
       const size = vec2(isRecord(object.size) ? object.size.value : object.size, [512, 128]);
       const origin = vec3(isRecord(object.origin) ? object.origin.value : object.origin ?? object.position, imageOriginFallback);
       const padding = vec2(object.padding, [finite(object.padding, 0), finite(object.padding, 0)]);
@@ -2897,6 +2948,7 @@ export function parseSceneIr(
         zIndex: index,
         textureId: `runtime-text:${id}`,
         blendMode: "translucent",
+        colorBlendMode: Math.max(0, Math.floor(finite(object.colorBlendMode, 0))),
         fitMode: "stretch",
         compatibility: scripted ? "supported-with-effect-fallback" : "fully-supported",
         effects: builtinEffects(object, id, diagnostics),
@@ -3495,8 +3547,12 @@ export function parseSceneIr(
     const presetRecord = particlePresetByPath.get(node.presetPath.toLowerCase());
     if (isRecord(presetRecord)) appendParticleChildren(node, presetRecord, 1, new Set([node.presetPath.toLowerCase()]));
   }
+  // A caption or clock can be the whole composition over the scene clear
+  // color. In mixed scenes text must not mask a missing background asset.
+  const textComposition = expandedNodes.every(node => node.kind === "solid-layer" || node.kind === "group"
+    || node.kind === "audio" || (node.kind === "image" && node.rasterText !== undefined));
   const primaryLayerId = expandedNodes.reduce<{ id: string; area: number } | undefined>((best, node) => {
-    if (node.kind !== "image" || node.rasterText || !evaluateProperty(node.visible, 0, userPropertyValues)) return best;
+    if (node.kind !== "image" || (node.rasterText && !textComposition) || !evaluateProperty(node.visible, 0, userPropertyValues)) return best;
     const area = Math.max(0, node.size[0]) * Math.max(0, node.size[1]);
     return !best || area > best.area ? { id: node.id, area } : best;
   }, undefined)?.id;
@@ -3592,8 +3648,8 @@ function evaluateTimelineTracks<T>(defaultValue: T, tracks: TimelineTrack<T>[], 
     localTime = Math.min(localTime, track.duration);
   }
   const nextIndex = track.keyframes.findIndex((frame) => frame.time >= localTime);
-  if (nextIndex <= 0) return track.keyframes[0]?.value ?? defaultValue;
   if (nextIndex < 0) return track.keyframes.at(-1)?.value ?? defaultValue;
+  if (nextIndex === 0) return track.keyframes[0]?.value ?? defaultValue;
   const previous = track.keyframes[nextIndex - 1];
   const next = track.keyframes[nextIndex];
   const span = Math.max(Number.EPSILON, next.time - previous.time);

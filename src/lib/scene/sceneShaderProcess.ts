@@ -178,6 +178,9 @@ vec3 wpeHslToRgb(vec3 hsl) {
   return hsl.y == 0.0 ? vec3(hsl.z) : rgb;
 }
 vec3 wpeRgbToHsl(vec3 color) {
+#ifdef HDR
+  color = clamp(color, 0.0, 1.0);
+#endif
   float lo = min(min(color.r, color.g), color.b);
   float hi = max(max(color.r, color.g), color.b);
   float delta = hi - lo;
@@ -246,6 +249,8 @@ vec3 ContrastSaturationBrightness(vec3 color, float brt, float sat, float con) {
 // expanded at the authored call site, exactly as it is in Wallpaper Engine.
 #define BlendOpacity(base, blend, F, O) mix(base, F(base, blend), O)
 #define BlendLinearDodge(base, blend) min(base + blend, CAST3(1.0))
+#define BlendSoftLight wpeSoftLight
+#define RGBToHSL wpeRgbToHsl
 #endif
 `;
 
@@ -878,17 +883,16 @@ function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Re
   for (const [name, value] of Object.entries(injectedDefines)) {
     if (Number.isInteger(value)) integerMacroNames.add(name);
   }
-  // Desktop combo switches may be used directly as ternary conditions.
-  // ES requires bool. Only convert a bare, known integer condition after an
+  // Desktop combo switches and scalar masks can be used as ternary conditions.
+  // ES requires bool. Only convert a bare, known numeric condition after an
   // expression boundary; do not alter comparisons, boolean switches or #if.
   result = result.replace(
-    /(^|[=(,:;{}?])([ \t]*)([A-Za-z_]\w*)([ \t]*\?)/gm,
+    /(^|(?<![!=<>])=(?!=)|[(,:;{}?])([ \t]*)([A-Za-z_]\w*)([ \t]*\?)/gm,
     (whole, prefix: string, spacing: string, name: string, suffix: string, offset: number) => {
       const lineStart = result.lastIndexOf("\n", offset - 1) + 1;
       if (result.slice(lineStart, offset).trimStart().startsWith("#")) return whole;
-      return integerMacroNames.has(name) || integerNames.has(name)
-        ? `${prefix}${spacing}(${name} != 0)${suffix}`
-        : whole;
+      if (integerMacroNames.has(name) || integerNames.has(name)) return `${prefix}${spacing}(${name} != 0)${suffix}`;
+      return comparisonFloatNames.has(name) && !booleanNames.has(name) ? `${prefix}${spacing}bool(${name})${suffix}` : whole;
     },
   );
   // Float/vector compound assignments also need explicit float literals.
@@ -963,6 +967,8 @@ function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Re
   });
   result = result.replace(/(?<![\w.])(-?\d+)(?![\w.])\s*([+\-*/])\s*(-?\d+\.\d+(?:[eE][+-]?\d+)?)/g,
     (_whole, left: string, operator: string, right: string) => `${left}.0 ${operator} ${right}`);
+  result = result.replace(/(?<![\w.])(-?\d+\.\d+(?:[eE][+\-]?\d+)?)\s*([*/])\s*(-?\d+)(?![\w.])/g,
+    (_whole, left: string, operator: string, right: string) => `${left} ${operator} ${right}.0`);
   // Float builtin results are another common chain head.  `frac(x) * 2 - 1`
   // must first become `frac(x) * 2.0`, after which the chain rule below turns
   // the trailing `- 1` into `- 1.0`.
@@ -1007,7 +1013,12 @@ function rewriteStrictEsExpressions(source: string, injectedDefines: Readonly<Re
   // existing decimal values intact.
   result = result.replace(/\b(vec[234])\s+(\w+)\s*=\s*([^;]+)(;)/g,
     (_whole, type: string, name: string, expression: string, tail: string) => {
-      const promoted = expression.replace(/(?<![\w.\[])(-?\d+)(?![\w.\]])/g, "$1.0");
+      const promoted = expression.replace(/(?<![\w.\[])(-?\d+)(?![\w.\]])/g, (literal, _digits, offset: number) => {
+        // A comparison inside a vector initializer still uses its operand type.
+        const comparison = /\b([A-Za-z_]\w*)\s*(?:==|!=|<=|>=|<|>)\s*$/.exec(expression.slice(0, offset));
+        if (comparison && (integerMacroNames.has(comparison[1]) || integerNames.has(comparison[1]))) return literal;
+        return `${literal}.0`;
+      });
       return `${type} ${name} = ${promoted}${tail}`;
     });
   // The same desktop implicit conversion is legal on a later assignment as
@@ -1218,6 +1229,10 @@ function rewriteDesktopVectorConveniences(source: string, injectedIntegerMacros:
     /(\b\w+\s*\*=\s*)([^;]+?)\s*\/\s*(g_Texture\d+Resolution)(\s*;)/g,
     (_whole, prefix: string, numerator: string, resolution: string, tail: string) => `${prefix}vec2(${numerator.trim()}) / ${resolution}.xy${tail}`,
   );
+  result = result.replace(/(\b(?:CAST2|vec2)\([^()]*\)\s*\/\s*g_Texture\d+Resolution)\b(?!\s*\.)/g, "$1.xy");
+  result = result.replace(/(\bvec2\(\s*)(\w+)(\s*\/\s*g_Texture\d+Resolution)(\s*\))/g,
+    (whole, prefix: string, numerator: string, divisor: string, closing: string) =>
+      vectorWidths.get(numerator) === 2 ? `${prefix}${numerator}${divisor}.xy${closing}` : whole);
   // The desktop WPE compiler permits the colour portion of a sampled vec4 to
   // initialise a narrower vector. WebGL GLSL deliberately does not perform
   // that narrowing. Sampling has a fixed vec4 result in both engines, so the
@@ -1563,6 +1578,18 @@ function rewriteDesktopVectorConveniences(source: string, injectedIntegerMacros:
       let widths = arguments_.map((argument) => vectorWidthOfExpression(argument, scopedWidths));
       let changed = false;
       if (match[1] === "mix" && arguments_.length === 3) {
+        // Desktop mix broadcasts a scalar first endpoint to match a vector
+        // second endpoint, including a colour multiplied by a scalar gain.
+        if ((widths[0] ?? 0) <= 1) {
+          const endpoint = /^([A-Za-z_]\w*(?:\.[xyzwrgba]{1,4})?)(?:\s*\*\s*([\w.()+*/\s-]+))?$/.exec(arguments_[1].trim());
+          const width = endpoint ? vectorWidthOfExpression(endpoint[1], scopedWidths) : 0;
+          if (width > 1 && scalarExpression(arguments_[0], scopedWidths)
+            && (!endpoint?.[2] || scalarExpression(endpoint[2], scopedWidths))) {
+            arguments_[0] = `vec${width}(${arguments_[0]})`;
+            widths[0] = width;
+            changed = true;
+          }
+        }
         // WPE's permissive desktop compiler selects the first colour operand's
         // width when it mixes RGB with RGBA. Preserve the shared colour
         // channels explicitly; the surrounding vec4 constructor (when
@@ -1668,6 +1695,20 @@ function rewriteDesktopVectorConveniences(source: string, injectedIntegerMacros:
     if (output) result = output + result.slice(cursor);
   }
 
+  // GLSL ES also forbids a *mutable* global initializer that reads a uniform.
+  // A read-only scalar expression can instead expand at each use site, even
+  // inside helpers or a conditional shader branch.
+  result = result.replace(
+    /^[ \t]*const\s+float\s+(\w+)\s*=\s*((\w+)\s*[*/+-]\s*\d+(?:\.\d+)?)\s*;[ \t]*$/gm,
+    (whole, name: string, expression: string, operand: string, index: number) => {
+      if (!new RegExp(`\\buniform\\s+float\\s+${operand}\\b`).test(result)) return whole;
+      const prefix = stripGlslComments(result.slice(0, index));
+      if ((prefix.match(/{/g)?.length ?? 0) !== (prefix.match(/}/g)?.length ?? 0)) return whole;
+      // A preprocessor alias must not shadow a separate local declaration.
+      if ([...result.matchAll(new RegExp(`\\b(?:float|int|bool|[biu]?vec[234]|mat[234])\\s+${name}\\b`, "g"))].length !== 1) return whole;
+      return `#define ${name} (float(${expression}))`;
+    },
+  );
   // Desktop shaders occasionally declare a value `const` even though it
   // depends on uniforms or a runtime builtin. GLSL ES rejects that while the
   // mutable local has identical runtime semantics. Keep true literal
@@ -1908,7 +1949,7 @@ export function processWpeShader(source: string, options: ProcessWpeShaderOption
   }
   const normalized = source.replace(/\r\n?/g, "\n");
 
-  const uniforms = harvestUniforms(normalized, diagnostics);
+  let uniforms = harvestUniforms(normalized, diagnostics);
   const combos = harvestCombos(normalized, diagnostics);
 
   // Wallpaper Engine implicitly prepends common.h to every shader; explicit
@@ -1916,6 +1957,25 @@ export function processWpeShader(source: string, options: ProcessWpeShaderOption
   const emitted = new Set<string>(["common.h"]);
   const expanded = expandIncludes(normalized, options.resolveInclude, diagnostics, 0, emitted);
   let body = normalizePreprocessorDirectiveSemicolons(sanitizePreprocessorNesting(stripGlslComments(expanded), diagnostics));
+  // A desktop stage can retain a stale uniform solely through an unused
+  // object-like alias. ES linkers check its type against the live stage, and
+  // its metadata would overwrite that stage's binding even after linking.
+  if (!body.includes("##") && /^[ \t]*#define[ \t]+\w+[ \t]+\w+[ \t]*$/m.test(body)) {
+    const macroUses = new Set(body.replace(/^[ \t]*#define[ \t]+\w+/gm, "").match(/\b[A-Za-z_]\w*\b/g));
+    const candidates = new Set<string>();
+    body = body.replace(/^[ \t]*#define[ \t]+(\w+)[ \t]+(\w+)[ \t]*$/gm, (line, alias: string, value: string) => {
+      if (macroUses.has(alias) || !uniforms.some(uniform => uniform.name === value)) return line;
+      candidates.add(value);
+      return "";
+    });
+    if (candidates.size > 0) {
+      const lines = body.split("\n");
+      const used = new Set(lines.filter(line => !UNIFORM_PATTERN.test(line)).join("\n").match(/\b[A-Za-z_]\w*\b/g));
+      const unused = new Set([...candidates].filter(name => !used.has(name)));
+      body = lines.map(line => unused.has(UNIFORM_PATTERN.exec(line)?.[2] ?? "") ? "" : line).join("\n");
+      uniforms = uniforms.filter(uniform => !unused.has(uniform.name));
+    }
+  }
   if (stage === "fragment") {
     body = rewriteWpeAudioBarShapeUv(body);
     body = rewriteWpeVhsZeroBlend(body);
@@ -1934,9 +1994,9 @@ export function processWpeShader(source: string, options: ProcessWpeShaderOption
   // `sample` is legal in the legacy desktop dialect but reserved in GLSL ES
   // 3.00. Rename the bare identifier before handing the program to WebGL2.
   body = body.replace(/\bsample\b/g, "wpe_sample");
-  // Double underscores are reserved in GLSL ES, but legal in Workshop's
+  // "input" and double underscores are reserved in GLSL ES, but legal in Workshop's
   // desktop dialect. Rename consistently and avoid authored-name collisions.
-  const reservedNames = new Set([...body.matchAll(/\b[A-Za-z_]\w*\b/g)].map((item) => item[0]).filter((name) => name.includes("__") && !uniforms.some((uniform) => uniform.name === name)));
+  const reservedNames = new Set([...body.matchAll(/\b[A-Za-z_]\w*\b/g)].map((item) => item[0]).filter((name) => (name === "input" || name.includes("__")) && !uniforms.some((uniform) => uniform.name === name)));
   for (const name of reservedNames) {
     let replacement = `wpe_reserved_${name.replace(/_+/g, "_").replace(/^_|_$/g, "")}`;
     while (new RegExp(`\\b${replacement}\\b`).test(body)) replacement += "_local";
@@ -1958,6 +2018,14 @@ export function processWpeShader(source: string, options: ProcessWpeShaderOption
 
   const header: string[] = ["#version 300 es", "precision highp float;", "precision highp int;"];
   if (stage === "fragment" && usesFragColor) header.push("layout(location = 0) out vec4 pc_fragColor;");
+  if (stage === "fragment") {
+    for (const [name, builtin] of [["ddx", "dFdx"], ["ddy", "dFdy"]]) {
+      if (new RegExp(`\\b${name}\\s*\\(`).test(body) && !knownMacros.has(name)
+        && !new RegExp(`\\b(?:float|vec[234])\\s+${name}\\s*\\(`).test(body)) {
+        header.push(`#define ${name} ${builtin}`);
+      }
+    }
+  }
   header.push(WPE_COMMON_H);
   for (const [name, value] of Object.entries(defines)) header.push(`#define ${name} ${value}`);
 

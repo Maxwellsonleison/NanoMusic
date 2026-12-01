@@ -1,3 +1,5 @@
+import { parse } from "acorn";
+
 export type DynamicTextBindingIR =
   | {
     kind: "clock";
@@ -33,6 +35,7 @@ export type DynamicTextBindingIR =
     refreshMs: 60_000;
   }
   | { kind: "weekday"; locale: "zh-short" | "en-short" | "en-long"; vertical: boolean; uppercase?: boolean; refreshMs: 60_000 }
+  | { kind: "weekday-literals"; labels: string[]; refreshMs: 60_000 }
   | { kind: "meridiem"; letterSeparator: string; refreshMs: 60_000 }
   | { kind: "day-month"; digitSeparator: string; monthLetterSeparator: string; separator: string; refreshMs: 60_000 }
   | { kind: "time-period"; locale: "zh" | "en"; refreshMs: 60_000 }
@@ -67,6 +70,41 @@ function declaredString(scriptSource: string, name: string, fallback = "") {
   const match = new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*=\\s*(["'])([^"'\\r\\n]{0,32})\\1`).exec(scriptSource);
   if (!match) return fallback;
   return match[2].replace(/\\u([0-9a-f]{4})/gi, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16))).slice(0, 8);
+}
+
+/** Only admit a direct assignment of seven strings in the selected format
+ * branch of update. Expressions and nested transforms keep the existing fallback. */
+function literalWeekdayLabels(source: string, format: unknown): string[] | undefined {
+  if (!source.includes("scriptProperties.dayFormat")) return undefined;
+  try {
+    const program = parse(source, { ecmaVersion: "latest", sourceType: "module" });
+    for (const statement of program.body) {
+      const fn = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
+      if (fn?.type !== "FunctionDeclaration" || fn.id?.name !== "update") continue;
+      for (const branch of fn.body.body) {
+        if (branch.type !== "IfStatement" || branch.test.type !== "BinaryExpression") continue;
+        const { left, operator, right } = branch.test;
+        if (left.type !== "MemberExpression" || left.computed || left.object.type !== "Identifier" || left.object.name !== "scriptProperties"
+          || left.property.type !== "Identifier" || left.property.name !== "dayFormat" || right.type !== "Literal"
+          || (typeof right.value !== "string" && typeof right.value !== "number")) continue;
+        const selected = operator === "===" ? format === right.value : operator === "==" && String(format) === String(right.value);
+        if (!selected) continue;
+        const body = branch.consequent.type === "BlockStatement" ? branch.consequent.body : [branch.consequent];
+        const assignment = body.length === 1 && body[0].type === "ExpressionStatement" ? body[0].expression : undefined;
+        if (assignment?.type !== "AssignmentExpression" || assignment.operator !== "=" || assignment.left.type !== "Identifier"
+          || assignment.left.name !== "day" || assignment.right.type !== "ArrayExpression" || assignment.right.elements.length !== 7) return undefined;
+        const labels: string[] = [];
+        for (const entry of assignment.right.elements) {
+          if (entry?.type !== "Literal" || typeof entry.value !== "string" || entry.value.length > 128) return undefined;
+          labels.push(entry.value);
+        }
+        return labels;
+      }
+    }
+  } catch {
+    // Unsupported syntax leaves package code unevaluated.
+  }
+  return undefined;
 }
 
 /**
@@ -204,6 +242,8 @@ export function recognizeDynamicTextBinding(scriptSource: unknown, scriptPropert
 
   if (has("getDay") && /return\s+day\s*\[[^\]]*\.getDay\s*\(\s*\)\s*\]\s*(?:;|})/.test(scriptSource)
     && booleanProperty(properties, "showDay", false)) {
+    const labels = literalWeekdayLabels(scriptSource, properties.dayFormat ?? "1");
+    if (labels) return { kind: "weekday-literals", labels, refreshMs: 60_000 };
     const longEnglish = stringProperty(properties, "dayFormat", "1") === "2" || /Sunday/.test(scriptSource);
     return {
       kind: "weekday",
@@ -424,6 +464,7 @@ export function evaluateDynamicText(
     if (binding.uppercase) value = value.toUpperCase();
     return binding.vertical ? value.split("").join("\n") : value;
   }
+  if (binding.kind === "weekday-literals") return binding.labels[date.getDay()];
   const month = binding.monthFormat === "long"
     ? LONG_MONTHS[date.getMonth()]
     : binding.monthFormat === "short"
