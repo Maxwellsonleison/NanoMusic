@@ -5,7 +5,7 @@ import { runtimePlatform } from "../platform.ts";
 import { SceneMobileGpuFence } from "./sceneMobileGpuFence.ts";
 import { particlePerspectiveViewProjection, type ParticlePerspectiveSettings } from "./sceneParticleProjection.ts";
 import { appendParticleTrail, PARTICLE_TRAIL_SEGMENTS, writeParticleTrailRow, type ParticleTrailSample } from "./sceneParticleTrail.ts";
-import { SceneVideoSurface } from "./sceneVideoSurface.ts";
+import { SceneVideoSurface, sceneVideoSyncRate } from "./sceneVideoSurface.ts";
 import { SceneMediaTextureOwner } from "./sceneMediaTextureOwner.ts";
 import * as THREE from "three";
 import { SceneFontOwner } from "./sceneFontOwner.ts";
@@ -1194,6 +1194,9 @@ export class SceneRuntime {
   private stopMacVideoPolicyObserver?: () => void;
   private readonly macMediaCompatibility: boolean;
   private readonly mobileMediaCompatibility: boolean;
+  private readonly continuousVideoPlayback: boolean;
+  private readonly windowsVideoSync: boolean;
+  private lastVideoSyncSeconds = -Infinity;
   private readonly mobileFrameWork: Array<{ at: number; applyMs: number; renderMs: number; totalMs: number }> = [];
   private mobileTickFrames = 0;
   private readonly mobileGpuFence = new SceneMobileGpuFence();
@@ -1207,6 +1210,8 @@ export class SceneRuntime {
     this.requestedPixelRatio = options.pixelRatio;
     this.macMediaCompatibility = options.macMediaCompatibility === true;
     this.mobileMediaCompatibility = options.mobileMediaCompatibility === true;
+    this.windowsVideoSync = runtimePlatform() === "windows";
+    this.continuousVideoPlayback = this.macMediaCompatibility || this.windowsVideoSync;
     this.scriptCore = new SceneScriptCoreRuntime({ clockMode: "render-synchronized", macSceneCompatibility: this.macMediaCompatibility, mobileHostData: this.mobileMediaCompatibility });
     this.mediaTextures = this.macMediaCompatibility ? new SceneMediaTextureOwner() : undefined;
     // Android also needs scene ownership: text nodes often share a large font,
@@ -1998,7 +2003,7 @@ export class SceneRuntime {
         if (!texture) {
           try {
             if (artifact.mediaKind === "video") {
-              const surface = new SceneVideoSurface(artifact.url, { continuousPlayback: this.macMediaCompatibility });
+              const surface = new SceneVideoSurface(artifact.url, { continuousPlayback: this.continuousVideoPlayback });
               this.videoSurfaces.set(artifact.url, surface);
               await awaitLoad(surface.ready);
               texture = surface.texture;
@@ -3114,7 +3119,7 @@ export class SceneRuntime {
         assertLoadActive();
       }
     }
-    this.dynamicContent = Boolean(this.modelRuntime) || this.cameraShakeMayAnimate() || this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
+    this.dynamicContent = this.videoSurfaces.size > 0 || Boolean(this.modelRuntime) || this.cameraShakeMayAnimate() || this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
       || puppet !== undefined
       || source.rasterText?.dynamicBinding !== undefined
       || source.sequence !== undefined
@@ -3188,11 +3193,30 @@ export class SceneRuntime {
   private syncVideoPlayback() {
     const playing = this.playing && !document.hidden && (getMacVisualPolicy()?.active ?? true);
     for (const surface of this.videoSurfaces.values()) surface.setPlaying(playing, this.elapsedSeconds);
+    if (!playing || !this.windowsVideoSync || this.videoSurfaces.size < 2) return;
+    if (this.elapsedSeconds >= this.lastVideoSyncSeconds && this.elapsedSeconds < this.lastVideoSyncSeconds + 0.25) return;
+    this.lastVideoSyncSeconds = this.elapsedSeconds;
+    const leaders = new Map<number, HTMLVideoElement>();
+    for (const { video } of this.videoSurfaces.values()) {
+      if (!Number.isFinite(video.duration) || video.duration <= 0) continue;
+      const key = Math.round(video.duration * 1000);
+      const leader = leaders.get(key);
+      if (!leader) {
+        leaders.set(key, video);
+        continue;
+      }
+      // During a decoder stall, let it refill at normal speed. Once both
+      // streams can play, take the shortest phase difference across the loop.
+      const rate = video.readyState >= 3 && leader.readyState >= 3 && !video.paused && !leader.paused
+        ? sceneVideoSyncRate(video.currentTime, leader.currentTime, video.duration)
+        : 1;
+      if (video.playbackRate !== rate) video.playbackRate = rate;
+    }
   }
 
   setAudioProvider(provider: SceneAudioProvider | undefined) {
     this.audioProvider = provider;
-    this.dynamicContent = Boolean(this.modelRuntime) || this.cameraShakeMayAnimate() || this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (provider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
+    this.dynamicContent = this.videoSurfaces.size > 0 || Boolean(this.modelRuntime) || this.cameraShakeMayAnimate() || this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (provider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
       || puppet !== undefined
       || source.rasterText?.dynamicBinding !== undefined
       || source.sequence !== undefined
@@ -3204,7 +3228,7 @@ export class SceneRuntime {
   setAudioIntensity(intensity: number) {
     this.audioIntensity = THREE.MathUtils.clamp(Number.isFinite(intensity) ? intensity : 1, 0, 2);
     if (this.audioIntensity === 0) this.audioFrame = silentSceneAudioFrame();
-    this.dynamicContent = Boolean(this.modelRuntime) || this.cameraShakeMayAnimate() || this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
+    this.dynamicContent = this.videoSurfaces.size > 0 || Boolean(this.modelRuntime) || this.cameraShakeMayAnimate() || this.scriptCore.animatedBindings > 0 || this.particleNodes.size > 0 || (this.audioProvider !== undefined && this.audioIntensity > 0) || [...this.nodes.values()].some(({ source, animatedImage, puppet }) => animatedImage
       || puppet !== undefined
       || source.rasterText?.dynamicBinding !== undefined
       || source.sequence !== undefined
@@ -5108,7 +5132,8 @@ export class SceneRuntime {
     if (this.lastFrameTime !== undefined) {
       const intervalMs = Math.max(0, now - this.lastFrameTime);
       this.recordFramePacing(intervalMs);
-      const step = sceneLiveFrameStep(intervalMs, this.macMediaCompatibility || this.mobileMediaCompatibility);
+      const step = sceneLiveFrameStep(intervalMs, this.macMediaCompatibility || this.mobileMediaCompatibility
+        || (this.continuousVideoPlayback && this.videoSurfaces.size > 0));
       delta = step.delta;
       this.elapsedSeconds += step.elapsed;
       if (this.audioProvider && this.audioIntensity > 0) this.audioFrame = this.audioProvider(delta);

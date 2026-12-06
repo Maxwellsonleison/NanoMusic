@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SceneVideoSurface, sceneVideoTime } from "../src/lib/scene/sceneVideoSurface.ts";
+import { SceneVideoSurface, sceneVideoSyncRate, sceneVideoTime } from "../src/lib/scene/sceneVideoSurface.ts";
 
 class FakeVideo extends EventTarget {
   readyState = 0;
@@ -37,7 +37,14 @@ test("video loops the evaluated scene time and rejects invalid clocks", () => {
   assert.equal(sceneVideoTime(1, NaN), 0);
 });
 
-test("Mac continuous decoding never seeks to repair slow render ticks or loop boundaries; exact capture still seeks", async () => {
+test("equal-duration video layers correct phase along the shortest path around the loop", () => {
+  assert.equal(sceneVideoSyncRate(8.7, 0.1, 9), 1.1);
+  assert.equal(sceneVideoSyncRate(0.1, 8.7, 9), 0.9);
+  assert.equal(sceneVideoSyncRate(8.99, 0.01, 9), 1);
+  assert.equal(sceneVideoSyncRate(0, 1, Infinity), 1);
+});
+
+test("continuous decoding survives slow render ticks and loop boundaries while exact capture still seeks", async () => {
   const video = new FakeVideo();
   const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
   Object.defineProperty(globalThis, "document", { configurable: true, value: { createElement: () => video } });
@@ -70,7 +77,7 @@ test("Mac continuous decoding never seeks to repair slow render ticks or loop bo
   }
 });
 
-test("default video clock retains Windows scene-time correction", async () => {
+test("scene-corrected mode resynchronizes video to render time", async () => {
   const video = new FakeVideo();
   const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
   Object.defineProperty(globalThis, "document", { configurable: true, value: { createElement: () => video } });

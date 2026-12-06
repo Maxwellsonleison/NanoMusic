@@ -37,7 +37,8 @@ type Props = {
 };
 
 export default function StaticSceneCanvas({ scene, analysisRef, playing, macMediaCompatibility = false, mobileMediaCompatibility = false, audioIntensity, media, mediaArtworkUrl, onReady, onFailure }: Props) {
-  const enableModels3D = mobileMediaCompatibility || runtimePlatform() === "windows";
+  const isWindows = runtimePlatform() === "windows";
+  const enableModels3D = mobileMediaCompatibility || isWindows;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const runtimeRef = useRef<SceneRuntime | null>(null);
   const audioBridgeRef = useRef<SceneAudioBridge | null>(null);
@@ -63,16 +64,15 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, macMedi
   ) : undefined, [effectiveProjectProperties, scene.manifest, scene.particlePresets, scene.scene, macMediaCompatibility, enableModels3D]);
   const renderGraph = useMemo(() => ir ? compileRenderGraph(ir, scene.manifest, {
     mediaTextures: macMediaCompatibility,
-    // A hidden mask may still feed a visible layer. Android needs the same
-    // dependency producers as the existing desktop live renderer.
-    hiddenCompositionProducers: macMediaCompatibility || mobileMediaCompatibility,
+    // A hidden mask may still feed a visible layer through a virtual sampler.
+    hiddenCompositionProducers: macMediaCompatibility || mobileMediaCompatibility || isWindows,
     identityProjectCopies: macMediaCompatibility, logicalLayerAliases: macMediaCompatibility,
     // Android candidate, with an explicit same-APK diagnostic control.
     // Desktop compilation remains on its original ordering and allocations.
     captureTargetPairs: mobileMediaCompatibility && (!SCENE_DIAGNOSTICS_ENABLED || (globalThis as Record<string, unknown>).__nmMobileCapturePairs !== false),
     baseTargetPairs: mobileMediaCompatibility && (!SCENE_DIAGNOSTICS_ENABLED || (globalThis as Record<string, unknown>).__nmMobileBasePairs !== false),
     deferIndependentBases: mobileMediaCompatibility && (!SCENE_DIAGNOSTICS_ENABLED || (globalThis as Record<string, unknown>).__nmMobileDeferredBases !== false),
-  }) : undefined, [ir, scene.manifest, macMediaCompatibility, mobileMediaCompatibility]);
+  }) : undefined, [ir, scene.manifest, macMediaCompatibility, mobileMediaCompatibility, isWindows]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

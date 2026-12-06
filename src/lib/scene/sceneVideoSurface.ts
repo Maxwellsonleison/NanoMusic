@@ -6,6 +6,15 @@ export function sceneVideoTime(seconds: number, duration: number): number {
   return ((Math.max(0, seconds) % duration) + duration) % duration;
 }
 
+/** Bring equal-duration layers back into phase without flushing the decoder. */
+export function sceneVideoSyncRate(time: number, referenceTime: number, duration: number): number {
+  if (!Number.isFinite(time) || !Number.isFinite(referenceTime) || !Number.isFinite(duration) || duration <= 0) return 1;
+  const half = duration / 2;
+  const drift = ((referenceTime - time + half) % duration + duration) % duration - half;
+  if (Math.abs(drift) <= 1 / 30) return 1;
+  return Math.min(1.1, Math.max(0.9, 1 + drift / 2));
+}
+
 /** One muted decoder and GPU surface per extracted TEX movie. */
 export class SceneVideoSurface {
   readonly video = document.createElement("video");
@@ -74,19 +83,23 @@ export class SceneVideoSurface {
 
   setPlaying(playing: boolean, seconds: number) {
     if (this.disposed) return;
-    const target = sceneVideoTime(seconds, this.video.duration);
-    // Mac live playback belongs to the decoder clock. A slow graph frame
-    // must not flush/restart its decoder. Explicit captures still use seek().
-    // Keep the existing scene-clock correction for other platforms.
-    const drift = Math.abs(this.video.currentTime - target);
-    if (!this.options.continuousPlayback && !this.video.seeking && drift > 0.15 && drift < this.video.duration - 0.15) {
-      this.liveSeekCount++;
-      this.video.currentTime = target;
+    // Continuous playback keeps the decoder running through slow graph
+    // frames. Explicit frame captures use seek() to sample an exact time.
+    if (!this.options.continuousPlayback && !this.video.seeking) {
+      const target = sceneVideoTime(seconds, this.video.duration);
+      const drift = Math.abs(this.video.currentTime - target);
+      if (drift > 0.15 && drift < this.video.duration - 0.15) {
+        this.liveSeekCount++;
+        this.video.currentTime = target;
+      }
     }
     if (this.desiredPlaying === playing) return;
     this.desiredPlaying = playing;
     if (playing) void this.video.play().catch(() => { this.desiredPlaying = false; });
-    else this.video.pause();
+    else {
+      this.video.pause();
+      this.video.playbackRate = 1;
+    }
   }
 
   /** Serialize exact seeks; never upload the frame preceding `seeked`. */
@@ -96,6 +109,7 @@ export class SceneVideoSurface {
       await this.ready;
       this.desiredPlaying = false;
       this.video.pause();
+      this.video.playbackRate = 1;
       const target = sceneVideoTime(seconds, this.video.duration);
       if (this.video.seeking || Math.abs(this.video.currentTime - target) > 1e-7) {
         // Register before assigning currentTime (cached seeks can finish fast).
