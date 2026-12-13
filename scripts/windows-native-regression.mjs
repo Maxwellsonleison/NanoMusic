@@ -305,6 +305,32 @@ try {
     await waitFor(`document.querySelector('.mini-player strong').textContent !== ${JSON.stringify(first)}`, 'manual next changes song');
     assert.equal(await execute(`return Boolean(document.querySelector('.list-page'));`), true);
   });
+  await check('The last song and its actions remain clear of the Windows player dock', async () => {
+    await click('.list-float-nav button:last-child', { retryOnIntercept: false });
+    const layout = await execute(`
+      const table = document.querySelector('.track-table');
+      const row = table.querySelector('.track-row:last-child');
+      const dock = document.querySelector('.mini-player');
+      const actions = [...row.querySelectorAll('button')];
+      return {
+        remainingScroll: table.scrollHeight - table.clientHeight - table.scrollTop,
+        rowBottom: row.getBoundingClientRect().bottom,
+        tableBottom: table.getBoundingClientRect().bottom,
+        dockTop: dock.getBoundingClientRect().top,
+        actionsReachable: actions.length === 3 && actions.every(button => {
+          const { x, y, width, height } = button.getBoundingClientRect();
+          return button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+        }),
+      };
+    `);
+    assert.ok(Math.abs(layout.remainingScroll) <= 1, JSON.stringify(layout));
+    assert.ok(layout.rowBottom < layout.tableBottom && layout.tableBottom < layout.dockTop, JSON.stringify(layout));
+    assert.ok(layout.actionsReachable, JSON.stringify(layout));
+    await click('.track-table .track-row:last-child .track-more-trigger', { retryOnIntercept: false });
+    await waitFor(`document.querySelector('.track-more-menu.is-floating')`, 'last song menu');
+    await keys('.track-more-menu button', '\uE00C');
+    await waitFor(`!document.querySelector('.track-more-menu.is-floating')`, 'last song menu dismissed');
+  });
   let regressionPlaylist;
   let playlistPaths;
   await check('Windows playlist creation persists songs and favorites in the native library', async () => {

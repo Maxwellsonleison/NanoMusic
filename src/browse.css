@@ -119,15 +119,27 @@
 .player-shell.is-windows {
   --mini-player-bottom: 24px;
   --mini-player-height: 56px;
+  --browse-nav-inset: 0px;
+  --browse-bottom-inset: var(--browse-nav-inset);
 }
 .player-shell.is-windows > .mini-player { bottom: var(--mini-player-bottom); height: var(--mini-player-height); }
-/* Give Windows browsing a scroll viewport that ends above the floating controls. */
-.player-shell.is-windows:has(> .mini-player) .browse-shell:not(.is-track-page) > .browse-content {
-  bottom: calc(var(--mini-player-bottom) + var(--mini-player-height) + 8px);
+/* End the scrollport above the fixed controls, including while music is paused. */
+.player-shell.is-windows:has(> .mini-player) {
+  --browse-bottom-inset: calc(var(--mini-player-bottom) + var(--mini-player-height) + 8px);
+}
+.player-shell.is-windows .browse-shell > .browse-content {
+  bottom: var(--browse-bottom-inset);
   padding-bottom: 24px;
 }
-.player-shell.is-windows .is-track-page .browse-content { padding: 24px 52px 24px clamp(24px, 3.5vw, 48px); overflow: hidden; }
-.player-shell.is-windows:has(.mini-player) .is-track-page .browse-content { padding-bottom: 112px; }
+.player-shell.is-windows .is-track-page > .browse-content {
+  container: windows-track-pane / size;
+  padding: 24px 56px 10px clamp(24px, 3.5vw, 48px);
+  scroll-padding-block: 44px 10px;
+}
+.player-shell.is-windows .is-track-page > .list-float-nav {
+  position: absolute;
+  top: calc((100% - var(--browse-bottom-inset)) / 2);
+}
 .player-shell.is-windows .is-track-page .list-page { display: flex; flex-direction: column; height: 100%; min-height: 0; max-width: none; }
 .player-shell.is-windows .is-track-page .list-page > :not(.track-table) { flex-shrink: 0; }
 .player-shell.is-windows .is-track-page .list-hero { gap: 20px; padding-bottom: 18px; }
@@ -140,6 +152,7 @@
   flex: 1 1 auto;
   min-height: 0;
   margin-top: 18px;
+  padding-bottom: 6px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -150,7 +163,7 @@
 }
 .player-shell.is-windows .track-table .track-header, .player-shell.is-windows .track-table .track-row { grid-template-columns: var(--track-columns); column-gap: 12px; padding: 8px 10px; }
 .player-shell.is-windows .track-table .track-header { position: sticky; top: 0; z-index: 4; min-height: 40px; color: var(--browse-muted); background: #0e0d15; box-shadow: 0 1px var(--browse-border); letter-spacing: .02em; }
-.player-shell.is-windows .track-table .track-row { min-height: 56px; scroll-margin-block: 44px 12px; }
+.player-shell.is-windows .track-table .track-row { min-height: 56px; }
 .player-shell.is-windows .track-table .track-main { gap: 10px; }
 .player-shell.is-windows .track-table .track-main .cover.small { flex: 0 0 36px; width: 36px; height: 36px; border-radius: 8px; }
 .player-shell.is-windows .track-table .track-main strong { font-size: 13px; }
@@ -162,13 +175,25 @@
 .player-shell.is-windows .track-table .track-duration { justify-self: stretch; text-align: center; }
 .track-more-menu.is-floating { position: fixed; z-index: 80; }
 
+/* Give short windows a single scroll area that includes the library toolbar
+   or collection cover. The column header can still stick to that scrollport. */
+@container windows-track-pane (max-height: 360px) {
+  .player-shell.is-windows .is-track-page .list-page { height: auto; }
+  .player-shell.is-windows .is-track-page .track-table { flex: none; overflow: visible; scrollbar-gutter: auto; }
+}
+
 @media (max-width: 1050px) {
   .browse-shell .card-grid:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .browse-shell .media-card { grid-template-columns: 48px minmax(0, 1fr); gap: 4px 10px; padding: 12px; }
   .browse-shell .media-card .cover { width: 48px; height: 48px; }
 }
 @media (max-width: 700px) {
-  .player-shell.is-windows { --mini-player-bottom: 76px; }
+  .player-shell.is-windows {
+    --browse-nav-height: 65px;
+    --mini-player-bottom: calc(var(--browse-nav-height) + 11px);
+    --browse-nav-inset: calc(var(--browse-nav-height) + 8px);
+  }
+  .player-shell.is-windows .app-nav { height: var(--browse-nav-height); }
   .player-shell:not(.is-macos) .browse-content { padding: 24px 18px 145px; }
   .app-nav .nav-button { min-height: 40px; gap: 3px; }
   .app-nav .nav-label { font-size: 10px; text-align: center; }
@@ -178,7 +203,26 @@
   .library-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
   .library-toolbar .library-search { flex-basis: 100%; min-width: 0; }
   .library-page .track-row { grid-template-columns: 24px minmax(0, 1fr) 28px 32px; column-gap: 8px; padding-inline: 4px; }
-  .player-shell.is-windows .is-track-page .browse-content { padding: 24px 18px 90px; }
-  .player-shell.is-windows:has(.mini-player) .is-track-page .browse-content { padding-bottom: 156px; }
-  .player-shell.is-windows .track-table { --track-columns: 24px minmax(0, 1fr) 28px 32px; }
+  .player-shell.is-windows .is-track-page > .browse-content { padding-left: 18px; }
+  .player-shell.is-windows .is-track-page .track-table { --track-columns: 24px minmax(0, 1fr) 28px 32px; }
+  .player-shell.is-windows .is-track-page .track-row > :is(.track-number, .track-main, .track-more-wrap, .heart) { grid-row: 1; }
+  .player-shell.is-windows .is-track-page .track-row > .track-more-wrap { grid-column: 3; }
+  .player-shell.is-windows .is-track-page .track-row > .heart { grid-column: 4; }
+}
+
+@media (max-width: 700px) and (max-height: 300px) {
+  .player-shell.is-windows {
+    --browse-nav-height: 46px;
+    --mini-player-height: 44px;
+    --browse-caption-inset: calc(var(--window-chrome-top) + var(--window-chrome-height));
+  }
+  .player-shell.is-windows .app-nav { padding-block: 4px; }
+  .player-shell.is-windows .app-nav .nav-button { min-height: 34px; }
+  .player-shell.is-windows > .mini-player { padding-block: 4px; }
+  .player-shell.is-windows > .mini-player .mini-cover { width: 32px; height: 32px; }
+  .player-shell.is-windows .is-track-page > .browse-content { top: var(--browse-caption-inset); padding-top: 10px; }
+  .player-shell.is-windows .is-track-page > .list-float-nav {
+    top: calc((100% - var(--browse-bottom-inset) + var(--browse-caption-inset)) / 2);
+  }
+  .player-shell.is-windows .is-track-page .list-float-nav button { height: 20px; }
 }

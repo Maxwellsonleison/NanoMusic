@@ -565,17 +565,29 @@ export default function BrowseViews(props: Props) {
     if (scroll) scroll.scrollTop = 0;
   }, [page, activePlaylist?.id, activeSmartCollection?.title, props.macLayout]);
   useEffect(() => {
-    const content = scrollContainer();
-    if (!content || (page !== "list" && page !== "playlist" && page !== "smart")) { setShowNavigator(false); return; }
-    const check = () => setShowNavigator(content.scrollHeight > content.clientHeight + 8);
-    const frame = requestAnimationFrame(check);
+    const pane = contentRef.current;
+    if (!pane || (page !== "list" && page !== "playlist" && page !== "smart")) { setShowNavigator(false); return; }
+    let observedTable: HTMLElement | null = null;
+    const check = () => {
+      // Short Windows windows switch from the table to the enclosing pane.
+      // Re-read the scroll owner when layout or the result rows change.
+      const table = pane.querySelector<HTMLElement>(".track-table");
+      if (table !== observedTable) {
+        if (observedTable) observer.unobserve(observedTable);
+        if (table) observer.observe(table);
+        observedTable = table;
+      }
+      const scroll = scrollContainer();
+      setShowNavigator(Boolean(scroll && scroll.scrollHeight > scroll.clientHeight + 8));
+    };
     const observer = new ResizeObserver(check);
-    observer.observe(content);
+    observer.observe(pane);
     const mutation = new MutationObserver(check);
-    mutation.observe(content, { childList: true });
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); mutation.disconnect(); };
+    mutation.observe(pane, { childList: true, subtree: true });
+    check();
+    return () => { observer.disconnect(); mutation.disconnect(); };
   }, [activePlaylistTracks.length, activeSmartCollection?.tracks.length, library.length, page]);
-  const scrollTo = (top: number) => scrollContainer()?.scrollTo({ top, behavior: "smooth" });
+  const scrollTo = (top: number) => scrollContainer()?.scrollTo({ top, behavior: runtimePlatform() === "windows" ? "instant" : "smooth" });
   const locateCurrent = () => {
     const escapedId = currentTrackId && CSS.escape(currentTrackId);
     const row = escapedId ? contentRef.current?.querySelector<HTMLElement>(`[data-track-id="${escapedId}"]`) : undefined;
