@@ -2,31 +2,23 @@ import { useWallpaperVideo } from "./useWallpaperVideo";
 import { invoke } from "@tauri-apps/api/core";
 import { startVisualAnimation } from "../lib/macVisualPolicy";
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ErrorInfo, ReactNode, RefObject } from "react";
+import type { ErrorInfo, ReactNode } from "react";
 import type { ExternalVisualResource, PreparedSceneWallpaper } from "../lib/visualLibrary";
 import { prepareSceneWallpaper, visualFileUrl } from "../lib/visualLibrary";
-import type { AnalysisFrame, LyricLine, SceneAudioIntensity } from "../types";
+import type { AnalysisFrame } from "../types";
+import type { VisualAdapterFrame } from "../extensions/contracts/visuals";
 import { createSceneScriptMediaSnapshot } from "../lib/scene/sceneScriptCompatibility";
 import TextureInspector from "./TextureInspector";
 import StaticSceneCanvas from "./StaticSceneCanvas";
 import { SCENE_DIAGNOSTICS_ENABLED } from "../lib/scene/sceneDiagnostics";
 import { connectLegacyWebChannel } from "../extensions/runtime/legacyWebChannel";
+import { emptyLegacyWebArtwork, legacyWebLyrics, loadLegacyWebArtwork } from "../extensions/runtime/legacyWebMedia";
 import { useVisualActive } from "./useVisualActive";
 import { unsupportedSceneModelLayers } from "../lib/scene/sceneModelSupport";
 
-type Props = {
+type Props = Omit<VisualAdapterFrame, "lyricIndex" | "macVideoPlayback"> & {
   resource: ExternalVisualResource;
   macVideoPlayback?: boolean;
-  independentWallpaperPlayback?: boolean;
-  analysisRef: RefObject<AnalysisFrame>;
-  text: string;
-  playing: boolean;
-  sceneAudioIntensity: SceneAudioIntensity;
-  track: { title: string; artist: string };
-  position: number;
-  duration: number;
-  lyrics: LyricLine[];
-  coverUrl?: string;
 };
 
 class SceneRuntimeBoundary extends Component<{ cacheKey: string; children: ReactNode; onFailure?: (message: string) => void }, { failed: boolean }> {
@@ -66,19 +58,55 @@ function stereoSpectrum(frame: AnalysisFrame) {
   return result;
 }
 
-export default function ExternalVisualTheme({ resource, macVideoPlayback = false, independentWallpaperPlayback = false, analysisRef, text, playing, sceneAudioIntensity, track, position, duration, lyrics, coverUrl }: Props) {
+export default function ExternalVisualTheme({ resource, macVideoPlayback = false, independentWallpaperPlayback = false, analysisRef, text, playing, sceneAudioIntensity, track, trackId, position, duration, lyrics, lyricOffset = 0, coverUrl }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const active = useVisualActive();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [webSession,setWebSession] = useState<{resourceId:string;token:string;url:string}>();
   const channelRef = useRef<ReturnType<typeof connectLegacyWebChannel> | undefined>(undefined);
-  const mediaRef = useRef<object>({});
   const lastWebMedia = useRef(-Infinity);
+  const lastWebContent = useRef<{ lyrics?: object; artwork?: object; trackId?: string }>({});
+  const [webLyricsToken, setWebLyricsToken] = useState<string>();
+  const [webArtwork, setWebArtwork] = useState<{ url: string; artwork: typeof emptyLegacyWebArtwork }>();
   const [webEpoch,setWebEpoch] = useState(0);
   const [webError,setWebError] = useState(false);
-  mediaRef.current = { type: "media", playing,
-    properties: { title: track.title.slice(0,1024), artist: track.artist.slice(0,1024), albumTitle: "", genre: "", contentType: "music" },
-    timeline: { position, duration }, thumbnail: coverUrl && coverUrl.length < 8192 ? coverUrl : undefined };
+  const webActive = resource.kind === "web" && active;
+  const webLyricLines = useMemo(() => webActive && trackId ? legacyWebLyrics(lyrics) : undefined, [webActive, trackId, lyrics]);
+  const webLyrics = useMemo(() => ({ type: "lyrics", lines: webLyricLines ?? [], offset: lyricOffset }), [trackId, webLyricLines, lyricOffset]);
+  const artwork = webArtwork?.url === coverUrl ? webArtwork?.artwork ?? emptyLegacyWebArtwork : emptyLegacyWebArtwork;
+  const media = {
+    type: "media", playing, hasTrack: Boolean(trackId),
+    properties: {
+      title: track.title.slice(0, 1024), artist: track.artist.slice(0, 1024),
+      albumTitle: track.album?.slice(0, 1024) ?? "", subTitle: "", albumArtist: "", genres: "", genre: "", contentType: "music",
+    },
+    timeline: { position, duration },
+  };
+  const latestWebMedia = useRef({ media, trackId, lyrics: webLyrics, artwork });
+  latestWebMedia.current = { media, trackId, lyrics: webLyrics, artwork };
+
+  const sendWebMedia = useCallback(() => {
+    const channel = channelRef.current;
+    if (!channel?.connected) return;
+    const snapshot = latestWebMedia.current;
+    channel.send({ ...snapshot.media, trackChanged: lastWebContent.current.trackId !== snapshot.trackId });
+    lastWebContent.current.trackId = snapshot.trackId;
+    if (lastWebContent.current.artwork !== snapshot.artwork) {
+      channel.send({ type: "artwork", value: snapshot.artwork });
+      lastWebContent.current.artwork = snapshot.artwork;
+    }
+    if (channel.rendersLyrics && lastWebContent.current.lyrics !== snapshot.lyrics) {
+      channel.send(snapshot.lyrics);
+      lastWebContent.current.lyrics = snapshot.lyrics;
+    }
+    lastWebMedia.current = performance.now();
+  }, []);
+
+  useEffect(() => {
+    setWebArtwork(undefined);
+    if (!webActive || !coverUrl) return;
+    return loadLegacyWebArtwork(coverUrl, artwork => setWebArtwork({ url: coverUrl, artwork }));
+  }, [webActive, coverUrl]);
   useEffect(() => {
     if (resource.kind !== "web" || !active) { setWebSession(undefined); return; }
     setWebError(false);
@@ -92,9 +120,17 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
   },[resource.id,resource.kind,active,webEpoch]);
   useEffect(() => {
     const frame=iframeRef.current;if(!frame||!webSession||webSession.resourceId!==resource.id||!active)return;
-    const channel=connectLegacyWebChannel(frame,webSession.token,()=>{lastWebMedia.current=performance.now();channel.send(mediaRef.current);});channelRef.current=channel;
-    return()=>{channel.dispose();if(channelRef.current===channel)channelRef.current=undefined;};
-  },[webSession,resource.id,active]);
+    const channel = connectLegacyWebChannel(frame, webSession.token, () => {
+      if (channel.rendersLyrics) setWebLyricsToken(webSession.token);
+      sendWebMedia();
+    });
+    channelRef.current = channel;
+    lastWebContent.current = {};
+    return () => {
+      channel.dispose();
+      if (channelRef.current === channel) channelRef.current = undefined;
+    };
+  }, [webSession, resource.id, active, sendWebMedia]);
   const [preparedScene, setPreparedScene] = useState<PreparedSceneWallpaper>();
   const [sceneError, setSceneError] = useState<string>();
   const [sceneRuntimeNodes, setSceneRuntimeNodes] = useState(0);
@@ -190,19 +226,18 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
       if (now - lastSent >= 33) {
         lastSent = now;
         channelRef.current?.send({type:"audio",value:stereoSpectrum(analysisRef.current)});
-        if(now-lastWebMedia.current>=250){lastWebMedia.current=now;channelRef.current?.send(mediaRef.current);}
+        if (now - lastWebMedia.current >= 250) sendWebMedia();
       }
       
     };
     const stopAnimation = startVisualAnimation(send);
     return () => stopAnimation();
-  }, [analysisRef, resource.id, resource.kind, active]);
+  }, [analysisRef, resource.id, resource.kind, active, sendWebMedia]);
 
+  const pausedPosition = playing ? undefined : position;
   useEffect(() => {
-    if (resource.kind !== "web") return;
-    channelRef.current?.send(mediaRef.current);
-    lastWebMedia.current=performance.now();
-  }, [playing, resource.id, resource.kind, track.artist, track.title]);
+    if (webActive) sendWebMedia();
+  }, [webActive, playing, trackId, track.artist, track.title, track.album, duration, pausedPosition, artwork, webLyrics, sendWebMedia]);
 
   const failure = resource.kind === "scene" ? scenePreparationFailure || sceneRuntimeError : videoError;
   const missingModels = independentWallpaperPlayback && resource.kind === "scene" ? unsupportedSceneModelLayers(preparedScene?.scene) : [];
@@ -241,6 +276,7 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
     {SCENE_DIAGNOSTICS_ENABLED && resource.kind === "scene" && preparedScene && <div className="scene-visual-compatibility">{preparedScene.compatibility.level === "failed" ? "Scene 解析失败" : sceneRuntimeNodes > 0 ? `Scene：${sceneAudioIntensity === "off" ? "时间轴播放" : "音乐响应"} · ${sceneRuntimeNodes} 层 · ${preparedScene.compatibility.warnings.length} 项诊断` : `Scene：预览回退 · ${sceneRuntimeError ?? `${preparedScene.compatibility.warnings.length} 项诊断`}`}</div>}
     {SCENE_DIAGNOSTICS_ENABLED && resource.kind === "scene" && preparedScene && <TextureInspector scene={preparedScene} />}
     <div className="external-visual-shade" />
-    <div key={text} className="external-visual-lyric" aria-live="polite">{text}</div>
+    {!(webActive && webLyricsToken && webLyricsToken === webSession?.token && webLyricLines?.length) &&
+      <div key={text} className="external-visual-lyric" aria-live="polite">{text}</div>}
   </div>;
 }

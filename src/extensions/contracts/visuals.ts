@@ -51,8 +51,10 @@ export type VisualAdapterFrame = Readonly<{
   analysisRef: RefObject<AnalysisFrame>;
   lyrics: LyricLine[];
   lyricIndex: number;
+  lyricOffset?: number;
   text: string;
-  track: { title: string; artist: string };
+  track: { title: string; artist: string; album?: string };
+  trackId?: string;
   playing: boolean;
   position: number;
   duration: number;

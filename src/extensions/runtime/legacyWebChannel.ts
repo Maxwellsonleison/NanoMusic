@@ -7,6 +7,7 @@ export function connectLegacyWebChannel(
   let port: MessagePort | undefined,
     sequence = 0,
     disposed = false;
+  let rendersLyrics = false;
   const handshake = (event: MessageEvent) => {
     if (
       disposed ||
@@ -20,6 +21,7 @@ export function connectLegacyWebChannel(
       return;
     const channel = new MessageChannel();
     port = channel.port1;
+    rendersLyrics = event.data.rendersLyrics === true;
     // No operations are accepted from a web visual, including settings-window messages.
     port.start();
     frame.contentWindow!.postMessage(
@@ -32,6 +34,8 @@ export function connectLegacyWebChannel(
   };
   window.addEventListener("message", handshake);
   return {
+    get connected() { return Boolean(port); },
+    get rendersLyrics() { return rendersLyrics; },
     send(message: object) {
       if (!port || disposed) return;
       const value = { ...message, version: 1, sequence: ++sequence };

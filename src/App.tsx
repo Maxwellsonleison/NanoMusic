@@ -1812,7 +1812,13 @@ export default function App() {
     viewportVersion: visualViewportVersion,
   });
 
-  const themeFrame = { analysisRef, lyrics, lyricIndex, text:currentLyric, track, playing, position, duration, sceneAudioIntensity, coverUrl:library.find(item => item.id === activeTrackId)?.coverUrl, macVideoPlayback:desktopPlatform?.platform === "macos", independentWallpaperPlayback: presentation.independentWallpaperPlayback };
+  const themeFrame = {
+    analysisRef, lyrics, lyricIndex, lyricOffset, text: currentLyric,
+    track: { ...track, album: activeTrack?.album }, trackId: activeTrackId,
+    playing, position, duration, sceneAudioIntensity, coverUrl: activeTrack?.coverUrl,
+    macVideoPlayback: desktopPlatform?.platform === "macos",
+    independentWallpaperPlayback: presentation.independentWallpaperPlayback,
+  };
   const themeReducedMotion = reduceMotion || Boolean(isMac && macPerformance.policy?.reducedMotion);
   const controlSkin = installedSkin ? installedSkin.package.coexistence?.skins.get(desiredTheme.skin!.id) : undefined;
   const interfacePlugin = desiredTheme.enabled.skin ? themeManager.availableInterfaceTheme(desiredTheme.skin) : undefined;

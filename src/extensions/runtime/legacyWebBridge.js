@@ -4,7 +4,7 @@
     version = 1,
     listeners = {},
     last = {};
-  let port;
+  let port, mediaPropertiesKey;
   const deliver = (name, value) => {
     last[name] = value;
     try {
@@ -27,6 +27,17 @@
       if (last[name] !== undefined) deliver(name, last[name]);
     };
   }
+  window.wallpaperMediaIntegration = Object.freeze({
+    PLAYBACK_STOPPED: 0,
+    PLAYBACK_PLAYING: 1,
+    PLAYBACK_PAUSED: 2,
+  });
+  // Web visuals may opt into rendering the player's timed lyrics at startup.
+  window.nanoMusicRegisterLyricsListener = (fn) => {
+    if (typeof fn !== "function") return;
+    listeners.lyrics = fn;
+    if (last.lyrics !== undefined) deliver("lyrics", last.lyrics);
+  };
   const handshake = (event) => {
     if (
       port ||
@@ -72,16 +83,36 @@
       )
         deliver("audio", message.value);
       if (message.type === "media") {
-        deliver("mediaStatus", { enabled: true });
-        deliver("mediaProperties", message.properties);
-        deliver("mediaPlayback", { state: message.playing ? 1 : 2 });
-        deliver("mediaTimeline", message.timeline);
-        if (message.thumbnail) deliver("mediaThumbnail", message.thumbnail);
+        if (!last.mediaStatus) deliver("mediaStatus", { enabled: true });
+        const propertiesKey = JSON.stringify(message.properties);
+        const trackChanged = message.trackChanged === true || mediaPropertiesKey !== propertiesKey;
+        if (trackChanged) {
+          mediaPropertiesKey = propertiesKey;
+          deliver("mediaProperties", message.properties);
+        }
+        const state = message.playing ? 1 : message.hasTrack === false ? 0 : 2;
+        if (last.mediaPlayback?.state !== state) deliver("mediaPlayback", { state });
+        // A wallpaper can reset its own clock on a track event. Republish the
+        // timeline after that event even if two tracks have the same timing.
+        const timeline = message.timeline;
+        if (timeline && (trackChanged || last.mediaTimeline?.position !== timeline.position ||
+            last.mediaTimeline?.duration !== timeline.duration)) {
+          deliver("mediaTimeline", timeline);
+        }
       }
+      if (message.type === "artwork") deliver("mediaThumbnail", message.value);
+      if (message.type === "lyrics") deliver("lyrics", { lines: message.lines, offset: message.offset });
     };
     port.start();
   };
   window.addEventListener("message", handshake);
   window.addEventListener("pagehide", () => port?.close(), { once: true });
-  window.parent.postMessage({ type: "nano-visual-ready", version, nonce }, "*");
+  const ready = () => window.parent.postMessage({
+    type: "nano-visual-ready", version, nonce, rendersLyrics: Boolean(listeners.lyrics),
+  }, "*");
+  if (document.readyState === "loading") {
+    window.addEventListener("DOMContentLoaded", ready, { once: true });
+  } else {
+    ready();
+  }
 })();

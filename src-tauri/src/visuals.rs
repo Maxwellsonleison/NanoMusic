@@ -3842,6 +3842,27 @@ pub async fn prepare_scene_wallpaper(
 }
 
 const BRIDGE_SCRIPT: &str = include_str!("../../src/extensions/runtime/legacyWebBridge.js");
+const KINETIC_LYRICS_ADAPTER: &str = include_str!("../../src/extensions/runtime/kineticLyricsAdapter.js");
+const SONIC_TOPOGRAPHY_ADAPTER: &str = include_str!("../../src/extensions/runtime/sonicTopographyAdapter.js");
+
+fn web_visual_adapter(project: &Path, file: &Path) -> Option<&'static str> {
+    if file != project.join("index.html") {
+        return None;
+    }
+    let manifest = project.join("project.json").canonicalize().ok()?;
+    if !manifest.starts_with(project)
+        || !fs::metadata(&manifest).is_ok_and(|meta| meta.is_file() && meta.len() <= MANIFEST_LIMIT)
+    {
+        return None;
+    }
+    let bytes = fs::read(manifest).ok()?;
+    let manifest: Value = serde_json::from_slice(&bytes).ok()?;
+    match manifest.get("workshopid")?.as_str()? {
+        "3837239839" => Some(KINETIC_LYRICS_ADAPTER),
+        "3747222633" => Some(SONIC_TOPOGRAPHY_ADAPTER),
+        _ => None,
+    }
+}
 
 fn mime_type(path: &Path) -> &'static str {
     match path
@@ -3912,8 +3933,13 @@ pub fn serve_visual_resource(
     let mime = mime_type(&file);
     if mime.starts_with("text/html") {
         if let Ok(mut html) = String::from_utf8(body.clone()) {
+            let lowercase = html.to_ascii_lowercase();
+            if let Some(adapter) = web_visual_adapter(&project, &file) {
+                let end = lowercase.rfind("</body>").unwrap_or(html.len());
+                html.insert_str(end, &format!("<script>{adapter}</script>"));
+            }
             let bridge = format!("<script>{}</script>", BRIDGE_SCRIPT.replace("__NANO_VISUAL_NONCE__", &format!("\"{token}\"")));
-            if let Some(index) = html.to_ascii_lowercase().find("<head>") {
+            if let Some(index) = lowercase.find("<head>") {
                 html.insert_str(index + 6, &bridge);
             } else {
                 html.insert_str(0, &bridge);
