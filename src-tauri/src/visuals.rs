@@ -3845,7 +3845,7 @@ const BRIDGE_SCRIPT: &str = include_str!("../../src/extensions/runtime/legacyWeb
 const KINETIC_LYRICS_ADAPTER: &str = include_str!("../../src/extensions/runtime/kineticLyricsAdapter.js");
 const SONIC_TOPOGRAPHY_ADAPTER: &str = include_str!("../../src/extensions/runtime/sonicTopographyAdapter.js");
 
-fn web_visual_adapter(project: &Path, file: &Path) -> Option<&'static str> {
+fn web_visual_adapter(project: &Path, file: &Path) -> Option<String> {
     if file != project.join("index.html") {
         return None;
     }
@@ -3858,10 +3858,36 @@ fn web_visual_adapter(project: &Path, file: &Path) -> Option<&'static str> {
     let bytes = fs::read(manifest).ok()?;
     let manifest: Value = serde_json::from_slice(&bytes).ok()?;
     match manifest.get("workshopid")?.as_str()? {
-        "3837239839" => Some(KINETIC_LYRICS_ADAPTER),
-        "3747222633" => Some(SONIC_TOPOGRAPHY_ADAPTER),
+        "3837239839" => Some(KINETIC_LYRICS_ADAPTER.to_owned()),
+        "3747222633" => Some(SONIC_TOPOGRAPHY_ADAPTER.to_owned()),
+        "3838635034" => rumble_clock_defaults(&manifest),
         _ => None,
     }
+}
+
+fn rumble_clock_defaults(manifest: &Value) -> Option<String> {
+    let properties = manifest.pointer("/general/properties")?.as_object()?;
+    let settings: serde_json::Map<String, Value> = properties
+        .iter()
+        .filter_map(|(name, property)| {
+            let value = property.get("value")?;
+            let supported = match property.get("type")?.as_str()? {
+                "bool" => value.is_boolean(),
+                "slider" => value.is_number(),
+                "combo" => value.is_number() || value.is_string(),
+                "color" | "textinput" | "text" => value.is_string(),
+                _ => false,
+            };
+            supported.then(|| (name.clone(), serde_json::json!({ "value": value })))
+        })
+        .collect();
+    // Embed JSON as a string so property names retain their data semantics.
+    // Escaping '<' keeps an authored text value inside the inline script.
+    let json = serde_json::to_string(&settings).ok()?;
+    let literal = serde_json::to_string(&json).ok()?.replace('<', "\\u003c");
+    Some(format!(
+        "window.addEventListener('load', () => {{ window.wallpaperPropertyListener?.applyUserProperties?.(JSON.parse({literal})); }}, {{ once: true }});"
+    ))
 }
 
 fn mime_type(path: &Path) -> &'static str {
@@ -3961,6 +3987,22 @@ pub fn serve_visual_resource(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rumble_clock_defaults_include_visual_settings_without_local_paths() {
+        let manifest = serde_json::json!({"general": {"properties": {
+            "barheight": {"type": "slider", "value": 250},
+            "showclock": {"type": "bool", "value": true},
+            "caption": {"type": "textinput", "value": "</script>"},
+            "background": {"type": "file", "value": "C:/image.png"},
+            "group": {"type": "group", "value": true}
+        }}});
+        let adapter = rumble_clock_defaults(&manifest).unwrap();
+        assert!(adapter.contains("barheight") && adapter.contains("showclock"));
+        assert!(adapter.contains("\\u003c/script>"));
+        assert!(!adapter.contains("</script>") && !adapter.contains("C:/image.png"));
+        assert!(!adapter.contains("group"));
+    }
 
     #[test]
     fn scene_diagnostics_follow_build_policy() {

@@ -53,6 +53,37 @@ test("does not report an effect fallback for a base-only image with no authored 
   assert.equal(ir.diagnostics.some((diagnostic) => diagnostic.code === "NodeEffectFallback"), false);
 });
 
+test("Blackhole SP's intro releases its backdrop and logo on their authored schedules", () => {
+  const source = { objects: [
+    { id: 16, name: "logo", image: "models/bg.json", size: "320 100" },
+    { id: 17, name: "backdrop", image: "models/util/solidlayer.json", size: "1920 1080", visible: {
+      value: true,
+      script: "export function update(value) { state.elapsed += engine.frametime; thisScene.destroyLayer(layer); return value; }",
+      scriptproperties: { layerNames: "backdrop, logo", fadeInSeconds: "0, 1", staySeconds: "3, 1.8", fadeOutSeconds: "1, 1", property: "logo" },
+    } },
+  ] };
+  const blackholeManifest = {
+    source: { projectId: "3849018998" },
+    dependencies: {
+      nodes: [
+        { id: "16", materials: ["materials/bg.json"], compatibility: "fully-supported" },
+        { id: "17", model: { kind: "solid-layer", solidLayer: true }, materials: [], compatibility: "fully-supported" },
+      ],
+      materials: [{ path: "materials/bg.json", textures: [{ path: "materials/bg.tex", slot: "pass0[0]" }], shaders: [] }],
+    },
+  } as never;
+  const [logo, backdrop] = parseSceneIr(source, blackholeManifest).nodes;
+  assert.equal(logo.kind, "image");
+  assert.equal(backdrop.kind, "solid-layer");
+  if (logo.kind !== "image" || backdrop.kind !== "solid-layer") return;
+  assert.equal(evaluateProperty(logo.opacity, 0.5), 0.5);
+  assert.equal(evaluateProperty(backdrop.opacity, 3.5), 0.5);
+  assert.equal(evaluateProperty(logo.visible, 3.8), false);
+  assert.equal(evaluateProperty(backdrop.visible, 4), false);
+  const disabled = parseSceneIr(source, blackholeManifest, {}, { logo: { type: "bool", value: false } }).nodes;
+  assert.ok(disabled.every(node => "visible" in node && !evaluateProperty(node.visible, 0)));
+});
+
 test("keeps an extent-less solid SceneScript controller out of visual unsupported diagnostics", () => {
   const ir = parseSceneIr({
     objects: [{ id: 752, name: "global", solid: true, visible: { value: true, script: "export function update() { return true; }" } }],

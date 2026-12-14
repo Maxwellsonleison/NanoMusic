@@ -197,6 +197,7 @@ export type SceneManifest = {
   manifestVersion: number;
   decoderSchemaVersion: number;
   conversionProfile: string;
+  source?: { projectId?: string | null };
   assets: {
     path: string;
     kind: string;

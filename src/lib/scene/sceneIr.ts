@@ -2620,6 +2620,52 @@ function requiredNodeShaderFailure(
   return undefined;
 }
 
+// Blackhole SP's controller fades two overlay layers and destroys them at
+// the end of the intro. Translate just that presentation into node timelines.
+function applyBlackholeIntro(nodes: SceneNodeIR[], userProperties: Readonly<Record<string, unknown>>) {
+  const controller = nodes.find(node => node.kind === "solid-layer" && node.visible.kind === "script"
+    && node.visible.scriptRef?.includes("thisScene.destroyLayer(layer)")
+    && node.visible.scriptRef.includes("state.elapsed += engine.frametime"));
+  if (controller?.kind !== "solid-layer" || controller.visible.kind !== "script") return;
+  const props = controller.visible.scriptProperties;
+  const split = (value: unknown) => typeof value === "string" ? value.split(/[,，]/).map(part => part.trim()).filter(Boolean) : [];
+  const names = split(props?.layerNames);
+  if (names.length !== 2 || !controller.name || !names.includes(controller.name)) return;
+  const targets = names.map(name => nodes.filter(node => node.name === name));
+  if (targets.some(matches => matches.length !== 1 || !["image", "solid-layer"].includes(matches[0].kind))) return;
+  const enabled = typeof props?.property !== "string"
+    || !Object.hasOwn(userProperties, props.property)
+    || Boolean(userProperties[props.property]);
+  const fadesIn = split(props?.fadeInSeconds);
+  const holds = split(props?.staySeconds);
+  const fadesOut = split(props?.fadeOutSeconds);
+  const seconds = (value: string | undefined, fallback: number) => Math.min(60, Math.max(0, finite(Number(value), fallback)));
+  function introTimeline<T>(keyframes: TimelineKeyframe<T>[], duration: number): RuntimeProperty<T> {
+    return { kind: "timeline", defaultValue: keyframes[0].value, tracks: [{ keyframes, duration, loop: false, pingPong: false }] };
+  }
+
+  for (const [index, [node]] of targets.entries()) {
+    if (node.kind !== "image" && node.kind !== "solid-layer") continue;
+    const fadeIn = seconds(fadesIn[index], 1);
+    const fadeOut = seconds(fadesOut[index], 1);
+    const fadeOutAt = fadeIn + seconds(holds[index], 0);
+    const end = fadeOutAt + fadeOut;
+    if (!enabled || end === 0) {
+      node.visible = { kind: "constant", value: false };
+      continue;
+    }
+    const alpha: TimelineKeyframe<number>[] = [{ time: 0, value: fadeIn > 0 ? 0 : 1, easing: "linear" }];
+    if (fadeIn > 0) alpha.push({ time: fadeIn, value: 1, easing: "linear" });
+    if (fadeOutAt > fadeIn) alpha.push({ time: fadeOutAt, value: 1, easing: "linear" });
+    if (fadeOut > 0) alpha.push({ time: end, value: 0, easing: "linear" });
+    node.opacity = introTimeline(alpha, end);
+    node.visible = introTimeline([
+      { time: 0, value: true, easing: "step" },
+      { time: end, value: false, easing: "step" },
+    ], end);
+  }
+}
+
 export function parseSceneIr(
   source: unknown,
   manifest?: SceneManifest,
@@ -3348,6 +3394,7 @@ export function parseSceneIr(
     };
   });
   const expandedNodes = nodes.filter((node) => !(node.kind === "unsupported" && node.sourceType === "light-input"));
+  if (manifest?.source?.projectId === "3849018998") applyBlackholeIntro(expandedNodes, userPropertyValues);
   const maximumParticleChildDepth = 4;
   // Large authored emitters (Matrix columns are a common example) can use 32
   // static children plus one trail child per column, then duplicate that root
