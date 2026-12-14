@@ -58,10 +58,12 @@ function stereoSpectrum(frame: AnalysisFrame) {
   return result;
 }
 
-export default function ExternalVisualTheme({ resource, macVideoPlayback = false, independentWallpaperPlayback = false, analysisRef, text, playing, sceneAudioIntensity, track, trackId, position, duration, lyrics, lyricOffset = 0, coverUrl }: Props) {
+export default function ExternalVisualTheme({ resource, macVideoPlayback = false, independentWallpaperPlayback = false, analysisRef, text, playing, sceneAudioIntensity, track, trackId, position, duration, lyrics, lyricOffset = 0, coverUrl, onPointerActivity }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const active = useVisualActive();
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const onPointerActivityRef = useRef(onPointerActivity);
+  onPointerActivityRef.current = onPointerActivity;
   const [webSession,setWebSession] = useState<{resourceId:string;token:string;url:string}>();
   const channelRef = useRef<ReturnType<typeof connectLegacyWebChannel> | undefined>(undefined);
   const lastWebMedia = useRef(-Infinity);
@@ -123,7 +125,7 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
     const channel = connectLegacyWebChannel(frame, webSession.token, () => {
       if (channel.rendersLyrics) setWebLyricsToken(webSession.token);
       sendWebMedia();
-    });
+    }, () => onPointerActivityRef.current?.());
     channelRef.current = channel;
     lastWebContent.current = {};
     return () => {
@@ -252,7 +254,7 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
           onError={() => setVideoError(videoRef.current?.error?.message || "视频无法解码或读取")} />
       : resource.kind === "web"
         ? active && (webSession?.resourceId === resource.id
-          ? <iframe ref={iframeRef} className="external-visual-media" src={webSession.url} sandbox="allow-scripts" referrerPolicy="no-referrer" title={resource.title} />
+          ? <iframe ref={iframeRef} className="external-visual-media" src={webSession.url} sandbox="allow-scripts" referrerPolicy="no-referrer" tabIndex={-1} title={resource.title} />
           : <>{resource.previewPath && <img className="external-visual-media" src={visualFileUrl(resource.previewPath)} alt="" />}<div className="scene-visual-placeholder" role="status">{webError ? "网页视觉无法加载，已使用默认画面" : "正在加载网页视觉…"}</div></>)
         : <>
           {!independentWallpaperPlayback && (scenePreviewUrl

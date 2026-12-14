@@ -1818,6 +1818,7 @@ export default function App() {
     playing, position, duration, sceneAudioIntensity, coverUrl: activeTrack?.coverUrl,
     macVideoPlayback: desktopPlatform?.platform === "macos",
     independentWallpaperPlayback: presentation.independentWallpaperPlayback,
+    onPointerActivity: revealPointerActivity,
   };
   const themeReducedMotion = reduceMotion || Boolean(isMac && macPerformance.policy?.reducedMotion);
   const controlSkin = installedSkin ? installedSkin.package.coexistence?.skins.get(desiredTheme.skin!.id) : undefined;

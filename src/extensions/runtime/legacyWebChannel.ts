@@ -1,8 +1,9 @@
-// Parent side of the compatibility bridge. The page may receive bounded snapshots only.
+// Parent side of the compatibility bridge for bounded snapshots and pointer activity.
 export function connectLegacyWebChannel(
   frame: HTMLIFrameElement,
   nonce: string,
   onReady: () => void,
+  onPointerActivity?: () => void,
 ) {
   let port: MessagePort | undefined,
     sequence = 0,
@@ -22,7 +23,15 @@ export function connectLegacyWebChannel(
     const channel = new MessageChannel();
     port = channel.port1;
     rendersLyrics = event.data.rendersLyrics === true;
-    // No operations are accepted from a web visual, including settings-window messages.
+    // A pointer notification only keeps the player's controls visible.
+    let lastActivity = -Infinity;
+    port.onmessage = (event) => {
+      if (disposed || event.data !== "pointer-activity") return;
+      const now = performance.now();
+      if (now - lastActivity < 100) return;
+      lastActivity = now;
+      onPointerActivity?.();
+    };
     port.start();
     frame.contentWindow!.postMessage(
       { type: "nano-visual-connect", version: 1, nonce },

@@ -62,4 +62,5 @@ export type VisualAdapterFrame = Readonly<{
   coverUrl?: string;
   macVideoPlayback: boolean;
   independentWallpaperPlayback?: boolean;
+  onPointerActivity?: () => void;
 }>;

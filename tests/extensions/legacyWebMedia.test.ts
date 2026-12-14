@@ -20,7 +20,8 @@ test("sandbox bridge announces lyric rendering at startup and delivers a clearab
     addEventListener: (type: string, callback: (event?: any) => void) => handlers.set(type, callback),
     removeEventListener: (type: string) => handlers.delete(type),
   };
-  const realm = { window, document: { readyState: "loading" }, __NANO_VISUAL_NONCE__: "test-token", console, performance, TextEncoder };
+  let now = 0;
+  const realm = { window, document: { readyState: "loading" }, __NANO_VISUAL_NONCE__: "test-token", console, performance: { now: () => now }, TextEncoder };
   runInNewContext(bridge, realm);
 
   const lyrics: unknown[] = [];
@@ -38,7 +39,8 @@ test("sandbox bridge announces lyric rendering at startup and delivers a clearab
   handlers.get("DOMContentLoaded")!();
   assert.ok(ready[0] && (ready[0] as { rendersLyrics: boolean }).rendersLyrics);
 
-  const port = { onmessage: (_event: { data: object }) => {}, start() {} };
+  const sent: string[] = [];
+  const port = { onmessage: (_event: { data: object }) => {}, start() {}, postMessage: (data: string) => sent.push(data) };
   handlers.get("message")!({
     source: parent,
     data: { type: "nano-visual-connect", version: 1, nonce: "test-token" },
@@ -59,6 +61,15 @@ test("sandbox bridge announces lyric rendering at startup and delivers a clearab
   port.onmessage({ data: { ...playback, sequence: 7, timeline: { position: 13, duration: 60 }, trackChanged: true } });
   port.onmessage({ data: { ...playback, sequence: 8, playing: false, hasTrack: false, timeline: { position: 0, duration: 0 } } });
   assert.deepEqual(media, ["track:Same name", "playback:1", "position:12", "position:13", "track:Same name", "position:13", "playback:0", "position:0"]);
+
+  handlers.get("pointermove")!({ isTrusted: false, clientX: 123, clientY: 456 });
+  assert.deepEqual(sent, []);
+  handlers.get("pointermove")!({ isTrusted: true, clientX: 123, clientY: 456 });
+  handlers.get("pointermove")!({ isTrusted: true });
+  assert.deepEqual(sent, ["pointer-activity"]);
+  now = 100;
+  handlers.get("pointerdown")!({ isTrusted: true });
+  assert.deepEqual(sent, ["pointer-activity", "pointer-activity"]);
 });
 
 test("Sonic Topography uses its own placeholder for a track without cover art", () => {

@@ -104,6 +104,17 @@
       if (message.type === "lyrics") deliver("lyrics", { lines: message.lines, offset: message.offset });
     };
     port.start();
+    // Native pointer events stay inside the iframe. Let the player reset its overlay timer.
+    let lastActivity = -Infinity;
+    const reportPointerActivity = (event) => {
+      if (!event.isTrusted) return;
+      const now = performance.now();
+      if (now - lastActivity < 100) return;
+      lastActivity = now;
+      port.postMessage("pointer-activity");
+    };
+    window.addEventListener("pointermove", reportPointerActivity, { capture: true, passive: true });
+    window.addEventListener("pointerdown", reportPointerActivity, { capture: true, passive: true });
   };
   window.addEventListener("message", handshake);
   window.addEventListener("pagehide", () => port?.close(), { once: true });
