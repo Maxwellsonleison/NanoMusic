@@ -17,8 +17,11 @@ default = ["dev-tools"]
 dev-tools = []
 # Theme inspection and preview IPC are never enabled by default.
 theme-tools = []
-# Exercise the desktop plugin release path in an optimized acceptance bundle.
-plugin-release-candidate = []
+# Keep ordinary desktop builds on their existing download path. Package
+# maintenance can be validated and shipped independently of audio migration.
+plugin-updates = []
+plugin-audio = []
+plugin-release-candidate = ["plugin-updates", "plugin-audio"]
 
 [[bin]]
 name = "test_bilibili"

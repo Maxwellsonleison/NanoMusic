@@ -86,7 +86,7 @@ const origin = 'http://127.0.0.1:' + server.address().port;
 let browser;
 try {
   browser = await playwright[engine].launch({ headless:true });
-  for (const enabled of [false,true,"unknown"]) {
+  for (const enabled of [false,"updates-only",true,"unknown"]) {
     const context = await browser.newContext({ viewport:{width:1280,height:820},
       userAgent: `Mozilla/5.0 (${isWindows ? 'Windows NT 10.0; Win64; x64' : 'Macintosh; Intel Mac OS X 10_15_7'}) ${engine === 'webkit'
         ? 'AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15'
@@ -111,12 +111,23 @@ try {
         state:{schemaVersion:1,revision:1,generation:0,packages:[],
           desired:null,effective:null,safeMode:false,recovery:null,journal:null},
         reports:{},readOnly:false,runtime:{instances:0,staging:0,
-          pluginMediaAndUpdates:enabled === "unknown" ? undefined : enabled,
+          pluginCapabilities:enabled === "unknown" ? undefined : {
+            updates:enabled !== false, audioSources:enabled === true, downloadMode:enabled === true ? "plugin" : "legacy",
+          },
           bundledBilibiliPackage:enabled === true ? report.plugin.id : null},
       };
       if (enabled === false) {
         snapshot.state.packages.push(entry(report, false));
         snapshot.reports[report.digest] = report;
+      }
+      if (enabled === "updates-only") {
+        const candidate = { ...themeReport, digest:"theme-update", plugin:{...themeReport.plugin, version:"2.0.0"} };
+        const installed = entry(themeReport, true);
+        installed.candidate = candidate.digest;
+        installed.versions.push(version(candidate));
+        snapshot.state.packages.push(installed);
+        snapshot.reports[themeReport.digest] = themeReport;
+        snapshot.reports[candidate.digest] = candidate;
       }
       const publish = () => {
         snapshot.state.revision += 1;
@@ -239,6 +250,7 @@ try {
             const request=args.request;
             requests.push(request);
             switch(request.op) {
+              case 'sourceSnapshot':
               case 'snapshot': return structuredClone(snapshot);
               case 'inspectBundledBilibili': return {ticket:`bundled-preview-${++bundledPreview}`,report};
               case 'inspect': {
@@ -483,6 +495,16 @@ try {
       await page.getByText(/下载服务暂不可用|Download services are unavailable/).waitFor();
       assert.equal(await page.locator('.downloader-page input').count(),0);
       assert.deepEqual(await page.evaluate(()=>window.__qaLegacyInvokes),[]);
+    } else if (enabled === "updates-only") {
+      await page.locator('.downloader-resolve input').waitFor();
+      assert.equal(await page.locator('.plugin-audio-page').count(),0);
+      await page.getByRole('button',{name:/^(插件管理|Plugin Manager)$/}).click();
+      const details = page.getByRole('region',{name:/^(插件详情|Extension details)$/});
+      await details.getByRole('button',{name:/应用更新|Apply update/}).click();
+      await page.locator('.plugin-package-row').filter({hasText:'v2.0.0'}).waitFor();
+      assert.equal(await page.evaluate(()=>window.__qaRequests.find(x=>x.op==='pluginUpdate').digest),'theme-update');
+      await page.getByRole('button',{name:/^(下载缓存|Downloads)$/}).click();
+      await page.locator('.downloader-resolve input').waitFor();
     } else if (!enabled) {
       await page.getByRole('heading',{name:/Bilibili/}).waitFor({timeout:8000});
       await page.locator('.downloader-resolve input').waitFor();
@@ -905,7 +927,7 @@ try {
         window.__qaReleaseLyricPreview();
         return window.__qaRequests.length;
       });
-      await page.waitForFunction(index=>window.__qaRequests.slice(index).some(request=>request.op==='snapshot'),releaseIndex);
+      await page.waitForFunction(index=>window.__qaRequests.slice(index).some(request=>request.op==='sourceSnapshot'),releaseIndex);
       assert.equal(await applyLyric.count(),0);
       assert.equal(await page.evaluate(()=>window.__qaRequests.some(request=>request.op==='sourceApply')),false);
       await searchLyrics.click();

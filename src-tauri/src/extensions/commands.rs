@@ -155,6 +155,8 @@ pub enum Request {
         operation_id: String,
     },
     Snapshot,
+    // Refresh authority after a source call without starting unrelated update workers.
+    SourceSnapshot,
     InterfaceImage {
         id: String,
         digest: String,
@@ -200,6 +202,7 @@ pub enum Request {
         id: String,
         digest: String,
         trial: bool,
+        slot: Option<super::repository::PlaybackSlot>,
     },
     Finish {
         revision: u64,
@@ -508,7 +511,7 @@ async fn dispatch(app: AppHandle, request: Request) -> Result<Value> {
         }
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         Request::AudioPropose { query, selections, english } => {
-            if !super::plugin_media_and_updates_available() {
+            if super::CAPABILITIES.download_mode != super::DownloadMode::Plugin {
                 return Err(fault(
                     "INCOMPATIBLE",
                     "audio",
@@ -542,7 +545,7 @@ async fn dispatch(app: AppHandle, request: Request) -> Result<Value> {
             operation_id,
             proof,
         } => {
-            if !super::plugin_media_and_updates_available() {
+            if super::CAPABILITIES.download_mode != super::DownloadMode::Plugin {
                 return Err(fault(
                     "INCOMPATIBLE",
                     "audio",
@@ -805,7 +808,7 @@ impl Request {
                 "audio",
                 "audio operation requires the desktop host",
             )),
-            Request::Snapshot => r.refresh_snapshot(),
+            Request::Snapshot | Request::SourceSnapshot => r.refresh_snapshot(),
             Request::InterfaceImage {
                 id,
                 digest,
@@ -841,7 +844,12 @@ impl Request {
                 id,
                 digest,
                 trial,
-            } => r.begin_coexistent(revision, &id, &digest, trial),
+                slot,
+            } => match (trial, slot) {
+                (false, Some(slot)) => r.begin_slot(revision, &id, &digest, slot),
+                (true, Some(_)) => Err(fault("INVALID_REFERENCE", "slot", "trial is not a playback slot")),
+                (_, None) => r.begin_coexistent(revision, &id, &digest, trial),
+            },
             Request::Finish {
                 revision,
                 instance,

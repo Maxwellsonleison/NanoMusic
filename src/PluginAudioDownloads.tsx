@@ -125,7 +125,7 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
       await work(current);
     } catch (error) {
       if (current()) setNotice(messageOf(error));
-      void themeManager.mutate("snapshot").catch(() => undefined);
+      void themeManager.refreshSources().catch(() => undefined);
     } finally {
       if (revision.current === id) setBusy(false);
     }
@@ -146,7 +146,7 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
         ? { query: token, id: recovery.id, input }
         : { query: token, package: source?.package, source: source?.id, input };
       const result = await request<{ items: Item[]; hasMore: boolean }>(op, args);
-      void themeManager.mutate("snapshot").catch(() => undefined);
+      await themeManager.refreshSources();
       if (current()) {
         setItems(result.items);
         setHasMore(result.hasMore);
@@ -192,7 +192,7 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
         if (code === "CANCELLED") {
           clear();
           setNotice(t("解析已失效，请重新解析。", "These results are no longer valid. Resolve the link again."));
-          void themeManager.mutate("snapshot").catch(() => undefined);
+          void themeManager.refreshSources().catch(() => undefined);
           return;
         }
         if (typeof code !== "string") {

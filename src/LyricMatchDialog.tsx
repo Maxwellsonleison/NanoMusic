@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { LocalTrack } from "./BrowseViews";
-import { listenForPluginQueryExpiry, pluginSourceScope, queryHasCurrentScope, themeManager, type PluginQuery } from "./extensions/manager/themeManager";
+import { listenForPluginQueryExpiry, pluginCapabilities, pluginSourceScope, queryHasCurrentScope, themeManager, type PluginQuery } from "./extensions/manager/themeManager";
 import limits from "./extensions/contracts/plugin-api2-limits.json";
 import { useTranslation, type TranslationKey } from "./i18n";
 import { downloadOnlineLyrics, loadDesktopTrackLyrics, searchMoreOnlineLyrics, searchOnlineLyrics, type OnlineLyricCandidate } from "./lib/desktopLibrary";
@@ -45,7 +45,7 @@ export default function LyricMatchDialog({ track, language, onClose, onSaved }: 
   const sources = snapshot.state.safeMode || snapshot.readOnly ? [] : snapshot.state.packages.flatMap(entry => {
     if (!entry.enabled || entry.quarantined || entry.sourceRetry || !entry.current) return [];
     const manifest = snapshot.reports[entry.current]?.plugin;
-    if (snapshot.runtime?.pluginMediaAndUpdates !== true
+    if (!pluginCapabilities(snapshot).audioSources
       && manifest?.contributions.some(item => item.type === "source.download")) return [];
     return (manifest?.contributions ?? []).flatMap(item => item.type === "source.lyrics" ? [{
       key: `${entry.id}/${item.id}`,

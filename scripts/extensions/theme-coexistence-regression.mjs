@@ -19,6 +19,11 @@ const root = await mkdtemp(path.join(tmpdir(), "nanomusic-coexistence-"));
 const pkg = path.resolve("examples/themes/coexistence-minimal"),
   legacy = path.resolve("examples/themes/skin-minimal");
 const nextPackage = path.join(root, "next");
+const otherPackage = path.join(root, "other");
+await cp(pkg, otherPackage, { recursive: true });
+const otherManifest = JSON.parse(await readFile(path.join(otherPackage, "manifest.json"), "utf8"));
+otherManifest.id = "dev.nanomusic.examples.other";
+await writeFile(path.join(otherPackage, "manifest.json"), JSON.stringify(otherManifest));
 await cp(pkg, nextPackage, { recursive: true });
 const nextManifest = JSON.parse(
   await readFile(path.join(nextPackage, "manifest.json"), "utf8"),
@@ -34,6 +39,8 @@ const native = spawn(
   { stdio: ["pipe", "pipe", "pipe"] },
 );
 let sequence = 0;
+const playbackCalls = [];
+const playbackInstances = new Map();
 const pending = new Map();
 let nativeLogs = "";
 native.stderr.on("data", (x) => (nativeLogs += x));
@@ -47,12 +54,22 @@ createInterface({ input: native.stdout }).on("line", (line) => {
 });
 const rpc = (request) =>
   new Promise((resolve, reject) => {
+    if (request.op === "close" && playbackInstances.has(request.instance)) {
+      playbackCalls.push(`close:${playbackInstances.get(request.instance)}`);
+      playbackInstances.delete(request.instance);
+    }
     const id = ++sequence;
     const timer = setTimeout(() => {
       pending.delete(id);
       reject(Error("native RPC timeout"));
     }, 15000);
-    pending.set(id, { resolve, reject, timer });
+    pending.set(id, { resolve(result) {
+      if (request.op === "begin" && !request.trial) {
+        playbackInstances.set(result.instance, request.slot);
+        playbackCalls.push(`begin:${request.slot}`);
+      }
+      resolve(result);
+    }, reject, timer });
     native.stdin.write(JSON.stringify({ id, request }) + "\n");
   });
 const secret = crypto.randomUUID(),
@@ -359,6 +376,32 @@ try {
           1,
         );
       await unchanged(`${theme}:${roles}`);
+    }
+    if (theme === "wave") {
+      const index = playbackCalls.length;
+      await action("unrelated-format2-lifecycle", () =>
+        page.evaluate(async source => {
+          const m = window.__coexistenceApp.manager;
+          const staged = await m.inspect(source);
+          const id = staged.package.manifest.id;
+          await m.install(staged.ticket);
+          await m.activate(id, staged.package.digest);
+          await m.mutate("toggle", { id, enabled: false });
+          await m.mutate("remove", { id });
+        }, otherPackage),
+      );
+      assert.deepEqual(playbackCalls.slice(index), []);
+      await unchanged("unrelated-format2-lifecycle");
+      await action("replace-only-lyrics", () => select(["skin", "effect"]));
+      await action("restore-only-lyrics", () => select(["skin", "effect", "lyrics"]));
+      await page.locator("[data-plugin-lyrics]").waitFor();
+      // React StrictMode may mount the new lyrics host twice. The live effect must never move.
+      const changes = playbackCalls.slice(index);
+      assert.equal(changes[0], "close:lyrics");
+      assert.ok(changes.includes("begin:lyrics"));
+      assert.ok(changes.every(call => call.endsWith(":lyrics")));
+      assert.deepEqual([...playbackInstances.values()].sort(), ["effect", "lyrics"]);
+      await unchanged("sibling-slot-lifecycle");
     }
     await action(`${theme}:disable-effect-keep-choice`, () =>
       page.evaluate(async () => {

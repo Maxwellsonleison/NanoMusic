@@ -54,7 +54,7 @@ impl Drop for Fixture {
     }
 }
 
-#[cfg(any(debug_assertions, feature = "plugin-release-candidate"))]
+#[cfg(any(debug_assertions, feature = "plugin-updates"))]
 fn harbor() -> Value {
     serde_json::from_str(include_str!(
         "../../../../../examples/plugins/harbor/manifest.json"
@@ -71,7 +71,7 @@ fn entry<'a>(repo: &'a Repository, id: &str) -> &'a Entry {
 }
 
 #[test]
-#[cfg(any(debug_assertions, feature = "plugin-release-candidate"))]
+#[cfg(any(debug_assertions, feature = "plugin-updates"))]
 fn restart_recovers_one_version_at_each_update_boundary() {
     const CHILD_DIRECTORY: &str = "NANOMUSIC_UPDATE_CRASH_FIXTURE";
     const CHILD_PHASE: &str = "NANOMUSIC_UPDATE_CRASH_PHASE";
@@ -135,7 +135,7 @@ fn restart_recovers_one_version_at_each_update_boundary() {
     }
 }
 
-#[cfg(any(debug_assertions, feature = "plugin-release-candidate"))]
+#[cfg(any(debug_assertions, feature = "plugin-updates"))]
 fn write_update_boundary(fixture: &Fixture, phase: Phase) {
     let mut repo = fixture.open();
     let mut manifest = harbor();
@@ -313,7 +313,7 @@ async fn restart_recovers_executable_update_and_keeps_downloads_paused() {
     }
 }
 
-#[cfg(not(any(debug_assertions, feature = "plugin-release-candidate")))]
+#[cfg(not(any(debug_assertions, feature = "plugin-audio")))]
 #[tokio::test]
 #[ignore = "requires an update journal created by the candidate build regression"]
 async fn ordinary_build_preserves_pending_audio_recovery() {
@@ -559,7 +559,7 @@ async fn wait_for_crashed_hosts_worker(pid: u32) {
 }
 
 #[test]
-#[cfg(any(debug_assertions, feature = "plugin-release-candidate"))]
+#[cfg(any(debug_assertions, feature = "plugin-updates"))]
 fn successful_update_preserves_disabled_intent_and_candidate_can_be_discarded() {
     let fixture = Fixture::new();
     let mut repo = fixture.open();
@@ -638,6 +638,44 @@ fn uninstall_retries_preserve_reinstalled_package_and_restore_only_opt_in_settin
     repo.remove(repo.state.revision, id).unwrap();
     fixture.install(&mut repo, &manifest, Some(script));
     assert_eq!(entry(&repo, id).versions[0].settings, json!({"compact":false}));
+}
+
+#[tokio::test]
+#[cfg(any(debug_assertions, feature = "plugin-updates"))]
+#[ignore = "requires a built NanoMusic worker executable"]
+async fn lyrics_only_update_does_not_change_download_mode() {
+    let fixture = Fixture::new();
+    let mut repo = fixture.open();
+    let worker = std::env::var_os("NANOMUSIC_WORKER_TEST_EXE").expect("path to NanoMusic worker");
+    repo.sources.use_test_worker(WorkerPool::with_executable(worker.into()));
+    let mut manifest: Value = serde_json::from_str(include_str!(
+        "../../../../../examples/plugins/lrclib/manifest.json"
+    )).unwrap();
+    let script = include_str!("../../../../../examples/plugins/lrclib/source.js");
+    let id = manifest["id"].as_str().unwrap().to_owned();
+    let domains = vec!["lrclib.net".to_owned()];
+    let mode = repo.snapshot()["runtime"]["pluginCapabilities"]["downloadMode"].clone();
+    let old = fixture.install(&mut repo, &manifest, Some(script));
+    let (call, approval) = repo.prepare_source_enable(
+        repo.state.revision, &id, &old, domains.clone(), vec![],
+    ).unwrap().split();
+    repo.finish_source_enable(approval, call.wait().await).unwrap();
+    assert!(entry(&repo, &id).enabled);
+    manifest["version"] = json!("2.0.0");
+    let candidate = fixture.install(&mut repo, &manifest, Some(script));
+    let stop = repo.begin_update(
+        repo.state.revision, &id, &candidate, domains, vec![], Map::new(),
+    ).unwrap();
+    let token = stop.token.clone();
+    stop.wait().await.unwrap();
+    repo.prepare_update_configuration(&token).unwrap();
+    let call = repo.check_update_candidate(&token).unwrap().unwrap();
+    repo.commit_update(&token, call.wait().await).unwrap();
+    repo.publish_update(&token).unwrap();
+    repo.finish_published_update(&token).unwrap();
+    assert_eq!(entry(&repo, &id).current.as_ref(), Some(&candidate));
+    assert!(entry(&repo, &id).enabled);
+    assert_eq!(repo.snapshot()["runtime"]["pluginCapabilities"]["downloadMode"], mode);
 }
 
 #[tokio::test]

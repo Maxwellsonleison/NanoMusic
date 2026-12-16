@@ -469,7 +469,7 @@ async fn download_file(
 // ────────────────────────────────────────────────────────────────
 
 fn require_legacy_downloads() -> Result<(), String> {
-    if crate::extensions::plugin_media_and_updates_available() {
+    if crate::extensions::CAPABILITIES.download_mode == crate::extensions::DownloadMode::Plugin {
         return Err("请在插件管理启用音频来源，并通过插件音频下载创建任务 / Use an enabled audio source in Plugin Audio Downloads".into());
     }
     Ok(())
@@ -801,7 +801,7 @@ mod tests {
     #[tokio::test]
     async fn legacy_bilibili_resolution_respects_the_plugin_download_gate() {
         let error = super::resolve_bilibili_video(String::new()).await.unwrap_err();
-        if crate::extensions::plugin_media_and_updates_available() {
+        if crate::extensions::CAPABILITIES.download_mode == crate::extensions::DownloadMode::Plugin {
             assert!(error.contains("Use an enabled audio source in Plugin Audio Downloads"));
         } else {
             assert_eq!(error, "Invalid Bilibili URL or BV ID");

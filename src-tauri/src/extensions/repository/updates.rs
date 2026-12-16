@@ -86,8 +86,8 @@ impl Stop {
     }
 }
 
-pub(super) fn validate_candidate_version(entry: &Entry, version: &str) -> Result<()> {
-    if !crate::extensions::plugin_media_and_updates_available() {
+fn validate_candidate_version(entry: &Entry, version: &str) -> Result<()> {
+    if !crate::extensions::CAPABILITIES.updates {
         return Err(fault(
             "INCOMPATIBLE",
             "version",
@@ -121,6 +121,23 @@ fn cancelled() -> crate::extensions::package::ThemeFault {
 }
 
 impl Repository {
+    // Preview, staging, settings review and commit must agree, including when
+    // a repository is reopened by a build without the previous audio source.
+    pub(super) fn validate_candidate(
+        &self,
+        entry: &Entry,
+        candidate: &crate::extensions::plugin::Manifest,
+    ) -> Result<()> {
+        validate_candidate_version(entry, &candidate.version)?;
+        candidate.require_source_support()?;
+        if !crate::extensions::CAPABILITIES.audio_sources {
+            let digest = entry.current.as_deref().ok_or_else(cancelled)?;
+            let current = self.verified_api2_report(&entry.id, digest)?.plugin.ok_or_else(cancelled)?;
+            current.require_source_support()?;
+        }
+        Ok(())
+    }
+
     fn update_entry(&self, id: &str, digest: &str) -> Result<&Entry> {
         self.check_update_idle(id)?;
         self.state
@@ -155,6 +172,7 @@ impl Repository {
         self.check(revision)?;
         let entry = self.update_entry(id, digest)?;
         let manifest = self.load(digest)?.report.plugin.ok_or_else(cancelled)?;
+        self.validate_candidate(entry, &manifest)?;
         self.candidate_settings(entry, &manifest.settings)
     }
 
@@ -202,7 +220,7 @@ impl Repository {
             .as_ref()
             .filter(|manifest| manifest.id == id)
             .ok_or_else(cancelled)?;
-        validate_candidate_version(&before, &manifest.version)?;
+        self.validate_candidate(&before, manifest)?;
         if manifest.network_domains != domains || manifest.media_delivery != media {
             return Err(fault(
                 "PERMISSION_DENIED",
@@ -413,7 +431,7 @@ impl Repository {
     }
 
     pub(super) fn defers_update_recovery(&self, id: &str, update: &Update) -> bool {
-        !crate::extensions::plugin_media_and_updates_available()
+        !crate::extensions::CAPABILITIES.audio_sources
             && update.phase == Phase::RestorePending
             && update.before.current.as_ref().is_some_and(|digest| {
                 self.verified_api2_report(id, digest).ok().and_then(|report| report.plugin)

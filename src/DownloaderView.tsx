@@ -3,7 +3,7 @@ import { isTauriRuntime } from "./lib/nativeDialog";
 import { runtimePlatform } from "./lib/platform";
 import { useTranslation } from "./i18n";
 import { readPreference, writePreference } from "./lib/preferences";
-import { themeManager } from "./extensions/manager/themeManager";
+import { pluginCapabilities, themeManager } from "./extensions/manager/themeManager";
 import {
   cancelBilibiliDownload,
   chooseBilibiliDownloadDirectory,
@@ -76,7 +76,7 @@ export default function DownloaderView({ language, onOpenPlugins }: { language: 
   const [pluginDownloads, setPluginDownloads] = useState(true);
   const mediaMode = useSyncExternalStore(
     themeManager.subscribe,
-    () => themeManager.ready ? themeManager.snapshot.runtime?.pluginMediaAndUpdates ?? "unavailable" : "loading",
+    () => themeManager.ready ? pluginCapabilities(themeManager.snapshot).downloadMode : "loading",
   );
   if (runtimePlatform() === "android" && !isBilibiliBackendMock()) {
     return <section className="settings-page downloader-page">
@@ -96,7 +96,7 @@ export default function DownloaderView({ language, onOpenPlugins }: { language: 
         </p>}
       </section>;
     }
-    if (mediaMode) return <>
+    if (mediaMode === "plugin") return <>
       <div className="plugin-audio-controls">
         <button className="secondary-button" aria-pressed={!pluginDownloads} onClick={() => setPluginDownloads(false)}>
           {language === "en" ? "Legacy Bilibili history" : "旧版 Bilibili 记录"}

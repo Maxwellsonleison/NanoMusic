@@ -9,7 +9,7 @@ import { platformPlaybackAdapter, type NativePlaybackState } from "./lib/platfor
 import { applyNativeAnalysis, clearNativeAnalysis } from "./lib/nativeAnalysis";
 import { useMobileVisualBudget } from "./lib/useMobileVisualBudget";
 import { normalizeSceneRenderScale, type SceneRenderScale } from "./lib/scene/sceneResolution";
-import { themeManager } from "./extensions/manager/themeManager";
+import { playbackSessionKey, themeManager } from "./extensions/manager/themeManager";
 import ThemeSettingsPage from "./ThemeSettingsPage";
 import ThemeManagerPanel from "./extensions/manager/ThemeManagerPanel";
 import { SCENE_DIAGNOSTICS_ENABLED } from "./lib/scene/sceneDiagnostics";
@@ -208,9 +208,9 @@ export default function App() {
   useEffect(() => { void themeManager.initialize(); }, []);
   const themeSnapshot = themeManager.snapshot;
   const desiredTheme = themeManager.selection;
-  const installedEffect = desiredTheme.enabled.effect && themeManager.available(desiredTheme.effect);
+  const installedEffect = desiredTheme.enabled.effect ? themeManager.available(desiredTheme.effect) : undefined;
   const installedSkin = desiredTheme.enabled.skin && themeManager.available(desiredTheme.skin);
-  const installedLyrics = desiredTheme.enabled.lyrics && themeManager.available(desiredTheme.lyrics);
+  const installedLyrics = desiredTheme.enabled.lyrics ? themeManager.available(desiredTheme.lyrics) : undefined;
   const [theme, setTheme] = useState<ThemeId>("spatial");
   const [visualMode, setVisualMode] = useState<VisualMode>("spatial");
   const [language, setLanguage] = useState<SupportedLanguage>("zh-CN");
@@ -1831,8 +1831,8 @@ export default function App() {
   );
   const themeAccent = interfaceTheme?.palette.accent ?? interfaceThemeAccent(controlSkin);
   const control = (slot: import("./extensions/adapters/controlAppearance").ControlSlot) => controlAppearance(controlSkin,slot,themeReducedMotion);
-  const effectRunKey=installedEffect ? JSON.stringify([desiredTheme.effect,installedEffect.version.digest,installedEffect.version.grants,installedEffect.version.settings,themeSnapshot.state.generation]) : null;
-  const lyricsRunKey=installedLyrics ? JSON.stringify([desiredTheme.lyrics,installedLyrics.version.digest,installedLyrics.version.grants,installedLyrics.version.settings,themeSnapshot.state.generation]) : null;
+  const effectRunKey = playbackSessionKey(themeSnapshot, desiredTheme.effect, installedEffect?.version);
+  const lyricsRunKey = playbackSessionKey(themeSnapshot, desiredTheme.lyrics, installedLyrics?.version);
   const pluginLyricsAllowed = !visualSelection.staticLyrics && visualSelection.visual.lyricMode !== "integrated";
   const effectiveThemeKey = JSON.stringify({skin:(installedSkin || interfacePlugin) ? desiredTheme.skin : null,effect:installedEffect && installedEffectReady===effectRunKey ? desiredTheme.effect : null,lyrics:installedLyrics && pluginLyricsAllowed && installedLyricsReady===lyricsRunKey ? desiredTheme.lyrics : null,safeMode:themeSnapshot.state.safeMode});
   useEffect(() => { if (!isTauriRuntime() || themeSnapshot.readOnly) return; void themeManager.mutate("effective",{value:JSON.parse(effectiveThemeKey)}).catch(() => undefined); }, [effectiveThemeKey]);

@@ -123,6 +123,24 @@ impl StageExpiry {
         }
     }
 }
+#[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum PlaybackSlot {
+    Effect,
+    Lyrics,
+}
+
+impl PlaybackSlot {
+    const ALL: [Self; 2] = [Self::Effect, Self::Lyrics];
+
+    fn key(self) -> &'static str {
+        match self {
+            Self::Effect => "effect",
+            Self::Lyrics => "lyrics",
+        }
+    }
+}
+
 struct Instance {
     authority: ThemeAuthority,
     source: Arc<InspectedPackage>,
@@ -130,12 +148,15 @@ struct Instance {
     id: String,
     digest: String,
     trial: bool,
+    slot: Option<PlaybackSlot>,
 }
 pub struct Repository {
     db: Connection,
     pub state: StoreState,
     stages: HashMap<String, Stage>,
     instances: HashMap<String, Instance>,
+    // Ephemeral, just like the instances. Keep the persisted v1 store readable by older hosts.
+    playback_epochs: BTreeMap<&'static str, u64>,
     read_only: bool,
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     sources: sources::SourceRuntime,
@@ -218,6 +239,7 @@ impl Repository {
             state,
             stages: HashMap::new(),
             instances: HashMap::new(),
+            playback_epochs: BTreeMap::new(),
             read_only,
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             sources: sources::SourceRuntime::default(),
@@ -527,13 +549,11 @@ impl Repository {
         Ok(report)
     }
     fn activity(&self) -> Option<Value> {
-        if self.instances.is_empty() {
-            None
-        } else {
-            Some(
-                json!({"phase":"active","instances":self.instances.values().map(|i|json!({"packageId":i.id,"digest":i.digest})).collect::<Vec<_>>()}),
-            )
-        }
+        Self::activity_for(self.instances.values())
+    }
+    fn activity_for<'a>(instances: impl Iterator<Item = &'a Instance>) -> Option<Value> {
+        let active: Vec<_> = instances.map(|i| json!({"packageId":i.id,"digest":i.digest})).collect();
+        (!active.is_empty()).then(|| json!({"phase":"active","instances":active}))
     }
     fn snapshot_reports(&self) -> (serde_json::Map<String, Value>, Vec<(String, String)>) {
         let mut reports = serde_json::Map::new();
@@ -599,12 +619,15 @@ impl Repository {
         let stopping: Vec<&str> = Vec::new();
         json!({"state":state,"reports":reports,"readOnly":self.read_only,"runtime":{
             "instances":self.instances.len(),
+            "playbackEpochs":self.playback_epochs,
             "staging":self.stages.len(),
             "updating":updating,
             "deferredRecovery":deferred_recovery,
             "stopping":stopping,
-            "pluginMediaAndUpdates":super::plugin_media_and_updates_available(),
-            "bundledBilibiliPackage":super::plugin_media_and_updates_available().then_some(super::package::BUNDLED_BILIBILI_ID)
+            "pluginCapabilities":super::CAPABILITIES,
+            // Older clients use this flag to choose the download page.
+            "pluginMediaAndUpdates":super::CAPABILITIES.audio_sources,
+            "bundledBilibiliPackage":super::CAPABILITIES.audio_sources.then_some(super::package::BUNDLED_BILIBILI_ID)
         }})
     }
     #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -687,7 +710,7 @@ impl Repository {
         self.stage_inspected(inspect_package(path))
     }
     pub(super) fn inspect_bundled_bilibili(&mut self) -> Result<Value> {
-        if !super::plugin_media_and_updates_available() {
+        if !super::CAPABILITIES.audio_sources {
             return Err(fault("INCOMPATIBLE", "package", "bundled audio requires plugin downloads"));
         }
         self.stage_inspected(super::package::inspect_bundled_bilibili())
@@ -697,6 +720,14 @@ impl Repository {
         let package = package?;
         let (id, _) = identity(&manifest(&package)?)?;
         let digest = &package.report.digest;
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
+        if let Some(candidate) = &package.report.plugin {
+            if let Some(entry) = self.state.packages.iter().find(|p| p.api2 && p.id == id
+                && p.current.as_ref() != Some(digest))
+            {
+                self.validate_candidate(entry, candidate)?;
+            }
+        }
         let repair = if package.report.plugin.is_some() && self.state.packages.iter().any(|entry| {
             entry.api2 && entry.id == id && entry.current.as_ref() == Some(digest)
         }) {
@@ -789,6 +820,14 @@ impl Repository {
                 ));
             }
             self.check_update_idle(&id)?;
+            if let Some(candidate) = &pkg.report.plugin {
+                if p.current.as_ref() != Some(&digest) {
+                    #[cfg(any(target_os = "macos", target_os = "windows"))]
+                    self.validate_candidate(p, candidate)?;
+                    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+                    return Err(fault("INCOMPATIBLE", "version", "updates require the desktop host"));
+                }
+            }
             if let Some(v) = p.versions.iter().find(|v| v.version == version) {
                 if v.digest == digest {
                     return Ok(self.snapshot());
@@ -798,12 +837,6 @@ impl Repository {
                     "version",
                     "same version has different content",
                 ));
-            }
-            if api2 {
-                #[cfg(any(target_os = "macos", target_os = "windows"))]
-                updates::validate_candidate_version(p, &version)?;
-                #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-                return Err(fault("INCOMPATIBLE", "version", "updates require the desktop host"));
             }
         }
         self.check_install_capacity(&pkg, None)?;
@@ -1016,6 +1049,42 @@ impl Repository {
     }
     fn stop(&mut self, id: &str) {
         self.instances.retain(|_, i| i.id != id);
+        for slot in PlaybackSlot::ALL {
+            if self.state.desired[slot.key()]["packageId"] == id {
+                self.playback_epochs.insert(slot.key(), self.state.revision + 1);
+            }
+        }
+    }
+
+    fn save_selection(&mut self, mut next: StoreState, desired: Value, reconfigured: Option<&str>) -> Result<()> {
+        let reset = desired["schemaVersion"] != 2
+            || (!next.desired.is_null() && next.desired["schemaVersion"] != 2);
+        let changed: Vec<_> = PlaybackSlot::ALL.into_iter().filter(|slot| {
+            let key = slot.key();
+            reset || next.desired[key] != desired[key]
+                || (!desired[key].is_null() && next.desired["enabled"][key] != desired["enabled"][key])
+                || reconfigured.is_some_and(|id| desired[key]["packageId"] == id)
+        }).collect();
+        next.desired = desired;
+        next.effective = Value::Null;
+        if changed.is_empty() && reconfigured.is_none() {
+            return self.save(next);
+        }
+        // Old callers without a slot retain conservative revocation. Trials
+        // are independent of playback selection.
+        let keep = |i: &Instance| {
+            reconfigured != Some(i.id.as_str())
+                && (i.trial || i.slot.is_some_and(|s| !changed.contains(&s)))
+        };
+        next.generation += 1;
+        next.recovery = Self::activity_for(self.instances.values().filter(|i| keep(i)));
+        // A failed SQLite commit must leave both existing sessions usable.
+        self.save(next)?;
+        self.instances.retain(|_, i| keep(i));
+        for slot in changed {
+            self.playback_epochs.insert(slot.key(), self.state.revision);
+        }
+        Ok(())
     }
     pub fn preset(
         &mut self,
@@ -1042,17 +1111,13 @@ impl Repository {
                 p.id == id && p.current.as_deref() == Some(digest) && p.enabled && !p.quarantined
             })
             .ok_or_else(|| fault("PERMISSION_DENIED", "preset", "version not active"))?;
-        p.versions
+        let version = p.versions
             .iter_mut()
             .find(|v| v.digest == digest)
-            .unwrap()
-            .settings = settings;
-        next.desired = desired;
-        next.effective = Value::Null;
-        next.recovery = None;
-        self.instances.clear();
-        next.generation += 1;
-        self.save(next)?;
+            .unwrap();
+        let reconfigured = (version.settings != settings).then_some(id);
+        version.settings = settings;
+        self.save_selection(next, desired, reconfigured)?;
         Ok(self.snapshot())
     }
     pub fn toggle(&mut self, revision: u64, id: &str, enabled: bool) -> Result<Value> {
@@ -1233,24 +1298,7 @@ impl Repository {
                 }
             }
         }
-        let mut next = self.state.clone();
-        let playback_changed = desired["schemaVersion"] != 2
-            || (!next.desired.is_null() && next.desired["schemaVersion"] != 2)
-            || ["effect", "lyrics"].into_iter().any(|slot| {
-                next.desired[slot] != desired[slot]
-                    || (desired[slot] != Value::Null
-                        && next.desired["enabled"][slot] != desired["enabled"][slot])
-            });
-        next.desired = desired;
-        next.effective = Value::Null;
-        if playback_changed {
-            next.recovery = None;
-            next.generation += 1;
-        }
-        self.save(next)?;
-        if playback_changed {
-            self.instances.clear();
-        }
+        self.save_selection(self.state.clone(), desired, None)?;
         Ok(self.snapshot())
     }
     pub fn safe(&mut self, revision: u64, enabled: bool) -> Result<Value> {
@@ -1275,6 +1323,9 @@ impl Repository {
         next.journal = None;
         next.effective = Value::Null;
         self.instances.clear();
+        for slot in PlaybackSlot::ALL {
+            self.playback_epochs.insert(slot.key(), self.state.revision + 1);
+        }
         next.generation += 1;
         self.save(next)?;
         #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -1284,15 +1335,24 @@ impl Repository {
         Ok(self.snapshot())
     }
     pub fn begin(&mut self, revision: u64, id: &str, digest: &str, trial: bool) -> Result<Value> {
-        self.begin_with_format(revision,id,digest,trial,false)
+        self.begin_with_format(revision,id,digest,trial,false,None)
     }
     pub fn begin_coexistent(&mut self, revision: u64, id: &str, digest: &str, trial: bool) -> Result<Value> {
-        self.begin_with_format(revision,id,digest,trial,true)
+        self.begin_with_format(revision,id,digest,trial,true,None)
+    }
+    pub(super) fn begin_slot(&mut self, revision: u64, id: &str, digest: &str, slot: PlaybackSlot) -> Result<Value> {
+        self.begin_with_format(revision, id, digest, false, true, Some(slot))
     }
     // Legacy repository tests/tools may inspect the old model; the production
-    // command only calls begin_coexistent. No IPC option can disable this gate.
-    fn begin_with_format(&mut self, revision: u64, id: &str, digest: &str, trial: bool, coexistence: bool) -> Result<Value> {
+    // command always requires coexistence. No IPC option can disable this gate.
+    fn begin_with_format(&mut self, revision: u64, id: &str, digest: &str, trial: bool, coexistence: bool, slot: Option<PlaybackSlot>) -> Result<Value> {
         self.check(revision)?;
+        if let Some(slot) = slot {
+            let key = slot.key();
+            if self.state.desired[key]["packageId"] != id || self.state.desired["enabled"][key] != true {
+                return Err(fault("CANCELLED", key, "playback slot is no longer selected"));
+            }
+        }
         if self.state.safe_mode {
             return Err(fault(
                 "SAFE_MODE",
@@ -1378,6 +1438,7 @@ impl Repository {
                 id: id.into(),
                 digest: digest.into(),
                 trial,
+                slot,
             },
         );
         Ok(json!({"instance":instance,"revision":self.state.revision,"settings":v.settings}))

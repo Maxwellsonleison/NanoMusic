@@ -5,7 +5,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { listen } from "@tauri-apps/api/event";
 import PlayerIcon from "../../PlayerIcon";
 import { requireDesktopFileAccess, runtimePlatform } from "../../lib/platform.ts";
-import { themeManager as manager } from "./themeManager";
+import { pluginCapabilities, themeManager as manager } from "./themeManager";
 import type { ManagerSnapshot, PackageEntry, Version } from "./themeManager";
 import type {
   ThemeSettings,
@@ -444,6 +444,7 @@ export default function ThemeManagerPanel({
   }, [embedded]);
   const [keepSettings, setKeepSettings] = useState<Record<string, boolean>>({});
   const [selectedPackage, setSelectedPackage] = useState<string>();
+  const [pendingUpdates, setPendingUpdates] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [kindFilter, setKindFilter] = useState<PackageKind | "all">("all");
   const [statusFilter, setStatusFilter] = useState<PackageStatus | "all">("all");
@@ -455,8 +456,9 @@ export default function ThemeManagerPanel({
     snapshot = manager.snapshot;
   const text = (zh: string, english: string) => en ? english : zh;
   const android = runtimePlatform() === "android";
-  const perform = (work: () => Promise<unknown>) => {
-    setBusy(true);
+  const perform = (work: () => Promise<unknown>, updatingId?: string) => {
+    if (updatingId) setPendingUpdates(ids => [...ids, updatingId]);
+    else setBusy(true);
     setError("");
     void work()
       .catch((e) =>
@@ -466,7 +468,10 @@ export default function ThemeManagerPanel({
             : String(e),
         ),
       )
-      .finally(() => setBusy(false));
+      .finally(() => {
+        if (updatingId) setPendingUpdates(ids => ids.filter(id => id !== updatingId));
+        else setBusy(false);
+      });
   };
   useEffect(() => {
     const ticket = staged?.ticket;
@@ -658,7 +663,8 @@ export default function ThemeManagerPanel({
             </div>
             <div className="plugin-workspace-detail" role="region" aria-label={text("插件详情", "Extension details")}>
               {active ? active.entry.api2
-                ? <Api2PluginCard key={active.entry.id} item={active} language={language} busy={busy} perform={perform} />
+                ? <Api2PluginCard key={active.entry.id} item={active} language={language}
+                  busy={busy || pendingUpdates.includes(active.entry.id)} perform={perform} />
                 : <PackageCard key={active.entry.id} item={active} language={language} perform={perform}
                   keepSettings={keepSettings[active.entry.id] ?? false}
                   onKeepSettings={value => setKeepSettings(current => ({ ...current, [active.entry.id]: value }))} />
@@ -738,7 +744,7 @@ function Api2PluginCard({ item, language, busy, perform }: {
   item: PackageOverview;
   language: string;
   busy: boolean;
-  perform: (work: () => Promise<unknown>) => void;
+  perform: (work: () => Promise<unknown>, updatingId?: string) => void;
 }) {
   const text = (zh: string, en: string) => language === "en" ? en : zh;
   const { entry, manifest, status, stopping } = item;
@@ -766,8 +772,10 @@ function Api2PluginCard({ item, language, busy, perform }: {
   const blocked = updating || stopping;
   const hasAudio = item.kinds.includes("audio");
   const hasSource = item.kinds.includes("lyrics") || hasAudio;
-  const updatesAvailable = manager.snapshot.runtime?.pluginMediaAndUpdates === true;
-  const sourceUnavailable = hasAudio && !updatesAvailable;
+  const capabilities = pluginCapabilities(manager.snapshot);
+  const sourceUnavailable = hasAudio && !capabilities.audioSources;
+  const candidateHasAudio = candidate?.contributions.some(item => item.type === "source.download");
+  const updatesAvailable = capabilities.updates && (capabilities.audioSources || (!hasAudio && !candidateHasAudio));
   const domains = manifest?.networkDomains ?? [];
   const mediaDelivery = manifest?.mediaDelivery ?? [];
   const needsApproval = Boolean(hasSource && (!entry.enabled || entry.sourceRetry) && (domains.length || mediaDelivery.length));
@@ -889,7 +897,7 @@ function Api2PluginCard({ item, language, busy, perform }: {
               id: entry.id, digest: candidateDigest, domains: candidateDomains, mediaDelivery: candidateMedia,
               settingsOverrides: preview ? Object.fromEntries(preview.conflicts.map(id => [id, settingsOverrides[id] ?? preview.values[id]])) : {},
             });
-          })}>{text("应用更新", "Apply update")}</button>
+          }, entry.id)}>{text("应用更新", "Apply update")}</button>
         <button disabled={busy} onClick={() => perform(() => manager.mutateAtRevision("pluginDiscardUpdate", revision, {
           id: entry.id, digest: candidateDigest,
         }))}>{text("放弃候选版本", "Discard candidate")}</button>

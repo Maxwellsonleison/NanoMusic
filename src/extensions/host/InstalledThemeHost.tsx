@@ -2,7 +2,7 @@ import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { DeclarativeLyrics } from "../adapters/DeclarativeTheme";
 import { AdditiveEffect } from "../adapters/AdditiveEffect";
 import type { ThemeHostSnapshot } from "../contracts/theme";
-import { themeManager as manager } from "../manager/themeManager";
+import { playbackSessionKey, themeManager as manager } from "../manager/themeManager";
 import type { ThemeSession } from "../runtime/themeSession";
 import type { VisualAdapterFrame } from "../contracts/visuals";
 import type { ThemeRef } from "../manager/selection";
@@ -30,25 +30,15 @@ export function InstalledThemeHost({
   }>();
   const [rotation, setRotation] = useState(0);
   const [snapshot, setSnapshot] = useState<ThemeHostSnapshot>();
-  const key = available
-    ? JSON.stringify([
-        manager.snapshot.state.generation,
-        available.version.digest,
-        available.version.settings,
-        available.version.grants,
-
-        reference.kind,
-        reference.id,
-      ])
-    : "";
+  const key = playbackSessionKey(manager.snapshot, reference, available?.version);
   useEffect(() => {
     let cancelled = false;
     let current: typeof opened;
     readyRef.current?.(false);
     setOpened(undefined);
-    if (!available) return;
+    if (!available || (reference.kind !== "lyrics" && reference.kind !== "effect")) return;
     void manager
-      .open(available.entry.id, available.version.digest)
+      .open(available.entry.id, available.version.digest, reference.kind)
       .then((value) => {
         current = value;
         if (cancelled) {
@@ -57,7 +47,7 @@ export function InstalledThemeHost({
         }
         setOpened(value);
       })
-      .catch(() => readyRef.current?.(false));
+      .catch(() => { if (!cancelled) readyRef.current?.(false); });
     const timer = setTimeout(() => setRotation((v) => v + 1), 9 * 60 * 1000);
     return () => {
       cancelled = true;

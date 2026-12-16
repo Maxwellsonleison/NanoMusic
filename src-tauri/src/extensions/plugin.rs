@@ -428,7 +428,7 @@ impl Manifest {
     }
 
     pub(super) fn require_source_support(&self) -> Result<()> {
-        if self.has_audio() && !super::plugin_media_and_updates_available() {
+        if self.has_audio() && !super::CAPABILITIES.audio_sources {
             return Err(fault(
                 "INCOMPATIBLE",
                 "source.download",

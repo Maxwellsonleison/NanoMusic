@@ -15,12 +15,41 @@ pub mod sdk;
 
 mod plugin;
 
-pub(crate) const fn plugin_media_and_updates_available() -> bool {
-    cfg!(all(
-        any(target_os = "macos", target_os = "windows"),
-        any(debug_assertions, feature = "plugin-release-candidate")
-    ))
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum DownloadMode {
+    Legacy,
+    Plugin,
+    Unavailable,
 }
+
+#[derive(Clone, Copy, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct PluginCapabilities {
+    pub updates: bool,
+    pub audio_sources: bool,
+    pub download_mode: DownloadMode,
+}
+
+impl PluginCapabilities {
+    const fn new(desktop: bool, updates: bool, audio: bool) -> Self {
+        Self {
+            updates: desktop && updates,
+            audio_sources: desktop && audio,
+            download_mode: match (desktop, audio) {
+                (false, _) => DownloadMode::Unavailable,
+                (true, true) => DownloadMode::Plugin,
+                (true, false) => DownloadMode::Legacy,
+            },
+        }
+    }
+}
+
+pub(crate) const CAPABILITIES: PluginCapabilities = PluginCapabilities::new(
+    cfg!(any(target_os = "macos", target_os = "windows")),
+    cfg!(any(debug_assertions, feature = "plugin-updates")),
+    cfg!(any(debug_assertions, feature = "plugin-audio")),
+);
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub mod worker;

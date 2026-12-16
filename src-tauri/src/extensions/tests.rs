@@ -359,12 +359,56 @@ fn local_repo(temp: &Temp) -> super::repository::Repository {
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 #[test]
+fn desktop_capabilities_and_update_preflight_match_the_compiled_build() {
+    use super::{DownloadMode, PluginCapabilities, CAPABILITIES};
+    for updates in [false, true] {
+        for audio in [false, true] {
+            let caps = PluginCapabilities::new(true, updates, audio);
+            assert_eq!(caps.updates, updates);
+            assert_eq!(caps.audio_sources, audio);
+            assert_eq!(caps.download_mode, if audio { DownloadMode::Plugin } else { DownloadMode::Legacy });
+        }
+    }
+    let mobile = PluginCapabilities::new(false, true, true);
+    assert!(!mobile.updates && !mobile.audio_sources);
+    assert_eq!(mobile.download_mode, DownloadMode::Unavailable);
+    let temp = Temp::new();
+    let mut repo = local_repo(&temp);
+    let runtime = repo.snapshot()["runtime"].clone();
+    assert_eq!(runtime["pluginCapabilities"], json!(CAPABILITIES));
+    assert_eq!(runtime["pluginMediaAndUpdates"], CAPABILITIES.audio_sources);
+
+    let mut theme: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../examples/plugins/harbor/manifest.json"
+    )).unwrap();
+    let initial = repo.inspect(&harbor_archive(&temp, &theme)).unwrap();
+    repo.install(repo.state.revision, initial["ticket"].as_str().unwrap()).unwrap();
+    // Reimporting the installed digest still works without updates.
+    repo.inspect(&harbor_archive(&temp, &theme)).unwrap();
+    let revision = repo.state.revision;
+    theme["version"] = json!("2.0.0");
+    let preview = repo.inspect(&harbor_archive(&temp, &theme));
+    assert_eq!(repo.state.revision, revision);
+    if CAPABILITIES.updates {
+        let ticket = preview.unwrap()["ticket"].as_str().unwrap().to_owned();
+        repo.install(revision, &ticket).unwrap();
+        assert!(repo.state.packages[0].candidate.is_some());
+        theme["version"] = json!("0.1.0");
+        assert_eq!(repo.inspect(&harbor_archive(&temp, &theme)).unwrap_err().code, "VERSION_CONFLICT");
+    } else {
+        assert_eq!(preview.unwrap_err().code, "INCOMPATIBLE");
+        assert!(repo.state.packages[0].candidate.is_none());
+    }
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+#[test]
 fn bundled_bilibili_uses_the_archive_digest_and_requires_explicit_installation() {
     use super::commands::Request;
     let temp = Temp::new();
     let mut repo = local_repo(&temp);
     let id = BUNDLED_BILIBILI_ID;
-    if !super::plugin_media_and_updates_available() {
+    if !super::CAPABILITIES.audio_sources {
         assert!(repo.snapshot()["runtime"]["bundledBilibiliPackage"].is_null());
         assert_eq!(
             Request::InspectBundledBilibili
@@ -839,6 +883,63 @@ fn coexistence_activation_refuses_legacy_without_losing_installed_versions() {
 }
 
 #[test]
+fn playback_slots_survive_other_packages_and_sibling_selection_changes() {
+    use super::commands::Request;
+    let temp = Temp::new();
+    let mut repo = local_repo(&temp);
+    let digest = install_local(&mut repo, &example("coexistence-minimal"));
+    approve(&mut repo, &digest);
+    let id = repo.state.packages[0].id.clone();
+    let other = install_local(&mut repo, &example("skin-minimal"));
+    let other_id = repo.state.packages[1].id.clone();
+    let mut desired = json!({
+        "schemaVersion": 2, "skin": null, "preset": null,
+        "effect": {"packageId": id, "kind":"effect", "id":"glow"},
+        "lyrics": {"packageId": id, "kind":"lyrics", "id":"fade"},
+        "enabled": {"skin":true,"effect":true,"lyrics":true}
+    });
+    repo.select(repo.state.revision, desired.clone()).unwrap();
+    let open = |repo: &mut super::repository::Repository, slot: &str| {
+        let request: Request = serde_json::from_value(json!({
+            "op":"begin", "revision":repo.state.revision, "id":id,
+            "digest":digest, "trial":false, "slot":slot
+        })).unwrap();
+        request.execute(repo)
+    };
+    let effect = open(&mut repo, "effect").unwrap();
+    let lyrics = open(&mut repo, "lyrics").unwrap();
+    let epochs = repo.snapshot()["runtime"]["playbackEpochs"].clone();
+    assert!(epochs["effect"].is_number() && epochs["lyrics"].is_number());
+    approve(&mut repo, &other);
+    repo.toggle(repo.state.revision, &other_id, false).unwrap();
+    repo.remove(repo.state.revision, &other_id).unwrap();
+    assert_eq!(repo.snapshot()["runtime"]["playbackEpochs"], epochs);
+    assert_eq!(repo.snapshot()["runtime"]["instances"], 2);
+
+    desired["enabled"]["lyrics"] = json!(false);
+    let db = rusqlite::Connection::open(temp.0.join("repo/state.sqlite")).unwrap();
+    db.execute_batch("CREATE TRIGGER reject_selection BEFORE UPDATE ON state
+        BEGIN SELECT RAISE(ABORT, 'simulated write failure'); END;").unwrap();
+    assert!(repo.select(repo.state.revision, desired.clone()).is_err());
+    assert_eq!(repo.snapshot()["runtime"]["instances"], 2);
+    assert_eq!(repo.snapshot()["runtime"]["playbackEpochs"], epochs);
+    db.execute_batch("DROP TRIGGER reject_selection").unwrap();
+    repo.select(repo.state.revision, desired.clone()).unwrap();
+    let snapshot = repo.snapshot();
+    assert_eq!(snapshot["runtime"]["instances"], 1);
+    assert_eq!(snapshot["runtime"]["playbackEpochs"]["effect"], epochs["effect"]);
+    assert_ne!(snapshot["runtime"]["playbackEpochs"]["lyrics"], epochs["lyrics"]);
+    assert!(open(&mut repo, "lyrics").is_err());
+    assert!(repo.healthy(repo.state.revision, lyrics["instance"].as_str().unwrap()).is_err());
+    repo.preset(repo.state.revision, &id, &digest, json!({}), desired).unwrap();
+    repo.healthy(repo.state.revision, effect["instance"].as_str().unwrap()).unwrap();
+    assert!(repo.state.recovery.is_some());
+    repo.safe(repo.state.revision, true).unwrap();
+    assert_eq!(repo.snapshot()["runtime"]["instances"], 0);
+    assert!(repo.state.recovery.is_none());
+}
+
+#[test]
 fn coexistence_runtime_fault_releases_only_failed_instance_until_quarantine() {
  let t=Temp::new();let mut r=local_repo(&t);let d=install_local(&mut r,&example("coexistence-minimal"));approve(&mut r,&d);let id=r.state.packages[0].id.clone();
  let a=r.begin_coexistent(r.state.revision,&id,&d,false).unwrap();let _b=r.begin_coexistent(r.state.revision,&id,&d,false).unwrap();let generation=r.state.generation;
@@ -936,7 +1037,7 @@ fn static_theme_integrity_is_checked_on_selection_and_image_read() {
 #[test]
 #[cfg(all(
     any(target_os = "macos", target_os = "windows"),
-    any(debug_assertions, feature = "plugin-release-candidate")
+    any(debug_assertions, feature = "plugin-updates")
 ))]
 fn snapshots_filter_tampered_theme_metadata_before_quarantining_current_version() {
     use super::repository::Repository;
@@ -992,7 +1093,7 @@ fn snapshots_filter_tampered_theme_metadata_before_quarantining_current_version(
 #[test]
 #[cfg(all(
     any(target_os = "macos", target_os = "windows"),
-    not(any(debug_assertions, feature = "plugin-release-candidate"))
+    not(any(debug_assertions, feature = "plugin-audio"))
 ))]
 fn stored_mixed_package_keeps_its_theme_when_media_is_unavailable() {
     use super::repository::Repository;

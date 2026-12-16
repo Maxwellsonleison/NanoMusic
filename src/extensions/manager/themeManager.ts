@@ -50,6 +50,11 @@ export type PackageEntry = {
   quarantined: boolean;
   lastError: string | null;
 };
+export type PluginCapabilities = {
+  updates: boolean;
+  audioSources: boolean;
+  downloadMode: "legacy" | "plugin" | "unavailable";
+};
 export type ManagerSnapshot = {
   state: {
     schemaVersion: 1;
@@ -64,8 +69,37 @@ export type ManagerSnapshot = {
   };
   reports: Record<string, InspectedThemePackage>;
   readOnly: boolean;
-  runtime?: { instances: number; staging: number; updating?: string[]; deferredRecovery?: string[]; stopping?: string[]; pluginMediaAndUpdates?: boolean; bundledBilibiliPackage?: string | null };
+  runtime?: {
+    instances: number;
+    staging: number;
+    playbackEpochs?: Partial<Record<"effect" | "lyrics", number>>;
+    updating?: string[];
+    deferredRecovery?: string[];
+    stopping?: string[];
+    pluginCapabilities?: PluginCapabilities;
+    pluginMediaAndUpdates?: boolean;
+    bundledBilibiliPackage?: string | null;
+  };
 };
+
+export function pluginCapabilities(snapshot: ManagerSnapshot): PluginCapabilities {
+  const runtime = snapshot.runtime;
+  if (runtime?.pluginCapabilities) return runtime.pluginCapabilities;
+  // Compatibility with snapshots from hosts predating independent capabilities.
+  const combined = runtime?.pluginMediaAndUpdates;
+  return {
+    updates: combined === true,
+    audioSources: combined === true,
+    downloadMode: combined === true ? "plugin" : combined === false ? "legacy" : "unavailable",
+  };
+}
+
+export function playbackSessionKey(snapshot: ManagerSnapshot, ref: ThemeRef | null, version?: Version) {
+  if (!ref || !version || (ref.kind !== "effect" && ref.kind !== "lyrics")) return null;
+  const epochs = snapshot.runtime?.playbackEpochs;
+  const epoch = epochs ? epochs[ref.kind] ?? 0 : snapshot.state.generation;
+  return JSON.stringify([ref.packageId, ref.kind, ref.id, version.digest, version.settings, version.grants, epoch]);
+}
 export const emptySnapshot = (): ManagerSnapshot => ({
   state: {
     schemaVersion: 1,
@@ -183,15 +217,35 @@ export class ThemeManager {
     );
   }
   async sourceRequest<T>(op: "sourceSearch" | "sourceFetch" | "sourceApply" | "sourceCancel", values: Record<string, unknown>): Promise<T> {
-    try {
+    if (op !== "sourceSearch" && op !== "sourceFetch") {
       return await this.transport({ op, ...values }) as T;
-    } finally {
-      if (op === "sourceSearch" || op === "sourceFetch") {
-        await this.mutate("snapshot").catch(() => undefined);
-      }
     }
+    let result: T;
+    try {
+      result = await this.transport({ op, ...values }) as T;
+    } catch (error) {
+      await this.refreshSources().catch(() => undefined);
+      throw error;
+    }
+    // The caller checks its original digest and epoch against this fresh state
+    // before it can display a result. Fail closed if authority cannot be read.
+    await this.refreshSources();
+    return result;
+  }
+  async refreshSources() {
+    const before = this.snapshot;
+    const legacy = !before.runtime?.pluginCapabilities && before.runtime?.pluginMediaAndUpdates !== undefined;
+    const value = await this.transport({ op: legacy ? "snapshot" : "sourceSnapshot" }) as ManagerSnapshot;
+    // A stop-completed event can supersede this read without changing revision.
+    if (before !== this.snapshot && value?.state?.revision <= this.snapshot.state.revision)
+      return this.snapshot;
+    return this.accept(value);
   }
   mutate(op: string, values: Record<string, unknown> = {}) {
+    // Rust owns the package lock and publishes the maintenance epoch before
+    // waiting for workers. Do not hold the UI queue for the lifetime of that
+    // wait. The reviewed revision is still checked at the native boundary.
+    if (op === "pluginUpdate") return this.#chain.then(() => this.request(op, values));
     return this.run(() => this.request(op, values));
   }
   async mutateAtRevision(op: string, revision: number, values: Record<string, unknown>) {
@@ -199,7 +253,7 @@ export class ThemeManager {
       return await this.mutate(op, { ...values, revision });
     } catch (error) {
       if (typeof error === "object" && error !== null && "code" in error && error.code === "REVISION_CONFLICT") {
-        await this.mutate("snapshot").catch(() => undefined);
+        await this.refreshSources().catch(() => undefined);
       }
       throw error;
     }
@@ -394,7 +448,7 @@ export class ThemeManager {
       })) as { instance: string; revision: number };
       this.snapshot = {
         ...this.snapshot,
-        state: { ...this.snapshot.state, revision: opened.revision },
+        state: { ...this.snapshot.state, revision: Math.max(this.snapshot.state.revision, opened.revision) },
       };
       this.notify();
       const session = new ThemeSession(
@@ -468,7 +522,7 @@ export class ThemeManager {
     await this.mutate("preset", { id, digest, settings: values, desired });
     await writePreference("themeSelection.v2", desired);
   }
-  async open(id: string, digest: string) {
+  async open(id: string, digest: string, slot?: "effect" | "lyrics") {
     if (!this.package(digest).coexistence)
       throw new Error("INCOMPATIBLE: legacy format cannot activate");
     return this.run(async () => {
@@ -478,10 +532,11 @@ export class ThemeManager {
         id,
         digest,
         trial: false,
+        ...(slot && this.snapshot.runtime?.playbackEpochs ? { slot } : {}),
       })) as { instance: string; revision: number; settings: ThemeSettings };
       this.snapshot = {
         ...this.snapshot,
-        state: { ...this.snapshot.state, revision: result.revision },
+        state: { ...this.snapshot.state, revision: Math.max(this.snapshot.state.revision, result.revision) },
       };
       this.notify();
       const p = this.snapshot.state.packages.find((p) => p.id === id)!,
