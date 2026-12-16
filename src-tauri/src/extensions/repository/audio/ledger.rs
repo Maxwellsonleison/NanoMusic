@@ -684,7 +684,27 @@ pub(crate) fn task(db: &Connection, id: &str) -> Result<Task> {
     Ok(task)
 }
 
-pub(crate) fn list(db: &Connection, offset: u32) -> Result<Value> {
+pub(super) fn visit_unfinished(
+    db: &Connection,
+    package: &str,
+    mut visit: impl FnMut(Task),
+) -> Result<()> {
+    let mut query = db.prepare(&format!(
+        "SELECT {TASK_COLUMNS} FROM audio_tasks WHERE package_id=?1
+         AND state IN ('queued','preparing','transferring','stopping','paused')
+         ORDER BY rowid"
+    )).map_err(storage)?;
+    for row in query.query_map([package], task_row).map_err(storage)? {
+        visit(decode(row.map_err(storage)?)?);
+    }
+    Ok(())
+}
+
+pub(super) fn list(
+    db: &Connection,
+    offset: u32,
+    mut compatibility: impl FnMut(&Task) -> Option<super::Compatibility>,
+) -> Result<Value> {
     let mut query = db
         .prepare(&format!(
             "SELECT {TASK_COLUMNS} FROM audio_tasks ORDER BY rowid DESC LIMIT 64 OFFSET ?1"
@@ -696,6 +716,7 @@ pub(crate) fn list(db: &Connection, offset: u32) -> Result<Value> {
         let task = decode(row.map_err(storage)?)?;
         visible.push(serde_json::json!({
             "id": task.spec.id, "operationId": task.spec.operation_id, "packageId": task.spec.package_id,
+            "sourceId": task.spec.source_id, "compatibility": compatibility(&task),
             "replacementFor": task.spec.replacement_for,
             "discardable": task.publication.is_none() && (task.state == State::Paused
                 || task.reason.as_deref() == Some("DISCARD_BLOCKED")),

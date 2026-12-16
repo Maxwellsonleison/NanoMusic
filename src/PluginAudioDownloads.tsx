@@ -1,25 +1,22 @@
-import { invoke } from "@tauri-apps/api/core";
+import type { Item, Task, Review, ContinueResult } from "./extensions/manager/pluginClient";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { listenForPluginQueryExpiry, pluginSourceScope, queryHasCurrentScope, themeManager, type PluginQuery } from "./extensions/manager/themeManager";
+import { usePluginQuery, queryHasCurrentScope } from "./extensions/manager/usePluginQuery";
+import { sourceCatalog, pluginSourceScope, themeManager, type PluginQuery } from "./extensions/manager/themeManager";
 import limits from "./extensions/contracts/plugin-api2-limits.json";
 
-type Quality = { id: string; label: string; format: string };
-type Item = { id: string; title: string; artist: string; qualities: Quality[] };
-type Review = { proof: string; directory: string; items: { title: string; artist: string; quality: Quality }[] };
-type Task = { id: string; title: string; quality: Quality; state: string; reason?: string; downloaded: number; total?: number; savedPath?: string; replacementFor?: string | null; discardable?: boolean; packageId?: string; sourceMissing?: boolean };
-type ContinueResult = { id: string; accepted: boolean; error?: { code: string; message: string } };
+const request = themeManager.plugins.request;
 
 function needsRecovery(task: Task) {
-  return !task.sourceMissing && task.state === "paused" && ["RESTART_REQUIRED", "INCOMPATIBLE"].includes(task.reason ?? "");
+  if (task.sourceMissing || task.state !== "paused" || task.reason === "PUBLICATION_PENDING") return false;
+  if (task.compatibility) return task.compatibility === "reparse";
+  return ["RESTART_REQUIRED", "INCOMPATIBLE"].includes(task.reason ?? "");
 }
 
 function canContinue(task: Task) {
-  return task.state === "paused" && task.reason !== "RESTART_REQUIRED"
-    && (!task.sourceMissing || task.reason === "PUBLICATION_PENDING");
-}
-
-function request<T>(op: string, values: Record<string, unknown> = {}) {
-  return invoke<T>("theme_repository", { request: { op, ...values } });
+  if (task.state !== "paused") return false;
+  if (task.reason === "PUBLICATION_PENDING") return true;
+  return !task.sourceMissing && task.compatibility !== "missingSource" && task.compatibility !== "reparse"
+    && task.reason !== "RESTART_REQUIRED";
 }
 
 function messageOf(error: unknown) {
@@ -29,14 +26,7 @@ function messageOf(error: unknown) {
 export default function PluginAudioDownloads({ language, onOpenPlugins }: { language: string; onOpenPlugins: () => void }) {
   const t = (zh: string, en: string) => language === "en" ? en : zh;
   const snapshot = useSyncExternalStore(themeManager.subscribe, () => themeManager.snapshot);
-  const sources = snapshot.state.safeMode || snapshot.readOnly ? [] : snapshot.state.packages.flatMap(entry => {
-    if (!entry.enabled || entry.sourceRetry || entry.quarantined || !entry.current) return [];
-    return (snapshot.reports[entry.current]?.plugin?.contributions ?? []).flatMap(source =>
-      source.type === "source.download" ? [{
-        key: `${entry.id}/${source.id}`, package: entry.id, id: source.id,
-        name: source.name[language] ?? source.name.en ?? Object.values(source.name)[0] ?? source.id,
-      }] : []);
-  });
+  const sources = sourceCatalog(snapshot, "source.download", language);
   const [sourceKey, setSourceKey] = useState("");
   const source = sources.find(entry => entry.key === sourceKey);
   const [input, setInput] = useState("");
@@ -57,24 +47,16 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
   const [notice, setNotice] = useState("");
   const [imported, setImported] = useState<Set<string>>(new Set());
   const importOperations = useRef(new Map<string, string>());
-  const query = useRef<PluginQuery | undefined>(undefined);
-  const cancellation = useRef<Promise<void>>(Promise.resolve());
-  const revision = useRef(0);
+  const { query, cancel, begin } = usePluginQuery("audioCancel", () => {
+    clear();
+    setNotice(t("解析结果已过期，请重新解析。", "These results have expired. Resolve the link again."));
+  });
   const installed = new Set(snapshot.state.packages.filter(entry => entry.api2).map(entry => entry.id));
   const taskRows = tasks.map(task => ({ ...task, sourceMissing: !!task.packageId && !installed.has(task.packageId) }));
   const selected = Object.entries(choices).map(([itemId, qualityId]) => ({ itemId, qualityId }));
   const selectionLocked = busy || Boolean(review);
   const selectedTasks = taskRows.filter(task => checkedTasks.has(task.id) && canContinue(task));
 
-  function cancel() {
-    revision.current += 1;
-    const current = query.current;
-    query.current = undefined;
-    if (current) cancellation.current = request<void>("audioCancel", { query: current.id }).catch(() => undefined);
-    return cancellation.current;
-  }
-
-  useEffect(() => () => { void cancel(); }, []);
   useEffect(() => {
     if (query.current && !queryHasCurrentScope(query.current)) {
       clear();
@@ -87,7 +69,7 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
     let timer: number | undefined;
     const poll = async () => {
       try {
-        const next = await request<Task[]>("audioTasks", { offset });
+        const next = await request("audioTasks", { offset });
         if (!closed) setTasks(next);
       } catch (error) {
         if (!closed) setNotice(messageOf(error));
@@ -109,16 +91,8 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
     return stopped;
   }
 
-  useEffect(() => listenForPluginQueryExpiry(token => {
-    if (query.current?.id !== token) return;
-    query.current = undefined;
-    clear();
-    setNotice(language === "en" ? "These results have expired. Resolve the link again." : "解析结果已过期，请重新解析。");
-  }), [language]);
-
   async function perform(work: (current: () => boolean) => Promise<void>, activeQuery?: PluginQuery) {
-    const id = ++revision.current;
-    const current = () => revision.current === id && (!activeQuery || queryHasCurrentScope(activeQuery));
+    const { current, latest } = begin(activeQuery);
     setBusy(true);
     setNotice("");
     try {
@@ -127,7 +101,7 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
       if (current()) setNotice(messageOf(error));
       void themeManager.refreshSources().catch(() => undefined);
     } finally {
-      if (revision.current === id) setBusy(false);
+      if (latest()) setBusy(false);
     }
   }
 
@@ -141,12 +115,10 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
       if (!current()) return;
       query.current = active;
       const token = active.id;
-      const op = more ? "audioNext" : recovery ? "audioRecover" : "audioResolve";
-      const args = more ? { query: token } : recovery
-        ? { query: token, id: recovery.id, input }
-        : { query: token, package: source?.package, source: source?.id, input };
-      const result = await request<{ items: Item[]; hasMore: boolean }>(op, args);
-      await themeManager.refreshSources();
+      if (!more && !recovery && !source) return;
+      const result = more ? await request("audioNext", { query: token })
+        : recovery ? await request("audioRecover", { query: token, id: recovery.id, input })
+        : await request("audioResolve", { query: token, package: packageId, source: source!.id, input });
       if (current()) {
         setItems(result.items);
         setHasMore(result.hasMore);
@@ -162,7 +134,7 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
     if (!active || !queryHasCurrentScope(active)) return;
     return perform(async current => {
       try {
-        const plan = await request<Review>("audioPropose", { query: active.id, selections: selected, english: language === "en" });
+        const plan = await request("audioPropose", { query: active.id, selections: selected, english: language === "en" });
         if (current()) setReview({ ...plan, operationId: crypto.randomUUID() });
       } catch (error) {
         if (!error || typeof error !== "object" || !("code" in error) || error.code !== "UNSUPPORTED_DOWNLOAD_VOLUME") throw error;
@@ -178,7 +150,7 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
     return perform(async current => {
       let ids: string[];
       try {
-        ids = await request<string[]>("audioConfirm", { operationId: review.operationId, proof: review.proof });
+        ids = await request("audioConfirm", { operationId: review.operationId, proof: review.proof });
       } catch (error) {
         if (!current()) return;
         const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
@@ -214,7 +186,7 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
     const active = query.current;
     if (!review || !active || !queryHasCurrentScope(active)) return;
     return perform(async current => {
-      await request<void>("audioDismissReview", { proof: review.proof });
+      await request("audioDismissReview", { proof: review.proof });
       if (current()) setReview(undefined);
     }, active);
   }
@@ -229,7 +201,7 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
 
   function continueSelected() {
     return perform(async current => {
-      const results = await request<ContinueResult[]>("audioContinueBatch", { ids: selectedTasks.map(task => task.id) });
+      const results = await request("audioContinueBatch", { ids: selectedTasks.map(task => task.id) });
       if (current()) {
         setContinueResults(results);
         setCheckedTasks(new Set());
@@ -400,8 +372,13 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
         <strong>{task.title}</strong><p>{status[task.state] ?? task.state} · {task.quality.label}
           {task.replacementFor && ` · ${t("重新确认的下载", "Reconfirmed download")}`}
           {task.total ? ` · ${Math.floor(100 * task.downloaded / task.total)}%` : ""}
+          {!task.sourceMissing && task.compatibility === "missingSource" &&
+            ` · ${t("当前版本已移除原来源，请另行发起下载", "Source removed in this version. Start a new download")} (${task.sourceId})`}
           {task.sourceMissing && task.state !== "completed" && ` · ${t("来源已卸载", "Source uninstalled")}`}
-          {task.reason && ` · ${reason[task.reason] ?? task.reason}`}</p></div>
+          {task.reason && !(task.reason === "INCOMPATIBLE" && (task.sourceMissing || task.compatibility)) &&
+            ` · ${reason[task.reason] ?? task.reason}`}
+          {task.compatibility === "reparse" && !task.sourceMissing && task.reason !== "RESTART_REQUIRED" &&
+            ` · ${t("需重新解析并确认", "Resolve again and confirm")}`}</p></div>
         {["queued", "preparing", "transferring"].includes(task.state) && <button className="secondary-button" disabled={busy}
           onClick={() => void perform(() => request("audioPause", { id: task.id }))}>{t("暂停", "Pause")}</button>}
         {canContinue(task) && <button className="secondary-button" disabled={busy}

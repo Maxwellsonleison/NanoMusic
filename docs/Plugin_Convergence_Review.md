@@ -17,7 +17,7 @@
 | 仅 `plugin-audio` | 关闭 | 开启 | 插件音频 |
 | Debug 或 `plugin-release-candidate` | 开启 | 开启 | 插件音频 |
 
-回归入口包括 [前端隔离用例](../tests/extensions/pluginIsolation.test.ts)、[原生仓库测试](../src-tauri/src/extensions/tests.rs)、[升级与恢复测试](../src-tauri/src/extensions/repository/updates/tests.rs)、[浏览器与真实仓库共存测试](../scripts/extensions/theme-coexistence-regression.mjs) 和 [生产前端模拟 IPC 测试](../scripts/extensions/plugin-release-ui-regression.mjs)。下文第四、五项的完整任务影响预览和审核修订隔离仍待实施。
+回归入口包括 [前端隔离用例](../tests/extensions/pluginIsolation.test.ts)、[原生仓库测试](../src-tauri/src/extensions/tests.rs)、[升级与恢复测试](../src-tauri/src/extensions/repository/updates/tests.rs)、[浏览器与真实仓库共存测试](../scripts/extensions/theme-coexistence-regression.mjs) 和 [生产前端模拟 IPC 测试](../scripts/extensions/plugin-release-ui-regression.mjs)。下文第四、五项的进展见 P1 实施记录。
 
 ### 本轮回归结果
 
@@ -32,6 +32,35 @@ Windows 本机使用仓库已有的 MSVC 工具链和 Windows SDK。各套用例
 | SDK 与界面 | SDK 8 项通过。Chrome 连接真实 Rust 仓库共存检查 132 项通过。生产前端模拟 IPC 的 Windows 与 macOS 分支各 4 组通过 |
 
 这些结果不覆盖实时第三方服务、正式签名分发包或 macOS 原生窗口。共存检查中的外部视频使用浏览器媒体元素，原生网页会话与 Scene 预览响应使用模拟数据。
+
+## P1 实施记录
+
+2026-12-17 · 基于 P0 提交 `1dd86f5`。公开清单、作者 SDK、仓库 v1、下载账本和桌面功能开关保持不变。
+
+### 升级前审核
+
+- [原生审核](../src-tauri/src/extensions/repository/updates.rs) 和 [管理页](../src/extensions/manager/PluginUpdateReview.tsx) 对所有候选版本提供预览。页面展示设置迁移、联网和媒体范围增减、已选主题回退以及任务影响。拒绝更新或放弃候选不会让旧版进入维护。
+- [任务检查](../src-tauri/src/extensions/repository/audio/compatibility.rs) 按包扫描全部未完成任务，不受下载页 64 条分页限制。预览不启动来源、不访问远端或下载目录。目录、授权、临时文件和远端校验信息在实际继续时复核。只需本地保存的任务不依赖插件，目录变更导致需要重新确认的任务仍可重新解析。
+- 来源 ID 消失时保留进度和记录，禁止继续和重新解析。原来源仍在但数据或格式不兼容时，用户可重新解析同一媒体并确认替代任务。切换版本后不自动续传，原有 `Published` 发布边界和失败恢复规则保持不变。
+- 桌面内部命令 `pluginUpdateSettings` 保留原配置字段，增加 `reviewId`、`tasks` 和 `removedSkin`。`pluginUpdate` 要求一并提交 `reviewId`。宿主在撤销权限前复核仓库修订、当前版本和候选摘要、已存配置和授权、来源状态、本包选中主题、任务身份与分类。摘要不替代权限校验。若只有无关修订并发写入，页面重新读取影响，相同则保留选择并要求用户再次确认。影响变化则重新审核。两种情况都不会自动重放授权。
+
+### 状态与职责
+
+- [快照](../src/extensions/manager/pluginSnapshot.ts) 用宿主会话标识与单调序号处理同修订事件和命令回执。无序号的旧快照保留修订号检查。显示就绪状态由渲染端维护，旧 `effective` 命令仍可应答，不写入仓库。用户选择以仓库 `desired` 为准，停止写入偏好镜像，保留历史备份和独立的主背景偏好。
+- [宿主客户端](../src/extensions/manager/pluginClient.ts)、[查询生命周期](../src/extensions/manager/usePluginQuery.ts) 和 [格式 2 会话](../src/extensions/manager/legacySessions.ts) 独立于 ThemeManager。歌词与下载共用来源筛选、取消、过期和迟到结果检查。混合包来源等待重试时仍可单独使用完整的静态主题。
+
+### P1 回归结果
+
+Windows 本机验证通过，以下套件有重叠，分别计数。
+
+| 范围 | 结果 |
+| --- | --- |
+| 前端构建与契约 | `npm run build`、`npm run theme:contracts:check` 通过。使用[固定九包基准集](Windows_Scene_Fidelity_2026-12-01.md)运行前端测试 931 项通过，单跑扩展测试 150 项通过 |
+| 原生与 SDK | Rust 常规库测试 131 项通过，扩展离线测试 88 项通过，独立 Worker 6 项通过，SDK 8 项通过 |
+| 能力组合 | 关闭应用包测试配置的 debug assertions，普通、仅升级、仅音频、候选组合分别通过 63、67、62、67 项。仅升级配置额外通过 4 项含真实 Worker 的验证 |
+| 界面与共存 | 生产前端在 Chromium 模拟 IPC 下验证 Windows 和 macOS 各 4 组。Chrome 连接真实 Rust 仓库完成 132 项共存检查 |
+
+专项覆盖同修订乱序回执、无关写入与提交冲突、设置冲突值校验、授权失效、超过一页的任务、来源改名、目标目录变更、选中主题移除、发布失败恢复及降级重开。实时外部服务、原生 macOS 窗口和签名分发包未验证。浏览器共存用例中的外部视频使用浏览器媒体元素，网页会话和 Scene 预览响应使用模拟数据。
 
 ## 原始评审
 

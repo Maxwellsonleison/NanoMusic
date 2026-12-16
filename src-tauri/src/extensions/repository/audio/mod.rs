@@ -1,5 +1,8 @@
 //! Host-owned audio discovery, confirmation, and persistent task records.
 pub(crate) mod driver;
+mod compatibility;
+use compatibility::Compatibility;
+pub(super) use compatibility::TaskImpact;
 mod file;
 pub(super) mod ledger;
 
@@ -72,6 +75,10 @@ pub struct Selection {
     quality_id: String,
 }
 
+fn missing_source() -> crate::extensions::package::ThemeFault {
+    fault("INCOMPATIBLE", "source", "当前版本已移除原音频来源，请另行发起下载")
+}
+
 fn cancelled() -> super::super::package::ThemeFault {
     fault("CANCELLED", "audio", "音频解析已失效，请重新解析")
 }
@@ -108,22 +115,12 @@ impl Repository {
         {
             return Err(worker_fault(Fault::PermissionDenied));
         }
-        if !valid_source_data(&spec.item.source_data) {
-            return Err(fault("INCOMPATIBLE", "task", "旧任务的定位数据不符合当前契约，请重新解析"));
-        }
-        if !manifest
-            .audio(&spec.source_id)
-            .is_some_and(|(version, readable, formats)| {
-                (spec.source_data_version == version
-                    || readable.contains(&spec.source_data_version))
-                    && formats.contains(&spec.item.quality.format)
-            })
-        {
-            return Err(fault(
-                "INCOMPATIBLE",
-                "task",
-                "当前来源不支持旧定位数据或音质，请重新解析",
-            ));
+        match Compatibility::source(spec, &manifest) {
+            Compatibility::MissingSource => return Err(missing_source()),
+            Compatibility::Reparse => return Err(fault(
+                "INCOMPATIBLE", "task", "当前来源不支持旧定位数据或音质，请重新解析",
+            )),
+            Compatibility::Continue => {}
         }
         Ok((authority, manifest))
     }
@@ -160,12 +157,15 @@ impl Repository {
 
     fn audio_replacement_target(&self, id: &str) -> Result<ledger::Task> {
         let task = ledger::task(&self.db, id)?;
-        if task.state != ledger::State::Paused
-            || !matches!(
-                task.reason.as_deref(),
-                Some("INCOMPATIBLE" | "RESTART_REQUIRED")
-            )
-        {
+        if task.state != ledger::State::Paused || !task.needs_source() {
+            return Err(fault("INVALID_REFERENCE", "task", "此任务当前无需重新解析"));
+        }
+        let manifest = self.task_manifest(&task.spec.package_id).ok_or_else(cancelled)?;
+        let compatibility = Compatibility::task(&task, &manifest);
+        if compatibility == Compatibility::MissingSource {
+            return Err(missing_source());
+        }
+        if compatibility != Compatibility::Reparse && task.reason.as_deref() != Some("INCOMPATIBLE") {
             return Err(fault("INVALID_REFERENCE", "task", "此任务当前无需重新解析"));
         }
         Ok(task)
@@ -502,7 +502,16 @@ impl Repository {
         if self.read_only {
             return Err(fault("INCOMPATIBLE", "tasks", "下载账本不可读取"));
         }
-        ledger::list(&self.db, offset)
+        let mut manifests = std::collections::HashMap::new();
+        ledger::list(&self.db, offset, |task| {
+            if task.state != ledger::State::Paused || !task.needs_source() {
+                return None;
+            }
+            let package = &task.spec.package_id;
+            let manifest = manifests.entry(package.clone())
+                .or_insert_with(|| self.task_manifest(package)).as_ref()?;
+            Some(Compatibility::task(task, manifest))
+        })
     }
 }
 

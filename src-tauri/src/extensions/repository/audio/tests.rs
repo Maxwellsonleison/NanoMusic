@@ -97,7 +97,7 @@ fn confirmation_consumption_and_all_tasks_share_the_transaction() {
     )
     .unwrap();
     assert!(confirm(&mut db, "batch", &proof, |_| true).is_err());
-    assert_eq!(list(&db, 0).unwrap(), json!([]));
+    assert_eq!(list(&db, 0, |_| None).unwrap(), json!([]));
     db.execute_batch("DROP TRIGGER reject_second").unwrap();
     let denied = confirm(&mut db, "batch", &proof, |_| false).unwrap_err();
     assert_eq!(denied.code, "CANCELLED");
@@ -123,7 +123,7 @@ fn confirmation_consumption_and_all_tasks_share_the_transaction() {
             .code,
         "REVIEW_EXPIRED"
     );
-    assert_eq!(list(&db, 0).unwrap().as_array().unwrap().len(), 2);
+    assert_eq!(list(&db, 0, |_| None).unwrap().as_array().unwrap().len(), 2);
 }
 
 #[test]
@@ -139,7 +139,7 @@ fn invalid_reviews_never_create_tasks_and_can_be_replaced() {
     let expired = propose(&db, &plan).unwrap();
     db.execute("UPDATE audio_confirmations SET expires=0 WHERE proof=?1", [&expired]).unwrap();
     assert_eq!(confirm(&mut db, "expired", &expired, |_| true).unwrap_err().code, "REVIEW_EXPIRED");
-    assert_eq!(list(&db, 0).unwrap(), json!([]));
+    assert_eq!(list(&db, 0, |_| None).unwrap(), json!([]));
 
     let changed = propose(&db, &plan).unwrap();
     fs::rename(&target, &original).unwrap();
@@ -148,7 +148,7 @@ fn invalid_reviews_never_create_tasks_and_can_be_replaced() {
     fs::remove_dir(&target).unwrap();
     fs::rename(&original, &target).unwrap();
     assert_eq!(confirm(&mut db, "changed", &changed, |_| true).unwrap_err().code, "REVIEW_EXPIRED");
-    assert_eq!(list(&db, 0).unwrap(), json!([]));
+    assert_eq!(list(&db, 0, |_| None).unwrap(), json!([]));
 
     let current = propose(&db, &plan).unwrap();
     fs::rename(&target, &original).unwrap();
@@ -212,7 +212,7 @@ fn discard_recovers_a_staged_file_and_preserves_confirm_receipts_and_output() {
         assert_eq!(fs::read(&output).unwrap(), b"user-owned output");
     }
     assert!(prepare_discard(&db, &ids[0]).unwrap().is_none());
-    assert_eq!(list(&db, 0).unwrap().as_array().unwrap().len(), 1);
+    assert_eq!(list(&db, 0, |_| None).unwrap().as_array().unwrap().len(), 1);
     assert_eq!(
         confirm(&mut db, "discard-test", &proof, |_| panic!(
             "discard must retain the receipt"
@@ -272,7 +272,7 @@ fn discard_preserves_changed_files_and_can_remove_only_the_record() {
     );
     forget_discard(&mut db, &id).unwrap();
     assert_eq!(fs::read(&part).unwrap(), b"changed payload");
-    assert_eq!(list(&db, 0).unwrap(), json!([]));
+    assert_eq!(list(&db, 0, |_| None).unwrap(), json!([]));
 }
 
 #[test]
@@ -1757,4 +1757,82 @@ async fn live_driver_pauses_real_io_and_resumes_verified_prefix() {
     assert_eq!(task.state, State::Completed, "{:?}", task.reason);
     assert_eq!(task.downloaded, fs::metadata(&output).unwrap().len());
     assert!(!part.exists());
+}
+
+#[test]
+#[cfg(any(debug_assertions, all(feature = "plugin-audio", feature = "plugin-updates")))]
+fn review_checks_every_unfinished_task_and_blocks_stale_authority_before_stop() {
+    let fixture = Fixture::new();
+    let mut repo = Repository::open(&fixture.0.join("repo.sqlite")).unwrap();
+    let mut manifest: Value = serde_json::from_str(include_str!(
+        "../../../../../examples/plugins/audio-demo/manifest.json"
+    )).unwrap();
+    let id = "com.example.audio";
+    manifest["id"] = json!(id);
+    manifest["contributions"][0]["id"] = json!("audio");
+    let install = |repo: &mut Repository, manifest: &Value| fixture.install_package(repo, &[
+        ("manifest.json", &serde_json::to_vec(manifest).unwrap()),
+        ("icon.png", include_bytes!("../../../../../examples/plugins/audio-demo/icon.png")),
+        ("LICENSE.txt", include_bytes!("../../../../../examples/plugins/audio-demo/LICENSE.txt")),
+        ("source.js", include_bytes!("../../../../../examples/plugins/audio-demo/source.js")),
+    ]);
+    install(&mut repo, &manifest);
+    manifest["version"] = json!("2.0.0");
+    manifest["contributions"][0]["dataVersion"] = json!(2);
+    manifest["contributions"][0]["readableDataVersions"] = json!([1]);
+    let candidate = install(&mut repo, &manifest);
+    let revision = repo.state.revision;
+    let preview = |repo: &Repository| repo.preview_update_settings(revision, id, &candidate).unwrap();
+    let add = |repo: &mut Repository, operation: &str, plan: &Confirmation| {
+        let proof = propose(&repo.db, plan).unwrap();
+        confirm(&mut repo.db, operation, &proof, |_| true).unwrap()
+    };
+    let mut plan = fixture.plan(1);
+    plan.source_id = "removed".into();
+    let removed = add(&mut repo, "removed", &plan);
+    repo.db.execute("UPDATE audio_tasks SET state='paused', reason='SOURCE_UPDATING' WHERE id=?1", [&removed[0]]).unwrap();
+    assert_eq!(repo.audio_tasks(0).unwrap()[0]["compatibility"], "missingSource");
+    assert_eq!(repo.audio_replacement_target(&removed[0]).err().unwrap().field, "source");
+    assert_eq!(repo.prepare_audio_recovery(&removed[0], nonce().unwrap(), "input".into()).err().unwrap().code, "INCOMPATIBLE");
+    let stale = preview(&repo);
+    plan.source_id = "audio".into();
+    let paused = add(&mut repo, "unsupported-format", &plan);
+    repo.db.execute("UPDATE audio_tasks SET state='paused', reason='SOURCE_UPDATING' WHERE id=?1", [&paused[0]]).unwrap();
+    assert_eq!(repo.audio_tasks(0).unwrap()[0]["compatibility"], "reparse");
+    assert!(repo.audio_replacement_target(&paused[0]).is_ok());
+    plan.items[0].quality.format = Format::Mp3;
+    plan.source_data_version = 3;
+    add(&mut repo, "unsupported-version", &plan);
+    plan.source_data_version = 1;
+    let excluded = add(&mut repo, "completed", &plan);
+    repo.db.execute("UPDATE audio_tasks SET state='completed' WHERE id=?1", [&excluded[0]]).unwrap();
+    let pending = add(&mut repo, "publish", &plan);
+    repo.db.execute("UPDATE audio_tasks SET state='paused', publication=?1 WHERE id=?2",
+        [r#"{"bytes":3,"hash":"abc"}"#, &pending[0]]).unwrap();
+    assert!(repo.audio_replacement_target(&pending[0]).is_err());
+    let changed = add(&mut repo, "changed-target", &plan);
+    repo.db.execute(
+        "UPDATE audio_tasks SET state='paused', reason='RESTART_REQUIRED', publication=?1 WHERE id=?2",
+        [r#"{"bytes":3,"hash":"abc"}"#, &changed[0]],
+    ).unwrap();
+    assert!(repo.audio_replacement_target(&changed[0]).is_ok());
+    assert_eq!(repo.audio_tasks(0).unwrap()[0]["compatibility"], "reparse");
+    for index in 0..65 {
+        add(&mut repo, &format!("compatible-{index}"), &plan);
+    }
+    let writes = repo.db.total_changes();
+    let review = preview(&repo);
+    assert_eq!(review.tasks.active, 66);
+    assert_eq!(review.tasks.resumable, 65);
+    assert_eq!(review.tasks.reparse, 3);
+    assert_eq!(review.tasks.missing_source, 1);
+    assert!(review.tasks.missing_source_ids.contains("removed"));
+    assert!(!serde_json::to_string(&review).unwrap().contains("sourceData"));
+    let stale = repo.begin_update(revision, id, &candidate, &stale.review_id,
+        vec!["interactive-examples.mdn.mozilla.net".into()], vec![], Default::default());
+    assert_eq!(stale.err().unwrap().code, "REVISION_CONFLICT");
+    assert_eq!(repo.db.total_changes(), writes);
+    assert_eq!(repo.state.revision, revision);
+    assert!(repo.state.plugin_updates.is_empty());
+    assert_eq!(repo.audio_tasks(0).unwrap()[0]["state"], "queued");
 }

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { LocalTrack } from "./BrowseViews";
-import { listenForPluginQueryExpiry, pluginCapabilities, pluginSourceScope, queryHasCurrentScope, themeManager, type PluginQuery } from "./extensions/manager/themeManager";
+import { usePluginQuery, queryHasCurrentScope } from "./extensions/manager/usePluginQuery";
+import { sourceCatalog, pluginSourceScope, themeManager, type PluginQuery } from "./extensions/manager/themeManager";
 import limits from "./extensions/contracts/plugin-api2-limits.json";
 import { useTranslation, type TranslationKey } from "./i18n";
 import { downloadOnlineLyrics, loadDesktopTrackLyrics, searchMoreOnlineLyrics, searchOnlineLyrics, type OnlineLyricCandidate } from "./lib/desktopLibrary";
@@ -42,18 +43,7 @@ export default function LyricMatchDialog({ track, language, onClose, onSaved }: 
 }) {
   const { t } = useTranslation(language);
   const snapshot = useSyncExternalStore(themeManager.subscribe, () => themeManager.snapshot);
-  const sources = snapshot.state.safeMode || snapshot.readOnly ? [] : snapshot.state.packages.flatMap(entry => {
-    if (!entry.enabled || entry.quarantined || entry.sourceRetry || !entry.current) return [];
-    const manifest = snapshot.reports[entry.current]?.plugin;
-    if (!pluginCapabilities(snapshot).audioSources
-      && manifest?.contributions.some(item => item.type === "source.download")) return [];
-    return (manifest?.contributions ?? []).flatMap(item => item.type === "source.lyrics" ? [{
-      key: `${entry.id}/${item.id}`,
-      package: entry.id,
-      id: item.id,
-      name: item.name[language] ?? item.name.en ?? Object.values(item.name)[0] ?? item.id,
-    }] : []);
-  });
+  const sources = sourceCatalog(snapshot, "source.lyrics", language);
   const [sourceKey, setSourceKey] = useState("");
   const source = sources.find(item => item.key === sourceKey);
   const scope = pluginSourceScope(snapshot, source?.package);
@@ -66,40 +56,19 @@ export default function LyricMatchDialog({ track, language, onClose, onSaved }: 
   const [searchedMore, setSearchedMore] = useState(false);
   const [preview, setPreview] = useState<{ id: string; lyrics: LyricLine[] }>();
   const [message, setMessage] = useState("");
-  const query = useRef<PluginQuery | undefined>(undefined);
-  const cancellation = useRef<Promise<void>>(Promise.resolve());
-  const sequence = useRef(0);
-
-  function cancelQuery() {
-    const token = query.current?.id;
-    query.current = undefined;
-    if (token) {
-      cancellation.current = themeManager.sourceRequest<void>("sourceCancel", { query: token }).catch(() => undefined);
-    }
-    return cancellation.current;
-  }
-
-  useEffect(() => () => {
-    sequence.current += 1;
-    cancelQuery();
-  }, []);
+  const { query, cancel, begin } = usePluginQuery("sourceCancel", () => {
+    resetResults();
+    setMessage(t("lyrics.match.expired"));
+  });
 
   function resetResults() {
-    sequence.current += 1;
-    const stopped = cancelQuery();
+    const stopped = cancel();
     setResults([]);
     setPreview(undefined);
     setBusy(undefined);
     setMessage("");
     return stopped;
   }
-
-  useEffect(() => listenForPluginQueryExpiry(token => {
-    if (query.current?.id !== token) return;
-    query.current = undefined;
-    resetResults();
-    setMessage(t("lyrics.match.expired"));
-  }), [t]);
 
   useEffect(() => {
     if (sourceKey && !source) {
@@ -113,8 +82,7 @@ export default function LyricMatchDialog({ track, language, onClose, onSaved }: 
   }, [snapshot, sourceKey, Boolean(source), t]);
 
   async function run(operation: "search" | "preview" | "apply", work: (current: () => boolean) => Promise<void>, activeQuery?: PluginQuery) {
-    const id = ++sequence.current;
-    const current = () => sequence.current === id && (!activeQuery || queryHasCurrentScope(activeQuery));
+    const { current, latest } = begin(activeQuery);
     setBusy(operation);
     setMessage("");
     try {
@@ -126,24 +94,25 @@ export default function LyricMatchDialog({ track, language, onClose, onSaved }: 
         setMessage(key ? t(key) : errorText(error));
       }
     } finally {
-      if (sequence.current === id) setBusy(undefined);
+      if (latest()) setBusy(undefined);
     }
   }
 
   function search() {
-    const active = source && scope && track.nativePath
+    const path = track.nativePath;
+    const active = source && scope && path
       ? { id: crypto.randomUUID(), packageId: source.package, scope } : undefined;
     if (sourceKey && !active) return;
     const stopped = resetResults();
     setSearchedMore(false);
     return run("search", async current => {
       let candidates: Candidate[];
-      if (source && active) {
+      if (source && active && path) {
         await stopped;
         if (!current()) return;
         query.current = active;
-        const response = await themeManager.sourceRequest<Omit<SourceCandidate, "source">[]>("sourceSearch", {
-          query: active.id, package: source.package, source: source.id, path: track.nativePath, artist, title, album,
+        const response = await themeManager.plugins.request("sourceSearch", {
+          query: active.id, package: source.package, source: source.id, path, artist, title, album,
         });
         candidates = response.map(item => ({ ...item, source: "plugin" }));
       } else {
@@ -173,7 +142,7 @@ export default function LyricMatchDialog({ track, language, onClose, onSaved }: 
       const active = query.current;
       if (!active || !queryHasCurrentScope(active)) return;
       return run("preview", async current => {
-        const result = await themeManager.sourceRequest<{ previewId: string; content: string }>("sourceFetch", {
+        const result = await themeManager.plugins.request("sourceFetch", {
           query: active.id, candidate: candidate.id,
         });
         const lyrics = parseLrc(result.content);
@@ -195,7 +164,7 @@ export default function LyricMatchDialog({ track, language, onClose, onSaved }: 
     const active = query.current;
     if (!preview || !active || !queryHasCurrentScope(active)) return;
     return run("apply", async current => {
-      await themeManager.sourceRequest("sourceApply", { query: active.id, preview: preview.id });
+      await themeManager.plugins.request("sourceApply", { query: active.id, preview: preview.id });
       if (current()) {
         query.current = undefined;
         onSaved(preview.lyrics);

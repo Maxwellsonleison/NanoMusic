@@ -2,16 +2,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { isTauriRuntime } from "../../lib/nativeDialog.ts";
 import { readPreference, writePreference } from "../../lib/preferences.ts";
-import {
-  validateThemePackage,
-  validateThemeSettings,
-  migrateThemeSettings,
-} from "../package/validate.ts";
-import {
-  ThemeSession,
-  type ThemeAssetBackend,
-} from "../runtime/themeSession.ts";
-import { prepareThemeMedia } from "../runtime/prepareMedia.ts";
+import { validateThemePackage, validateThemeSettings } from "../package/validate.ts";
+import type { ThemeAssetBackend } from "../runtime/themeSession.ts";
+import { activateLegacy, openLegacy } from "./legacySessions.ts";
 import { readNativeThemeAsset } from "../runtime/readNativeAsset.ts";
 import type {
   InspectedThemePackage,
@@ -19,117 +12,16 @@ import type {
   ThemeSettings,
   ThemeCapability,
 } from "../contracts/theme.ts";
-import type { PluginSettingsPreview } from "../contracts/plugin.ts";
 import {
   isThemeSelection,
-  type ThemeSelectionV1,
   type ThemeRef,
   type PluginSelectionV2,
   emptyPluginSelection,
   isPluginSelection,
 } from "./selection.ts";
-export type Version = {
-  digest: string;
-  version: string;
-  grants: ThemeCapability[];
-  settings: ThemeSettings;
-  settingsVersion: number;
-  prepared: boolean;
-};
-export type PackageEntry = {
-  id: string;
-  api2?: boolean;
-  sourceEpoch?: number;
-  sourceRetry?: boolean;
-  enabled: boolean;
-  current: string | null;
-  previous: string | null;
-  candidate: string | null;
-  versions: Version[];
-  failures: number;
-  quarantined: boolean;
-  lastError: string | null;
-};
-export type PluginCapabilities = {
-  updates: boolean;
-  audioSources: boolean;
-  downloadMode: "legacy" | "plugin" | "unavailable";
-};
-export type ManagerSnapshot = {
-  state: {
-    schemaVersion: 1;
-    revision: number;
-    generation: number;
-    packages: PackageEntry[];
-    desired: ThemeSelectionV1 | PluginSelectionV2 | null;
-    effective: unknown;
-    safeMode: boolean;
-    recovery: unknown;
-    journal: unknown;
-  };
-  reports: Record<string, InspectedThemePackage>;
-  readOnly: boolean;
-  runtime?: {
-    instances: number;
-    staging: number;
-    playbackEpochs?: Partial<Record<"effect" | "lyrics", number>>;
-    updating?: string[];
-    deferredRecovery?: string[];
-    stopping?: string[];
-    pluginCapabilities?: PluginCapabilities;
-    pluginMediaAndUpdates?: boolean;
-    bundledBilibiliPackage?: string | null;
-  };
-};
-
-export function pluginCapabilities(snapshot: ManagerSnapshot): PluginCapabilities {
-  const runtime = snapshot.runtime;
-  if (runtime?.pluginCapabilities) return runtime.pluginCapabilities;
-  // Compatibility with snapshots from hosts predating independent capabilities.
-  const combined = runtime?.pluginMediaAndUpdates;
-  return {
-    updates: combined === true,
-    audioSources: combined === true,
-    downloadMode: combined === true ? "plugin" : combined === false ? "legacy" : "unavailable",
-  };
-}
-
-export function playbackSessionKey(snapshot: ManagerSnapshot, ref: ThemeRef | null, version?: Version) {
-  if (!ref || !version || (ref.kind !== "effect" && ref.kind !== "lyrics")) return null;
-  const epochs = snapshot.runtime?.playbackEpochs;
-  const epoch = epochs ? epochs[ref.kind] ?? 0 : snapshot.state.generation;
-  return JSON.stringify([ref.packageId, ref.kind, ref.id, version.digest, version.settings, version.grants, epoch]);
-}
-export const emptySnapshot = (): ManagerSnapshot => ({
-  state: {
-    schemaVersion: 1,
-    revision: 0,
-    generation: 0,
-    packages: [],
-    desired: null,
-    effective: null,
-    safeMode: false,
-    recovery: null,
-    journal: null,
-  },
-  reports: {},
-  readOnly: false,
-});
-type Transport = (request: Record<string, unknown>) => Promise<unknown>;
-
-export type PluginQuery = { id: string; packageId: string; scope: string };
-
-export function pluginSourceScope(snapshot: ManagerSnapshot, packageId?: string) {
-  if (!packageId || snapshot.readOnly || snapshot.state.safeMode) return;
-  const entry = snapshot.state.packages.find(item => item.id === packageId);
-  if (!entry?.enabled || entry.quarantined || entry.sourceRetry || !entry.current
-    || snapshot.runtime?.updating?.includes(packageId) || snapshot.runtime?.stopping?.includes(packageId)) return;
-  return JSON.stringify([entry.current, entry.sourceEpoch]);
-}
-
-export function queryHasCurrentScope(query: PluginQuery) {
-  return pluginSourceScope(themeManager.snapshot, query.packageId) === query.scope;
-}
+import { emptySnapshot, newerSnapshot, type ManagerSnapshot } from "./pluginSnapshot.ts";
+import { PluginClient, type PackageChanges, type UpdateApproval, type Transport } from "./pluginClient.ts";
+export * from "./pluginSnapshot.ts";
 
 export class ThemeManager {
   snapshot = emptySnapshot();
@@ -140,6 +32,7 @@ export class ThemeManager {
   #chain: Promise<unknown> = Promise.resolve();
   #packages = new Map<string, ValidatedThemePackage>();
   private transport: Transport;
+  readonly plugins = new PluginClient(request => this.transport(request), () => this.refreshSources());
   constructor(
     transport: Transport = (request) => invoke("theme_repository", { request }),
   ) {
@@ -175,7 +68,7 @@ export class ThemeManager {
     const snapshot = value as ManagerSnapshot;
     if (!snapshot?.state || !snapshot.reports)
       throw new Error("Invalid repository response");
-    if (!snapshot.readOnly && snapshot.state.revision < this.snapshot.state.revision)
+    if (!newerSnapshot(this.snapshot, snapshot))
       return this.snapshot;
     this.snapshot = snapshot;
     for (const digest of this.#packages.keys()) {
@@ -196,7 +89,6 @@ export class ThemeManager {
         ...([
           "install",
           "sourceEnable",
-          "pluginUpdate",
           "pluginDiscardUpdate",
           "pluginSettings",
           "configure",
@@ -216,39 +108,19 @@ export class ThemeManager {
       }),
     );
   }
-  async sourceRequest<T>(op: "sourceSearch" | "sourceFetch" | "sourceApply" | "sourceCancel", values: Record<string, unknown>): Promise<T> {
-    if (op !== "sourceSearch" && op !== "sourceFetch") {
-      return await this.transport({ op, ...values }) as T;
-    }
-    let result: T;
-    try {
-      result = await this.transport({ op, ...values }) as T;
-    } catch (error) {
-      await this.refreshSources().catch(() => undefined);
-      throw error;
-    }
-    // The caller checks its original digest and epoch against this fresh state
-    // before it can display a result. Fail closed if authority cannot be read.
-    await this.refreshSources();
-    return result;
-  }
   async refreshSources() {
     const before = this.snapshot;
     const legacy = !before.runtime?.pluginCapabilities && before.runtime?.pluginMediaAndUpdates !== undefined;
     const value = await this.transport({ op: legacy ? "snapshot" : "sourceSnapshot" }) as ManagerSnapshot;
     // A stop-completed event can supersede this read without changing revision.
-    if (before !== this.snapshot && value?.state?.revision <= this.snapshot.state.revision)
+    if (value?.runtime?.sequence === undefined && before !== this.snapshot && value?.state?.revision <= this.snapshot.state.revision)
       return this.snapshot;
     return this.accept(value);
   }
   mutate(op: string, values: Record<string, unknown> = {}) {
-    // Rust owns the package lock and publishes the maintenance epoch before
-    // waiting for workers. Do not hold the UI queue for the lifetime of that
-    // wait. The reviewed revision is still checked at the native boundary.
-    if (op === "pluginUpdate") return this.#chain.then(() => this.request(op, values));
     return this.run(() => this.request(op, values));
   }
-  async mutateAtRevision(op: string, revision: number, values: Record<string, unknown>) {
+  async mutateAtRevision<K extends keyof PackageChanges>(op: K, revision: number, values: PackageChanges[K]) {
     try {
       return await this.mutate(op, { ...values, revision });
     } catch (error) {
@@ -258,12 +130,15 @@ export class ThemeManager {
       throw error;
     }
   }
-  reviewPluginUpdate(id: string, digest: string) {
-    return this.run(async () => {
-      const revision = this.snapshot.state.revision;
-      const preview = await this.transport({ op: "pluginUpdateSettings", revision, id, digest }) as PluginSettingsPreview;
-      return { preview, revision, digest };
-    });
+  // Wait for earlier edits without holding cancellation behind the native worker.
+  async applyPluginUpdate(approval: UpdateApproval) {
+    try {
+      const snapshot = await this.#chain.then(() => this.plugins.request("pluginUpdate", approval));
+      return this.accept(snapshot);
+    } catch (error) {
+      await this.refreshSources().catch(() => undefined);
+      throw error;
+    }
   }
   initialize() {
     return (this.#initializing ??= this.#initialize());
@@ -359,7 +234,6 @@ export class ThemeManager {
       throw new Error("Invalid plugin selection");
     await this.preserveLegacySelection();
     await this.mutate("select", { desired });
-    await writePreference("themeSelection.v2", desired);
   }
   async preserveLegacySelection() {
     const previous = this.snapshot.state.desired;
@@ -416,78 +290,20 @@ export class ThemeManager {
     const settings = validateThemeSettings(this.package(digest), values);
     return this.mutate("configure", { id, digest, grants, settings });
   }
-  async activate(id: string, digest: string, reset = false) {
-    return this.run(async () => {
-      const p = this.snapshot.state.packages.find((p) => p.id === id)!;
-      const next = this.package(digest),
-        v = p.versions.find((v) => v.digest === digest)!;
-      if (!next.coexistence)
-        throw new Error(
-          "INCOMPATIBLE: format 1 is retained for migration; activation is disabled",
-        );
-      let settings = v.settings;
-      // Only a new candidate migrates forward. Previous approved versions retain their own snapshot.
-      if (p.current && p.candidate === digest && !v.prepared) {
-        const old = p.versions.find((v) => v.digest === p.current)!;
-        settings = reset
-          ? next.defaults
-          : migrateThemeSettings(next, old.settingsVersion, old.settings);
-      }
-      await this.request("configure", {
-        id,
-        digest,
-        grants: v.grants,
-        settings: validateThemeSettings(next, settings),
-      });
-      const opened = (await this.transport({
-        op: "begin",
-        revision: this.snapshot.state.revision,
-        id,
-        digest,
-        trial: true,
-      })) as { instance: string; revision: number };
-      this.snapshot = {
-        ...this.snapshot,
-        state: { ...this.snapshot.state, revision: Math.max(this.snapshot.state.revision, opened.revision) },
-      };
-      this.notify();
-      const session = new ThemeSession(
-        next,
-        v.grants,
-        this.backend(opened.instance),
-      );
-      session.restoreSettings(settings);
-      const abort = new AbortController(),
-        timer = setTimeout(() => abort.abort(), 5000);
-      try {
-        for (const file of next.files.values()) {
-          if (
-            session.has("assets.read-own") &&
-            /^(image|video)\//.test(file.mime) &&
-            (!file.mime.startsWith("video/") || session.has("media.current"))
-          ) {
-            const url = await session.asset(file.path);
-            await prepareThemeMedia(url, file.mime, abort.signal);
-            session.releaseAssets();
-          }
-        }
-        await this.request("finish", {
-          instance: opened.instance,
-          success: true,
-          error: "",
-        });
-      } catch (error) {
-        await this.request("finish", {
-          instance: opened.instance,
-          success: false,
-          error: "PREPARE_FAILED",
-        });
-        throw error;
-      } finally {
-        clearTimeout(timer);
-        await session.dispose();
-      }
-    });
+  activate(id: string, digest: string, reset = false) {
+    return this.run(() => activateLegacy(this, id, digest, reset));
+  }
+  async beginLegacy(id: string, digest: string, trial: boolean, slot?: "effect" | "lyrics") {
+    const opened = await this.transport({
+      op: "begin", revision: this.snapshot.state.revision, id, digest, trial,
+      ...(slot && this.snapshot.runtime?.playbackEpochs ? { slot } : {}),
+    }) as { instance: string; revision: number; settings: ThemeSettings };
+    this.snapshot = {
+      ...this.snapshot,
+      state: { ...this.snapshot.state, revision: Math.max(this.snapshot.state.revision, opened.revision) },
+    };
+    this.notify();
+    return opened;
   }
   backend(instance: string): ThemeAssetBackend {
     return {
@@ -520,35 +336,9 @@ export class ThemeManager {
     await this.preserveLegacySelection();
     const values = validateThemeSettings(this.package(digest), settings);
     await this.mutate("preset", { id, digest, settings: values, desired });
-    await writePreference("themeSelection.v2", desired);
   }
-  async open(id: string, digest: string, slot?: "effect" | "lyrics") {
-    if (!this.package(digest).coexistence)
-      throw new Error("INCOMPATIBLE: legacy format cannot activate");
-    return this.run(async () => {
-      const result = (await this.transport({
-        op: "begin",
-        revision: this.snapshot.state.revision,
-        id,
-        digest,
-        trial: false,
-        ...(slot && this.snapshot.runtime?.playbackEpochs ? { slot } : {}),
-      })) as { instance: string; revision: number; settings: ThemeSettings };
-      this.snapshot = {
-        ...this.snapshot,
-        state: { ...this.snapshot.state, revision: Math.max(this.snapshot.state.revision, result.revision) },
-      };
-      this.notify();
-      const p = this.snapshot.state.packages.find((p) => p.id === id)!,
-        v = p.versions.find((v) => v.digest === digest)!;
-      const session = new ThemeSession(
-        this.package(digest),
-        v.grants,
-        this.backend(result.instance),
-      );
-      session.restoreSettings(result.settings);
-      return { session, instance: result.instance };
-    });
+  open(id: string, digest: string, slot?: "effect" | "lyrics") {
+    return this.run(() => openLegacy(this, id, digest, slot));
   }
   failure(instance: string) {
     return this.mutate("finish", {
@@ -559,14 +349,3 @@ export class ThemeManager {
   }
 }
 export const themeManager = new ThemeManager();
-
-export function listenForPluginQueryExpiry(expire: (query: string) => void) {
-  let active = true;
-  const subscription = listen<string>("plugin-query-expired", ({ payload }) => {
-    if (active) expire(payload);
-  });
-  return () => {
-    active = false;
-    void subscription.then(unlisten => unlisten()).catch(() => undefined);
-  };
-}

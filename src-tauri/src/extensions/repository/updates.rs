@@ -5,7 +5,7 @@ use crate::extensions::{
     authority::nonce,
     package::InspectedPackage,
     plugin::{
-        settings::{Preview, Settings},
+        settings::Preview, Manifest,
         MediaDelivery,
     },
     worker::{Fault, Invocation, Operation, Sources, WorkerCall, WorkerStop},
@@ -120,6 +120,21 @@ fn cancelled() -> crate::extensions::package::ThemeFault {
     fault("CANCELLED", "update", "plugin update is no longer current")
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct UpdateReview {
+    pub review_id: String,
+    #[serde(flatten)]
+    pub settings: Preview,
+    pub tasks: super::audio::TaskImpact,
+    pub removed_skin: Option<String>,
+}
+
+fn selected_skin<'a>(state: &'a StoreState, id: &str) -> Option<&'a str> {
+    let skin = &state.desired["skin"];
+    (skin["packageId"] == id).then(|| skin["id"].as_str()).flatten()
+}
+
 impl Repository {
     // Preview, staging, settings review and commit must agree, including when
     // a repository is reopened by a build without the previous audio source.
@@ -149,18 +164,30 @@ impl Repository {
             .ok_or_else(cancelled)
     }
 
-    fn candidate_settings(&self, before: &Entry, settings: &Settings) -> Result<Preview> {
-        let old = before
-            .versions
-            .iter()
+    fn update_review(&self, before: &Entry, candidate: &Manifest) -> Result<UpdateReview> {
+        if candidate.id != before.id {
+            return Err(cancelled());
+        }
+        self.validate_candidate(before, candidate)?;
+        let old = before.versions.iter()
             .find(|version| Some(&version.digest) == before.current.as_ref())
             .ok_or_else(cancelled)?;
-        let manifest = self
-            .load(&old.digest)?
-            .report
-            .plugin
-            .ok_or_else(cancelled)?;
-        settings.preview(&manifest.settings, old.settings_version, &old.settings)
+        let manifest = self.load(&old.digest)?.report.plugin.ok_or_else(cancelled)?;
+        let settings = candidate.settings.preview(&manifest.settings, old.settings_version, &old.settings)?;
+        let skin = selected_skin(&self.state, &before.id);
+        let removed_skin = skin.filter(|id| !candidate.has_theme(id)).map(str::to_owned);
+        // No repository revision, worker progress or other packages in this key.
+        // Current version includes the actual grants and saved settings.
+        let mut hash = blake3::Hasher::new();
+        hash.update(&serde_json::to_vec(&(
+            &before.id, old, &before.candidate, before.source_epoch, before.enabled,
+            before.source_retry, before.quarantined, self.state.safe_mode, skin, &settings,
+        )).map_err(super::storage)?);
+        let tasks = self.task_impact(candidate, &mut hash)?;
+        Ok(UpdateReview {
+            review_id: hash.finalize().to_hex().to_string(),
+            settings, tasks, removed_skin,
+        })
     }
 
     pub(crate) fn preview_update_settings(
@@ -168,12 +195,11 @@ impl Repository {
         revision: u64,
         id: &str,
         digest: &str,
-    ) -> Result<Preview> {
+    ) -> Result<UpdateReview> {
         self.check(revision)?;
         let entry = self.update_entry(id, digest)?;
         let manifest = self.load(digest)?.report.plugin.ok_or_else(cancelled)?;
-        self.validate_candidate(entry, &manifest)?;
-        self.candidate_settings(entry, &manifest.settings)
+        self.update_review(entry, &manifest)
     }
 
     pub(crate) fn discard_update(
@@ -204,6 +230,7 @@ impl Repository {
         revision: u64,
         id: &str,
         digest: &str,
+        review_id: &str,
         domains: Vec<String>,
         media: Vec<MediaDelivery>,
         overrides: Map<String, Value>,
@@ -220,7 +247,10 @@ impl Repository {
             .as_ref()
             .filter(|manifest| manifest.id == id)
             .ok_or_else(cancelled)?;
-        self.validate_candidate(&before, manifest)?;
+        let review = self.update_review(&before, manifest)?;
+        if review.review_id != review_id {
+            return Err(fault("REVISION_CONFLICT", "review", "升级影响已变化，请重新审核"));
+        }
         if manifest.network_domains != domains || manifest.media_delivery != media {
             return Err(fault(
                 "PERMISSION_DENIED",
@@ -228,10 +258,7 @@ impl Repository {
                 "approve the candidate network scopes",
             ));
         }
-        let values = manifest.settings.resolve(
-            self.candidate_settings(&before, &manifest.settings)?,
-            overrides,
-        )?;
+        let values = manifest.settings.resolve(review.settings, overrides)?;
 
         let epoch = self.state.revision + 1;
         let token = Token {
@@ -350,11 +377,7 @@ impl Repository {
             Some(&version.digest) == entry.current.as_ref()
                 || Some(&version.digest) == entry.previous.as_ref()
         });
-        if next.desired["skin"]["packageId"] == token.package
-            && !next.desired["skin"]["id"]
-                .as_str()
-                .is_some_and(|id| manifest.has_theme(id))
-        {
+        if selected_skin(&next, &token.package).is_some_and(|id| !manifest.has_theme(id)) {
             next.desired["skin"] = Value::Null;
         }
         next.plugin_updates.get_mut(&token.package).unwrap().phase = Phase::Published;

@@ -153,6 +153,8 @@ struct Instance {
 pub struct Repository {
     db: Connection,
     pub state: StoreState,
+    snapshot_session: String,
+    snapshot_sequence: std::cell::Cell<u64>,
     stages: HashMap<String, Stage>,
     instances: HashMap<String, Instance>,
     // Ephemeral, just like the instances. Keep the persisted v1 store readable by older hosts.
@@ -234,7 +236,11 @@ impl Repository {
             state.journal = None;
             state.revision += 1;
         }
+        // v1 stores may contain a display result from a previous renderer.
+        state.effective = Value::Null;
         let mut this = Self {
+            snapshot_session: nonce()?,
+            snapshot_sequence: std::cell::Cell::new(0),
             db,
             state,
             stages: HashMap::new(),
@@ -617,7 +623,11 @@ impl Repository {
             .map(|entry| entry.id.as_str()).collect();
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let stopping: Vec<&str> = Vec::new();
+        let sequence = self.snapshot_sequence.get() + 1;
+        self.snapshot_sequence.set(sequence);
         json!({"state":state,"reports":reports,"readOnly":self.read_only,"runtime":{
+            "sessionId":self.snapshot_session,
+            "sequence":sequence,
             "instances":self.instances.len(),
             "playbackEpochs":self.playback_epochs,
             "staging":self.stages.len(),
@@ -1554,10 +1564,11 @@ impl Repository {
         if serde_json::to_vec(&value).map_err(storage)?.len() > 4096 {
             return Err(fault("RESOURCE_LIMIT", "effective", "too large"));
         }
-        let mut next = self.state.clone();
-        next.effective = value;
-        self.save(next)?;
-        Ok(self.snapshot())
+        // Legacy renderer acknowledgement. Display readiness belongs to the
+        // renderer and must never advance the configuration revision.
+        let mut snapshot = self.snapshot();
+        snapshot["state"]["effective"] = value;
+        Ok(snapshot)
     }
     pub fn shutdown(&mut self) -> Result<()> {
         #[cfg(any(target_os = "macos", target_os = "windows"))]

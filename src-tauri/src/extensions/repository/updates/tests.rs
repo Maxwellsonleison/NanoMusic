@@ -165,6 +165,7 @@ fn write_update_boundary(fixture: &Fixture, phase: Phase) {
             repo.state.revision,
             &id,
             &candidate,
+            &repo.preview_update_settings(repo.state.revision, &id, &candidate).unwrap().review_id,
             vec![],
             vec![],
             Default::default(),
@@ -334,7 +335,10 @@ async fn ordinary_build_preserves_pending_audio_recovery() {
     let store = RepoHandle::new(repo);
     recover_plugin_updates(store.clone()).await.unwrap();
     store.run(move |repo| {
-        assert_eq!(repo.snapshot(), snapshot);
+        let mut next = repo.snapshot();
+        assert!(next["runtime"]["sequence"].as_u64() > snapshot["runtime"]["sequence"].as_u64());
+        next["runtime"]["sequence"] = snapshot["runtime"]["sequence"].clone();
+        assert_eq!(next, snapshot);
         assert_eq!(repo.state.plugin_updates[&token.package].phase, Phase::RestorePending);
         assert_eq!(repo.audio_tasks(0)?[0]["reason"], "SOURCE_UPDATING");
 
@@ -445,6 +449,7 @@ async fn crash_executable_update(fixture: &Fixture, phase: Phase, worker: PathBu
             repo.state.revision,
             &id,
             &candidate,
+            &repo.preview_update_settings(repo.state.revision, &id, &candidate).unwrap().review_id,
             new_domains,
             vec![],
             Map::new(),
@@ -579,6 +584,7 @@ fn successful_update_preserves_disabled_intent_and_candidate_can_be_discarded() 
             repo.state.revision,
             &id,
             &candidate,
+            &repo.preview_update_settings(repo.state.revision, &id, &candidate).unwrap().review_id,
             vec![],
             vec![],
             Default::default(),
@@ -623,7 +629,7 @@ fn uninstall_retries_preserve_reinstalled_package_and_restore_only_opt_in_settin
     repo.configure_source(repo.state.revision, id, &original, json!({"compact":true})).unwrap();
     let removal_revision = repo.state.revision;
     let removed = repo.remove_with_settings(removal_revision, id, true).unwrap();
-    assert_eq!(repo.remove_with_settings(removal_revision, id, true).unwrap(), removed);
+    assert_eq!(repo.remove_with_settings(removal_revision, id, true).unwrap()["state"], removed["state"]);
     drop(repo);
 
     let mut repo = fixture.open();
@@ -664,7 +670,7 @@ async fn lyrics_only_update_does_not_change_download_mode() {
     manifest["version"] = json!("2.0.0");
     let candidate = fixture.install(&mut repo, &manifest, Some(script));
     let stop = repo.begin_update(
-        repo.state.revision, &id, &candidate, domains, vec![], Map::new(),
+        repo.state.revision, &id, &candidate, &repo.preview_update_settings(repo.state.revision, &id, &candidate).unwrap().review_id, domains, vec![], Map::new(),
     ).unwrap();
     let token = stop.token.clone();
     stop.wait().await.unwrap();
@@ -700,7 +706,7 @@ async fn safe_mode_defers_update_recovery_and_fences_late_results() {
     manifest["networkDomains"] = json!(["next.example.org"]);
     let candidate = fixture.install(&mut repo, &manifest, Some(script));
     let stop = repo.begin_update(
-        repo.state.revision, &id, &candidate, vec!["next.example.org".into()], vec![], Map::new(),
+        repo.state.revision, &id, &candidate, &repo.preview_update_settings(repo.state.revision, &id, &candidate).unwrap().review_id, vec!["next.example.org".into()], vec![], Map::new(),
     ).unwrap();
     let token = stop.token.clone();
     stop.wait().await.unwrap();
@@ -844,6 +850,7 @@ async fn executable_candidate_failure_restores_previous_source_and_leaves_tasks_
             repo.state.revision,
             &id,
             &candidate,
+            &repo.preview_update_settings(repo.state.revision, &id, &candidate).unwrap().review_id,
             domains.clone(),
             vec![],
             Default::default()
@@ -854,11 +861,11 @@ async fn executable_candidate_failure_restores_previous_source_and_leaves_tasks_
     let preview = repo
         .preview_update_settings(repo.state.revision, &id, &candidate)
         .unwrap();
-    assert_eq!(preview.conflicts, ["ceiling"]);
-    assert_eq!(preview.removed, ["legacy"]);
-    assert_eq!(preview.values["preset"], "clean");
-    assert_eq!(preview.values["fast"], true);
-    assert_eq!(preview.values["preview"], true);
+    assert_eq!(preview.settings.conflicts, ["ceiling"]);
+    assert_eq!(preview.settings.removed, ["legacy"]);
+    assert_eq!(preview.settings.values["preset"], "clean");
+    assert_eq!(preview.settings.values["fast"], true);
+    assert_eq!(preview.settings.values["preview"], true);
     let new_domains = vec!["new.example.org".into()];
     for (overrides, code) in [
         (json!({}), "SETTINGS_REVIEW_REQUIRED"),
@@ -873,6 +880,7 @@ async fn executable_candidate_failure_restores_previous_source_and_leaves_tasks_
                 repo.state.revision,
                 &id,
                 &candidate,
+                &repo.preview_update_settings(repo.state.revision, &id, &candidate).unwrap().review_id,
                 new_domains.clone(),
                 vec![],
                 overrides.as_object().unwrap().clone()
@@ -891,6 +899,7 @@ async fn executable_candidate_failure_restores_previous_source_and_leaves_tasks_
             repo.state.revision,
             &id,
             &candidate,
+            &repo.preview_update_settings(repo.state.revision, &id, &candidate).unwrap().review_id,
             new_domains.clone(),
             vec![],
             overrides.clone(),
@@ -972,11 +981,14 @@ async fn executable_candidate_failure_restores_previous_source_and_leaves_tasks_
             }] };",
         );
     let next = fixture.install(&mut repo, &manifest, Some(&good));
+    let review = repo.preview_update_settings(repo.state.revision, &id, &next).unwrap();
+    assert_eq!(review.tasks.reparse, 1);
     let stop = repo
         .begin_update(
             repo.state.revision,
             &id,
             &next,
+            &review.review_id,
             new_domains,
             vec![],
             overrides,
@@ -1093,7 +1105,7 @@ async fn executable_candidate_failure_restores_previous_source_and_leaves_tasks_
     assert_eq!(tasks[0]["id"], replacement[0]);
     assert_eq!(tasks[0]["replacementFor"], old_task);
     assert_eq!(tasks[0]["downloaded"], 0);
-    assert_eq!(fs::read(partial).unwrap(), b"saved prefix");
+    assert_eq!(fs::read(&partial).unwrap(), b"saved prefix");
     assert_eq!(
         tasks
             .as_array()
@@ -1102,4 +1114,78 @@ async fn executable_candidate_failure_restores_previous_source_and_leaves_tasks_
             .find(|task| task["id"] == old_task),
         Some(&old_record)
     );
+
+    // A rename is not a migration. The previous ID remains bound to every
+    // original task, including the user-confirmed replacement.
+    manifest["version"] = json!("4.0.0");
+    manifest["contributions"][0]["id"] = json!("renamed");
+    let renamed = fixture.install(&mut repo, &manifest, Some(&good));
+    let review = repo.preview_update_settings(repo.state.revision, &id, &renamed).unwrap();
+    assert_eq!(review.tasks.missing_source, 3);
+    assert!(review.tasks.missing_source_ids.contains("demo"));
+    let stop = repo.begin_update(
+        repo.state.revision, &id, &renamed, &review.review_id,
+        vec!["new.example.org".into()], vec![], Map::new(),
+    ).unwrap();
+    let token = stop.token.clone();
+    stop.wait().await.unwrap();
+    repo.prepare_update_configuration(&token).unwrap();
+    let call = repo.check_update_candidate(&token).unwrap().unwrap();
+    repo.commit_update(&token, call.wait().await).unwrap();
+    repo.publish_update(&token).unwrap();
+    repo.finish_published_update(&token).unwrap();
+    assert!(repo.audio_tasks(0).unwrap().as_array().unwrap().iter().all(|task|
+        task["state"] == "paused" && task["sourceId"] == "demo" && task["compatibility"] == "missingSource"
+    ));
+    assert_eq!(repo.continue_audio(&old_task).err().unwrap().field, "source");
+    let error = repo.prepare_audio_recovery(
+        &old_task, "55555555-5555-4555-a555-555555555555".into(), "t-rex-roar".into(),
+    ).err().unwrap();
+    assert_eq!(error.code, "INCOMPATIBLE");
+    assert_eq!(error.field, "source");
+    assert_eq!(fs::read(partial).unwrap(), b"saved prefix");
+}
+
+#[test]
+#[cfg(any(debug_assertions, feature = "plugin-updates"))]
+fn review_follows_selected_skin_and_saved_version_without_display_writes() {
+    let fixture = Fixture::new();
+    let mut repo = fixture.open();
+    let mut manifest = harbor();
+    let id = manifest["id"].as_str().unwrap().to_owned();
+    let old = fixture.install(&mut repo, &manifest, None);
+    repo.toggle(repo.state.revision, &id, true).unwrap();
+    manifest["version"] = json!("2.0.0");
+    manifest["contributions"][0]["id"] = json!("replacement");
+    let digest = fixture.install(&mut repo, &manifest, None);
+    let preview = |repo: &Repository| repo.preview_update_settings(repo.state.revision, &id, &digest).unwrap();
+    let initial = preview(&repo);
+    assert_eq!(initial.removed_skin, None);
+    let revision = repo.state.revision;
+    let writes = repo.db.total_changes();
+    repo.effective(revision, json!({"skin": null})).unwrap();
+    repo.effective(revision, json!({"skin": null})).unwrap();
+    assert_eq!(repo.db.total_changes(), writes);
+    assert_eq!(repo.state.revision, revision);
+    manifest["id"] = json!("com.example.unrelated");
+    fixture.install(&mut repo, &manifest, None);
+    assert_eq!(preview(&repo).review_id, initial.review_id);
+    let selection = json!({
+        "schemaVersion": 2, "skin": {"packageId": id, "id": "harbor", "kind": "skin"},
+        "effect": null, "lyrics": null, "enabled": {"skin": true, "effect": true, "lyrics": true}, "preset": null
+    });
+    repo.select(repo.state.revision, selection).unwrap();
+    let changed = preview(&repo);
+    assert_eq!(changed.removed_skin.as_deref(), Some("harbor"));
+    assert_ne!(changed.review_id, initial.review_id);
+    let stale = repo.begin_update(repo.state.revision, &id, &digest, &initial.review_id, vec![], vec![], Map::new());
+    assert_eq!(stale.err().unwrap().code, "REVISION_CONFLICT");
+    assert_eq!(entry(&repo, &id).current.as_ref(), Some(&old));
+    let stop = repo.begin_update(repo.state.revision, &id, &digest, &changed.review_id, vec![], vec![], Map::new()).unwrap();
+    repo.prepare_update_configuration(&stop.token).unwrap();
+    assert!(repo.check_update_candidate(&stop.token).unwrap().is_none());
+    repo.commit_update(&stop.token, Ok(Value::Null)).unwrap();
+    assert_eq!(repo.state.desired["skin"]["id"], "harbor");
+    repo.publish_update(&stop.token).unwrap();
+    assert!(repo.state.desired["skin"].is_null());
 }

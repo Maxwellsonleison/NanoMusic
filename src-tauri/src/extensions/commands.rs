@@ -39,6 +39,8 @@ pub enum Request {
     },
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     PluginUpdate {
+        #[serde(rename = "reviewId")]
+        review_id: String,
         revision: u64,
         id: String,
         digest: String,
@@ -358,13 +360,13 @@ async fn dispatch(app: AppHandle, request: Request) -> Result<Value> {
             }).await
         }
         #[cfg(any(target_os = "macos", target_os = "windows"))]
-        Request::PluginUpdate { revision, id, digest, domains, media_delivery, settings_overrides } => {
+        Request::PluginUpdate { revision, id, digest, review_id, domains, media_delivery, settings_overrides } => {
             let repo = repository_handle(app.clone()).await?;
             // Finish or recover a committed maintenance intent even if the UI
             // disappears while waiting for this request.
             tauri::async_runtime::spawn(async move {
                 let (stop, snapshot) = repo.clone().run(move |repo| {
-                    let stop = repo.begin_update(revision, &id, &digest, domains, media_delivery, settings_overrides)?;
+                    let stop = repo.begin_update(revision, &id, &digest, &review_id, domains, media_delivery, settings_overrides)?;
                     Ok((stop, repo.snapshot()))
                 }).await?;
                 let _ = app.emit_to("main", "plugin-update-state", snapshot);

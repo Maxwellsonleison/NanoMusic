@@ -308,7 +308,7 @@ test("legacy repository choice is backed up before replacement; backup failure b
     await m.select(emptyPluginSelection());
     assert.equal(calls.length, 1);
     assert.deepEqual(saved.get("themeSelection.legacy-repository.v1"), legacy);
-    assert.deepEqual(saved.get("themeSelection.v2"), emptyPluginSelection());
+    assert.equal(saved.has("themeSelection.v2"), false);
   } finally {
     (globalThis as any).indexedDB = previous;
   }

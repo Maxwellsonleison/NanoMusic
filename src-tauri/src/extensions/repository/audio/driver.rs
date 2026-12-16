@@ -310,10 +310,7 @@ impl Repository {
             }
             return Err(error);
         }
-        if task.downloaded > 0
-            && task.total != Some(task.downloaded)
-            && !task.validator.as_ref().is_some_and(Validator::is_strong)
-        {
+        if task.needs_validator() {
             ledger::note_paused(&self.db, id, "RESTART_REQUIRED")?;
             return Err(fault(
                 "RESTART_REQUIRED",

@@ -192,6 +192,8 @@ try {
         {id:'ready-task',title:'Compatible audio',quality,state:'paused',downloaded:12,total:100},
         {id:'stale-task',title:'Old locator',packageId:report.plugin.id,quality,state:'paused',downloaded:30,total:100},
         {id:'unselected-task',title:'Unselected audio',quality,state:'paused',downloaded:0,total:100,discardable:true},
+        {id:'removed-task',title:'Former source',packageId:report.plugin.id,sourceId:'retired',compatibility:'missingSource',
+          quality,state:'paused',reason:'SOURCE_UPDATING',downloaded:42,total:100},
         {id:'retry-task',title:'Retrying audio',quality,state:'preparing',reason:'MEDIA_RETRY_WAIT',downloaded:42,total:100},
         {id:'save-conflict',title:'Save conflict',packageId:'com.example.removed',quality,state:'attention',reason:'PUBLICATION_CONFLICT',downloaded:100,total:100},
       ];
@@ -324,7 +326,9 @@ try {
                 return publish();
               }
               case 'pluginUpdateSettings':
-                return {values:{compact:false,gain:3},conflicts:[],removed:[]};
+                return {values:{compact:false,gain:3},conflicts:request.digest === 'theme-update' ? [] : ['gain'],removed:[],reviewId:'review-'+request.digest,
+                  removedSkin:request.digest === 'theme-update' ? 'harbor' : null,
+                  tasks:{active:1,resumable:1,reparse:1,missingSource:1,missingSourceIds:['retired']}};
               case 'pluginDiscardUpdate': {
                 const installed = snapshot.state.packages.find(pkg => pkg.id === request.id);
                 if (request.revision !== snapshot.state.revision || installed.candidate !== request.digest) {
@@ -338,6 +342,16 @@ try {
               case 'pluginUpdate': {
                 const installed = snapshot.state.packages.find(pkg => pkg.id === request.id);
                 if (request.revision !== snapshot.state.revision) throw Error('Stale update approval');
+                if (request.reviewId !== 'review-'+request.digest) throw Error('Missing impact review');
+                if (window.__qaConcurrentEdit) {
+                  window.__qaConcurrentEdit = false;
+                  publish();
+                  throw {code:'REVISION_CONFLICT',field:'revision',message:'Concurrent edit'};
+                }
+                if (window.__qaChangeTasks) {
+                  window.__qaChangeTasks = false;
+                  throw {code:'REVISION_CONFLICT',message:'Task impact changed'};
+                }
                 installed.previous = installed.current;
                 installed.current = request.digest;
                 installed.candidate = null;
@@ -500,6 +514,9 @@ try {
       assert.equal(await page.locator('.plugin-audio-page').count(),0);
       await page.getByRole('button',{name:/^(插件管理|Plugin Manager)$/}).click();
       const details = page.getByRole('region',{name:/^(插件详情|Extension details)$/});
+      assert.equal(await details.getByRole('button',{name:/应用更新|Apply update/}).isDisabled(),true);
+      await details.getByRole('button',{name:/预览升级影响|Preview update impact/}).click();
+      await details.getByText(/回退到内置界面|built-in interface/).waitFor();
       await details.getByRole('button',{name:/应用更新|Apply update/}).click();
       await page.locator('.plugin-package-row').filter({hasText:'v2.0.0'}).waitFor();
       assert.equal(await page.evaluate(()=>window.__qaRequests.find(x=>x.op==='pluginUpdate').digest),'theme-update');
@@ -654,6 +671,10 @@ try {
       assert.equal(imports.length,2);
       assert.equal(imports[0].id,'qa-task');
       assert.deepEqual(imports[0],imports[1]);
+      const retired = view.locator('.plugin-audio-row').filter({hasText:'Former source'});
+      await retired.getByText(/当前版本已移除原来源|Source removed in this version/).waitFor();
+      assert.equal(await retired.getByRole('button',{name:/^(继续|Continue|重新解析|Resolve again)$/}).count(),0);
+      assert.equal(await retired.getByRole('checkbox').count(),0);
       const conflict = view.locator('.plugin-audio-row').filter({hasText:'Save conflict'});
       const retrySave = conflict.getByRole('button',{name:/重试保存|Retry saving/});
       await conflict.getByText(/来源已卸载|Source uninstalled/).waitFor();
@@ -839,19 +860,47 @@ try {
       await apply.waitFor();
       assert.equal(await apply.isDisabled(),true);
       const updateApproval = details.getByRole('checkbox',{name:/批准候选版本的联网范围|Approve the candidate's network scopes/});
-      const previewMigration = details.getByRole('button',{name:/预览配置迁移|Preview settings migration/});
+      const previewImpact = details.getByRole('button',{name:/预览升级影响|Preview update impact/});
+      assert.equal(await updateApproval.isDisabled(),true);
+      await previewImpact.click();
+      await details.getByText(/retired/).waitFor();
+      const migratedGain = details.getByRole('group',{name:/请选择新版配置值|Choose values for the new version/})
+        .getByRole('spinbutton',{name:'Gain'});
+      await migratedGain.fill('5');
       await updateApproval.check();
-      await previewMigration.click();
-      await previewMigration.waitFor({state:'detached'});
       await page.evaluate(()=>window.__qaAdvanceRepository());
-      await previewMigration.waitFor();
+      assert.equal(await updateApproval.isChecked(),true);
+      assert.equal(await migratedGain.inputValue(),'5');
+      assert.equal(await apply.isEnabled(),true);
+      await page.evaluate(()=>window.__qaRotateSourceAuthority());
+      await previewImpact.waitFor();
       assert.equal(await updateApproval.isChecked(),false);
       assert.equal(await apply.isDisabled(),true);
+      await previewImpact.click();
       await updateApproval.check();
-      await previewMigration.click();
+      assert.equal(await migratedGain.inputValue(),'3');
+      await migratedGain.fill('7');
+      await apply.click();
+      assert.equal(await page.evaluate(()=>window.__qaRequests.filter(x=>x.op==='pluginUpdate').length),0);
+      await migratedGain.fill('4');
+      await page.evaluate(()=>{ window.__qaConcurrentEdit = true; });
+      await apply.click();
+      await manager.getByText(/升级影响未变|Impact is unchanged/).waitFor();
+      assert.equal(await updateApproval.isChecked(),true);
+      assert.equal(await page.evaluate(()=>window.__qaRequests.filter(x=>x.op==='pluginUpdate').length),1);
+      assert.equal(await migratedGain.inputValue(),'4');
+      await page.evaluate(()=>{ window.__qaChangeTasks = true; });
+      await apply.click();
+      await previewImpact.waitFor();
+      assert.equal(await apply.isDisabled(),true);
+      assert.equal(await updateApproval.isChecked(),false);
+      await previewImpact.click();
+      await updateApproval.check();
+      await page.evaluate(()=>window.__qaAdvanceRepository());
       await apply.click();
       await audio.getByText(/v1\.2\.0/).waitFor();
-      const update = await page.evaluate(()=>window.__qaRequests.find(x=>x.op==='pluginUpdate'));
+      const update = await page.evaluate(()=>window.__qaRequests.filter(x=>x.op==='pluginUpdate').at(-1));
+      assert.deepEqual(update.settingsOverrides,{gain:3});
       assert.deepEqual(update.domains,report.plugin.networkDomains);
       assert.deepEqual(update.mediaDelivery,report.plugin.mediaDelivery);
       await page.evaluate(()=>window.__qaBackgroundSourceFault());

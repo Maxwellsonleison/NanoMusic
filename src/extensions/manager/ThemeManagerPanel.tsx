@@ -5,21 +5,18 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { listen } from "@tauri-apps/api/event";
 import PlayerIcon from "../../PlayerIcon";
 import { requireDesktopFileAccess, runtimePlatform } from "../../lib/platform.ts";
-import { pluginCapabilities, themeManager as manager } from "./themeManager";
+import { legacyGrants, updateScope, pluginCapabilities, themeManager as manager } from "./themeManager";
 import type { ManagerSnapshot, PackageEntry, Version } from "./themeManager";
 import type {
   ThemeSettings,
   ThemeCapability,
   ValidatedThemePackage,
-  SettingValue,
-  SettingField,
 } from "../contracts/theme";
 import type { PluginManifest, PluginSettingField } from "../contracts/plugin";
 import { emptyPluginSelection, type PluginSelectionV2 } from "./selection";
-export const themeText = (
-  value: Readonly<Record<string, string>> | undefined,
-  language: string,
-) => value?.[language] ?? value?.en ?? Object.values(value ?? {})[0] ?? "";
+import { SettingsFields, themeText } from "./SettingsFields";
+import { PluginUpdateReview } from "./PluginUpdateReview";
+export { themeText };
 
 type PackageKind = "theme" | "playback" | "lyrics" | "audio";
 type PackageStatus = "enabled" | "disabled" | "attention" | "pending" | "maintenance";
@@ -138,61 +135,6 @@ export function ThemeFields({
   return <SettingsFields fields={pkg.manifest.settings.fields} values={values} onChange={onChange} language={language} />;
 }
 
-function SettingsFields({ fields, values, onChange, language }: {
-  fields: readonly (SettingField | PluginSettingField)[];
-  values: ThemeSettings;
-  onChange: (values: ThemeSettings) => void;
-  language: string;
-}) {
-  return (
-    <div className="theme-fields">
-      {fields.map((field) => (
-        <label key={field.id}>
-          <span>{themeText(field.label, language)}</span>
-          {field.type === "boolean" ? (
-            <input
-              type="checkbox"
-              checked={Boolean(values[field.id])}
-              onChange={(e) =>
-                onChange({ ...values, [field.id]: e.target.checked })
-              }
-            />
-          ) : field.type === "enum" ? (
-            <select
-              value={String(values[field.id])}
-              onChange={(e) =>
-                onChange({ ...values, [field.id]: e.target.value })
-              }
-            >
-              {field.options.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              type={field.type === "color" ? "color" : "number"}
-              value={values[field.id] as string | number}
-              min={field.type === "number" ? field.min : undefined}
-              max={field.type === "number" ? field.max : undefined}
-              step={field.type === "number" ? ("step" in field ? field.step : "any") : undefined}
-              required={field.type === "number"}
-              onChange={(e) =>
-                onChange({
-                  ...values,
-                  [field.id]: (field.type === "number" && e.target.value !== ""
-                    ? Number(e.target.value)
-                    : e.target.value) as SettingValue,
-                })
-              }
-            />
-          )}
-        </label>
-      ))}
-    </div>
-  );
-}
 function VersionEditor({
   entry,
   version,
@@ -226,7 +168,7 @@ function VersionEditor({
         </p>
         <pre>
           {JSON.stringify(
-            { grants: version.grants, settings: version.settings },
+            { grants: legacyGrants(version), settings: version.settings },
             null,
             2,
           )}
@@ -271,7 +213,7 @@ function EditableVersion({
       migrationError = String(error);
     }
   }
-  const [grants, setGrants] = useState(version.grants),
+  const [grants, setGrants] = useState(legacyGrants(version)),
     [settings, setSettings] = useState(initial),
     [reset, setReset] = useState(false);
   const en = language === "en";
@@ -750,22 +692,13 @@ function Api2PluginCard({ item, language, busy, perform }: {
   const { entry, manifest, status, stopping } = item;
   const digest = entry.current ?? undefined;
   const [approvedSource, setApprovedSource] = useState<string>();
-  const [approvedUpdate, setApprovedUpdate] = useState<string>();
   const [retainedSettings, setRetainedSettings] = useState<string>();
-  const [settingsReview, setSettingsReview] = useState<Awaited<ReturnType<typeof manager.reviewPluginUpdate>>>();
-  const [settingsOverrides, setSettingsOverrides] = useState<ThemeSettings>({});
   const candidateDigest = entry.candidate ?? undefined;
   const revision = manager.snapshot.state.revision;
-  const sourceApprovalKey = digest && JSON.stringify([digest, entry.sourceEpoch]);
-  const updateApprovalKey = candidateDigest && JSON.stringify([candidateDigest, revision]);
+  const sourceApprovalKey = digest && JSON.stringify([digest, entry.sourceEpoch, manager.snapshot.state.safeMode]);
+  useEffect(() => { setApprovedSource(undefined); }, [sourceApprovalKey]);
   const candidate = candidateDigest ? manager.snapshot.reports[candidateDigest]?.plugin : undefined;
-  const candidateDomains = candidate?.networkDomains ?? [];
-  const candidateMedia = candidate?.mediaDelivery ?? [];
   const currentFields = manifest?.settings?.fields ?? [];
-  const candidateFields = candidate?.settings?.fields ?? [];
-  const needsSettingsReview = Boolean(currentFields.length || candidateFields.length);
-  const preview = settingsReview && settingsReview.digest === candidateDigest
-    && settingsReview.revision === revision ? settingsReview.preview : undefined;
   const currentVersion = entry.versions.find(version => version.digest === digest);
   const updating = manager.snapshot.runtime?.updating?.includes(entry.id) ?? false;
   const recoveryDeferred = manager.snapshot.runtime?.deferredRecovery?.includes(entry.id) ?? false;
@@ -791,13 +724,17 @@ function Api2PluginCard({ item, language, busy, perform }: {
         await manager.mutateAtRevision("toggle", revision, { id: entry.id, enabled: false });
       })}>{text("停用", "Disable")}</button>}
       {(!entry.enabled || entry.sourceRetry) && <button
-        disabled={blocked || busy || !manifest || sourceUnavailable || manager.snapshot.state.safeMode || needsApproval && !approved}
+        disabled={blocked || busy || !digest || !manifest || sourceUnavailable || manager.snapshot.state.safeMode || needsApproval && !approved}
         onClick={() => perform(async () => {
           setApprovedSource(undefined);
-          if (hasSource) await manager.mutateAtRevision("sourceEnable", revision, { id: entry.id, digest, domains, mediaDelivery });
+          if (hasSource && digest) await manager.mutateAtRevision("sourceEnable", revision, { id: entry.id, digest, domains, mediaDelivery });
           else await manager.mutateAtRevision("toggle", revision, { id: entry.id, enabled: true });
         })}>{attention ? text("重试", "Retry") : text("启用", "Enable")}</button>}
     </div>
+    {entry.sourceRetry && manager.selection.enabled.skin && manager.selection.skin?.packageId === entry.id &&
+      manager.availableInterfaceTheme(manager.selection.skin) && <p className="extension-notice">
+        {text("界面主题使用中，来源需要重试。", "Interface theme active. Retry the source separately.")}
+      </p>}
     {item.description && <p className="plugin-card-description">{item.description}</p>}
     {(sourceUnavailable || recoveryDeferred) && <p className="extension-notice" role="status">
       {recoveryDeferred
@@ -845,64 +782,10 @@ function Api2PluginCard({ item, language, busy, perform }: {
         id: entry.id, digest: candidateDigest,
       }))}>{text("放弃候选版本", "Discard candidate")}</button>
     </section>}
-    {candidate && !blocked && <details key={candidateDigest} className="plugin-card-details" open>
-      <summary>{text("待审核更新", "Update to review")} · v{candidate.version}</summary>
-      <p>{themeText(candidate.description, language)}</p>
-      <p>{updatesAvailable
-        ? text("应用时会暂停此插件的活动与下载。更新后可手动继续兼容的任务。", "Applying pauses this plugin's activity and downloads. Continue compatible tasks manually after the update.")
-        : text("当前版本无法应用扩展更新。", "This build cannot apply extension updates.")}</p>
-      {updatesAvailable && needsSettingsReview && candidateDigest && !preview && <button disabled={busy} onClick={() => perform(async () => {
-        setSettingsReview(await manager.reviewPluginUpdate(entry.id, candidateDigest));
-        setSettingsOverrides({});
-      })}>{text("预览配置迁移", "Preview settings migration")}</button>}
-      {preview && <>
-        {preview.removed.length > 0 && <p>{text("新版将移除的设置", "Settings removed by this update")} · {
-          preview.removed.map(id => themeText(currentFields.find(field => field.id === id)?.label, language) || id).join(", ")
-        }</p>}
-        {candidateFields.length > preview.conflicts.length && <fieldset disabled>
-          <legend>{text("迁移后的配置", "Migrated settings")}</legend>
-          <SettingsFields fields={candidateFields.filter(field => !preview.conflicts.includes(field.id))}
-            values={preview.values} onChange={() => undefined} language={language} />
-        </fieldset>}
-        {preview.conflicts.length > 0 && <fieldset disabled={busy}>
-          <legend>{text("请选择新版配置值", "Choose values for the new version")}</legend>
-          <SettingsFields fields={candidateFields.filter(field => preview.conflicts.includes(field.id))}
-            values={{ ...preview.values, ...settingsOverrides }}
-            onChange={values => setSettingsOverrides(Object.fromEntries(preview.conflicts.map(id => [id, values[id]])))}
-            language={language} />
-          <p>{text("应用更新时会确认以上选择。", "Applying the update confirms these choices.")}</p>
-        </fieldset>}
-      </>}
-      {Boolean(candidateDomains.length || candidateMedia.length) && <label className="plugin-network-approval">
-        <input type="checkbox" checked={approvedUpdate === updateApprovalKey}
-          disabled={busy || !updatesAvailable || manager.snapshot.state.safeMode}
-          onChange={event => setApprovedUpdate(event.target.checked ? updateApprovalKey : undefined)} />
-        {text("批准候选版本的联网范围", "Approve the candidate's network scopes")}
-      </label>}
-      {candidateDomains.map(domain => <p key={domain}>
-        {text("API 域名", "API domain")} · {domain} {domains.includes(domain) ? "" : text("（新增）", "(new)")}
-      </p>)}
-      {candidateMedia.map(rule => <p key={rule.domain}>
-        {text("仅媒体传输", "Media transfers only")} · {rule.domain} {text("及子域", "and subdomains")} · Referer {rule.refererOrigin}
-        {mediaDelivery.some(current => current.domain === rule.domain && current.refererOrigin === rule.refererOrigin)
-          ? "" : text("（新增或变更）", "(new or changed)")}
-      </p>)}
-      <div className="theme-actions">
-        <button className="extension-primary" disabled={busy || !updatesAvailable || manager.snapshot.state.safeMode
-          || needsSettingsReview && !preview
-          || Boolean(candidateDomains.length || candidateMedia.length) && approvedUpdate !== updateApprovalKey}
-          onClick={() => perform(async () => {
-            setApprovedUpdate(undefined);
-            await manager.mutateAtRevision("pluginUpdate", revision, {
-              id: entry.id, digest: candidateDigest, domains: candidateDomains, mediaDelivery: candidateMedia,
-              settingsOverrides: preview ? Object.fromEntries(preview.conflicts.map(id => [id, settingsOverrides[id] ?? preview.values[id]])) : {},
-            });
-          }, entry.id)}>{text("应用更新", "Apply update")}</button>
-        <button disabled={busy} onClick={() => perform(() => manager.mutateAtRevision("pluginDiscardUpdate", revision, {
-          id: entry.id, digest: candidateDigest,
-        }))}>{text("放弃候选版本", "Discard candidate")}</button>
-      </div>
-    </details>}
+    {candidate && candidateDigest && !blocked && <PluginUpdateReview
+      key={updateScope(manager.snapshot, entry)} id={entry.id} digest={candidateDigest}
+      current={manifest} candidate={candidate} updatesAvailable={updatesAvailable}
+      language={language} busy={busy} perform={perform} />}
     <details className="plugin-card-details">
       <summary>{text("扩展包详情", "Package details")}</summary>
       <p className="plugin-package-id">{entry.id}</p>

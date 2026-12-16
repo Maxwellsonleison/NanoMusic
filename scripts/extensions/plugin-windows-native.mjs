@@ -192,8 +192,10 @@ export async function verifyPluginCandidate({
     const before = await execute(`return ${progress};`);
     const candidate = await install('bilibili-next');
     const { state } = await snapshot();
+    const target = {id: audio.plugin.id, digest: candidate.digest, revision: state.revision};
+    const {reviewId} = await repo('pluginUpdateSettings', target);
     const updated = await repo('pluginUpdate', {
-      id: audio.plugin.id, digest: candidate.digest, revision: state.revision,
+      ...target, reviewId,
       domains: candidate.plugin.networkDomains, mediaDelivery: candidate.plugin.mediaDelivery,
     });
     assert.equal(updated.state.packages.find(entry => entry.id === audio.plugin.id).current, candidate.digest);

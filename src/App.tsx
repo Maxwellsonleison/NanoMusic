@@ -202,7 +202,6 @@ export default function App() {
   const menuActionsRef = useRef<(action: string) => void>(() => undefined);
 
   const [, setThemeRevision] = useState(0);
-  const [installedEffectReady, setInstalledEffectReady] = useState<string | null>(null);
   const [installedLyricsReady, setInstalledLyricsReady] = useState<string | null>(null);
   useEffect(() => themeManager.subscribe(() => setThemeRevision(v => v + 1)), []);
   useEffect(() => { void themeManager.initialize(); }, []);
@@ -1831,11 +1830,8 @@ export default function App() {
   );
   const themeAccent = interfaceTheme?.palette.accent ?? interfaceThemeAccent(controlSkin);
   const control = (slot: import("./extensions/adapters/controlAppearance").ControlSlot) => controlAppearance(controlSkin,slot,themeReducedMotion);
-  const effectRunKey = playbackSessionKey(themeSnapshot, desiredTheme.effect, installedEffect?.version);
   const lyricsRunKey = playbackSessionKey(themeSnapshot, desiredTheme.lyrics, installedLyrics?.version);
   const pluginLyricsAllowed = !visualSelection.staticLyrics && visualSelection.visual.lyricMode !== "integrated";
-  const effectiveThemeKey = JSON.stringify({skin:(installedSkin || interfacePlugin) ? desiredTheme.skin : null,effect:installedEffect && installedEffectReady===effectRunKey ? desiredTheme.effect : null,lyrics:installedLyrics && pluginLyricsAllowed && installedLyricsReady===lyricsRunKey ? desiredTheme.lyrics : null,safeMode:themeSnapshot.state.safeMode});
-  useEffect(() => { if (!isTauriRuntime() || themeSnapshot.readOnly) return; void themeManager.mutate("effective",{value:JSON.parse(effectiveThemeKey)}).catch(() => undefined); }, [effectiveThemeKey]);
   const switchTheme = (nextTheme: ThemeId) => {
     const item = findVisual(visualRegistry, nextTheme);
     setActiveExternalVisualId(undefined);
@@ -2172,7 +2168,7 @@ export default function App() {
       {(page === "player" || playerTransition === "minimizing") && <section className={`player-page-layer ${playerTransition === "idle" ? "" : `is-${playerTransition}`}`}>
         {isMac && !fullscreenActive && <div className="player-drag-region" aria-hidden="true" />}
         {!activeIsVideo && <><div className="ambient ambient-one" /><div className="ambient ambient-two" /><VisualThemeHost selection={{...visualSelection,standaloneLyrics:visualSelection.standaloneLyrics && !(installedLyrics && pluginLyricsAllowed && installedLyricsReady===lyricsRunKey)}} frame={themeFrame}/></>}
-        {installedEffect && desiredTheme.effect && <InstalledThemeHost reference={desiredTheme.effect} frame={themeFrame} reducedMotion={themeReducedMotion} onReady={ready=>setInstalledEffectReady(current=>ready?effectRunKey:current===effectRunKey?null:current)}/>}
+        {installedEffect && desiredTheme.effect && <InstalledThemeHost reference={desiredTheme.effect} frame={themeFrame} reducedMotion={themeReducedMotion}/>}
         {installedLyrics && desiredTheme.lyrics && pluginLyricsAllowed && <InstalledThemeHost reference={desiredTheme.lyrics} frame={themeFrame} reducedMotion={themeReducedMotion} onReady={ready=>setInstalledLyricsReady(current=>ready?lyricsRunKey:current===lyricsRunKey?null:current)}/>}
 
 
