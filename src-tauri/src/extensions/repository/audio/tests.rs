@@ -194,6 +194,72 @@ fn paused_file(db: &Connection, id: &str) -> (PathBuf, PathBuf) {
     current.spec.paths().unwrap()
 }
 
+// Recreate the previous on-disk layout using real confirmed task records.
+fn inline_specs(db: &Connection) {
+    db.execute_batch(
+        "CREATE TABLE old_tasks AS
+           SELECT id,operation_id,package_id,position,spec,state,reason,attempt,downloaded,total,
+                  validator,retries,refreshes,publication,partial
+           FROM audio_tasks JOIN audio_task_specs USING(queue_seq) ORDER BY queue_seq;
+         DROP TABLE audio_task_specs;
+         DROP TABLE audio_tasks;
+         ALTER TABLE old_tasks RENAME TO audio_tasks;
+         CREATE INDEX audio_tasks_package_state ON audio_tasks(package_id,state);"
+    ).unwrap();
+}
+
+#[test]
+fn split_ledger_preserves_order_receipts_and_verified_partial_across_reopen() {
+    let fixture = Fixture::new();
+    let mut db = fixture.database();
+    let proof = propose(&db, &fixture.plan(3)).unwrap();
+    let ids = confirm(&mut db, "migration", &proof, |_| true).unwrap();
+    let (path, _) = paused_file(&db, &ids[0]);
+    let before = task(&db, &ids[0]).unwrap();
+    inline_specs(&db);
+    db.execute("UPDATE audio_tasks SET rowid=41 WHERE id=?1", [&ids[1]]).unwrap();
+    initialize(&db).unwrap();
+    assert_eq!(queued_heads(&db).unwrap(), vec![ids[2].clone()]);
+    assert_eq!(list(&db, 0, |_| None).unwrap()[0]["id"], ids[1]);
+    drop(db);
+
+    let mut db = fixture.database();
+    assert_eq!(confirm(&mut db, "migration", &proof, |_| false).unwrap(), ids);
+    let restored = task(&db, &ids[0]).unwrap();
+    assert_eq!(restored.state, State::Paused);
+    assert_eq!(restored.reason.as_deref(), Some("USER_PAUSED"));
+    assert_eq!(restored.validator, before.validator);
+    assert_eq!(restored.attempt, before.attempt);
+    assert_eq!(restored.downloaded, before.downloaded);
+    assert_eq!(restored.partial.as_ref().unwrap().hash, before.partial.unwrap().hash);
+    assert_eq!(super::file::Writer::open(&restored, 100).unwrap().bytes, before.downloaded);
+    assert_eq!(fs::read(path).unwrap(), b"verified prefix");
+}
+
+#[test]
+fn split_ledger_rolls_back_failed_copy_and_missing_specs_cannot_hide_tasks() {
+    let fixture = Fixture::new();
+    let mut db = fixture.database();
+    let plan = fixture.plan(2);
+    let proof = propose(&db, &plan).unwrap();
+    let ids = confirm(&mut db, "rollback", &proof, |_| true).unwrap();
+    inline_specs(&db);
+    let spec: String = db.query_row("SELECT spec FROM audio_tasks WHERE id=?1",
+        [&ids[1]], |row| row.get(0)).unwrap();
+    db.execute_batch("ALTER TABLE audio_tasks DROP COLUMN partial").unwrap();
+    db.execute("UPDATE audio_tasks SET spec=NULL WHERE id=?1", [&ids[1]]).unwrap();
+    assert!(initialize(&db).is_err());
+    assert!(db.column_exists(None, "audio_tasks", "spec").unwrap());
+    assert!(!db.column_exists(None, "audio_tasks", "partial").unwrap());
+    assert!(!db.table_exists(None, "audio_task_specs").unwrap());
+    assert_eq!(db.execute("UPDATE audio_tasks SET spec=?1 WHERE id=?2", [&spec, &ids[1]]).unwrap(), 1);
+    initialize(&db).unwrap();
+    assert!(task(&db, &ids[1]).unwrap().partial.is_none());
+    db.execute("DELETE FROM audio_task_specs WHERE queue_seq=(SELECT queue_seq FROM audio_tasks WHERE id=?1)", [&ids[0]]).unwrap();
+    assert!(visit_unfinished(&db, &plan.package_id, |_| {}).is_err());
+    assert!(list(&db, 0, |_| None).is_err());
+}
+
 #[test]
 fn discard_recovers_a_staged_file_and_preserves_confirm_receipts_and_output() {
     let fixture = Fixture::new();
@@ -219,6 +285,8 @@ fn discard_recovers_a_staged_file_and_preserves_confirm_receipts_and_output() {
 
     let mut db = fixture.database();
     recover_discards(&mut db).unwrap();
+    let remaining: i64 = db.query_row("SELECT COUNT(*) FROM audio_task_specs", [], |r| r.get(0)).unwrap();
+    assert_eq!(remaining, 1);
     for (part, staged, output) in files {
         assert!(!part.exists());
         assert!(!staged.exists());
@@ -1254,7 +1322,7 @@ async fn package_resolve_review_and_confirm_preserve_host_authority() {
     );
     let old_locator = json!({"id":"media-1","tag":"prefix https://example.org/expired"});
     repo.db.execute(
-        "UPDATE audio_tasks SET spec=json_set(spec,'$.item.sourceData',json(?2)) WHERE id=?1",
+        "UPDATE audio_task_specs SET spec=json_set(spec,'$.item.sourceData',json(?2)) WHERE queue_seq=(SELECT queue_seq FROM audio_tasks WHERE id=?1)",
         rusqlite::params![first_id, old_locator.to_string()],
     ).unwrap();
     assert_eq!(repo.continue_audio(first_id).err().unwrap().code, "INCOMPATIBLE");

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { themeManager as manager } from "../extensions/manager/themeManager";
 import ThemeManagerPanel from "../extensions/manager/ThemeManagerPanel";
-import { InstalledThemeHost } from "../extensions/host/InstalledThemeHost";
+import { InstalledEffect, InstalledThemeHost } from "../extensions/host/InstalledThemeHost";
 import { themeSkinStyle } from "../extensions/adapters/DeclarativeTheme";
 import * as preferences from "../lib/preferences";
 import { coreVisual } from "../extensions/manager/selection";
@@ -29,7 +29,6 @@ function Harness() {
     void manager.initialize();
   }, []);
   const s = manager.selection,
-    visual = s && manager.available(s.effect),
     skin = s && manager.available(s.skin),
     lyrics = s && manager.available(s.lyrics);
   const frame = {
@@ -68,14 +67,7 @@ function Harness() {
       >
         Core visual
       </div>
-      {visual && s && (
-        <InstalledThemeHost
-          reference={s.effect!}
-          frame={frame}
-          reducedMotion={false}
-          onReady={setReady}
-        />
-      )}{" "}
+      <InstalledEffect reducedMotion={false} onReady={setReady} />
       {lyrics && s?.lyrics && (
         <InstalledThemeHost
           reference={s.lyrics}
@@ -83,13 +75,6 @@ function Harness() {
           reducedMotion={false}
         />
       )}{" "}
-      {skin && s?.skin && (
-        <InstalledThemeHost
-          reference={s.skin}
-          frame={frame}
-          reducedMotion={false}
-        />
-      )}
       <button
         style={{ position: "relative", zIndex: 39 }}
         onClick={() => setOpen(true)}

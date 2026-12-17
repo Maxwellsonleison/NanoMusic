@@ -1,3 +1,4 @@
+import { playbackSessionKey } from "./pluginSnapshot.ts";
 import type { PlayerControls } from "../../lib/playerControls.ts";
 import type { InterfaceTheme } from "../contracts/plugin.ts";
 import type { ThemeRef } from "./selection.ts";
@@ -24,4 +25,17 @@ export function resolveSkin(host: Host, ref: ThemeRef | null): Skin | undefined 
 export function selectedSkin(host: Host) {
   const { enabled, skin } = host.selection;
   return enabled.skin ? resolveSkin(host, skin) : undefined;
+}
+
+// Effects use a native instance for revocation, health and fault isolation.
+// The renderer only receives the prevalidated display parameters.
+export function selectedEffect(host: Pick<ThemeManager, "selection" | "available" | "snapshot">) {
+  const { enabled, effect } = host.selection;
+  if (!enabled.effect || effect?.kind !== "effect") return;
+  const active = host.available(effect);
+  const definition = active?.package.coexistence?.effects.get(effect.id);
+  if (!active || !definition) return;
+  const key = playbackSessionKey(host.snapshot, effect, active.version);
+  if (!key) return;
+  return { key, packageId: active.entry.id, digest: active.version.digest, definition };
 }

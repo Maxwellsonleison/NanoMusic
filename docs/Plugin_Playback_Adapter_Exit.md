@@ -1,6 +1,6 @@
 # 旧播放适配器退出方案
 
-2026-12-17 · 设计决策与删除条件。已开始替换控件皮肤的显示路径，未启用新协议。参见 [ADR-0002](../architecture/ADR-0002-bounded-plugin-platform.md)、[首发契约](Plugin_API2_Development_Contract.md) 和 [共存验收范围](Plugin_Coexistence_Revision.md)。
+2026-12-17 · 设计决策与删除条件。控件皮肤和附加特效已切换到宿主显示路径，未启用新协议。参见 [ADR-0002](../architecture/ADR-0002-bounded-plugin-platform.md)、[首发契约](Plugin_API2_Development_Contract.md) 和 [共存验收范围](Plugin_Coexistence_Revision.md)。
 
 **建议终态**　播放器只消费宿主校验过的显示参数，宿主掌握播放、背景、歌词交接和资源生命周期。正式版沿用 Schema 3 的 `.nmplugin`，不再扩充格式 2。先用内置实现验证产品能力。确有第三方需求时，再单独评审新的声明式贡献类型、版本和资源预算。首发 SDK 不接受这些未来字段。
 
@@ -9,14 +9,21 @@
 - 格式 2 的 [包校验](../src/extensions/package/validate.ts) 继续检查文件、颜色对比度和权限声明。控件文档通过校验后，立即转换为 [宿主样式](../src/lib/playerControls.ts) 并冻结。六个固定控件只接收颜色、焦点、滑轨和有限的动效标记。主播放器与迷你播放器复用同一份样式，减少动态效果在显示时生效。
 - [皮肤选择](../src/extensions/manager/playbackSelection.ts) 供播放器、主题页和开发验收共用。API 2 界面主题独立解析，保留图片与摘要。旧包仍需通过当前版本、启用、隔离、设置与权限检查。只读、安全模式、槽位关闭或缺少贡献时恢复内置外观，不启动播放会话，不改写用户选择。
 - 已移除旧控件渲染适配器。保留格式 2 校验、包管理和旧包激活试运行。特效和歌词仍由原会话管理，组合预设仍沿用原子选择。此步不迁移存储，回退到上一版无需转换仓库。
-- [控件测试](../tests/extensions/coexistence.test.ts) 覆盖六个角色、强调色优先级、减少动态效果、不可用状态及 API 2 贡献消失。[播放共存测试](../scripts/extensions/theme-coexistence-regression.mjs) 在特效和歌词已运行时单独开关皮肤，检查控件样式、播放连续性和相邻会话。下一步再替换附加效果，先验证 0.18 透明度、资源释放与主背景隔离。
+- [控件测试](../tests/extensions/coexistence.test.ts) 覆盖六个角色、强调色优先级、减少动态效果、不可用状态及 API 2 贡献消失。[播放共存测试](../scripts/extensions/theme-coexistence-regression.mjs) 在特效和歌词已运行时单独开关皮肤，检查控件样式、播放连续性和相邻会话。
+
+## 第二步实施记录
+
+- [包校验](../src/extensions/package/validate.ts) 保留格式 2 的图层、矩形、颜色、粒子数量和资源限制。校验后将默认值补齐，冻结为[宿主显示参数](../src/lib/playerEffects.ts)。正式播放器、预览和验收工具共用 [PlayerEffectLayer](../src/extensions/host/PlayerEffectLayer.tsx)，原附加特效适配器已删除。渲染层不读取包、会话、播放帧或资源句柄。
+- 保留单独的附加层，整组透明度 0.18，指针穿透。光晕使用宿主渐变，粒子共用一张最大 1920 × 1080 的画布。减少动态效果或全部粒子静止时只在初始化和尺寸变化时绘制。卸载、上下文丢失或绘制失败时取消调度、断开观察并将画布尺寸清零。
+- [选择层](../src/extensions/manager/playbackSelection.ts) 检查当前选择、包可用性和特效槽版本。[播放宿主](../src/extensions/host/InstalledThemeHost.tsx) 保留原生实例用于撤销、健康检查和故障隔离，处理迟到的打开结果。特效不再创建前端 ThemeSession。歌词仍走原会话，保留独立交接和预设原子选择。未新增契约、权限或导入入口。
+- [共存回归](../scripts/extensions/theme-coexistence-regression.mjs) 检查背景与歌词连续性、动效开关、调度订阅、画布上限、故障和停用释放。下一步替换独立歌词，继续验证单一呈现者及迟到事件。原生双平台窗口验收和旧会话删除仍待完成。特效切换未改选择存储，同轮下载账本迁移的回退边界见[复审记录](Plugin_Prelaunch_Review.md#批量暂停与附加特效)。
 
 ## 逐项替换
 
 | 现有依赖 | 宿主接管方式 | 允许删除旧实现的条件 |
 | --- | --- | --- |
 | [皮肤和界面主题](../src/App.tsx) 都读 `desired.skin` | 按包类型区分 API 2 的 `ui.theme` 与旧控件皮肤。保留 `availableInterfaceTheme`、背景图片校验和 [界面样式](../src/extensions/adapters/interfaceThemeStyle.ts)。将旧控件颜色、描边和动效归入固定的宿主控件样式，参数限于已有控件和属性 | API 2 主题的选择、更新、失效回退和停用正常。缩放、键盘焦点、点击范围、对比度、减少动态效果均通过。不能按字段名整段删除 `skin` |
-| [附加特效](../src/extensions/adapters/AdditiveEffect.tsx) | 宿主保留独立附加层与内置模板，只消费受限音频分析帧。保持整组透明度上限 0.18、资源释放及减少动态效果规则 | 开关和切歌不写 `visualMode`，不替换主背景或挡住指针。内置背景、Scene、外部视频、网页壁纸、歌曲视频分别验证 |
+| [附加特效](../src/extensions/host/PlayerEffectLayer.tsx) | 宿主保留独立附加层与内置模板，只接收校验后的光晕和粒子参数。保持整组透明度上限 0.18、资源释放及减少动态效果规则 | 开关和切歌不写 `visualMode`，不替换主背景或挡住指针。内置背景、Scene、外部视频、网页壁纸、歌曲视频分别验证 |
 | [独立歌词](../src/extensions/host/InstalledThemeHost.tsx) | 播放器保留唯一的歌词呈现者。静态歌词和背景集成歌词优先。独立模板按当前播放会话就绪后才交接，超时、失效、卸载与安全模式立即回退。歌词检索和保存继续走 `source.lyrics` | 快速切换、跳转、调偏移、损坏资源、迟到的 ready 或 dispose 都不造成双层或空白。更换歌词来源不重新创建播放实例 |
 | [预设和槽位](../src/extensions/manager/ThemeManagerPanel.tsx) | 将组合选择留在宿主。只允许引用已校验的控件、效果与歌词选项，整组校验后一次提交。保留各槽开关，缺失项可单独回退 | 预设不会改变背景、启用来源、增加授权或跨包写配置。失败无部分生效，重启和安全模式退出后结果一致 |
 

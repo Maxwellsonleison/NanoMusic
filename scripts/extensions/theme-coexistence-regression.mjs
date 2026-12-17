@@ -422,6 +422,34 @@ try {
       assert.ok(changes.every(call => call.endsWith(":lyrics")));
       assert.deepEqual([...playbackInstances.values()].sort(), ["effect", "lyrics"]);
       await unchanged("sibling-slot-lifecycle");
+      // Keep lyrics selected while changing grants. Hold back the replacement
+      // session's first frame so a stale frame from the old one is observable.
+      await action("wait-for-replacement-lyrics", () =>
+        page.evaluate(async () => {
+          const m = window.__coexistenceApp.manager;
+          const original = m.open;
+          m.open = async function (...args) {
+            const active = await original.apply(this, args);
+            const read = active.session.readFrame.bind(active.session);
+            active.session.readFrame = () => {
+              window.__resumeLyrics = () => {
+                active.session.readFrame = read;
+                m.open = original;
+                delete window.__resumeLyrics;
+              };
+              throw Error("first frame not ready");
+            };
+            return active;
+          };
+          await m.configure(window.__packageId, window.__oldDigest, ["lyrics.current"], {});
+        }),
+      );
+      await page.waitForFunction(() => !!window.__resumeLyrics);
+      assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
+      await page.evaluate(() => window.__resumeLyrics());
+      await page.locator("[data-plugin-lyrics]").waitFor();
+      await page.locator("[data-plugin-effect]").waitFor();
+      await unchanged("replacement-lyrics-ready");
     }
     await action(`${theme}:disable-effect-keep-choice`, () =>
       page.evaluate(async () => {
@@ -548,7 +576,10 @@ try {
       const get = HTMLCanvasElement.prototype.getContext;
       window.__faultContext = get;
       HTMLCanvasElement.prototype.getContext = function (...args) {
-        if (this.closest("[data-plugin-effect]")) return null;
+        if (this.closest("[data-plugin-effect]")) {
+          window.__failedCanvas = this;
+          return null;
+        }
         return get.apply(this, args);
       };
       const m = window.__coexistenceApp.manager;
@@ -569,6 +600,8 @@ try {
       ).failures >= 1,
   );
   assert.equal(await page.locator("[data-plugin-effect]").count(), 0);
+  assert.deepEqual(await page.evaluate(() => [window.__failedCanvas.width, window.__failedCanvas.height]), [0, 0]);
+  await page.evaluate(() => { delete window.__failedCanvas; });
   await unchanged("effect fault");
   await page.evaluate(
     () => (HTMLCanvasElement.prototype.getContext = window.__faultContext),
@@ -765,6 +798,36 @@ try {
       assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
       await externalUnchanged(kind + roles);
     }
+    const effectCalls = playbackCalls.length;
+    const motion = await page.evaluate(async () => {
+      const fixture = window.__coexistenceExternal;
+      const group = document.querySelector("[data-plugin-effect]");
+      const canvas = group.querySelector("canvas");
+      window.__lastEffectCanvas = canvas;
+      const subscribers = () => fixture.visualSchedulerDiagnostics().subscribers;
+      const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+      const animated = subscribers();
+      fixture.setEffectReduced(true);
+      await frame();
+      await frame();
+      const still = subscribers();
+      const image = canvas.toDataURL();
+      await frame();
+      await frame();
+      const stable = canvas.toDataURL() === image;
+      fixture.setEffectReduced(false);
+      await frame();
+      return {
+        stable,
+        stopped: animated - still,
+        restored: subscribers() === animated,
+        sameCanvas: canvas.isConnected && group.querySelectorAll("canvas").length === 1,
+        bounded: canvas.width > 0 && canvas.height > 0 && canvas.width <= 1920 && canvas.height <= 1080,
+      };
+    });
+    assert.deepEqual(motion, { stable: true, stopped: 1, restored: true, sameCanvas: true, bounded: true });
+    assert.deepEqual(playbackCalls.slice(effectCalls), []);
+    results.push({ name: `external-${kind}:effect-motion`, motion });
     const bounds = await page.evaluate(() => {
       const group = document.querySelector("[data-plugin-effect]"),
         style = getComputedStyle(group),
@@ -797,6 +860,12 @@ try {
         });
       }),
     );
+    await page.waitForFunction(() => {
+      const canvas = window.__lastEffectCanvas;
+      return !canvas.isConnected && canvas.width === 0 && canvas.height === 0;
+    });
+    await page.evaluate(() => { delete window.__lastEffectCanvas; });
+    results.push({ name: `external-${kind}:effect-canvas-released` });
     await externalUnchanged(kind + ":disable");
     assert.equal(await page.locator("[data-plugin-effect]").count(), 0);
     await action(`external-${kind}:revoke`, () =>

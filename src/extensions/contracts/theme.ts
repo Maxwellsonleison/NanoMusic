@@ -1,3 +1,4 @@
+import type { PlayerEffect } from "../../lib/playerEffects.ts";
 import type { PlayerControls } from "../../lib/playerControls.ts";
 import type { PluginManifest } from "./plugin.ts";
 import limits from "./limits.json" with { type: "json" };
@@ -8,7 +9,6 @@ import type {
   ThemeLyricsV1,
   ThemeMigrationV1,
   ThemeManifestV2,
-  ThemeEffectV2,
   ThemeLyricsV2,
 } from "./theme.generated.ts";
 export { limits as THEME_LIMITS };
@@ -54,7 +54,7 @@ export type ValidatedThemePackage = Readonly<{
   coexistence?: Readonly<{
     manifest: ThemeManifestV2;
     skins: ReadonlyMap<string, PlayerControls>;
-    effects: ReadonlyMap<string, ThemeEffectV2>;
+    effects: ReadonlyMap<string, PlayerEffect>;
     lyrics: ReadonlyMap<string, ThemeLyricsV2>;
   }>;
 }>;

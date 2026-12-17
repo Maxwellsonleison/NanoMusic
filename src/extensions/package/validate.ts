@@ -1,3 +1,4 @@
+import { EFFECT_CANVAS_BYTES, type Glow, type ParticleLayer, type PlayerEffect } from "../../lib/playerEffects.ts";
 import { playerControls, type PlayerControls } from "../../lib/playerControls.ts";
 import { THEME_SKIN_DEFAULTS } from "../contracts/skinDefaults.ts";
 import * as validators from "../contracts/validators.generated.ts";
@@ -626,6 +627,23 @@ function validateThemePackageV1(
   return pkg;
 }
 
+// Project the validated format-2 document onto the two built-in templates.
+function playerEffect(effect: ThemeEffectV2): PlayerEffect {
+  const glows: Glow[] = [];
+  const particles: ParticleLayer[] = [];
+  for (const layer of effect.layers) {
+    const [x, y, width, height] = layer.rect ??
+      (layer.type === "glow" ? [0.25, 0.2, 0.5, 0.5] : [0, 0, 1, 1]);
+    const display: Glow = {
+      id: layer.id, color: layer.color, opacity: layer.opacity ?? 1,
+      rect: [x, y, width, height],
+    };
+    if (layer.type === "glow") glows.push(display);
+    else particles.push({ ...display, count: layer.count, speed: layer.speed ?? 0.4 });
+  }
+  return freezeTree({ glows, particles });
+}
+
 function validateCoexistencePackage(
   input: InspectedThemePackage,
   platform?: "macos" | "windows",
@@ -656,7 +674,7 @@ function validateCoexistencePackage(
   };
   const manifest = document<ThemeManifestV2>("manifest.json", "manifest2");
   const skins = new Map<string, PlayerControls>(),
-    effects = new Map<string, ThemeEffectV2>(),
+    effects = new Map<string, PlayerEffect>(),
     lyrics = new Map<string, ThemeLyricsV2>();
   let effectBudget = 0;
   for (const entry of manifest.contributions.skins ?? []) {
@@ -687,10 +705,9 @@ function validateCoexistencePackage(
   }
   for (const entry of manifest.contributions.effects ?? []) {
     const effect = document<ThemeEffectV2>(entry.file, "effect2");
-    effects.set(entry.id, freezeTree(effect));
-    // One bounded host canvas per effect group, independent of original background.
-    if (effect.layers.some((l) => l.type === "particles"))
-      effectBudget = Math.max(effectBudget, 1920 * 1080 * 4);
+    const display = playerEffect(effect);
+    effects.set(entry.id, display);
+    if (display.particles.length) effectBudget = EFFECT_CANVAS_BYTES;
     replacements.set(
       entry.file,
       JSON.stringify({

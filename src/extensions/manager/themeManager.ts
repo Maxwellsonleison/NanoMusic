@@ -369,7 +369,7 @@ export class ThemeManager {
     const values = validateThemeSettings(this.package(digest), settings);
     await this.mutate("preset", { id, digest, settings: values, desired });
   }
-  open(id: string, digest: string, slot?: "effect" | "lyrics") {
+  open(id: string, digest: string, slot?: "lyrics") {
     return this.run(() => openLegacy(this, id, digest, slot));
   }
   failure(instance: string) {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AdditiveEffect } from "../extensions/adapters/AdditiveEffect";
+import { PlayerEffectLayer } from "../extensions/host/PlayerEffectLayer";
 import { DeclarativeLyrics } from "../extensions/adapters/DeclarativeTheme";
 import { controlAppearance } from "../lib/playerControls";
 import type { ThemeSession } from "../extensions/runtime/themeSession";
@@ -94,7 +94,7 @@ export function CoexistencePreview({ session }: { session: ThemeSession }) {
         }}
       />
       {definition && (
-        <AdditiveEffect
+        <PlayerEffectLayer
           definition={definition}
           reducedMotion={false}
           onReady={() => undefined}

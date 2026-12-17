@@ -5,7 +5,7 @@ use rusqlite::{Connection, OpenFlags};
 use std::path::PathBuf;
 
 impl Repository {
-    // Skip opening a second connection for short queues. The package/state
+    // Skip opening a second connection for short queues. The package
     // index bounds this probe even with a full ledger. A count including
     // completed tasks is conservative and never used for authorization.
     #[cfg(any(target_os = "windows", target_os = "macos"))]

@@ -518,3 +518,98 @@ async fn unrelated_http_download_keeps_its_attempt_and_prefix_across_upgrade() {
         assert!(chunk.iter().all(|&byte| byte == (index + 1) as u8));
     }
 }
+
+// Compare actual WAL frames, including repeated writes of a page within a
+// transaction. The file length alone includes space recycled from earlier work.
+#[test]
+#[ignore = "bulk pause benchmark, run with --release --features plugin-release-candidate"]
+fn pause_contention_profile() {
+    let fixture = Fixture::new();
+    let (store, old, _, _) = audio_store(&fixture);
+    let mut count = 0;
+    for total in [100, 4096] {
+        let (state, page_size) = store
+            .with(|repo| {
+                fill_queue(repo, &fixture, &old, &mut count, total)?;
+                let size: i64 = repo
+                    .db
+                    .query_row("PRAGMA page_size", [], |r| r.get(0))
+                    .unwrap();
+                Ok((repo.state.clone(), size))
+            })
+            .unwrap();
+        let mut samples = Samples::default();
+        let mut frames = Vec::new();
+        for round in 0..SAMPLES {
+            store
+                .with(|repo| {
+                    let busy: i64 = repo
+                        .db
+                        .query_row("PRAGMA wal_checkpoint(RESTART)", [], |r| r.get(0))
+                        .unwrap();
+                    assert_eq!(busy, 0);
+                    Ok(())
+                })
+                .unwrap();
+            samples.run(&store, || {
+                store
+                    .with_checkpoint(
+                        |repo| repo.large_queue(Some(PACKAGE)),
+                        |repo| repo.toggle(repo.state.revision, PACKAGE, false),
+                    )
+                    .unwrap()
+            });
+            store.with(|repo| {
+                let pages: i64 = repo.db.query_row("PRAGMA wal_checkpoint(PASSIVE)", [], |r| r.get(1)).unwrap();
+                assert!(pages > 0);
+                if round > 0 { frames.push(pages); }
+                repo.save(state.clone())?;
+                let paused = repo.db.execute(
+                    "UPDATE audio_tasks SET state='queued',reason=NULL WHERE state='paused' AND reason='SOURCE_REVOKED'",[]
+                ).unwrap();
+                assert_eq!(paused, total);
+                Ok(())
+            }).unwrap();
+        }
+        frames.sort_unstable();
+        samples.report(&format!("pause-{total}"));
+        println!(
+            "PROFILE pause-{total} frames_p50={} frames_p95={} bytes_p50={}",
+            frames[10],
+            frames[19],
+            frames[10] * (page_size + 24)
+        );
+    }
+    // Compare scheduler work with the same split rows and both index layouts.
+    store
+        .with(|repo| {
+            for index in ["package", "package-state"] {
+                if index == "package-state" {
+                    repo.db
+                        .execute_batch(
+                            "DROP INDEX audio_tasks_package;
+                    CREATE INDEX audio_tasks_package_state ON audio_tasks(package_id, state);",
+                        )
+                        .unwrap();
+                }
+                let mut times = Vec::new();
+                for _ in 0..SAMPLES {
+                    let tx = repo.db.transaction().unwrap();
+                    let start = Instant::now();
+                    let heads = queued_heads(&tx)?;
+                    assert_eq!(heads.len(), 1);
+                    claim(&tx, &heads[0])?;
+                    times.push(start.elapsed().as_micros());
+                    tx.rollback().unwrap();
+                }
+                times.remove(0);
+                times.sort_unstable();
+                println!(
+                    "PROFILE scheduler-{index} us p50={} p95={}",
+                    times[10], times[19]
+                );
+            }
+            Ok(())
+        })
+        .unwrap();
+}

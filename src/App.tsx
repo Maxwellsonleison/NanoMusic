@@ -17,7 +17,7 @@ import SceneProjectSettings from "./themes/SceneProjectSettings";
 import { controlAppearance, type ControlSlot } from "./lib/playerControls";
 import { interfaceThemeStyle } from "./extensions/adapters/interfaceThemeStyle";
 import { selectedSkin } from "./extensions/manager/playbackSelection";
-import { InstalledThemeHost } from "./extensions/host/InstalledThemeHost";
+import { InstalledEffect, InstalledThemeHost } from "./extensions/host/InstalledThemeHost";
 import { openMacExternalFiles, takeMacExternalOpens, relocateMacExternalFile, MAC_AUDIO_EXTENSIONS, type MacExternalOpenResult } from "./lib/macExternalFiles";
 import { useMacVideoCompatibility } from "./lib/useMacVideoCompatibility";
 import type { MacSettingsCommand, MacSettingsSnapshot } from "./lib/macSettingsProtocol";
@@ -209,7 +209,6 @@ export default function App() {
   useEffect(() => { void themeManager.initialize(); }, []);
   const themeSnapshot = themeManager.snapshot;
   const desiredTheme = themeManager.selection;
-  const installedEffect = desiredTheme.enabled.effect ? themeManager.available(desiredTheme.effect) : undefined;
   const skin = selectedSkin(themeManager);
   const installedLyrics = desiredTheme.enabled.lyrics ? themeManager.available(desiredTheme.lyrics) : undefined;
   const [theme, setTheme] = useState<ThemeId>("spatial");
@@ -2169,7 +2168,7 @@ export default function App() {
       {(page === "player" || playerTransition === "minimizing") && <section className={`player-page-layer ${playerTransition === "idle" ? "" : `is-${playerTransition}`}`}>
         {isMac && !fullscreenActive && <div className="player-drag-region" aria-hidden="true" />}
         {!activeIsVideo && <><div className="ambient ambient-one" /><div className="ambient ambient-two" /><VisualThemeHost selection={{...visualSelection,standaloneLyrics:visualSelection.standaloneLyrics && !(installedLyrics && pluginLyricsAllowed && installedLyricsReady===lyricsRunKey)}} frame={themeFrame}/></>}
-        {installedEffect && desiredTheme.effect && <InstalledThemeHost reference={desiredTheme.effect} frame={themeFrame} reducedMotion={themeReducedMotion}/>}
+        <InstalledEffect reducedMotion={themeReducedMotion}/>
         {installedLyrics && desiredTheme.lyrics && pluginLyricsAllowed && <InstalledThemeHost reference={desiredTheme.lyrics} frame={themeFrame} reducedMotion={themeReducedMotion} onReady={ready=>setInstalledLyricsReady(current=>ready?lyricsRunKey:current===lyricsRunKey?null:current)}/>}
 
 

@@ -69,7 +69,7 @@ export async function activateLegacy(host: Host, id: string, digest: string, res
   }
 }
 
-export async function openLegacy(host: Host, id: string, digest: string, slot?: "effect" | "lyrics") {
+export async function openLegacy(host: Host, id: string, digest: string, slot?: "lyrics") {
   if (!host.package(digest).coexistence)
     throw new Error("INCOMPATIBLE: legacy format cannot activate");
   const result = await host.beginLegacy(id, digest, false, slot);

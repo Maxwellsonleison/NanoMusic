@@ -7,7 +7,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { themeManager as manager } from "../extensions/manager/themeManager";
-import { InstalledThemeHost } from "../extensions/host/InstalledThemeHost";
+import { InstalledEffect, InstalledThemeHost } from "../extensions/host/InstalledThemeHost";
 import VisualThemeHost from "../extensions/host/VisualThemeHost";
 import LegacyVisualBaseline from "./LegacyVisualBaseline";
 import { createVisualRegistry } from "../extensions/registry/visualRegistry";
@@ -101,6 +101,8 @@ function View() {
         />
       ) : config.mode === "host" ? (
         <VisualThemeHost selection={selection} frame={frame} />
+      ) : config.mode === "package" && config.reference?.kind === "effect" ? (
+        <InstalledEffect reducedMotion={config.reduced} onReady={value => { ready = value; }} />
       ) : config.mode === "package" && config.reference ? (
         <InstalledThemeHost
           reference={config.reference}

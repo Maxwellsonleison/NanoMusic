@@ -234,7 +234,19 @@ impl TaskSpec {
 }
 
 pub(crate) fn initialize(db: &Connection) -> Result<()> {
-    db.execute_batch(
+    // A pause rewrites thousands of rows in one transaction. Keep immutable
+    // source data and target paths out of the pages dirtied by state changes.
+    // Both tables use the same stable integer key so reading a queue page
+    // does not require random UUID index lookups for each spec.
+    let tx = db.unchecked_transaction().map_err(storage)?;
+    let inline = tx.column_exists(None, "audio_tasks", "spec").map_err(storage)?;
+    if inline {
+        if !tx.column_exists(None, "audio_tasks", "partial").map_err(storage)? {
+            tx.execute_batch("ALTER TABLE audio_tasks ADD COLUMN partial TEXT").map_err(storage)?;
+        }
+        tx.execute_batch("ALTER TABLE audio_tasks RENAME TO audio_tasks_inline").map_err(storage)?;
+    }
+    tx.execute_batch(
         "CREATE TABLE IF NOT EXISTS audio_confirmations (
             proof TEXT PRIMARY KEY,
             expires INTEGER NOT NULL,
@@ -246,11 +258,11 @@ pub(crate) fn initialize(db: &Connection) -> Result<()> {
             input_digest TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS audio_tasks (
-            id TEXT PRIMARY KEY,
+            queue_seq INTEGER PRIMARY KEY,
+            id TEXT NOT NULL UNIQUE,
             operation_id TEXT NOT NULL REFERENCES audio_batches(operation_id),
             package_id TEXT NOT NULL,
             position INTEGER NOT NULL,
-            spec TEXT NOT NULL,
             state TEXT NOT NULL CHECK(state IN ('queued','preparing','transferring','stopping','paused','publishing','completed','attention')),
             reason TEXT,
             attempt INTEGER NOT NULL DEFAULT 0,
@@ -263,7 +275,10 @@ pub(crate) fn initialize(db: &Connection) -> Result<()> {
             partial TEXT,
             UNIQUE(operation_id, position)
         );
-        CREATE INDEX IF NOT EXISTS audio_tasks_package_state ON audio_tasks(package_id, state);
+        CREATE TABLE IF NOT EXISTS audio_task_specs (
+            queue_seq INTEGER PRIMARY KEY REFERENCES audio_tasks(queue_seq) ON DELETE CASCADE,
+            spec TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS audio_retired_tasks (
             id TEXT PRIMARY KEY,
             operation_id TEXT NOT NULL REFERENCES audio_batches(operation_id),
@@ -271,14 +286,23 @@ pub(crate) fn initialize(db: &Connection) -> Result<()> {
             UNIQUE(operation_id, position)
         );",
     ).map_err(storage)?;
-    if !db
-        .prepare("SELECT partial FROM audio_tasks LIMIT 0")
-        .is_ok()
-    {
-        db.execute("ALTER TABLE audio_tasks ADD COLUMN partial TEXT", [])
-            .map_err(storage)?;
+    if inline {
+        // Preserve queue order and copy the exact bytes, including old source
+        // formats that may require re-resolution. Never touch partial files here.
+        tx.execute_batch(
+            "INSERT INTO audio_tasks(queue_seq,id,operation_id,package_id,position,state,reason,
+                 attempt,downloaded,total,validator,retries,refreshes,publication,partial)
+             SELECT rowid,id,operation_id,package_id,position,state,reason,
+                 attempt,downloaded,total,validator,retries,refreshes,publication,partial
+             FROM audio_tasks_inline ORDER BY rowid;
+             INSERT INTO audio_task_specs(queue_seq,spec)
+             SELECT rowid,spec FROM audio_tasks_inline ORDER BY rowid;
+             DROP TABLE audio_tasks_inline;"
+        ).map_err(storage)?;
     }
-    Ok(())
+    tx.execute_batch("CREATE INDEX IF NOT EXISTS audio_tasks_package ON audio_tasks(package_id)")
+        .map_err(storage)?;
+    tx.commit().map_err(storage)
 }
 
 pub(crate) fn recover_interrupted_transfers(db: &Connection) -> Result<()> {
@@ -466,17 +490,18 @@ pub(crate) fn confirm(
             item,
             directory: plan.directory.clone(),
         };
+        let queue_seq: i64 = transaction
+            .query_row(
+                "INSERT INTO audio_tasks(id,operation_id,package_id,position,state)
+                 VALUES(?1,?2,?3,?4,'queued') RETURNING queue_seq",
+                params![id, operation_id, plan.package_id, position as i64],
+                |row| row.get(0),
+            )
+            .map_err(storage)?;
         transaction
             .execute(
-                "INSERT INTO audio_tasks(id,operation_id,package_id,position,spec,state)
-             VALUES(?1,?2,?3,?4,?5,'queued')",
-                params![
-                    id,
-                    operation_id,
-                    plan.package_id,
-                    position as i64,
-                    serde_json::to_string(&task).map_err(storage)?
-                ],
+                "INSERT INTO audio_task_specs(queue_seq,spec) VALUES(?1,?2)",
+                params![queue_seq, serde_json::to_string(&task).map_err(storage)?],
             )
             .map_err(storage)?;
         ids.push(id);
@@ -590,8 +615,9 @@ impl Task {
     }
 }
 
-const TASK_COLUMNS: &str =
-    "spec,state,reason,attempt,downloaded,total,validator,retries,refreshes,publication,partial";
+// A missing spec must fail decoding, never silently omit a task from an upgrade review.
+const TASK_COLUMNS: &str = "(SELECT spec FROM audio_task_specs WHERE queue_seq=audio_tasks.queue_seq),
+    state,reason,attempt,downloaded,total,validator,retries,refreshes,publication,partial";
 type TaskRow = (
     String,
     String,
@@ -692,7 +718,7 @@ pub(super) fn visit_unfinished(
     let mut query = db.prepare(&format!(
         "SELECT {TASK_COLUMNS} FROM audio_tasks WHERE package_id=?1
          AND state IN ('queued','preparing','transferring','stopping','paused')
-         ORDER BY rowid"
+         ORDER BY queue_seq"
     )).map_err(storage)?;
     for row in query.query_map([package], task_row).map_err(storage)? {
         visit(decode(row.map_err(storage)?)?);
@@ -707,7 +733,7 @@ pub(super) fn list(
 ) -> Result<Value> {
     let mut query = db
         .prepare(&format!(
-            "SELECT {TASK_COLUMNS} FROM audio_tasks ORDER BY rowid DESC LIMIT 64 OFFSET ?1"
+            "SELECT {TASK_COLUMNS} FROM audio_tasks ORDER BY queue_seq DESC LIMIT 64 OFFSET ?1"
         ))
         .map_err(storage)?;
     let rows = query.query_map([offset], task_row).map_err(storage)?;
@@ -861,9 +887,9 @@ pub(super) fn queued_heads(db: &Connection) -> Result<Vec<String>> {
     // A busy source must not hide other sources behind a large batch.
     let mut statement = db
         .prepare(
-            "SELECT id FROM audio_tasks WHERE rowid IN (
-               SELECT MIN(rowid) FROM audio_tasks WHERE state='queued' GROUP BY package_id
-             ) ORDER BY rowid",
+            "SELECT id FROM audio_tasks WHERE queue_seq IN (
+               SELECT MIN(queue_seq) FROM audio_tasks WHERE state='queued' GROUP BY package_id
+             ) ORDER BY queue_seq",
         )
         .map_err(storage)?;
     let rows = statement.query_map([], |row| row.get(0)).map_err(storage)?;
@@ -1288,7 +1314,7 @@ pub(super) fn interrupted_discards(db: &Connection) -> Result<Vec<Task>> {
 fn recovery_tasks(db: &Connection, predicate: &str) -> Result<Vec<Task>> {
     let mut statement = db
         .prepare(&format!(
-            "SELECT {TASK_COLUMNS} FROM audio_tasks WHERE {predicate} ORDER BY rowid"
+            "SELECT {TASK_COLUMNS} FROM audio_tasks WHERE {predicate} ORDER BY queue_seq"
         ))
         .map_err(storage)?;
     let rows = statement.query_map([], task_row).map_err(storage)?;

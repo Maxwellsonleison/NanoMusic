@@ -11,7 +11,7 @@ import {
   isPluginSelection,
   migrateLegacyThemeSelection,
 } from "../../src/extensions/manager/selection.ts";
-import { resolveSkin, selectedSkin } from "../../src/extensions/manager/playbackSelection.ts";
+import { resolveSkin, selectedEffect, selectedSkin } from "../../src/extensions/manager/playbackSelection.ts";
 import { controlAppearance, playerControls } from "../../src/lib/playerControls.ts";
 
 function inventory() {
@@ -46,8 +46,8 @@ test("format2 carries explicit separate roles and preserves the original resourc
     pkg = validateThemePackage(input);
   assert.equal(pkg.coexistence?.manifest.schemaVersion, 2);
   assert.equal(
-    pkg.coexistence?.effects.get("glow")?.layers[1].type,
-    "particles",
+    pkg.coexistence?.effects.get("glow")?.particles[0].count,
+    24,
   );
   assert.equal(
     pkg.files.get("manifest.json")!.text,
@@ -59,6 +59,27 @@ test("format2 carries explicit separate roles and preserves the original resourc
     Object.isFrozen(pkg.coexistence!.skins.get("controls")!.controls),
     true,
   );
+});
+test("validated effects preserve display defaults without forwarding the package document", () => {
+  const pkg = validateThemePackage(changed("effect.json", (doc) => {
+    for (const layer of doc.layers) {
+      delete layer.rect;
+      delete layer.opacity;
+      delete layer.speed;
+    }
+  }));
+  const effect = pkg.coexistence!.effects.get("glow")!;
+  assert.deepEqual(Object.keys(effect).sort(), ["glows", "particles"]);
+  assert.deepEqual(effect.glows, [
+    { id: "halo", color: "#A78BFA", rect: [0.25, 0.2, 0.5, 0.5], opacity: 1 },
+  ]);
+  assert.deepEqual(effect.particles, [
+    { id: "dust", color: "#FFFFFF", rect: [0, 0, 1, 1], opacity: 1, count: 24, speed: 0.4 },
+  ]);
+  for (const group of [effect.glows, effect.particles]) {
+    assert.ok(Object.isFrozen(group) && Object.isFrozen(group[0]) && Object.isFrozen(group[0].rect));
+  }
+  assert.ok(Object.isFrozen(effect));
 });
 test("format2 rejects background fields, old visuals and background-changing presets", () => {
   for (const [file, change] of [
@@ -130,9 +151,9 @@ test("control appearance cannot hide controls or set geometry, CSS text or event
   );
   assert.deepEqual(controlAppearance(undefined, "play", false), {});
 });
-test("validated controls become immutable host styles with no package or session access", () => {
+function playbackFixture() {
   const report = inventory();
-  const manager = new ThemeManager(async () => { throw Error("static controls must not open a session"); });
+  const manager = new ThemeManager(async () => { throw Error("selection must not open a session"); });
   const snapshot = testSnapshot();
   const id = "dev.nanomusic.examples.coexistence-minimal";
   const ref = { kind: "skin", id: "controls", packageId: id } as const;
@@ -144,6 +165,39 @@ test("validated controls become immutable host styles with no package or session
     versions: [{ digest: report.digest, version: "2.0.0", settings: {}, settingsVersion: 1, grants: [], prepared: true }],
   });
   manager.accept(snapshot);
+  return { manager, snapshot, ref };
+}
+
+test("effect selection respects availability and only rotates with its own slot", () => {
+  const { manager, snapshot, ref } = playbackFixture();
+  const effect = { packageId: ref.packageId, kind: "effect", id: "glow" } as const;
+  const desired = { ...emptyPluginSelection(), effect };
+  snapshot.state.desired = desired;
+  assert.equal(selectedEffect(manager), undefined);
+  manager.ready = true;
+  const active = selectedEffect(manager)!;
+  assert.deepEqual(Object.keys(active).sort(), ["definition", "digest", "key", "packageId"]);
+  assert.equal(active.definition.particles[0].count, 24);
+  snapshot.runtime.playbackEpochs.lyrics = 1;
+  assert.equal(selectedEffect(manager)?.key, active.key);
+  snapshot.runtime.playbackEpochs.effect = 1;
+  const rotated = selectedEffect(manager)!;
+  assert.notEqual(rotated.key, active.key);
+  assert.equal(rotated.definition, active.definition);
+  snapshot.state.desired = { ...desired, enabled: { ...desired.enabled, effect: false } };
+  assert.equal(selectedEffect(manager), undefined);
+  snapshot.state.desired = { ...desired, effect: { ...effect, id: "missing" } };
+  assert.equal(selectedEffect(manager), undefined);
+  snapshot.state.desired = desired;
+  snapshot.state.safeMode = true;
+  assert.equal(selectedEffect(manager), undefined);
+  snapshot.state.safeMode = false;
+  snapshot.state.packages[0].quarantined = true;
+  assert.equal(selectedEffect(manager), undefined);
+});
+
+test("validated controls become immutable host styles with no package or session access", () => {
+  const { manager, snapshot, ref } = playbackFixture();
   assert.equal(selectedSkin(manager), undefined);
   manager.ready = true;
   const skin = selectedSkin(manager)!;

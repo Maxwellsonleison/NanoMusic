@@ -8,7 +8,7 @@ import { themeManager as manager } from "../extensions/manager/themeManager";
 import { emptyPluginSelection } from "../extensions/manager/selection";
 import ThemeManagerPanel from "../extensions/manager/ThemeManagerPanel";
 import VisualThemeHost from "../extensions/host/VisualThemeHost";
-import { InstalledThemeHost } from "../extensions/host/InstalledThemeHost";
+import { InstalledEffect, InstalledThemeHost } from "../extensions/host/InstalledThemeHost";
 import { controlAppearance } from "../lib/playerControls";
 import { createVisualRegistry } from "../extensions/registry/visualRegistry";
 import { resolveVisualSelection } from "../extensions/registry/visualSelection";
@@ -43,6 +43,7 @@ function Fixture() {
     beat: 0,
   });
   const [lyricReady, setLyricReady] = useState(false);
+  const [effectReduced, setEffectReduced] = useState(false);
   const [panel, setPanel] = useState(false);
   const resource: ExternalVisualResource = {
     id: `fixture-${kind}`,
@@ -78,7 +79,6 @@ function Fixture() {
   });
   const desired = manager.selection,
     skin = selectedSkin(manager)?.controls,
-    effect = desired.enabled.effect && manager.available(desired.effect),
     lyrics = desired.enabled.lyrics && manager.available(desired.lyrics);
   const allowed =
     !selection.staticLyrics && selection.visual.lyricMode !== "integrated";
@@ -88,6 +88,7 @@ function Fixture() {
     visualSchedulerDiagnostics,
     kind,
     setPanel,
+    setEffectReduced: (value: boolean) => flushSync(() => setEffectReduced(value)),
     setKind: (v: typeof kind) => flushSync(() => setKind(v)),
   };
   return (
@@ -106,13 +107,7 @@ function Fixture() {
         }}
         frame={frame}
       />
-      {effect && desired.effect && (
-        <InstalledThemeHost
-          reference={desired.effect}
-          frame={frame}
-          reducedMotion={false}
-        />
-      )}
+      <InstalledEffect reducedMotion={effectReduced} />
       {lyrics && desired.lyrics && allowed && (
         <InstalledThemeHost
           reference={desired.lyrics}
