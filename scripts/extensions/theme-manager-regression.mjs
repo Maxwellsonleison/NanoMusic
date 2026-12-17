@@ -1,7 +1,7 @@
 // Uses the real Rust version repository over a loopback-only test transport.
 // It is not a native WebView/ACL test; native container checks remain a separate gate.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { createInterface } from "node:readline";
 import { mkdtemp, mkdir, writeFile, readFile, rm, cp } from "node:fs/promises";
@@ -210,6 +210,47 @@ try {
   assert.deepEqual(operations.filter(op =>
     ["begin", "finish", "asset", "read", "releaseAsset"].includes(op)), []);
   results.push("uninstall releases both slots without legacy commands");
+  // A historical snapshot cannot be created through the current import API.
+  // Use real inspected documents and inject only the old repository metadata.
+  const archived = path.resolve("examples/themes/skin-minimal");
+  const inspect = folder => JSON.parse(execFileSync(binary, ["inspect", folder], { encoding: "utf8" }));
+  const previous = inspect(archived);
+  const source = JSON.parse(await readFile(path.join(archived, "manifest.json"), "utf8"));
+  updated.id = source.id;
+  updated.settings = source.settings;
+  updated.capabilities.required = ["settings.own"];
+  await writeFile(manifest, JSON.stringify(updated));
+  const candidate = inspect(update);
+  const callsBefore = operations.length;
+  await page.evaluate(({ previous, candidate, id }) => {
+    const m = window.__themeManagerTest.manager;
+    const snapshot = structuredClone(m.snapshot);
+    snapshot.runtime.sequence++;
+    snapshot.reports = { [previous.digest]: previous, [candidate.digest]: candidate };
+    snapshot.state.packages = [{
+      id, current: previous.digest, candidate: candidate.digest, previous: null,
+      enabled: false, quarantined: false, failures: 0, lastError: null,
+      versions: [
+        { digest: previous.digest, version: "1.0.0", grants: ["settings.own"],
+          settings: { accent: "#998877" }, settingsVersion: 1, prepared: true },
+        { digest: candidate.digest, version: "2.0.1", grants: [],
+          settings: { accent: "#B9A0FF" }, settingsVersion: 1, prepared: false },
+      ],
+    }];
+    m.accept(snapshot);
+  }, { previous, candidate, id: source.id });
+  const old = page.locator(".theme-version").filter({ hasText: "格式 1 · 只读" });
+  await old.waitFor();
+  assert.equal(await old.locator("input,button").count(), 0);
+  assert.equal(await button("启用").count(), 0);
+  assert.equal(await button("卸载扩展").count(), 1);
+  assert.equal(await button("保存授权与参数").isDisabled(), true);
+  await page.getByLabel("使用新默认配置", { exact: false }).check();
+  assert.equal(await button("保存授权与参数").isEnabled(), true);
+  assert.equal(await button("校验并批准版本").isDisabled(), true);
+  assert.equal(await page.locator(".plugin-card-details fieldset input:checked").count(), 0);
+  assert.deepEqual(operations.slice(callsBefore), []);
+  results.push("injected historical snapshot is read-only and candidate requires separate reset and approval");
   assert.deepEqual(errors, []);
   await writeFile(
     path.join(output, "results.json"),
@@ -218,7 +259,7 @@ try {
         results,
         errors,
         scope:
-          "Chromium + actual Rust Repository; native ACL/WebView remains separately tested",
+          "Chromium + Rust Repository, with one injected historical snapshot; native ACL/WebView tested separately",
       },
       null,
       2,

@@ -8,14 +8,7 @@ import {
   migrateThemeSettings,
   safeThemePath,
 } from "../../src/extensions/package/validate.ts";
-import {
-  ThemeSession,
-  type ThemeAssetBackend,
-} from "./fixtures/legacyThemeSession.ts";
-import type {
-  InspectedThemePackage,
-  ThemeHostSnapshot,
-} from "../../src/extensions/contracts/theme.ts";
+import type { InspectedThemePackage } from "../../src/extensions/contracts/theme.ts";
 function fixture(name = "integrated-lyrics"): InspectedThemePackage {
   const root = path.resolve("examples/themes", name);
   const files = [] as any[];
@@ -230,164 +223,6 @@ test("copy-on-write migrations and collision handling", () => {
     edit(report, "migrate.json", (d) => (d.operations[0].op = "execute")),
   );
 });
-const input: ThemeHostSnapshot = {
-  media: {
-    revision: 1,
-    trackToken: "opaque",
-    title: "<script>test</script>",
-    artist: "artist",
-    album: "album",
-    playing: true,
-    positionSeconds: 2,
-    durationSeconds: 20,
-    sampledAtMonotonicMs: 0,
-    artwork: "/private/cover.png",
-  },
-  lyrics: {
-    revision: 1,
-    trackToken: "opaque",
-    lines: [{ startSeconds: 0, text: "hello" }],
-    activeIndex: 0,
-  },
-  audio: {
-    sequence: 1,
-    sampledAtMonotonicMs: 0,
-    active: true,
-    bands: [2, -1, NaN, 0.5],
-    energy: 2,
-    bass: 0.5,
-    mid: 0.4,
-    treble: 0.3,
-    beat: 0.2,
-  },
-};
-function backend(): ThemeAssetBackend {
-  return {
-    readAsset: async () => new Uint8Array(0),
-    writeSettings: async () => {},
-    revoke: async () => {},
-  };
-}
-test("required grants enforced; optional denial yields no media/lyrics and zero audio", async () => {
-  const pkg = validateThemePackage(fixture());
-  assert.throws(() => new ThemeSession(pkg, [], backend()));
-  assert.throws(
-    () =>
-      new ThemeSession(
-        pkg,
-        ["assets.read-own", "settings.own", "artwork.current"],
-        backend(),
-      ),
-  );
-  const s = new ThemeSession(
-    pkg,
-    ["assets.read-own", "settings.own"],
-    backend(),
-  );
-  s.publish(input);
-  assert.equal(s.readFrame().media, null);
-  assert.equal(s.readFrame().lyrics, null);
-  assert.deepEqual(s.readFrame().audio.bands, Array(64).fill(0));
-  await s.dispose();
-});
-test("snapshots are bounded copies; no paths, PCM, settings secrets or mutation of the player", async () => {
-  let now = 0;
-  const pkg = validateThemePackage(fixture());
-  const s = new ThemeSession(
-    pkg,
-    [
-      ...pkg.manifest.capabilities.required,
-      ...pkg.manifest.capabilities.optional,
-    ],
-    backend(),
-    () => now,
-  );
-  const raw = {
-    ...input,
-    media: { ...input.media!, path: "/music/song.wav", apiKey: "secret" },
-  };
-  s.publish(raw);
-  const frame = s.readFrame();
-  assert.equal(frame.media?.artwork, null);
-  assert.equal((frame.media as any).path, undefined);
-  assert.equal((frame.media as any).apiKey, undefined);
-  assert.deepEqual(frame.audio.bands.slice(0, 4), [1, 0, 0, 0.5]);
-  assert.equal(frame.audio.bands.length, 64);
-  assert.throws(() => {
-    (frame.audio.bands as number[])[0] = 0;
-  });
-  assert.equal(input.audio.bands[0], 2);
-  now = 1000;
-  assert.equal(s.readFrame().media?.positionSeconds, 3);
-  s.suspend();
-  assert.equal(s.readFrame().media, null);
-  s.resume();
-  assert.equal(s.readFrame().lyrics, null);
-  s.publish({
-    ...input,
-    lyrics: {
-      ...input.lyrics!,
-      lines: Array.from({ length: 4097 }, () => ({
-        startSeconds: 0,
-        text: "x",
-      })),
-    },
-  });
-  assert.equal(s.readFrame().lyrics, null);
-  await s.dispose();
-});
-test("disposed or expired sessions revoke access and clean late resource completions", async () => {
-  const pkg = validateThemePackage(fixture());
-  let complete!: (v: Uint8Array) => void,
-    revoke = 0;
-  const s = new ThemeSession(pkg, pkg.manifest.capabilities.required, {
-    ...backend(),
-    readAsset: () => new Promise((resolve) => (complete = resolve)),
-    revoke: async () => {
-      revoke++;
-    },
-  });
-  const promise = s.asset("assets/poster.png");
-  await s.dispose();
-  complete(new Uint8Array(pkg.files.get("assets/poster.png")!.size));
-  await assert.rejects(promise);
-  assert.equal(s.statistics.assetBytes, 0);
-  assert.equal(s.statistics.objectUrls, 0);
-  assert.equal(s.statistics.pending, 0);
-  await s.dispose();
-  assert.equal(revoke, 1);
-  let clock = 0;
-  const expired = new ThemeSession(
-    pkg,
-    pkg.manifest.capabilities.required,
-    backend(),
-    () => clock,
-  );
-  clock = 600001;
-  assert.throws(() => expired.readFrame());
-  assert.equal(expired.statistics.disposed, true);
-});
-test("settings writes serialize and reject undeclared keys; resources cannot read JSON or foreign paths", async () => {
-  const pkg = validateThemePackage(fixture());
-  const written: any[] = [];
-  const s = new ThemeSession(pkg, pkg.manifest.capabilities.required, {
-    ...backend(),
-    writeSettings: async (values) => {
-      written.push(values);
-    },
-  });
-  await Promise.all([
-    s.setSettings({ "text-size": 30 }),
-    s.setSettings({ "text-size": 42 }),
-  ]);
-  assert.equal(s.settings["text-size"], 42);
-  assert.equal(written.length, 2);
-  await assert.rejects(s.setSettings({ path: "/private" }));
-  await assert.rejects(s.asset("manifest.json"));
-  await assert.rejects(s.asset("../secret"));
-  await s.dispose();
-});
-
 test("raised surfaces keep text readable; package-wide image decode cost is bounded", () => {
   invalid(
     edit(
@@ -408,40 +243,17 @@ test("raised surfaces keep text readable; package-wide image decode cost is boun
     });
   invalid(report);
 });
-test("optional settings grant denial preserves defaults and blocks writes", async () => {
-  const report = edit(fixture(), "manifest.json", (d) => {
-    d.capabilities.required = d.capabilities.required.filter(
-      (c: string) => c !== "settings.own",
-    );
-    d.capabilities.optional.push("settings.own");
-  });
-  const pkg = validateThemePackage(report),
-    s = new ThemeSession(pkg, ["assets.read-own"], backend());
-  assert.equal(s.settings["text-size"], 36);
-  await assert.rejects(s.setSettings({ "text-size": 40 }));
-  await s.dispose();
-});
 
-test("abort-aware native backends expose CANCELLED, not the DOM numeric error code", async () => {
-  const pkg = validateThemePackage(fixture());
-  const s = new ThemeSession(pkg, pkg.manifest.capabilities.required, {
-    ...backend(),
-    readAsset: (_path, signal) =>
-      new Promise((_resolve, reject) => {
-        signal.addEventListener(
-          "abort",
-          () => reject(new DOMException("Aborted", "AbortError")),
-          { once: true },
-        );
-      }),
+for (const name of ["skin-minimal", "video-spectrum", "integrated-lyrics"]) {
+  test(`format 1 inspection cannot create playback contributions or access media: ${name}`, () => {
+    const pkg = validateThemePackage(fixture(name));
+    assert.equal(pkg.manifest.schemaVersion, 1);
+    assert.equal(pkg.coexistence, undefined);
+    for (const key of ["session", "handle", "readAsset", "readFrame", "setSettings"])
+      assert.equal(key in pkg, false);
+    for (const file of pkg.files.values()) {
+      if (file.mime.startsWith("image/") || file.mime.startsWith("video/"))
+        assert.equal(file.text, undefined);
+    }
   });
-  const rejected = assert.rejects(
-    s.asset("assets/poster.png"),
-    (error) => (error as any).code === "CANCELLED",
-  );
-  await s.dispose();
-  await rejected;
-  assert.equal(s.statistics.pending, 0);
-  assert.equal(s.statistics.assetBytes, 0);
-  assert.equal(s.statistics.objectUrls, 0);
-});
+}

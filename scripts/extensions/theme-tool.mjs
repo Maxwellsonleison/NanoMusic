@@ -1,7 +1,7 @@
 import { createServer } from "vite";
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { inspectTheme, NativeThemeClient, root } from "./native-client.mjs";
+import { inspectTheme, root } from "./native-client.mjs";
 const [command, input, ...args] = process.argv.slice(2);
 if (!["check", "preview"].includes(command) || !input) {
   console.error(
@@ -9,7 +9,6 @@ if (!["check", "preview"].includes(command) || !input) {
   );
   process.exit(2);
 }
-let client;
 try {
   const { report, pkg } = await inspectTheme(input);
   console.log(
@@ -47,17 +46,12 @@ try {
     ].filter((c) => !denied.includes(c));
     const secret = randomBytes(32).toString("hex"),
       prefix = `/${secret}/`;
-    client = new NativeThemeClient(input);
-    const preflight = await client.request({
-      op: "open",
-      digest: pkg.digest,
-      grants,
-    });
-    await client.request({ op: "revoke", session: preflight.session });
-    const instances = new Map();
-    let revocations = 0;
-    let origin,
-      inflight = 0;
+    if (pkg.manifest.capabilities.required.some(cap => !grants.includes(cap)))
+      throw Object.assign(Error("Missing required preview permission"), {
+        code: "PERMISSION_DENIED", field: "capabilities",
+      });
+    const payload = JSON.stringify({ report, grants });
+    let origin;
     const server = await createServer({
       root,
       configFile: root + "/vite.config.ts",
@@ -72,7 +66,7 @@ try {
       },
       plugins: [
         {
-          name: "theme-preview-authority",
+          name: "theme-preview-inventory",
           configureServer(server) {
             server.middlewares.use(async (req, res, next) => {
               const pathname = req.url?.split("?")[0] ?? "";
@@ -109,93 +103,13 @@ try {
                 );
                 return;
               }
-              // Counts only, on the existing random, origin-checked dev route.
-              if (req.method === "GET" && action === "status") {
-                res.setHeader("Content-Type", "application/json");
-                res.end(
-                  JSON.stringify({ instances: instances.size, revocations }),
-                );
-                return;
-              }
               if (req.method === "GET" && action === "package") {
                 res.setHeader("Content-Type", "application/json");
-                res.end(JSON.stringify({ report, grants }));
+                res.end(payload);
                 return;
               }
-              if (
-                req.method !== "POST" ||
-                action !== "rpc" ||
-                req.headers.origin !== origin ||
-                !req.headers["content-type"]?.startsWith("application/json")
-              ) {
-                res.statusCode = 403;
-                res.end("Denied");
-                return;
-              }
-              if (inflight >= 8) {
-                res.statusCode = 429;
-                res.end("Session unavailable");
-                return;
-              }
-              inflight++;
-              try {
-                let body = "";
-                for await (const chunk of req) {
-                  body += chunk.toString("utf8");
-                  if (Buffer.byteLength(body) > 65536)
-                    throw Error("Message byte limit");
-                }
-                const message = JSON.parse(body);
-                if (
-                  !["activate", "revoke"].includes(
-                    message.op,
-                  ) ||
-                  Object.hasOwn(message, "token") ||
-                  Object.hasOwn(message, "session")
-                )
-                  throw Error("Operation denied");
-                let result;
-                if (message.op === "activate") {
-                  for (const [key, value] of instances)
-                    if (value.expires <= Date.now()) instances.delete(key);
-                  if (instances.size >= 8) throw Error("Instance limit");
-                  const { session } = await client.request({
-                    op: "open",
-                    digest: pkg.digest,
-                    grants,
-                  });
-                  const instance = randomBytes(32).toString("hex");
-                  instances.set(instance, {
-                    session,
-                    expires: Date.now() + 600000,
-                  });
-                  result = { instance };
-                } else {
-                  const instance = req.headers["x-theme-instance"],
-                    owned = instances.get(instance);
-                  if (!owned || owned.expires <= Date.now())
-                    throw Error("Unknown or expired instance");
-                  result = await client.request({ op: "revoke", session: owned.session });
-                  instances.delete(instance);
-                  revocations++;
-                }
-                res.setHeader("Content-Type", "application/json");
-                res.end(JSON.stringify({ result }));
-              } catch (error) {
-                res.statusCode = 400;
-                res.setHeader("Content-Type", "application/json");
-                res.end(
-                  JSON.stringify({
-                    error: {
-                      code: error.code ?? "PERMISSION_DENIED",
-                      field: error.field ?? "request",
-                      message: error.message,
-                    },
-                  }),
-                );
-              } finally {
-                inflight--;
-              }
+              // A preview is a read-only inspection snapshot. No per-page state.
+              res.writeHead(404).end();
             });
           },
         },
@@ -207,7 +121,6 @@ try {
       `Theme developer preview (no installation): ${origin}${prefix}`,
     );
     const stop = async () => {
-      client.close();
       await server.close();
       process.exit(0);
     };
@@ -215,7 +128,6 @@ try {
     process.on("SIGTERM", stop);
   }
 } catch (error) {
-  client?.close();
   console.error(
     JSON.stringify(
       {

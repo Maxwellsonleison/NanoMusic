@@ -8,8 +8,6 @@ import {
   RepositoryClient,
   install,
   approve,
-  activate,
-  grant,
 } from "./acceptance-support.mjs";
 const option = (name) => process.argv[process.argv.indexOf(name) + 1],
   output = option("--output");
@@ -99,9 +97,7 @@ try {
   });
   const client = new RepositoryClient(path.join(root, "authority.sqlite"));
   try {
-    const legacy = await install(client, path.resolve("tests/extensions/fixtures/frozen-v1/video-spectrum"));
-    await grant(client, "dev.nanomusic.examples.video-spectrum", legacy);
-    await assert.rejects(activate(client, "dev.nanomusic.examples.video-spectrum", legacy),
+    await assert.rejects(install(client, path.resolve("tests/extensions/fixtures/frozen-v1/video-spectrum")),
       error => error.code === "INCOMPATIBLE");
     results.push({ name: "frozen-format-1-remains-inspection-only", passed: true, code: "INCOMPATIBLE" });
 

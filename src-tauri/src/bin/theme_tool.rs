@@ -1,7 +1,6 @@
-//! Feature-gated developer inspector, instance broker and repository test driver.
+//! Feature-gated developer inspector and repository test driver.
 //! This CLI is never registered as a product Tauri command.
 use nanomusic_lib::extensions::{
-    preview::ThemeAuthority,
     package::{fault, inspect_package},
 };
 use serde_json::{json, Value};
@@ -30,11 +29,11 @@ fn run() -> std::result::Result<(), nanomusic_lib::extensions::package::ThemeFau
     ) {
         return plugin_author_commands::run(&args);
     }
-    if args.len() != 3 || !matches!(args[1].as_str(), "inspect" | "runtime" | "repository") {
+    if args.len() != 3 || !matches!(args[1].as_str(), "inspect" | "repository") {
         return Err(fault(
             "INVALID_PACKAGE",
             "args",
-            "theme_tool inspect|runtime <package> | repository <state.sqlite> | plugin-check <package> [--ready | --from <previous.nmplugin>] [--settings <file.json>] | plugin-pack <directory> <output.nmplugin>",
+            "theme_tool inspect <package> | repository <state.sqlite> | plugin-check <package> [--ready | --from <previous.nmplugin>] [--settings <file.json>] | plugin-pack <directory> <output.nmplugin>",
         ));
     }
     if args[1] == "repository" {
@@ -88,36 +87,6 @@ fn run() -> std::result::Result<(), nanomusic_lib::extensions::package::ThemeFau
         return Ok(());
     }
     let package = inspect_package(Path::new(&args[2]))?;
-    if args[1] == "inspect" {
-        println!("{}", serde_json::to_string(&package.report).unwrap());
-        return Ok(());
-    }
-    let mut authority = ThemeAuthority::new(package);
-    let input = io::stdin();
-    let mut reader = input.lock();
-    let mut output = io::stdout().lock();
-    loop {
-        let mut line = Vec::new();
-        let count = (&mut reader)
-            .take(65537)
-            .read_until(b'\n', &mut line)
-            .map_err(|_| fault("RUNTIME_FAILED", "stdin", "input unavailable"))?;
-        if count == 0 {
-            break;
-        }
-        if line.len() > 65536 {
-            return Err(fault("RESOURCE_LIMIT", "message", "message byte limit"));
-        }
-        let request: Value = serde_json::from_slice(&line)
-            .map_err(|_| fault("INVALID_PACKAGE", "message", "invalid JSON"))?;
-        let response = match authority.command("theme-preview", &request) {
-            Ok(value) => json!({"id":request["id"],"result":value}),
-            Err(error) => json!({"id":request["id"],"error":error}),
-        };
-        serde_json::to_writer(&mut output, &response)
-            .map_err(|_| fault("RUNTIME_FAILED", "stdout", "output unavailable"))?;
-        writeln!(output).ok();
-        output.flush().ok();
-    }
-    Ok(())
+    serde_json::to_writer(io::stdout().lock(), &package.report)
+        .map_err(|_| fault("RUNTIME_FAILED", "stdout", "write failed"))
 }

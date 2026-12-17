@@ -1,36 +1,29 @@
 // CLI-only fixture diagnostics. Desktop playback has no byte-reading bridge.
 import { readFile, writeFile, mkdir } from "node:fs/promises";
-import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { readPreviewAsset } from "./readPreviewAsset.ts";
-import { inspectTheme, NativeThemeClient } from "./native-client.mjs";
+import { inspectTheme, binary } from "./native-client.mjs";
 
 const arg = name => process.argv[process.argv.indexOf(name) + 1];
 const output = arg("--output"), fixture = arg("--fixture");
 if (![output, fixture].every(p => path.isAbsolute(p ?? ""))) throw Error("Absolute --output and --fixture required");
 await mkdir(output);
-const { report, pkg } = await inspectTheme(fixture);
-const client = new NativeThemeClient(fixture);
-const results = { digest: report.digest, assets: [], scope: "developer CLI only" };
-try {
-  const { session } = await client.request({
-    op: "open", digest: report.digest,
-    grants: [...pkg.manifest.capabilities.required, ...pkg.manifest.capabilities.optional],
-  });
-  const assets = report.files.filter(f => f.mime.startsWith("image/"));
-  assert.equal(assets.length, 128);
-  for (const file of assets) {
-    const bytes = await readPreviewAsset(r => client.request(r), session, file.path, new AbortController().signal);
-    assert.equal(bytes.length, file.size);
-    assert.deepEqual(Buffer.from(bytes), await readFile(path.join(fixture, file.path)));
-    results.assets.push({ path: file.path, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") });
-  }
-  await client.request({ op: "revoke", session });
-  await assert.rejects(client.request({ op: "asset", session, path: assets[0].path }));
-  results.status = "passed";
-} finally {
-  client.close();
-  await writeFile(path.join(output, "result.json"), JSON.stringify(results, null, 2));
+const { report } = await inspectTheme(fixture);
+const assets = report.files.filter(f => f.mime.startsWith("image/"));
+assert.equal(assets.length, 128);
+assert.deepEqual(Object.keys(report).sort(), ["digest", "files"]);
+for (const asset of assets) {
+  const bytes = await readFile(path.join(fixture, asset.path));
+  assert.equal(asset.size, bytes.length);
+  assert.match(asset.hash, /^[a-f0-9]{64}$/);
+  assert.ok(asset.width > 0 && asset.height > 0);
+  assert.deepEqual(Object.keys(asset).sort(), ["hash", "height", "mime", "path", "size", "width"]);
 }
+const legacy = spawnSync(binary, ["runtime", fixture], { encoding: "utf8", timeout: 5000 });
+assert.equal(legacy.status, 1);
+assert.equal(JSON.parse(legacy.stderr).field, "args");
+assert.equal(legacy.stdout, "");
+const results = { digest: report.digest, assets, status: "passed", scope: "inspection only, runtime rejected" };
+await writeFile(path.join(output, "result.json"), JSON.stringify(results, null, 2));
 console.log(JSON.stringify({ status: results.status, assets: results.assets.length, scope: results.scope }));

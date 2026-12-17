@@ -1,4 +1,4 @@
-//! Shared validation and opaque identifiers. Media sessions live only in the preview tool.
+//! Shared playback validation and opaque identifiers. No media session state.
 use super::package::{fault, limits, Result};
 use serde_json::Value;
 use std::collections::HashSet;
@@ -11,6 +11,15 @@ const CAPS: [&str; 6] = [
     "artwork.current",
 ];
 pub(super) fn validate_grants(m: &Value, grants: &[String]) -> Result<()> {
+    check_grants(m, grants, true)
+}
+
+// A configuration may revoke a required capability. Activation must require all of them.
+pub(super) fn validate_configured_grants(m: &Value, grants: &[String]) -> Result<()> {
+    check_grants(m, grants, false)
+}
+
+fn check_grants(m: &Value, grants: &[String], require_all: bool) -> Result<()> {
     let required = m["capabilities"]["required"].as_array().ok_or_else(|| {
         fault(
             "INVALID_PACKAGE",
@@ -45,9 +54,10 @@ pub(super) fn validate_grants(m: &Value, grants: &[String]) -> Result<()> {
             ));
         }
     }
-    if required.iter().any(|v| {
-        v == "artwork.current" || !grants.iter().any(|g| v.as_str() == Some(g.as_str()))
-    }) || grants.iter().any(|g| !requested.contains(g))
+    if grants.len() > CAPS.len()
+        || grants.iter().collect::<HashSet<_>>().len() != grants.len()
+        || grants.iter().any(|g| g == "artwork.current" || !requested.contains(g))
+        || (require_all && required.iter().any(|v| !grants.iter().any(|g| v.as_str() == Some(g))))
     {
         return Err(fault(
             "PERMISSION_DENIED",
@@ -72,7 +82,7 @@ pub fn validate_settings(m: &Value, value: &Value) -> Result<()> {
     if object.len()!=fields.len() || object.iter().any(|(key,v)| !fields.iter().any(|f| f["id"].as_str()==Some(key.as_str()) && valid_setting(f,v))) {return Err(fault("INVALID_PACKAGE","settings","unknown, missing or invalid setting"));}
     Ok(())
 }
-pub(super) fn valid_setting(field: &Value, value: &Value) -> bool {
+fn valid_setting(field: &Value, value: &Value) -> bool {
     match field["type"].as_str() {
         Some("boolean") => value.is_boolean(),
         Some("number") => value.as_f64().is_some_and(|v| {

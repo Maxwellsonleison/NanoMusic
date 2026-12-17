@@ -1,16 +1,16 @@
 import { useInterfaceImage } from "./useInterfaceImage";
-import { migrateThemeSettings } from "../package/validate";
 import { useState, useEffect, useRef } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { listen } from "@tauri-apps/api/event";
 import PlayerIcon from "../../PlayerIcon";
 import { requireDesktopFileAccess, runtimePlatform } from "../../lib/platform.ts";
-import { legacyGrants, updateScope, pluginCapabilities, themeManager as manager } from "./themeManager";
+import { playbackGrants, updateScope, pluginCapabilities, themeManager as manager } from "./themeManager";
 import type { ManagerSnapshot, PackageEntry, Version } from "./themeManager";
 import type {
   ThemeSettings,
   ThemeCapability,
   ValidatedThemePackage,
+  PlaybackPackage,
 } from "../contracts/theme";
 import type { PluginManifest, PluginSettingField } from "../contracts/plugin";
 import { SettingsFields, themeText } from "./SettingsFields";
@@ -54,10 +54,9 @@ function packageOverview(entry: PackageEntry, snapshot: ManagerSnapshot, languag
   if (manifest?.contributions.some(item => item.type === "source.download")) kinds.push("audio");
   const stopping = snapshot.runtime.stopping.includes(entry.id);
   const status = snapshot.runtime.updating.includes(entry.id) ? "maintenance"
-    : stopping || entry.quarantined || entry.sourceRetry || !metadata ? "attention"
+    : stopping || entry.quarantined || entry.sourceRetry || !metadata || (!entry.api2 && !legacy?.coexistence) ? "attention"
     : !entry.enabled || snapshot.state.safeMode ? "disabled"
-    : !entry.api2 && (!entry.current || !legacy?.coexistence
-      || legacy.manifest.capabilities.required.some(capability => !version?.grants.includes(capability)))
+    : !entry.api2 && (!entry.current || legacy?.manifest.capabilities.required.some(capability => !version?.grants.includes(capability)))
       ? "pending" : "enabled";
   return {
     entry, manifest, legacy, kinds, status, stopping,
@@ -125,20 +124,6 @@ function capabilityLabel(capability: ThemeCapability, en: boolean) {
   };
   return labels[capability][en ? 1 : 0];
 }
-export function ThemeFields({
-  pkg,
-  values,
-  onChange,
-  language,
-}: {
-  pkg: ValidatedThemePackage;
-  values: ThemeSettings;
-  onChange: (values: ThemeSettings) => void;
-  language: string;
-}) {
-  return <SettingsFields fields={pkg.manifest.settings.fields} values={values} onChange={onChange} language={language} />;
-}
-
 function VersionEditor({
   entry,
   version,
@@ -162,26 +147,26 @@ function VersionEditor({
         <h4>
           {version.version} ·{" "}
           {language === "en"
-            ? "Legacy format — migration required"
-            : "旧格式 · 需迁移"}
+            ? "Format 1 · read only"
+            : "格式 1 · 只读"}
         </h4>
         <p>
           {language === "en"
             ? "Installation, permissions and settings are retained. Format 1 cannot run or restore a background replacement."
             : "安装记录、授权和参数已保留。格式 1 不能运行，回退也不会恢复背景接替。"}
         </p>
-        <pre>
-          {JSON.stringify(
-            { grants: legacyGrants(version), settings: version.settings },
-            null,
-            2,
-          )}
-        </pre>
       </section>
     );
+  let draft;
+  try {
+    draft = manager.playbackDraft(entry.id, version.digest);
+  } catch (error) {
+    return <p role="alert">{String(error)}</p>;
+  }
   return (
     <EditableVersion
-      key={version.digest + JSON.stringify([version.grants, version.settings])}
+      key={version.digest + JSON.stringify([entry.current, version.prepared, version.grants, draft])}
+      draft={draft}
       pkg={pkg}
       entry={entry}
       version={version}
@@ -191,33 +176,22 @@ function VersionEditor({
   );
 }
 function EditableVersion({
+  draft,
   pkg,
   entry,
   version,
   language,
   perform,
 }: {
-  pkg: ValidatedThemePackage;
+  draft: ReturnType<typeof manager.playbackDraft>;
+  pkg: PlaybackPackage;
   entry: PackageEntry;
   version: Version;
   language: string;
   perform: (work: () => Promise<unknown>) => void;
 }) {
-  let initial = version.settings,
-    migrationError = "";
-  if (
-    entry.current &&
-    entry.candidate === version.digest &&
-    !version.prepared
-  ) {
-    const old = entry.versions.find((v) => v.digest === entry.current)!;
-    try {
-      initial = migrateThemeSettings(pkg, old.settingsVersion, old.settings);
-    } catch (error) {
-      migrationError = String(error);
-    }
-  }
-  const [grants, setGrants] = useState(legacyGrants(version)),
+  const { settings: initial, resetReason: migrationError } = draft;
+  const [grants, setGrants] = useState(playbackGrants(version)),
     [settings, setSettings] = useState(initial),
     [reset, setReset] = useState(false);
   const en = language === "en";
@@ -282,8 +256,8 @@ function EditableVersion({
           </label>
         ))}
       </fieldset>
-      <ThemeFields
-        pkg={pkg}
+      <SettingsFields
+        fields={pkg.manifest.settings.fields}
         values={settings}
         onChange={setSettings}
         language={language}
@@ -310,19 +284,19 @@ function EditableVersion({
             : "配置无法自动迁移。请明确选择新默认配置，或继续使用当前版本。"}
         </p>
       )}
-      {entry.candidate === version.digest && entry.current && (
+      {entry.candidate === version.digest && entry.current && !version.prepared && (
         <label>
           <input
             type="checkbox"
             checked={reset}
             onChange={(e) => {
               setReset(e.target.checked);
-              if (e.target.checked) setSettings(pkg.defaults);
+              setSettings(e.target.checked ? pkg.defaults : initial);
             }}
           />
           {en
-            ? "Use new defaults if migration is unavailable (old snapshot retained)"
-            : "使用新默认配置（迁移不可用时手动选择，旧快照保留）"}
+            ? "Use new defaults (keep the current snapshot)"
+            : "使用新默认配置（保留当前版本快照）"}
         </label>
       )}
       {entry.current !== version.digest && (
@@ -870,9 +844,9 @@ function PackageCard({ item, language, perform, keepSettings, onKeepSettings }: 
       <PackageIcon entry={entry} />
       <PackageTitle item={item} language={language} />
       <PackageStatusBadge status={status} language={language} />
-      <button onClick={() => perform(() => manager.mutate("toggle", { id: entry.id, enabled: !entry.enabled || entry.quarantined }))}>
+      {entry.current && item.legacy?.coexistence && <button onClick={() => perform(() => manager.mutate("toggle", { id: entry.id, enabled: !entry.enabled || entry.quarantined }))}>
         {entry.quarantined ? text("重试", "Retry") : entry.enabled ? text("停用", "Disable") : text("启用", "Enable")}
-      </button>
+      </button>}
     </div>
     {item.description && <p className="plugin-card-description">{item.description}</p>}
     {entry.lastError && <p className="extension-notice" role="status">{entry.lastError}</p>}
@@ -883,10 +857,10 @@ function PackageCard({ item, language, perform, keepSettings, onKeepSettings }: 
       <p className="plugin-package-id">{entry.id}{entry.failures > 0 && ` · ${text("失败次数", "Failures")} ${entry.failures}`}</p>
       {entry.versions.map(version => <VersionEditor key={version.digest} entry={entry} version={version} language={language} perform={perform} />)}
       <div className="plugin-uninstall">
-        <label><input type="checkbox" checked={keepSettings} onChange={event => onKeepSettings(event.target.checked)} />
+        {item.legacy?.coexistence && <label><input type="checkbox" checked={keepSettings} onChange={event => onKeepSettings(event.target.checked)} />
           {text("卸载时仅保留参数", "Keep only settings on uninstall")}
-        </label>
-        <button className="extension-danger" onClick={() => perform(() => manager.mutate("remove", { id: entry.id, keepSettings }))}>
+        </label>}
+        <button className="extension-danger" onClick={() => perform(() => manager.mutate("remove", { id: entry.id, keepSettings: !!item.legacy?.coexistence && keepSettings }))}>
           {text("卸载扩展", "Uninstall extension")}
         </button>
       </div>

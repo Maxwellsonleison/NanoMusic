@@ -12,7 +12,7 @@ export type Version = {
   settingsVersion: number;
   prepared: boolean;
 };
-type LegacyVersion = Omit<Version, "grants" | "mediaGrants"> & {
+type PlaybackVersion = Omit<Version, "grants" | "mediaGrants"> & {
   grants: ThemeCapability[];
   mediaGrants?: never;
 };
@@ -30,7 +30,7 @@ export type PackageEntry = {
   lastError: string | null;
 } & (
   | { api2: true; versions: Version[] }
-  | { api2?: false; versions: LegacyVersion[] }
+  | { api2?: false; versions: PlaybackVersion[] }
 );
 export type PluginCapabilities = {
   updates: boolean;
@@ -155,7 +155,7 @@ export function taskAvailability(snapshot: ManagerSnapshot, task: Task): { actio
   return { action: task.compatibility === "reparse" ? "reparse" : "continue" };
 }
 
-export function legacyGrants(version: Version) {
+export function playbackGrants(version: Version) {
   return THEME_CAPABILITIES.filter(capability => version.grants.includes(capability));
 }
 

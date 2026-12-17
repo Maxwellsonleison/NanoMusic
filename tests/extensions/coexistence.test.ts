@@ -45,7 +45,10 @@ function changed(file: string, change: (value: any) => void) {
 test("format2 carries explicit separate roles and preserves the original resource inventory", () => {
   const input = inventory(),
     pkg = validateThemePackage(input);
-  assert.equal(pkg.coexistence?.manifest.schemaVersion, 2);
+  assert.equal(pkg.manifest.schemaVersion, 2);
+  assert.equal(pkg.manifest, pkg.coexistence?.manifest);
+  assert.ok(!("visuals" in pkg));
+  assert.equal(Object.isFrozen(pkg.manifest), true);
   assert.equal(
     pkg.coexistence?.effects.get("glow")?.particles[0].count,
     24,
@@ -466,3 +469,19 @@ test("selecting a plugin does not require or mirror background preferences", asy
   assert.deepEqual(calls, [{ op: "select", revision: 0, desired: emptyPluginSelection() }]);
   assert.deepEqual(manager.snapshot.state.desired, emptyPluginSelection());
 });
+
+for (const [name, file, mutate] of [
+  ["mixed format", "manifest.json", (v: any) => v.themeFormatVersion = 1],
+  ["older host", "manifest.json", (v: any) => v.hostApi.minMinor = 1],
+  ["duplicate effect", "manifest.json", (v: any) => v.contributions.effects.push(v.contributions.effects[0])],
+  ["unknown preset effect", "manifest.json", (v: any) => v.contributions.presets[0].effect = "absent"],
+  ["undeclared lyrics", "manifest.json", (v: any) => v.capabilities.optional = []],
+  ["unknown setting", "manifest.json", (v: any) => v.contributions.presets[0].settings.extra = true],
+  ["unknown binding", "lyrics.json", (v: any) => v.style.color = { setting: "absent" }],
+  ["mixed contribution", "effect.json", (v: any) => v.formatVersion = 1],
+  ["duplicate layer", "effect.json", (v: any) => v.layers[1].id = v.layers[0].id],
+] as const) {
+  test(`direct format 2 validation rejects ${name}`, () => {
+    assert.throws(() => validateThemePackage(changed(file, mutate)));
+  });
+}

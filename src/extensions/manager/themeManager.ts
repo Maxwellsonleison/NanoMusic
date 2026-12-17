@@ -209,10 +209,13 @@ export class ThemeManager {
     }
     await capabilities;
   }
+  private inspectPlayback(report: InspectedThemePackage) {
+    const pkg = validateThemePackage(report, /Windows/i.test(navigator.userAgent) ? "windows" : "macos");
+    if (!pkg.coexistence) throw new Error("INCOMPATIBLE: format 1 is inspection-only");
+    return pkg;
+  }
   inspect(path: string) {
-    return this.inspectRequest({ op: "inspect", path }, (report) => validateThemePackage(
-      report, /Windows/i.test(navigator.userAgent) ? "windows" : "macos",
-    ));
+    return this.inspectRequest({ op: "inspect", path }, report => this.inspectPlayback(report));
   }
   inspectExtension(input: { path: string } | { digest: string }) {
     const request = "path" in input
@@ -221,7 +224,7 @@ export class ThemeManager {
     return this.inspectRequest(request, report => {
       if (report.plugin) return report.plugin;
       if (import.meta.env?.DEV && request.op === "inspect")
-        return validateThemePackage(report, /Windows/i.test(navigator.userAgent) ? "windows" : "macos").manifest;
+        return this.inspectPlayback(report).manifest;
       throw new Error("Expected a Schema 3 .nmplugin package");
     });
   }
@@ -280,15 +283,40 @@ export class ThemeManager {
     if (previous && !isThemeSelection(previous) && !isPluginSelection(previous))
       throw new Error("INCOMPATIBLE: unknown saved selection retained");
   }
+  private playbackVersion(id: string, digest: string) {
+    const entry = this.snapshot.state.packages.find(p => p.id === id);
+    if (!entry || entry.api2) throw new Error("INVALID_REFERENCE: unknown playback package");
+    const version = entry.versions.find(v => v.digest === digest);
+    if (!version) throw new Error("INVALID_REFERENCE: unknown playback version");
+    const pkg = this.package(digest);
+    if (!pkg.coexistence || pkg.manifest.id !== id || pkg.digest !== digest)
+      throw new Error("INCOMPATIBLE: format 2 required");
+    return { entry, version, pkg };
+  }
+  // Both the editor and queued approval resolve from the same immutable snapshots.
+  playbackDraft(id: string, digest: string, reset = false) {
+    const { entry, version, pkg } = this.playbackVersion(id, digest);
+    if (!entry.current || entry.candidate !== digest || version.prepared)
+      return { settings: validateThemeSettings(pkg, version.settings) };
+    const current = entry.versions.find(v => v.digest === entry.current);
+    if (!current) throw new Error("INVALID_REFERENCE: missing current version");
+    if (reset) return { settings: pkg.defaults };
+    try {
+      const source = this.package(current.digest);
+      if (!source.coexistence || source.manifest.id !== id || source.digest !== current.digest)
+        throw new Error("INCOMPATIBLE: settings cannot cross package formats");
+      const settings = migrateThemeSettings(pkg, current.settingsVersion, current.settings);
+      return { settings };
+    } catch (error) {
+      return { settings: pkg.defaults, resetReason: String(error) };
+    }
+  }
   private playbackPackage(id: string) {
     if (!this.ready || this.snapshot.state.safeMode || this.snapshot.readOnly) return;
     const entry = this.snapshot.state.packages.find(p => p.id === id);
     if (!entry?.enabled || entry.api2 || entry.quarantined || !entry.current) return;
-    const version = entry.versions.find(v => v.digest === entry.current);
-    if (!version) return;
     try {
-      const pkg = this.package(version.digest);
-      if (!pkg.coexistence || pkg.manifest.id !== id) return;
+      const { version, pkg } = this.playbackVersion(id, entry.current);
       if (pkg.manifest.capabilities.required.some(cap => !version.grants.includes(cap))) return;
       const settings = validateThemeSettings(pkg, version.settings);
       return { entry, version, package: pkg, settings };
@@ -301,7 +329,7 @@ export class ThemeManager {
     const active = this.playbackPackage(ref.packageId);
     if (!active) return;
     if (ref.kind === "lyrics" && !active.version.grants.includes("lyrics.current")) return;
-    const contributions = active.package.coexistence!;
+    const contributions = active.package.coexistence;
     const items = ref.kind === "skin" ? contributions.skins
       : ref.kind === "effect" ? contributions.effects : contributions.lyrics;
     if (items.has(ref.id)) return active;
@@ -312,24 +340,14 @@ export class ThemeManager {
     grants: ThemeCapability[],
     values: ThemeSettings,
   ) {
-    const settings = validateThemeSettings(this.package(digest), values);
+    const settings = validateThemeSettings(this.playbackVersion(id, digest).pkg, values);
     return this.mutate("configure", { id, digest, grants, settings });
   }
   activate(id: string, digest: string, reset = false) {
     return this.run(async () => {
-      const entry = this.snapshot.state.packages.find(p => p.id === id);
-      const version = entry?.versions.find(v => v.digest === digest);
-      if (!entry || entry.api2 || !version) throw new Error("INVALID_REFERENCE: unknown playback version");
-      const pkg = this.package(digest);
-      if (!pkg.coexistence || pkg.manifest.id !== id) throw new Error("INCOMPATIBLE: format 2 required");
-      let settings = version.settings;
-      // Rollback always preserves the previous version's own settings.
-      if (entry.current && entry.candidate === digest && !version.prepared) {
-        const old = entry.versions.find(v => v.digest === entry.current);
-        if (!old) throw new Error("INVALID_REFERENCE: missing current version");
-        settings = reset ? pkg.defaults : migrateThemeSettings(pkg, old.settingsVersion, old.settings);
-      }
-      return this.request("activate", { id, digest, settings: validateThemeSettings(pkg, settings) });
+      const { settings, resetReason } = this.playbackDraft(id, digest, reset);
+      if (resetReason) throw new Error(resetReason);
+      return this.request("activate", { id, digest, settings });
     });
   }
   async openPlayback(id: string, digest: string, slot: "effect" | "lyrics") {
@@ -346,7 +364,7 @@ export class ThemeManager {
   canApplyPreset(id: string, digest: string, name: string) {
     const active = this.playbackPackage(id);
     if (!active || active.version.digest !== digest) return false;
-    const presets = active.package.coexistence!.manifest.contributions.presets;
+    const presets = active.package.coexistence.manifest.contributions.presets;
     const preset = presets?.find(p => p.id === name);
     if (!preset || (preset.lyrics && !active.version.grants.includes("lyrics.current"))) return false;
     try {

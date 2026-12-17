@@ -40,55 +40,30 @@ export type InspectedThemePackage = Readonly<{
   files: readonly ThemeFile[];
   plugin?: PluginManifest;
 }>;
-export type ValidatedThemePackage = Readonly<{
+type PackageMetadata = Readonly<{
   digest: string;
-  manifest: ThemeManifestV1;
   files: ReadonlyMap<string, ThemeFile>;
-  skins: ReadonlyMap<string, ThemeSkinV1>;
-  visuals: ReadonlyMap<string, ThemeVisualV1>;
-  lyrics: ReadonlyMap<string, ThemeLyricsV1>;
   migrations: readonly ThemeMigrationV1[];
   defaults: ThemeSettings;
   estimatedRenderBytes: number;
-  // Format-1 fields above are a private validation IR, never a format-2 render entry.
-  coexistence?: Readonly<{
+}>;
+
+export type PlaybackPackage = PackageMetadata & Readonly<{
+  manifest: ThemeManifestV2;
+  coexistence: Readonly<{
     manifest: ThemeManifestV2;
     skins: ReadonlyMap<string, PlayerControls>;
     effects: ReadonlyMap<string, PlayerEffect>;
     lyrics: ReadonlyMap<string, ThemeLyricsV2>;
   }>;
 }>;
-export type MediaSnapshotV1 = Readonly<{
-  revision: number;
-  trackToken: string | null;
-  title: string;
-  artist: string;
-  album: string;
-  playing: boolean;
-  positionSeconds: number;
-  durationSeconds: number | null;
-  sampledAtMonotonicMs: number;
-  artwork: string | null;
+
+export type InspectedLegacyTheme = PackageMetadata & Readonly<{
+  manifest: ThemeManifestV1;
+  coexistence?: undefined;
+  skins: ReadonlyMap<string, ThemeSkinV1>;
+  visuals: ReadonlyMap<string, ThemeVisualV1>;
+  lyrics: ReadonlyMap<string, ThemeLyricsV1>;
 }>;
-export type LyricsSnapshotV1 = Readonly<{
-  trackToken: string | null;
-  revision: number;
-  lines: ReadonlyArray<Readonly<{ startSeconds: number; text: string }>>;
-  activeIndex: number | null;
-}>;
-export type AudioAnalysisV1 = Readonly<{
-  sequence: number;
-  sampledAtMonotonicMs: number;
-  active: boolean;
-  bands: readonly number[];
-  energy: number;
-  bass: number;
-  mid: number;
-  treble: number;
-  beat: number;
-}>;
-export type ThemeHostSnapshot = Readonly<{
-  media: MediaSnapshotV1 | null;
-  lyrics: LyricsSnapshotV1 | null;
-  audio: AudioAnalysisV1;
-}>;
+
+export type ValidatedThemePackage = PlaybackPackage | InspectedLegacyTheme;

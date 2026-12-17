@@ -729,7 +729,13 @@ impl Repository {
     // fixtures still exercise the existing playback and preset adapters.
     pub(super) fn read_import(path: &Path) -> Result<InspectedPackage> {
         #[cfg(debug_assertions)]
-        return super::package::inspect_package(path);
+        {
+            let package = super::package::inspect_package(path)?;
+            if package.report.plugin.is_none() {
+                super::coexistence::format(&manifest(&package)?)?;
+            }
+            return Ok(package);
+        }
         #[cfg(not(debug_assertions))]
         if path.extension().and_then(|v| v.to_str()) == Some("nmplugin") && !path.is_dir() {
             super::package::inspect_plugin_package(path)
@@ -742,7 +748,8 @@ impl Repository {
         self.stage_inspected(Self::read_import(path))
     }
 
-    #[cfg(any(debug_assertions, test))]
+    // Test fixtures can seed historical records without reopening the import path.
+    #[cfg(test)]
     pub fn inspect(&mut self, path: &Path) -> Result<Value> {
         self.stage_inspected(super::package::inspect_package(path))
     }
@@ -1089,41 +1096,8 @@ impl Repository {
         settings: Value,
     ) -> Result<Value> {
         self.check(revision)?;
-        let pkg = self.load(digest)?;
-        if pkg.report.plugin.is_some() {
-            return Err(fault(
-                "INCOMPATIBLE",
-                "settings",
-                "static themes have no configurable settings",
-            ));
-        }
-        if identity(&manifest(&pkg)?)?.0 != id {
-            return Err(fault("PERMISSION_DENIED", "package", "identity mismatch"));
-        }
-        let m = manifest(&pkg)?;
-        let requested: HashSet<&str> = m["capabilities"]["required"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .chain(
-                m["capabilities"]["optional"]
-                    .as_array()
-                    .into_iter()
-                    .flatten(),
-            )
-            .filter_map(Value::as_str)
-            .collect();
-        if grants.len() > 6
-            || grants
-                .iter()
-                .any(|g| !requested.contains(g.as_str()) || g == "artwork.current")
-        {
-            return Err(fault(
-                "PERMISSION_DENIED",
-                "grants",
-                "undeclared or unavailable capability",
-            ));
-        }
+        let m = self.playback_manifest(id, digest)?;
+        super::authority::validate_configured_grants(&m, &grants)?;
         super::authority::validate_settings(&m, &settings)?;
         let mut next = self.state.clone();
         let p = next
@@ -1253,11 +1227,15 @@ impl Repository {
             }
             return Ok(self.snapshot());
         }
-        p.enabled = enabled;
         if enabled {
+            let digest = p.current.as_deref().ok_or_else(|| {
+                fault("INVALID_REFERENCE", "version", "approve a playback version before enabling")
+            })?;
+            self.playback_manifest(id, digest)?;
             p.quarantined = false;
             p.failures = 0;
         }
+        p.enabled = enabled;
         self.save_reconfigured(next, id)?;
         Ok(self.snapshot())
     }

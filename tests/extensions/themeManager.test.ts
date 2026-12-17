@@ -252,3 +252,72 @@ test("startup blocks third-party resolution until recovery and preference migrat
   m.ready = true;
   assert.ok(m.available(ref));
 });
+
+function historicalSkin(digest: string) {
+  const report = skinInventory(digest);
+  for (const file of report.files) {
+    file.text = readFileSync("examples/themes/skin-minimal/" + file.path, "utf8");
+    file.size = Buffer.byteLength(file.text);
+  }
+  return report;
+}
+
+test("format 1 inspection discards the ticket without installation", async () => {
+  const ops: string[] = [];
+  const manager = new ThemeManager(async request => {
+    ops.push(request.op);
+    return { ticket: "once", report: historicalSkin("f".repeat(64)) };
+  });
+  await assert.rejects(manager.inspect("fixture"), /inspection-only/);
+  assert.deepEqual(ops, ["inspect", "discard"]);
+});
+
+test("historical settings cannot be applied across formats even at the same version", async () => {
+  const { manager, id, old, next, requests } = migratingManager();
+  manager.snapshot.reports[old] = historicalSkin(old);
+  manager.snapshot.reports[next] = skinInventory(next);
+  manager.snapshot.state.packages[0].versions[1].settingsVersion = 1;
+  const draft = manager.playbackDraft(id, next);
+  assert.match(draft.resetReason!, /cross package formats/);
+  assert.equal(draft.settings.accent, "#B9A0FF");
+  assert.throws(() => manager.configure(id, old, [], {}), /format 2 required/);
+  await assert.rejects(manager.activate(id, next), /cross package formats/);
+  await assert.rejects(manager.activate(id, old, true), /format 2 required/);
+  assert.deepEqual(requests, []);
+  await manager.activate(id, next, true);
+  assert.deepEqual(requests.map(r => r.op), ["activate"]);
+  assert.deepEqual(requests[0].settings, draft.settings);
+});
+
+test("draft and approval use a copy of the current format 2 settings and recheck before commit", async () => {
+  const { manager, id, next, requests } = migratingManager();
+  const report = skinInventory(next, 2);
+  const manifest = report.files.find(f => f.path === "manifest.json")!;
+  const doc = JSON.parse(manifest.text);
+  doc.migrations = [{ fromVersion: 1, toVersion: 2, file: "migration.json" }];
+  manifest.text = JSON.stringify(doc);
+  manifest.size = Buffer.byteLength(manifest.text);
+  const text = JSON.stringify({ formatVersion: 1, fromVersion: 1, toVersion: 2,
+    operations: [{ op: "set-default", key: "accent", value: "#FFFFFF" }] });
+  report.files.push({ ...manifest, path: "migration.json", text, size: Buffer.byteLength(text) });
+  manager.snapshot.reports[next] = report;
+  const draft = manager.playbackDraft(id, next);
+  assert.equal(draft.resetReason, undefined);
+  assert.deepEqual(draft.settings, { accent: "#aabbcc" });
+  assert.equal(manager.snapshot.state.packages[0].versions[1].settings.accent, "#ffddee");
+  manager.snapshot.state.packages[0].versions[0].settings = { accent: "#111122" };
+  await manager.activate(id, next);
+  assert.deepEqual(requests[0].settings, { accent: "#111122" });
+  assert.deepEqual(draft.settings, { accent: "#aabbcc" });
+});
+
+test("explicit reset takes precedence over a compatible migration but never replaces a saved draft", async () => {
+  for (const prepared of [false, true]) {
+    const { manager, id, next, requests } = migratingManager(prepared);
+    manager.snapshot.reports[next] = skinInventory(next);
+    manager.snapshot.state.packages[0].versions[1].settingsVersion = 1;
+    assert.equal(manager.playbackDraft(id, next).settings.accent, prepared ? "#ffddee" : "#aabbcc");
+    await manager.activate(id, next, true);
+    assert.equal(requests[0].settings.accent, prepared ? "#ffddee" : "#B9A0FF");
+  }
+});

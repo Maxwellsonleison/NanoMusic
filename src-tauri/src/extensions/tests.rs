@@ -1,4 +1,4 @@
-use super::{preview::ThemeAuthority, package::*};
+use super::package::*;
 use serde_json::json;
 use std::{
     fs,
@@ -207,119 +207,38 @@ fn zip_count_text_and_expansion_limits() {
     writer.finish().unwrap();
     assert_eq!(inspect_package(&path).err().unwrap().code, "RESOURCE_LIMIT");
 }
-fn authority() -> ThemeAuthority {
-    ThemeAuthority::new(zip_result(fixture_entries(&example("integrated-lyrics"))).unwrap())
-}
 #[test]
-fn native_authority_binds_caller_digest_grants_and_owned_handles() {
-    let mut host = authority();
-    let digest = host.report().digest.clone();
-    let required = vec!["assets.read-own".into(), "settings.own".into()];
-    assert!(host.open("main", "bad-digest", &required).is_err());
-    assert!(host.open("main", &digest, &[]).is_err());
-    assert!(host
-        .open("main", &digest, &["library.write".into()])
-        .is_err());
-    let session = host.open("main", &digest, &required).unwrap();
-    assert!(host.asset("other", &session, "assets/poster.png").is_err());
-    assert!(host.asset("main", "forged", "assets/poster.png").is_err());
-    assert!(host.asset("main", &session, "../secret").is_err());
-    assert!(host.asset("main", &session, "manifest.json").is_err());
-    let handle = host.asset("main", &session, "assets/poster.png").unwrap();
-    assert_eq!(
-        host.read("main", &session, &handle.handle, 0, 8).unwrap(),
-        b"\x89PNG\r\n\x1a\n"
-    );
-    assert!(host.read("main", &session, "guessed", 0, 8).is_err());
-    assert!(host
-        .read("main", &session, &handle.handle, 0, 1048577)
-        .is_err());
-    let other = host.open("main", &digest, &required).unwrap();
-    assert!(host.read("main", &other, &handle.handle, 0, 8).is_err());
-    assert!(host
-        .write_settings("other", &session, json!({"text-size":40}))
-        .is_err());
-    assert!(host
-        .write_settings("main", &session, json!({"file":"/private"}))
-        .is_err());
-    assert!(host
-        .write_settings("main", &session, json!({"text-size":1000}))
-        .is_err());
-    host.write_settings("main", &session, json!({"text-size":40}))
-        .unwrap();
-    for op in [
-        "invoke",
-        "play",
-        "open_macos_settings",
-        "emit",
-        "fetch",
-        "install",
-    ] {
-        assert!(host
-            .command("main", &json!({"op":op,"session":session}))
-            .is_err());
+fn inspection_reports_hashes_without_exposing_media_bytes() {
+    let mut entries = fixture_entries(&example("coexistence-minimal"));
+    let poster = fs::read(example("integrated-lyrics").join("assets/poster.png")).unwrap();
+    let hash = blake3::hash(&poster).to_hex().to_string();
+    for n in 0..128 {
+        entries.push((format!("assets/boundary-{n}.png"), poster.clone()));
     }
-    host.revoke("main", &session).unwrap();
-    assert!(host.read("main", &session, &handle.handle, 0, 8).is_err());
-    host.revoke("main", &session).unwrap();
-    let mut second = authority();
-    assert!(second.read("main", &other, &handle.handle, 0, 8).is_err());
-}
-#[test]
-fn native_authority_rate_and_session_limits() {
-    let mut host = authority();
-    let digest = host.report().digest.clone();
-    let grants = vec!["assets.read-own".into(), "settings.own".into()];
-    let session = host.open("main", &digest, &grants).unwrap();
-    for _ in 0..256 {
-        host.asset("main", &session, "assets/poster.png").unwrap();
+    let package = zip_result(entries).unwrap();
+    let files: Vec<_> = package.report.files.iter().filter(|f| f.mime == "image/png").collect();
+    assert_eq!(files.len(), 128);
+    for file in files {
+        assert_eq!(file.size, poster.len() as u64);
+        assert_eq!(file.hash, hash);
+        assert!(file.text.is_none());
     }
-    assert_eq!(
-        host.asset("main", &session, "assets/poster.png")
-            .err()
-            .unwrap()
-            .code,
-        "RESOURCE_LIMIT"
-    );
-    for _ in 1..8 {
-        host.open("main", &digest, &grants).unwrap();
-    }
-    assert!(host.open("main", &digest, &grants).is_err());
+    let report = serde_json::to_value(package.report).unwrap();
+    assert!(report.get("content").is_none());
+    assert!(report.get("session").is_none());
 }
 
 #[test]
-fn native_asset_cleanup_preserves_handle_and_read_limits() {
-    let mut package = zip_result(fixture_entries(&example("integrated-lyrics"))).unwrap();
-    let original = package.report.files.iter().find(|f| f.path == "assets/poster.png").unwrap().clone();
-    let content = package.content[&original.path].clone();
-    for n in 0..128 {
-        let mut file = original.clone();
-        file.path = format!("assets/boundary-{n}.png");
-        package.content.insert(file.path.clone(), content.clone());
-        package.report.files.push(file);
+fn configured_grants_can_revoke_but_never_duplicate_or_extend_access() {
+    use super::authority::{validate_configured_grants, validate_grants};
+    let manifest = json!({"capabilities":{"required":["lyrics.current"], "optional":["artwork.current"]}});
+    validate_configured_grants(&manifest, &[]).unwrap();
+    assert!(validate_grants(&manifest, &[]).is_err());
+    validate_grants(&manifest, &["lyrics.current".into()]).unwrap();
+    for denied in [vec!["lyrics.current".into(), "lyrics.current".into()],
+                   vec!["artwork.current".into()], vec!["library.write".into()]] {
+        assert!(validate_configured_grants(&manifest, &denied).is_err());
     }
-    let mut host = ThemeAuthority::new(package);
-    let digest = host.report().digest.clone();
-    let grants = vec!["assets.read-own".into(), "settings.own".into()];
-    let token = host.open("main", &digest, &grants).unwrap();
-    let other = host.open("main", &digest, &grants).unwrap();
-    let handles: Vec<_> = (0..64).map(|n|host.asset("main",&token,&format!("assets/boundary-{n}.png")).unwrap()).collect();
-    assert_eq!(host.asset("main",&token,"assets/boundary-64.png").err().unwrap().code,"RESOURCE_LIMIT");
-    assert!(host.release_asset("other",&token,&handles[0].handle).is_err());
-    assert!(host.release_asset("main",&other,&handles[0].handle).is_err());
-    host.release_asset("main",&token,&handles[0].handle).unwrap();
-    assert!(host.read("main",&token,&handles[0].handle,0,8).is_err());
-    assert!(host.release_asset("main",&token,&handles[0].handle).is_err());
-    host.asset("main",&token,"assets/boundary-64.png").unwrap();
-    host.revoke("main",&token).unwrap();
-    assert!(host.release_asset("main",&token,&handles[1].handle).is_err());
-    // Exactly 256 acquisition/read requests; cleanup consumes no data quota.
-    for n in 0..128 {
-        let h=host.asset("main",&other,&format!("assets/boundary-{n}.png")).unwrap();
-        assert_eq!(host.read("main",&other,&h.handle,0,8).unwrap(),b"\x89PNG\r\n\x1a\n");
-        host.release_asset("main",&other,&h.handle).unwrap();
-    }
-    assert_eq!(host.asset("main",&other,"assets/boundary-0.png").err().unwrap().code,"RESOURCE_LIMIT");
 }
 
 #[test]
@@ -889,15 +808,51 @@ fn local_optional_retained_settings_never_restore_permissions() {
 fn coexistence_activation_refuses_legacy_without_losing_installed_versions() {
     let t = Temp::new();
     let mut r = local_repo(&t);
+    assert_eq!(r.inspect_import(&example("skin-minimal")).unwrap_err().code, "INCOMPATIBLE");
+    assert!(r.state.packages.is_empty());
     let d = install_local(&mut r, &example("skin-minimal"));
     let id = r.state.packages[0].id.clone();
     let before = serde_json::to_value(&r.state).unwrap();
     assert_eq!(activate_saved(&mut r, &id, &d).unwrap_err().code, "INCOMPATIBLE");
+    assert_eq!(r.configure(r.state.revision, &id, &d, vec![], json!({})).unwrap_err().code, "INCOMPATIBLE");
+    assert!(r.toggle(r.state.revision, &id, true).is_err());
     assert_eq!(before, serde_json::to_value(&r.state).unwrap());
     drop(r);
     let r = local_repo(&t);
     assert_eq!(r.state.packages[0].candidate.as_deref(), Some(d.as_str()));
     assert!(r.snapshot()["reports"][&d].is_object());
+}
+
+#[test]
+fn historical_current_and_format_two_candidate_do_not_share_permissions_or_settings() {
+    let t = Temp::new();
+    let mut r = local_repo(&t);
+    let old = install_local(&mut r, &example("skin-minimal"));
+    // Model the persisted state from before format 1 was retired.
+    let entry = &mut r.state.packages[0];
+    let id = entry.id.clone();
+    entry.current = entry.candidate.take();
+    entry.versions[0].settings = json!({"accent": "#998877"});
+    entry.versions[0].grants = vec!["settings.own".into()];
+    entry.versions[0].prepared = true;
+    assert_eq!(r.toggle(r.state.revision, &id, true).unwrap_err().code, "INCOMPATIBLE");
+    let candidate = install_local(&mut r, &changed_example(&t, "2.1.0"));
+    drop(r);
+
+    let mut r = local_repo(&t);
+    let entry = &r.state.packages[0];
+    assert_eq!(entry.current.as_ref(), Some(&old));
+    assert_eq!(entry.candidate.as_ref(), Some(&candidate));
+    let version = entry.versions.iter().find(|v| v.digest == candidate).unwrap();
+    assert!(version.grants.is_empty());
+    assert_ne!(version.settings["accent"], "#998877");
+    assert_eq!(activate_saved(&mut r, &id, &candidate).unwrap_err().code, "PERMISSION_DENIED");
+    approve(&mut r, &candidate);
+    assert_eq!(activate_saved(&mut r, &id, &old).unwrap_err().code, "INCOMPATIBLE");
+    assert_eq!(r.state.packages[0].current.as_ref(), Some(&candidate));
+    assert_eq!(r.state.packages[0].previous.as_ref(), Some(&old));
+    r.remove(r.state.revision, &id).unwrap();
+    assert!(local_repo(&t).state.packages.is_empty());
 }
 
 #[test]

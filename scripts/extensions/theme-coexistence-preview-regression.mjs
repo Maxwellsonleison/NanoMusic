@@ -66,12 +66,14 @@ const summary = {
   pageErrors: [],
 };
 try {
-  // Ten consecutive preview loads exceed the authority's eight live instance limit.
-  // Normal navigation dispatches pagehide; force-closing a context may bypass
-  // lifecycle events and remains protected by the existing limit/TTL.
+  // Repeated navigation must work with no activation, RPC or cleanup traffic.
   for (let i = 0; i < 10; i++) {
     const page = await browser.newPage();
     page.on("pageerror", (e) => summary.pageErrors.push(e.message));
+    const requests = [];
+    page.on("request", req => {
+      if (req.url().startsWith(url)) requests.push([req.method(), req.url().slice(url.length)]);
+    });
     await page.goto(url);
     await page.locator("[data-plugin-effect]").waitFor();
     await page.locator("[data-plugin-lyrics]").waitFor();
@@ -81,18 +83,19 @@ try {
     );
     if (i === 0) {
       assert.equal(await page.evaluate(() => "__themePreview" in window), false);
-      for (const op of ["asset", "read", "releaseAsset", "settings"]) {
-        const denial = await page.evaluate(async (op) => {
-          const response = await fetch(location.pathname + "rpc", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ op }),
-          });
-          return [response.status, (await response.json()).error?.message];
-        }, op);
-        assert.deepEqual(denial, [400, "Operation denied"]);
+      assert.deepEqual(requests, [["GET", ""], ["GET", "package"]]);
+      for (const op of ["activate", "revoke", "asset", "read", "releaseAsset", "settings"]) {
+        const response = await page.request.post(url + "rpc", {
+          headers: { Origin: new URL(url).origin }, data: { op },
+        });
+        assert.equal(response.status(), 404);
       }
-      summary.results.push({ name: "preview-denies-session-and-asset-access" });
+      assert.equal((await page.request.get(url + "status")).status(), 404);
+      const response = await page.request.get(url + "package");
+      const snapshot = await response.json();
+      assert.deepEqual(Object.keys(snapshot).sort(), ["grants", "report"]);
+      assert.deepEqual(Object.keys(snapshot.report).sort(), ["digest", "files"]);
+      summary.results.push({ name: "preview-has-only-read-only-inventory" });
       await page.getByRole("checkbox", { name: "skin enabled" }).uncheck();
       assert.equal(await page.locator("[data-theme-control]").count(), 0);
       assert.equal(await page.locator("[data-plugin-effect]").count(), 1);
@@ -113,21 +116,9 @@ try {
       });
     }
     await page.goto("about:blank");
-    let status;
-    for (let attempt = 0; attempt < 100; attempt++) {
-      status = await fetch(url + "status").then((r) => r.json());
-      if (status.instances === 0) break;
-      await new Promise((r) => setTimeout(r, 50));
-    }
-    assert.equal(status.instances, 0, JSON.stringify(status));
-    assert.equal(status.revocations, i + 1);
     await page.close();
-    summary.results.push({
-      name: "normal-navigation-revokes-session",
-      iteration: i + 1,
-      nativeRevocations: i + 1,
-      instances: 0,
-    });
+    assert.deepEqual(requests, [["GET", ""], ["GET", "package"]]);
+    summary.results.push({ name: "navigation-without-session", iteration: i + 1 });
   }
   assert.deepEqual(summary.pageErrors, []);
   summary.status = "passed within developer preview scope";

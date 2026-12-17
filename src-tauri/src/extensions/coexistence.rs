@@ -89,7 +89,7 @@ pub fn format(manifest: &Value) -> Result<()> {
         return Err(fault(
             "INCOMPATIBLE",
             "format",
-            "legacy package retained for migration; coexistence format 2 required",
+            "playback packages require format 2 and host API 1.0",
         ));
     }
     Ok(())

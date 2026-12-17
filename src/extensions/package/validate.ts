@@ -4,7 +4,11 @@ import { THEME_SKIN_DEFAULTS } from "../contracts/skinDefaults.ts";
 import * as validators from "../contracts/validators.generated.ts";
 import {
   THEME_LIMITS as L,
+  THEME_CAPABILITIES,
   type InspectedThemePackage,
+  type InspectedLegacyTheme,
+  type PlaybackPackage,
+  type ThemeCapability,
   type SettingField,
   type SettingValue,
   type ThemeSettings,
@@ -84,11 +88,13 @@ function parseDocument<T>(
     capabilities?: { required?: unknown[]; optional?: unknown[] };
   };
   if (kind === "manifest") {
+    if (versioned.schemaVersion === 2) kind = "manifest2";
+    const format = kind === "manifest2" ? 2 : 1;
     if (
       (versioned.schemaVersion !== undefined &&
-        versioned.schemaVersion !== 1) ||
+        versioned.schemaVersion !== format) ||
       (versioned.themeFormatVersion !== undefined &&
-        versioned.themeFormatVersion !== 1) ||
+        versioned.themeFormatVersion !== format) ||
       (versioned.hostApi?.major !== undefined &&
         versioned.hostApi.major !== 1) ||
       (typeof versioned.hostApi?.minMinor === "number" &&
@@ -108,20 +114,13 @@ function parseDocument<T>(
         list.some(
           (item) =>
             typeof item === "string" &&
-            ![
-              "assets.read-own",
-              "settings.own",
-              "media.current",
-              "lyrics.current",
-              "audio.analysis",
-              "artwork.current",
-            ].includes(item),
+            !(THEME_CAPABILITIES as readonly string[]).includes(item),
         )
       )
         rejectTheme(field, "unknown capability", "CAPABILITY_UNAVAILABLE");
   } else if (
     versioned.formatVersion !== undefined &&
-    versioned.formatVersion !== 1
+    versioned.formatVersion !== (kind.endsWith("2") ? 2 : 1)
   )
     rejectTheme(field, "unsupported contribution format", "INCOMPATIBLE");
   const validator = validators[kind] as ((value: unknown) => boolean) & {
@@ -231,6 +230,7 @@ export function validateThemeSettings(
     if (!fields.has(id) || !validateSetting(fields.get(id)!, value))
       rejectTheme(`settings/${id}`, "unknown setting or invalid value");
   const values = Object.freeze({ ...pkg.defaults, ...overrides });
+  if (pkg.coexistence) return values;
   for (const [id, skin] of pkg.skins) {
     const tokens = skin.tokens;
     const resolveColor = (
@@ -267,24 +267,6 @@ export function validateThemeSettings(
   return values;
 }
 
-export function validateThemePackage(
-  input: InspectedThemePackage,
-  platform?: "macos" | "windows",
-): ValidatedThemePackage {
-  const text = input?.files?.find((f) => f.path === "manifest.json")?.text;
-  if (typeof text === "string" && bytes(text) <= L.jsonBytes) {
-    let version: unknown;
-    try {
-      version = JSON.parse(text).schemaVersion;
-    } catch {
-      /* V1 validator reports malformed input */
-    }
-    if (version === 2) return validateCoexistencePackage(input, platform);
-  }
-  return validateThemePackageV1(input, platform);
-}
-
-// Retain format 1 only as an offline compatibility parser; production gates require coexistence.
 function validateInventory(input: InspectedThemePackage) {
   if (
     !input ||
@@ -350,10 +332,8 @@ function validateInventory(input: InspectedThemePackage) {
   }
   return files;
 }
-function validateThemePackageV1(
-  input: InspectedThemePackage,
-  platform?: "macos" | "windows",
-): ValidatedThemePackage {
+// Both formats share a single inventory, manifest and settings validation pass.
+function inspectDocuments(input: InspectedThemePackage, platform?: "macos" | "windows") {
   const files = validateInventory(input);
   const document = <T>(path: string, kind: keyof typeof validators): T => {
     safeThemePath(path);
@@ -367,7 +347,7 @@ function validateThemePackageV1(
       rejectTheme(path, "missing JSON document", "INVALID_REFERENCE");
     return parseDocument<T>(file.text, kind, path);
   };
-  const manifest = document<ThemeManifestV1>("manifest.json", "manifest");
+  const manifest = document<ThemeManifestV1 | ThemeManifestV2>("manifest.json", "manifest");
   if (
     manifest.id === "org.nanomusic" ||
     manifest.id.startsWith("org.nanomusic.")
@@ -387,8 +367,8 @@ function validateThemePackageV1(
     rejectTheme("capabilities", "required and optional overlap");
   if (manifest.capabilities.required.includes("artwork.current"))
     rejectTheme("capabilities", "artwork.current must be optional");
-  const need = (capability: string, field: string) => {
-    if (!capabilities.has(capability as never))
+  const need = (capability: ThemeCapability, field: string) => {
+    if (!capabilities.has(capability))
       rejectTheme(
         field,
         `undeclared capability ${capability}`,
@@ -434,18 +414,6 @@ function validateThemePackageV1(
       need("settings.own", field);
     }
   };
-  const asset = (path: string, mimePrefix: string) => {
-    safeThemePath(path);
-    const file = files.get(path);
-    need("assets.read-own", path);
-    if (!file || !file.mime.startsWith(mimePrefix))
-      rejectTheme(
-        path,
-        "missing asset or incorrect media type",
-        "INVALID_REFERENCE",
-      );
-    return file;
-  };
   const checkStyle = (style: ThemeLyricsV1["style"], path: string) => {
     binding(style.color, "color", path);
     binding(style.contextColor, "color", path);
@@ -453,11 +421,8 @@ function validateThemePackageV1(
     binding(style.lineHeight, "number", path, 1, 2);
     binding(style.backgroundOpacity, "number", path, 0, 0.85);
   };
-  const skins = new Map<string, ThemeSkinV1>(),
-    visuals = new Map<string, ThemeVisualV1>(),
-    lyrics = new Map<string, ThemeLyricsV1>();
   let count = 0;
-  let estimatedRenderBytes = 0;
+
   for (const [kind, contributions] of Object.entries(manifest.contributions)) {
     const ids = new Set<string>();
     for (const entry of contributions) {
@@ -476,6 +441,135 @@ function validateThemePackageV1(
       "contribution count out of bounds",
       "RESOURCE_LIMIT",
     );
+  for (const preset of manifest.contributions.presets ?? []) {
+    for (const [key, value] of Object.entries(preset.settings))
+      if (!fields.has(key) || !validateSetting(fields.get(key)!, value))
+        rejectTheme(`presets/${preset.id}/${key}`, "invalid setting");
+  }
+  if (files.get(safeThemePath(manifest.licenseFile))?.mime !== "text/plain")
+    rejectTheme("licenseFile", "plain-text license missing");
+  const migrations: ThemeMigrationV1[] = [],
+    migrationSources = new Set<number>();
+  for (const ref of manifest.migrations ?? []) {
+    const migration = document<ThemeMigrationV1>(ref.file, "migration");
+    if (
+      migration.fromVersion !== ref.fromVersion ||
+      migration.toVersion !== ref.toVersion ||
+      ref.fromVersion >= ref.toVersion ||
+      ref.toVersion > manifest.settings.version ||
+      migrationSources.has(ref.fromVersion)
+    )
+      rejectTheme(ref.file, "invalid migration chain");
+    migrationSources.add(ref.fromVersion);
+    for (const operation of migration.operations)
+      if (
+        operation.op === "set-default" &&
+        (!fields.has(operation.key) ||
+          !validateSetting(fields.get(operation.key)!, operation.value))
+      )
+        rejectTheme(ref.file, "invalid migration default");
+    migrations.push(freezeTree(migration));
+  }
+  const metadata = {
+    digest: input.digest,
+    files: readonlyMap(files),
+    migrations: Object.freeze(migrations),
+    defaults: Object.freeze(defaults),
+  };
+  return { manifest, metadata, document, need, binding, checkStyle };
+}
+
+type Documents = ReturnType<typeof inspectDocuments>;
+
+const checkLayers = (layers: readonly { id: string; rect?: number[] }[], path: string) => {
+  const ids = new Set<string>();
+  for (const { id, rect } of layers) {
+    if (ids.has(id)) rejectTheme(path, "duplicate layer id");
+    ids.add(id);
+    if (rect && (rect[2] <= 0 || rect[3] <= 0 ||
+        rect[0] + rect[2] > 1.000000001 || rect[1] + rect[3] > 1.000000001))
+      rejectTheme(path, "rect exceeds canvas");
+  }
+};
+const checkReference = (preset: string, kind: string, id: string | undefined,
+  items: ReadonlyMap<string, unknown>) => {
+  if (id && !items.has(id))
+    rejectTheme(`presets/${preset}`, `missing same-package ${kind}`, "INVALID_REFERENCE");
+};
+
+function playbackPackage(manifest: ThemeManifestV2, docs: Documents): PlaybackPackage {
+  const { document, need, checkStyle, metadata } = docs;
+  let estimatedRenderBytes = 0;
+  const skins = new Map<string, PlayerControls>(),
+    effects = new Map<string, PlayerEffect>(),
+    lyrics = new Map<string, ThemeLyricsV2>();
+  for (const entry of manifest.contributions.skins ?? []) {
+    const skin = document<ThemeControlSkinV2>(entry.file, "skin2");
+    for (const value of Object.values(skin.controls)) {
+      if (
+        value &&
+        contrastRatio(
+          value.foreground ?? "#FFFFFF",
+          value.background ?? "#242437",
+        ) < 3
+      )
+        rejectTheme(entry.file, "control foreground contrast too low");
+      if (
+        value?.focus &&
+        contrastRatio(value.focus, value.background ?? "#242437") < 3
+      )
+        rejectTheme(entry.file, "control focus contrast too low");
+    }
+    skins.set(entry.id, freezeTree(playerControls(skin.controls)));
+  }
+  for (const entry of manifest.contributions.effects ?? []) {
+    const effect = document<ThemeEffectV2>(entry.file, "effect2");
+    checkLayers(effect.layers, entry.file);
+    const display = playerEffect(effect);
+    effects.set(entry.id, display);
+    if (display.particles.length) estimatedRenderBytes = EFFECT_CANVAS_BYTES;
+  }
+  for (const entry of manifest.contributions.lyrics ?? []) {
+    const lyric = document<ThemeLyricsV2>(entry.file, "lyrics2");
+    need("lyrics.current", entry.file);
+    checkStyle(lyric.style, entry.file);
+    lyrics.set(entry.id, freezeTree(lyric));
+  }
+  for (const preset of manifest.contributions.presets ?? []) {
+    checkReference(preset.id, "skin", preset.skin, skins);
+    checkReference(preset.id, "effect", preset.effect, effects);
+    checkReference(preset.id, "lyrics", preset.lyrics, lyrics);
+  }
+  return Object.freeze({
+    ...metadata,
+    manifest: freezeTree(manifest),
+    estimatedRenderBytes,
+    coexistence: Object.freeze({
+      manifest, skins: readonlyMap(skins), effects: readonlyMap(effects), lyrics: readonlyMap(lyrics),
+    }),
+  });
+}
+
+// Historical documents are inspected in their own schema, never projected into playback.
+function inspectLegacy(manifest: ThemeManifestV1, docs: Documents): InspectedLegacyTheme {
+  const { document, need, binding, checkStyle, metadata } = docs;
+  const { files } = metadata;
+  let estimatedRenderBytes = 0;
+  const skins = new Map<string, ThemeSkinV1>(),
+    visuals = new Map<string, ThemeVisualV1>(),
+    lyrics = new Map<string, ThemeLyricsV1>();
+  const asset = (path: string, mimePrefix: string) => {
+    safeThemePath(path);
+    const file = files.get(path);
+    need("assets.read-own", path);
+    if (!file || !file.mime.startsWith(mimePrefix))
+      rejectTheme(
+        path,
+        "missing asset or incorrect media type",
+        "INVALID_REFERENCE",
+      );
+    return file;
+  };
   for (const entry of manifest.contributions.skins ?? []) {
     const skin = document<ThemeSkinV1>(entry.file, "skin");
     for (const [key, value] of Object.entries(skin.tokens))
@@ -504,20 +598,10 @@ function validateThemePackageV1(
     if (entry.fallback === "poster" && !entry.poster)
       rejectTheme(entry.file, "poster fallback requires an image");
     const visual = document<ThemeVisualV1>(entry.file, "visual");
-    const nodeIds = new Set<string>();
+    checkLayers(visual.layers, entry.file);
     let videos = 0,
       lyricNodes = 0;
     for (const layer of visual.layers) {
-      if (nodeIds.has(layer.id)) rejectTheme(entry.file, "duplicate layer id");
-      nodeIds.add(layer.id);
-      if (
-        layer.rect &&
-        (layer.rect[2] <= 0 ||
-          layer.rect[3] <= 0 ||
-          layer.rect[0] + layer.rect[2] > 1.000000001 ||
-          layer.rect[1] + layer.rect[3] > 1.000000001)
-      )
-        rejectTheme(entry.file, "rect exceeds canvas");
       binding(layer.opacity, "number", entry.file, 0, 1);
       if ("color" in layer) binding(layer.color, "color", entry.file);
       if (layer.type === "image") {
@@ -555,73 +639,38 @@ function validateThemePackageV1(
     visuals.set(entry.id, freezeTree(visual));
   }
   for (const preset of manifest.contributions.presets ?? []) {
-    for (const [key, target] of [
-      ["skin", skins],
-      ["visual", visuals],
-      ["lyrics", lyrics],
-    ] as const) {
-      if (preset[key] && !target.has(preset[key]!))
-        rejectTheme(
-          `presets/${preset.id}`,
-          `missing same-package ${key}`,
-          "INVALID_REFERENCE",
-        );
-    }
-    const visual = manifest.contributions.visuals?.find(
-      (entry) => entry.id === preset.visual,
-    );
+    checkReference(preset.id, "skin", preset.skin, skins);
+    checkReference(preset.id, "visual", preset.visual, visuals);
+    checkReference(preset.id, "lyrics", preset.lyrics, lyrics);
+    const visual = manifest.contributions.visuals?.find(entry => entry.id === preset.visual);
     if (visual?.lyricMode === "integrated" && preset.lyrics)
-      rejectTheme(
-        `presets/${preset.id}`,
-        "integrated visual already owns lyrics",
-      );
-    for (const [key, value] of Object.entries(preset.settings))
-      if (!fields.has(key) || !validateSetting(fields.get(key)!, value))
-        rejectTheme(`presets/${preset.id}/${key}`, "invalid setting");
+      rejectTheme(`presets/${preset.id}`, "integrated visual already owns lyrics");
   }
-  if (files.get(safeThemePath(manifest.licenseFile))?.mime !== "text/plain")
-    rejectTheme("licenseFile", "plain-text license missing");
-  const migrations: ThemeMigrationV1[] = [],
-    migrationSources = new Set<number>();
-  for (const ref of manifest.migrations ?? []) {
-    const migration = document<ThemeMigrationV1>(ref.file, "migration");
-    if (
-      migration.fromVersion !== ref.fromVersion ||
-      migration.toVersion !== ref.toVersion ||
-      ref.fromVersion >= ref.toVersion ||
-      ref.toVersion > manifest.settings.version ||
-      migrationSources.has(ref.fromVersion)
-    )
-      rejectTheme(ref.file, "invalid migration chain");
-    migrationSources.add(ref.fromVersion);
-    for (const operation of migration.operations)
-      if (
-        operation.op === "set-default" &&
-        (!fields.has(operation.key) ||
-          !validateSetting(fields.get(operation.key)!, operation.value))
-      )
-        rejectTheme(ref.file, "invalid migration default");
-    migrations.push(freezeTree(migration));
-  }
-  if (estimatedRenderBytes > L.renderBytes)
+  return Object.freeze({
+    ...metadata,
+    manifest: freezeTree(manifest),
+    estimatedRenderBytes,
+    skins: readonlyMap(skins), visuals: readonlyMap(visuals), lyrics: readonlyMap(lyrics),
+  });
+}
+
+export function validateThemePackage(
+  input: InspectedThemePackage,
+  platform?: "macos" | "windows",
+): ValidatedThemePackage {
+  const docs = inspectDocuments(input, platform);
+  const { manifest } = docs;
+  const pkg = manifest.schemaVersion === 2
+    ? playbackPackage(manifest, docs)
+    : inspectLegacy(manifest, docs);
+  if (pkg.estimatedRenderBytes > L.renderBytes)
     rejectTheme(
       "resources",
       "estimated render resource budget exceeded",
       "RESOURCE_LIMIT",
     );
-  const pkg: ValidatedThemePackage = Object.freeze({
-    digest: input.digest,
-    manifest: freezeTree(manifest),
-    files: readonlyMap(files),
-    skins: readonlyMap(skins),
-    visuals: readonlyMap(visuals),
-    lyrics: readonlyMap(lyrics),
-    migrations: Object.freeze(migrations),
-    defaults: Object.freeze(defaults),
-    estimatedRenderBytes,
-  });
   validatedPackages.add(pkg);
-  validateThemeSettings(pkg, defaults);
+  validateThemeSettings(pkg, pkg.defaults);
   for (const preset of manifest.contributions.presets ?? [])
     validateThemeSettings(pkg, preset.settings);
   return pkg;
@@ -642,154 +691,6 @@ function playerEffect(effect: ThemeEffectV2): PlayerEffect {
     else particles.push({ ...display, count: layer.count, speed: layer.speed ?? 0.4 });
   }
   return freezeTree({ glows, particles });
-}
-
-function validateCoexistencePackage(
-  input: InspectedThemePackage,
-  platform?: "macos" | "windows",
-): ValidatedThemePackage {
-  validateInventory(input);
-  const replacements = new Map<string, string>();
-  const document = <T>(
-    file: string,
-    kind: "manifest2" | "skin2" | "effect2" | "lyrics2",
-  ): T => {
-    const meta = input.files.find((f) => f.path === file);
-    if (
-      !meta?.text ||
-      meta.mime !== "application/json" ||
-      bytes(meta.text) !== meta.size ||
-      bytes(meta.text) > L.jsonBytes
-    )
-      rejectTheme(file, "missing or oversized JSON", "RESOURCE_LIMIT");
-    let value: unknown;
-    try {
-      value = JSON.parse(meta.text);
-    } catch {
-      rejectTheme(file, "invalid JSON");
-    }
-    boundedValue(value, file);
-    if (!validators[kind](value)) rejectTheme(file, `invalid ${kind} document`);
-    return value as T;
-  };
-  const manifest = document<ThemeManifestV2>("manifest.json", "manifest2");
-  const skins = new Map<string, PlayerControls>(),
-    effects = new Map<string, PlayerEffect>(),
-    lyrics = new Map<string, ThemeLyricsV2>();
-  let effectBudget = 0;
-  for (const entry of manifest.contributions.skins ?? []) {
-    const skin = document<ThemeControlSkinV2>(entry.file, "skin2");
-    for (const value of Object.values(skin.controls)) {
-      if (
-        value &&
-        contrastRatio(
-          value.foreground ?? "#FFFFFF",
-          value.background ?? "#242437",
-        ) < 3
-      )
-        rejectTheme(entry.file, "control foreground contrast too low");
-      if (
-        value?.focus &&
-        contrastRatio(value.focus, value.background ?? "#242437") < 3
-      )
-        rejectTheme(entry.file, "control focus contrast too low");
-    }
-    skins.set(entry.id, freezeTree(playerControls(skin.controls)));
-    replacements.set(
-      entry.file,
-      JSON.stringify({
-        formatVersion: 1,
-        tokens: { "surface.base": "#101018" },
-      }),
-    );
-  }
-  for (const entry of manifest.contributions.effects ?? []) {
-    const effect = document<ThemeEffectV2>(entry.file, "effect2");
-    const display = playerEffect(effect);
-    effects.set(entry.id, display);
-    if (display.particles.length) effectBudget = EFFECT_CANVAS_BYTES;
-    replacements.set(
-      entry.file,
-      JSON.stringify({
-        formatVersion: 1,
-        layers: effect.layers.map((l) => ({
-          id: l.id,
-          type: "solid",
-          color: l.color,
-          ...(l.rect ? { rect: l.rect } : {}),
-          ...(l.opacity === undefined ? {} : { opacity: l.opacity }),
-        })),
-      }),
-    );
-  }
-  for (const entry of manifest.contributions.lyrics ?? []) {
-    const lyric = document<ThemeLyricsV2>(entry.file, "lyrics2");
-    lyrics.set(entry.id, freezeTree(lyric));
-    replacements.set(
-      entry.file,
-      JSON.stringify({ ...lyric, formatVersion: 1 }),
-    );
-  }
-  const c = manifest.contributions;
-  replacements.set(
-    "manifest.json",
-    JSON.stringify({
-      ...manifest,
-      schemaVersion: 1,
-      themeFormatVersion: 1,
-      contributions: {
-        ...(c.skins ? { skins: c.skins } : {}),
-        ...(c.effects
-          ? {
-              visuals: c.effects.map((e) => ({
-                ...e,
-                lyricMode: "host",
-                fallback: "core",
-              })),
-            }
-          : {}),
-        ...(c.lyrics ? { lyrics: c.lyrics } : {}),
-        ...(c.presets
-          ? {
-              presets: c.presets.map(({ effect, ...p }) => ({
-                ...p,
-                ...(effect ? { visual: effect } : {}),
-              })),
-            }
-          : {}),
-      },
-    }),
-  );
-  // Reuse path, reference, capability, setting and aggregate-limit validation;
-  // the normalized V1 representation is private and never offered for activation.
-  const normalized = {
-    ...input,
-    files: input.files.map((f) =>
-      replacements.has(f.path)
-        ? {
-            ...f,
-            text: replacements.get(f.path)!,
-            size: bytes(replacements.get(f.path)!),
-          }
-        : f,
-    ),
-  };
-  const base = validateThemePackageV1(normalized, platform);
-  const pkg = Object.freeze({
-    ...base,
-    files: readonlyMap(
-      new Map(input.files.map((f) => [f.path, Object.freeze({ ...f })])),
-    ),
-    estimatedRenderBytes: Math.max(base.estimatedRenderBytes, effectBudget),
-    coexistence: Object.freeze({
-      manifest: freezeTree(manifest),
-      skins: readonlyMap(skins),
-      effects: readonlyMap(effects),
-      lyrics: readonlyMap(lyrics),
-    }),
-  });
-  validatedPackages.add(pkg);
-  return pkg;
 }
 
 export function migrateThemeSettings(

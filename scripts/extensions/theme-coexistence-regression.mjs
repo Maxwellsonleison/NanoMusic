@@ -238,18 +238,18 @@ try {
       window.__oldDigest = s.package.digest;
     }, pkg),
   );
-  await action("retain-refuse-format1", () =>
+  await action("reject-format1-before-staging", () =>
     page.evaluate(async (source) => {
-      const m = window.__coexistenceApp.manager,
-        s = await m.inspect(source);
-      await m.install(s.ticket);
-      let refused = false;
+      const m = window.__coexistenceApp.manager;
+      const before = m.snapshot.state.packages.length;
       try {
-        await m.activate(s.package.manifest.id, s.package.digest);
-      } catch (e) {
-        refused = String(e).includes("INCOMPATIBLE");
+        await m.inspect(source);
+      } catch (error) {
+        if ((error.code === "INCOMPATIBLE" || String(error).includes("INCOMPATIBLE"))
+          && m.snapshot.state.packages.length === before) return;
+        throw error;
       }
-      if (!refused) throw Error("legacy activated");
+      throw Error("legacy import accepted");
     }, legacy),
   );
   const select = async (mode) =>
