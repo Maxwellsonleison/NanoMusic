@@ -157,7 +157,7 @@ try {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(request),
         }).then((r) => r.json());
-        if (v.error) throw v.error;
+        if (v.error) throw Object.assign(new Error(request.op + " " + v.error.code + " " + v.error.message), v.error);
         return v.result;
       };
       window.__audioRecords = [];
@@ -227,13 +227,13 @@ try {
       const m = window.__coexistenceApp.manager,
         s = await m.inspect(source);
       await m.install(s.ticket);
-      await m.configure(
+      await m.playback.configure(
         s.package.manifest.id,
         s.package.digest,
         ["lyrics.current", "media.current"],
         s.package.defaults,
       );
-      await m.activate(s.package.manifest.id, s.package.digest);
+      await m.playback.activate(s.package.manifest.id, s.package.digest);
       window.__packageId = s.package.manifest.id;
       window.__oldDigest = s.package.digest;
     }, pkg),
@@ -405,7 +405,7 @@ try {
           const staged = await m.inspect(source);
           const id = staged.package.manifest.id;
           await m.install(staged.ticket);
-          await m.activate(id, staged.package.digest);
+          await m.playback.activate(id, staged.package.digest);
           await m.mutate("toggle", { id, enabled: false });
           await m.mutate("remove", { id });
         }, otherPackage),
@@ -467,7 +467,7 @@ try {
           p = m.snapshot.state.packages.find(
             (p) => p.id === window.__packageId,
           );
-        await m.configure(p.id, p.current, ["media.current"], {});
+        await m.playback.configure(p.id, p.current, ["media.current"], {});
       }),
     );
     assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
@@ -493,7 +493,7 @@ try {
         const p = m.snapshot.state.packages.find(
           (p) => p.id === window.__packageId,
         );
-        await m.configure(
+        await m.playback.configure(
           p.id,
           p.current,
           ["lyrics.current", "media.current"],
@@ -525,20 +525,20 @@ try {
       const m = window.__coexistenceApp.manager,
         s = await m.inspect(source);
       await m.install(s.ticket);
-      await m.configure(
+      await m.playback.configure(
         s.package.manifest.id,
         s.package.digest,
         ["lyrics.current", "media.current"],
         {},
       );
-      await m.activate(s.package.manifest.id, s.package.digest);
+      await m.playback.activate(s.package.manifest.id, s.package.digest);
     }, nextPackage),
   );
   await unchanged("upgrade");
   await action("rollback2.0", () =>
     page.evaluate(async () => {
       const m = window.__coexistenceApp.manager;
-      await m.activate(window.__packageId, window.__oldDigest);
+      await m.playback.activate(window.__packageId, window.__oldDigest);
     }),
   );
   await unchanged("rollback");
@@ -651,13 +651,13 @@ try {
       const m = window.__coexistenceExternal.manager,
         s = await m.inspect(source);
       await m.install(s.ticket);
-      await m.configure(
+      await m.playback.configure(
         s.package.manifest.id,
         s.package.digest,
         ["lyrics.current", "media.current"],
         {},
       );
-      await m.activate(s.package.manifest.id, s.package.digest);
+      await m.playback.activate(s.package.manifest.id, s.package.digest);
       window.__packageId = s.package.manifest.id;
       window.__oldDigest = s.package.digest;
     }, pkg),
@@ -714,7 +714,7 @@ try {
       }
       return opened;
     };
-    await m.configure(window.__packageId, window.__oldDigest, grants, {});
+    await m.playback.configure(window.__packageId, window.__oldDigest, grants, {});
   }, grants);
   const resumeLyrics = () => page.evaluate(() => { window.__resumeLyrics(); delete window.__resumeLyrics; });
   await delayLyrics(["lyrics.current"]);
@@ -927,7 +927,7 @@ try {
           p = m.snapshot.state.packages.find(
             (p) => p.id === window.__packageId,
           );
-        await m.configure(p.id, p.current, [], {});
+        await m.playback.configure(p.id, p.current, [], {});
       }),
     );
     await externalUnchanged(kind + ":revoke");
@@ -948,7 +948,7 @@ try {
         const p = m.snapshot.state.packages.find(
           (p) => p.id === window.__packageId,
         );
-        await m.configure(
+        await m.playback.configure(
           p.id,
           p.current,
           ["lyrics.current", "media.current"],
@@ -965,19 +965,19 @@ try {
         const m = window.__coexistenceExternal.manager,
           s = await m.inspect(source);
         await m.install(s.ticket);
-        await m.configure(
+        await m.playback.configure(
           s.package.manifest.id,
           s.package.digest,
           ["lyrics.current", "media.current"],
           {},
         );
-        await m.activate(s.package.manifest.id, s.package.digest);
+        await m.playback.activate(s.package.manifest.id, s.package.digest);
       }, nextPackage),
     );
     await externalUnchanged(kind + ":upgrade");
     await action(`external-${kind}:rollback`, () =>
       page.evaluate(() =>
-        window.__coexistenceExternal.manager.activate(
+        window.__coexistenceExternal.manager.playback.activate(
           window.__packageId,
           window.__oldDigest,
         ),

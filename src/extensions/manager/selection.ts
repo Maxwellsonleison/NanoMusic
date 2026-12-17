@@ -121,3 +121,10 @@ export function isThemeSelection(value: unknown): value is ThemeSelectionV1 {
     (v.preset === null || typeof v.preset === "string")
   );
 }
+
+export type PlaybackKind = keyof PluginSelectionV2["enabled"];
+
+export function checkSavedSelection(value: unknown) {
+  if (value != null && !isThemeSelection(value) && !isPluginSelection(value))
+    throw new Error("INCOMPATIBLE: unknown saved selection retained");
+}

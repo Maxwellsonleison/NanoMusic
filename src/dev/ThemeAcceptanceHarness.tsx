@@ -244,8 +244,8 @@ export async function run(probe: AcceptanceProbe) {
     );
     const pkg = stage.package;
     await manager.install(stage.ticket);
-    await manager.configure(pkg.manifest.id, pkg.digest, ["lyrics.current", "media.current"], pkg.defaults);
-    await manager.activate(pkg.manifest.id, pkg.digest);
+    await manager.playback.configure(pkg.manifest.id, pkg.digest, ["lyrics.current", "media.current"], pkg.defaults);
+    await manager.playback.activate(pkg.manifest.id, pkg.digest);
     ensure(manager.snapshot.runtime.instances === 0, "activation allocated an instance");
     check("installed and activated the format 2 fixture without a session");
     audio = document.createElement("audio");

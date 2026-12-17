@@ -8,6 +8,7 @@ pub(crate) mod audio;
 pub(crate) mod updates;
 
 mod checkpointing;
+mod playback_packages;
 
 use super::{
     authority::nonce,
@@ -153,6 +154,21 @@ impl PlaybackSlot {
         match self {
             Self::Effect => "effect",
             Self::Lyrics => "lyrics",
+        }
+    }
+}
+
+// A configuration edit can invalidate one capability or the entire package.
+enum PlaybackChange<'a> {
+    Package(&'a str),
+    Slot(&'a str, PlaybackSlot),
+}
+
+impl PlaybackChange<'_> {
+    fn affects(&self, id: &str, slot: PlaybackSlot) -> bool {
+        match *self {
+            Self::Package(package) => package == id,
+            Self::Slot(package, target) => package == id && target == slot,
         }
     }
 }
@@ -1132,42 +1148,6 @@ impl Repository {
         })?;
         Ok(self.snapshot())
     }
-    pub fn configure(
-        &mut self,
-        revision: u64,
-        id: &str,
-        digest: &str,
-        grants: Vec<String>,
-        settings: Value,
-    ) -> Result<Value> {
-        self.check(revision)?;
-        let m = self.playback_manifest(id, digest)?;
-        super::authority::validate_configured_grants(&m, &grants)?;
-        super::authority::validate_settings(&m, &settings)?;
-        let mut next = self.state.clone();
-        let p = next
-            .packages
-            .iter_mut()
-            .find(|p| p.id == id)
-            .ok_or_else(|| fault("INVALID_REFERENCE", "package", "unknown package"))?;
-        let v = p
-            .versions
-            .iter_mut()
-            .find(|v| v.digest == digest)
-            .ok_or_else(|| fault("INVALID_REFERENCE", "version", "unknown version"))?;
-        v.grants = grants;
-        v.settings = settings;
-        v.prepared = true;
-        let current = p.current.as_deref() == Some(digest);
-        checkpoint("migration-copy");
-        if current {
-            self.save_reconfigured(next, id)?;
-        } else {
-            self.save(next)?;
-        }
-        checkpoint("candidate-saved");
-        Ok(self.snapshot())
-    }
     fn stop(&mut self, id: &str) {
         self.instances.retain(|_, i| i.id != id);
         for slot in PlaybackSlot::ALL {
@@ -1177,21 +1157,27 @@ impl Repository {
         }
     }
 
-    fn save_selection(&mut self, mut next: StoreState, desired: Value, reconfigured: Option<&str>) -> Result<()> {
+    fn save_selection(
+        &mut self, mut next: StoreState, desired: Value, reconfigured: Option<PlaybackChange<'_>>,
+    ) -> Result<()> {
+        if reconfigured.is_none() && next.desired == desired {
+            return Ok(());
+        }
         let reset = desired["schemaVersion"] != 2
             || (!next.desired.is_null() && next.desired["schemaVersion"] != 2);
+        let affected = |id: &str, slot| reconfigured.as_ref().is_some_and(|change| change.affects(id, slot));
         let changed: Vec<_> = PlaybackSlot::ALL.into_iter().filter(|slot| {
             let key = slot.key();
             reset || next.desired[key] != desired[key]
                 || (!desired[key].is_null() && next.desired["enabled"][key] != desired["enabled"][key])
-                || reconfigured.is_some_and(|id| desired[key]["packageId"] == id)
+                || desired[key]["packageId"].as_str().is_some_and(|id| affected(id, *slot))
         }).collect();
         next.desired = desired;
         if changed.is_empty() && reconfigured.is_none() {
             return self.save(next);
         }
         let keep = |i: &Instance| {
-            reconfigured != Some(i.id.as_str()) && !changed.contains(&i.slot)
+            !affected(&i.id, i.slot) && !changed.contains(&i.slot)
         };
         next.generation += 1;
         next.recovery = Self::activity_for(self.instances.values().filter(|i| keep(i)));
@@ -1202,32 +1188,6 @@ impl Repository {
             self.playback_epochs.insert(slot.key(), self.state.revision);
         }
         Ok(())
-    }
-    pub fn preset(
-        &mut self,
-        revision: u64,
-        id: &str,
-        digest: &str,
-        preset: &str,
-    ) -> Result<Value> {
-        self.check(revision)?;
-        if self.state.safe_mode {
-            return Err(fault("SAFE_MODE", "preset", "resume explicitly from management"));
-        }
-        let mut next = self.state.clone();
-        let version = next.packages.iter_mut()
-            .find(|p| !p.api2 && p.id == id && p.current.as_deref() == Some(digest)
-                && p.enabled && !p.quarantined)
-            .and_then(|p| p.versions.iter_mut().find(|v| v.digest == digest))
-            .ok_or_else(|| fault("PERMISSION_DENIED", "preset", "version not active"))?;
-        let manifest = self.playback_manifest(id, digest)?;
-        let (desired, settings) = super::coexistence::preset(
-            &manifest, preset, &next.desired, &version.settings, &version.grants,
-        )?;
-        let reconfigured = (version.settings != settings).then_some(id);
-        version.settings = settings;
-        self.save_selection(next, desired, reconfigured)?;
-        Ok(self.snapshot())
     }
     pub fn toggle(&mut self, revision: u64, id: &str, enabled: bool) -> Result<Value> {
         self.check(revision)?;
@@ -1391,6 +1351,7 @@ impl Repository {
         if serde_json::to_vec(&desired).map_err(storage)?.len() > 4096 {
             return Err(fault("RESOURCE_LIMIT", "selection", "selection too large"));
         }
+        super::coexistence::manual_selection(&self.state.desired, &desired)?;
         if self.state.desired["skin"] != desired["skin"]
             || (self.state.desired["enabled"]["skin"] != true && desired["enabled"]["skin"] == true)
         {
@@ -1454,54 +1415,7 @@ impl Repository {
     // version, sibling slots and recovery record consistent with SQLite.
     fn save_reconfigured(&mut self, next: StoreState, id: &str) -> Result<()> {
         let desired = next.desired.clone();
-        self.save_selection(next, desired, Some(id))
-    }
-
-    fn playback_manifest(&self, id: &str, digest: &str) -> Result<Value> {
-        if self.playback_format(id, digest)? != 2 {
-            return Err(fault("INCOMPATIBLE", "format", "archived playback version is read-only"));
-        }
-        let m = manifest(&self.load(digest)?)?;
-        super::coexistence::format(&m)?;
-        if identity(&m)?.0 != id {
-            return Err(fault("PERMISSION_DENIED", "package", "identity mismatch"));
-        }
-        Ok(m)
-    }
-
-    pub(super) fn activate(&mut self, revision: u64, id: &str, digest: &str, settings: Value) -> Result<Value> {
-        self.check(revision)?;
-        if self.state.safe_mode {
-            return Err(fault("SAFE_MODE", "activation", "resume explicitly from management"));
-        }
-        let mut next = self.state.clone();
-        let p = next.packages.iter_mut().find(|p| p.id == id && !p.api2 && !p.quarantined)
-            .ok_or_else(|| fault("PERMISSION_DENIED", "activation", "unavailable package"))?;
-        let version = p.versions.iter_mut().find(|v| v.digest == digest)
-            .ok_or_else(|| fault("INVALID_REFERENCE", "version", "unknown version"))?;
-        let m = self.playback_manifest(id, digest)?;
-        super::authority::validate_grants(&m, &version.grants)?;
-        super::authority::validate_settings(&m, &settings)?;
-        // Only an unprepared candidate may receive migrated settings. A
-        // rollback or retry reuses the version's own approved configuration.
-        if (p.candidate.as_deref() != Some(digest) || version.prepared) && settings != version.settings {
-            return Err(fault("INVALID_REFERENCE", "settings", "version settings changed"));
-        }
-        version.settings = settings;
-        version.prepared = true;
-        if p.current.as_deref() != Some(digest) {
-            p.previous = p.current.replace(digest.to_owned());
-        }
-        p.candidate = None;
-        p.enabled = true;
-        p.failures = 0;
-        p.last_error = None;
-        p.versions.retain(|v| v.digest == digest || Some(&v.digest) == p.previous.as_ref());
-        checkpoint("before-version-commit");
-        self.save_reconfigured(next, id)?;
-        checkpoint("after-version-commit");
-        let _ = self.collect();
-        Ok(self.snapshot())
+        self.save_selection(next, desired, Some(PlaybackChange::Package(id)))
     }
 
     pub(super) fn open_playback(

@@ -1,15 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { isTauriRuntime } from "../../lib/nativeDialog.ts";
-import { migrateThemeSettings, validateThemePackage, validateThemeSettings } from "../package/validate.ts";
-import type {
-  InspectedThemePackage,
-  PlaybackPackage,
-  ThemeSettings,
-  ThemeCapability,
-} from "../contracts/theme.ts";
+import { PlaybackPackages } from "./playbackPackages.ts";
+import type { InspectedThemePackage } from "../contracts/theme.ts";
 import {
-  isThemeSelection,
+  checkSavedSelection,
+  type PlaybackKind,
   type ThemeRef,
   type PluginSelectionV2,
   emptyPluginSelection,
@@ -39,7 +35,9 @@ export class ThemeManager {
   }
   #listeners = new Set<() => void>();
   #chain: Promise<unknown> = Promise.resolve();
-  #packages = new Map<string, PlaybackPackage>();
+  readonly playback = new PlaybackPackages(this, (op, prepare) =>
+    this.run(() => this.sendMutation(op, prepare())),
+  );
   private transport: Transport;
   readonly plugins = new PluginClient(request => this.transport(request), () => this.refreshSources());
   constructor(
@@ -59,18 +57,6 @@ export class ThemeManager {
       ? this.snapshot.state.desired
       : emptyPluginSelection();
   }
-  private package(digest: string) {
-    const report = this.snapshot.reports[digest];
-    if (!report) throw new Error("RESOURCE_MISSING: package version unavailable");
-    if (report.archivedFormat || report.plugin || report.digest !== digest)
-      throw new Error("INCOMPATIBLE: format 2 required");
-    let pkg = this.#packages.get(digest);
-    if (!pkg) {
-      pkg = this.inspectPlayback(report);
-      this.#packages.set(digest, pkg);
-    }
-    return pkg;
-  }
   accept(value: unknown) {
     const snapshot = value as ManagerSnapshot;
     if (!snapshot?.state || !snapshot.reports || !snapshot.runtime?.sessionId || !Number.isSafeInteger(snapshot.runtime.sequence))
@@ -78,11 +64,8 @@ export class ThemeManager {
     if (!newerSnapshot(this.snapshot, snapshot))
       return this.snapshot;
     this.snapshot = snapshot;
+    this.playback.prune();
     this.error = "";
-    for (const digest of this.#packages.keys()) {
-      const report = snapshot.reports[digest];
-      if (!report || report.archivedFormat || report.plugin) this.#packages.delete(digest);
-    }
     this.notify();
     return snapshot;
   }
@@ -208,11 +191,8 @@ export class ThemeManager {
     }
     await capabilities;
   }
-  private inspectPlayback(report: InspectedThemePackage) {
-    return validateThemePackage(report, /Windows/i.test(navigator.userAgent) ? "windows" : "macos");
-  }
   inspect(path: string) {
-    return this.inspectRequest({ op: "inspect", path }, report => this.inspectPlayback(report));
+    return this.inspectRequest({ op: "inspect", path }, report => this.playback.inspect(report));
   }
   inspectExtension(input: { path: string } | { digest: string }) {
     const request = "path" in input
@@ -221,7 +201,7 @@ export class ThemeManager {
     return this.inspectRequest(request, report => {
       if (report.plugin) return report.plugin;
       if (import.meta.env?.DEV && request.op === "inspect")
-        return this.inspectPlayback(report).manifest;
+        return this.playback.inspect(report).manifest;
       throw new Error("Expected a Schema 3 .nmplugin package");
     });
   }
@@ -269,94 +249,42 @@ export class ThemeManager {
   install(ticket: string) {
     return this.mutate("install", { ticket });
   }
-  async select(desired: PluginSelectionV2) {
-    if (!isPluginSelection(desired))
-      throw new Error("Invalid plugin selection");
-    this.checkSelection();
-    await this.mutate("select", { desired });
+  // Full replacements are for diagnostics. A management action edits just
+  // its slot against the latest committed selection inside the shared queue.
+  select(desired: PluginSelectionV2) {
+    const previous = JSON.stringify(this.snapshot.state.desired);
+    return this.editSelection(() => {
+      // Opening/closing an instance advances revision but does not edit slots.
+      if (JSON.stringify(this.snapshot.state.desired) !== previous)
+        throw new Error("REVISION_CONFLICT: playback selection changed");
+      return desired;
+    });
   }
-  private checkSelection() {
-    const previous = this.snapshot.state.desired;
-    if (previous && !isThemeSelection(previous) && !isPluginSelection(previous))
-      throw new Error("INCOMPATIBLE: unknown saved selection retained");
+  private editSelection(edit: (current: PluginSelectionV2) => PluginSelectionV2) {
+    return this.run(async () => {
+      checkSavedSelection(this.snapshot.state.desired);
+      const desired = edit(this.selection);
+      if (!isPluginSelection(desired)) throw new Error("Invalid plugin selection");
+      await this.sendMutation("select", { desired });
+    });
   }
-  private playbackVersion(id: string, digest: string) {
-    const entry = this.snapshot.state.packages.find(p => p.id === id);
-    if (!entry || entry.api2) throw new Error("INVALID_REFERENCE: unknown playback package");
-    const version = entry.versions.find(v => v.digest === digest);
-    if (!version) throw new Error("INVALID_REFERENCE: unknown playback version");
-    const pkg = this.package(digest);
-    if (pkg.manifest.id !== id)
-      throw new Error("INCOMPATIBLE: format 2 required");
-    return { entry, version, pkg };
+  chooseSlot(kind: PlaybackKind, ref: ThemeRef | null) {
+    return this.editSelection(current => ({
+      ...current, [kind]: ref, preset: null,
+      enabled: kind === "skin" ? { ...current.enabled, skin: true } : current.enabled,
+    }));
   }
-  // Lists also display disabled versions. Only active playback may open a slot.
-  playbackInventory(id: string, digest: string) {
-    if (this.snapshot.reports[digest]?.archivedFormat) return;
-    try {
-      return this.playbackVersion(id, digest).pkg;
-    } catch {
-      return undefined;
-    }
-  }
-  // Both the editor and queued approval resolve from the same immutable snapshots.
-  playbackDraft(id: string, digest: string, reset = false) {
-    const { entry, version, pkg } = this.playbackVersion(id, digest);
-    if (!entry.current || entry.candidate !== digest || version.prepared)
-      return { settings: validateThemeSettings(pkg, version.settings) };
-    const current = entry.versions.find(v => v.digest === entry.current);
-    if (!current) throw new Error("INVALID_REFERENCE: missing current version");
-    if (reset) return { settings: pkg.defaults };
-    try {
-      if (this.snapshot.reports[current.digest]?.archivedFormat)
-        throw new Error("INCOMPATIBLE: settings cannot cross package formats");
-      const { pkg: source } = this.playbackVersion(id, current.digest);
-      if (current.settingsVersion !== source.manifest.settings.version)
-        throw new Error("INCOMPATIBLE: source settings version mismatch");
-      const settings = migrateThemeSettings(pkg, current.settingsVersion, current.settings);
-      return { settings };
-    } catch (error) {
-      return { settings: pkg.defaults, resetReason: String(error) };
-    }
-  }
-  private playbackPackage(id: string) {
-    if (!this.ready || this.snapshot.state.safeMode || this.snapshot.readOnly) return;
-    const entry = this.snapshot.state.packages.find(p => p.id === id);
-    if (!entry?.enabled || entry.api2 || entry.quarantined || !entry.current) return;
-    try {
-      const { version, pkg } = this.playbackVersion(id, entry.current);
-      if (pkg.manifest.capabilities.required.some(cap => !version.grants.includes(cap))) return;
-      const settings = validateThemeSettings(pkg, version.settings);
-      return { entry, version, package: pkg, settings };
-    } catch {
-      return undefined;
-    }
+  setSlotEnabled(kind: PlaybackKind, enabled: boolean) {
+    const selected = this.selection[kind];
+    return this.editSelection(current => {
+      const ref = current[kind];
+      if (!ref || ref.packageId !== selected?.packageId || ref.id !== selected.id)
+        throw new Error("INVALID_REFERENCE: playback selection changed");
+      return { ...current, enabled: { ...current.enabled, [kind]: enabled }, preset: null };
+    });
   }
   available(ref: ThemeRef | null) {
-    if (!ref || ref.kind === "visual") return;
-    const active = this.playbackPackage(ref.packageId);
-    if (!active) return;
-    if (ref.kind === "lyrics" && !active.version.grants.includes("lyrics.current")) return;
-    const contributions = active.package;
-    const items = ref.kind === "skin" ? contributions.skins
-      : ref.kind === "effect" ? contributions.effects : contributions.lyrics;
-    if (items.has(ref.id)) return active;
-  }
-  configure(
-    id: string,
-    digest: string,
-    grants: ThemeCapability[],
-    values: ThemeSettings,
-  ) {
-    const settings = validateThemeSettings(this.playbackVersion(id, digest).pkg, values);
-    return this.mutate("configure", { id, digest, grants, settings });
-  }
-  activate(id: string, digest: string, reset = false) {
-    return this.run(async () => {
-      const { settings, resetReason } = this.playbackDraft(id, digest, reset);
-      if (resetReason) throw new Error(resetReason);
-      return this.request("activate", { id, digest, settings });
-    });
+    return this.playback.resolve(ref);
   }
   async openPlayback(id: string, digest: string, slot: "effect" | "lyrics") {
     const opened = await this.transport({
@@ -368,24 +296,6 @@ export class ThemeManager {
     };
     this.notify();
     return opened;
-  }
-  canApplyPreset(id: string, digest: string, name: string) {
-    const active = this.playbackPackage(id);
-    if (!active || active.version.digest !== digest) return false;
-    const presets = active.package.manifest.contributions.presets;
-    const preset = presets?.find(p => p.id === name);
-    if (!preset || (preset.lyrics && !active.version.grants.includes("lyrics.current"))) return false;
-    try {
-      validateThemeSettings(active.package, { ...active.settings, ...preset.settings });
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  async applyPreset(id: string, digest: string, preset: string) {
-    this.checkSelection();
-    if (!this.canApplyPreset(id, digest, preset)) throw new Error("INVALID_REFERENCE: preset unavailable");
-    return this.mutate("preset", { id, digest, preset, revision: this.snapshot.state.revision });
   }
   failure(instance: string) {
     return this.mutate("playbackFailed", { instance });

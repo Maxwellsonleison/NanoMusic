@@ -1,6 +1,18 @@
 import type { LyricLine } from "../types.ts";
 import limits from "../extensions/contracts/limits.json" with { type: "json" };
 
+export type PlayerLyrics = Readonly<{
+  bottom: boolean;
+  font: "system" | "sans" | "serif" | "mono";
+  size: number;
+  weight: number;
+  lineHeight: number;
+  color: string;
+  contextColor: string;
+  contextLines: number;
+  transition: "none" | "fade" | "slide";
+}>;
+
 // The player already resolved seeking and the user's time offset. Only the
 // visible lines enter the template, never the track or the full transcript.
 export function lyricWindow(lines: readonly LyricLine[], active: number, context: number) {

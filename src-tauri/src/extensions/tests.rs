@@ -599,13 +599,34 @@ fn local_revision_conflict_cannot_overwrite_selection() {
     let t = Temp::new();
     let mut r = local_repo(&t);
     let old = r.state.revision;
-    r.select(old, json!({"choice":1})).unwrap();
+    select_playback(&mut r, "dev.one");
+    let selected = r.state.desired.clone();
     assert_eq!(
         r.select(old, json!({"choice":2})).unwrap_err().code,
         "REVISION_CONFLICT"
     );
-    assert_eq!(r.state.desired, json!({"choice":1}));
+    assert_eq!(r.state.desired, selected);
 }
+#[test]
+fn playback_selection_protects_unknown_state_and_preset_origin() {
+    let temp = Temp::new();
+    let mut repo = local_repo(&temp);
+    select_playback(&mut repo, "dev.one");
+    let mut desired = repo.state.desired.clone();
+    let revision = repo.state.revision;
+    desired["preset"] = json!("dev.one/unverified");
+    assert_eq!(repo.select(revision, desired).unwrap_err().code, "INVALID_REFERENCE");
+    let desired = repo.state.desired.clone();
+    for saved in [json!({"schemaVersion": 3}), json!({"schemaVersion": 2})] {
+        repo.state.desired = saved.clone();
+        assert!(repo.select(revision, desired.clone()).is_err());
+        assert_eq!(repo.state.desired, saved);
+        assert_eq!(repo.state.revision, revision);
+    }
+    repo.state.desired = json!({"schemaVersion": 1});
+    repo.select(revision, desired).unwrap();
+}
+
 #[test]
 fn local_install_storage_failure_rolls_back_files_and_index() {
     let t = Temp::new();
@@ -883,14 +904,15 @@ fn archived_playback_is_removable_without_a_readable_inventory() {
 fn interrupted_legacy_journal_still_enters_safe_mode_and_keeps_selection() {
     let temp = Temp::new();
     let mut repo = local_repo(&temp);
-    repo.select(repo.state.revision, json!({"saved":"choice"})).unwrap();
+    select_playback(&mut repo, "dev.one");
+    let saved = repo.state.desired.clone();
     drop(repo);
     let db = rusqlite::Connection::open(temp.0.join("repo/state.sqlite")).unwrap();
     db.execute_batch("UPDATE state SET body=json_set(body,'$.journal',json_object('phase','trial'));").unwrap();
     let mut repo = local_repo(&temp);
     assert!(repo.state.safe_mode);
     assert!(repo.state.journal.is_none());
-    assert_eq!(repo.state.desired, json!({"saved":"choice"}));
+    assert_eq!(repo.state.desired, saved);
     repo.safe(repo.state.revision, false).unwrap();
     drop(repo);
     assert!(!local_repo(&temp).state.safe_mode);
@@ -941,6 +963,14 @@ fn playback_slots_survive_other_packages_and_sibling_selection_changes() {
     let lyrics = open(&mut repo, "lyrics").unwrap();
     let epochs = repo.snapshot()["runtime"]["playbackEpochs"].clone();
     assert!(epochs["effect"].is_number() && epochs["lyrics"].is_number());
+    let revision = repo.state.revision;
+    let version = repo.state.packages[0].versions[0].clone();
+    let mut grants = version.grants;
+    grants.reverse();
+    repo.configure(revision, &id, &digest, grants, version.settings).unwrap();
+    repo.select(revision, desired.clone()).unwrap();
+    assert_eq!(repo.state.revision, revision);
+    assert_eq!(repo.snapshot()["runtime"]["instances"], 2);
     approve(&mut repo, &other);
     repo.toggle(repo.state.revision, &other_id, false).unwrap();
     repo.remove(repo.state.revision, &other_id).unwrap();
@@ -966,11 +996,47 @@ fn playback_slots_survive_other_packages_and_sibling_selection_changes() {
     assert_eq!(repo.state.desired["enabled"], desired["enabled"]);
     assert_eq!(repo.state.desired["skin"]["id"], "controls");
     assert_eq!(repo.state.desired["preset"], format!("{id}/default"));
+    let revision = repo.state.revision;
+    repo.preset(revision, &id, &digest, "default").unwrap();
+    assert_eq!(repo.state.revision, revision);
+    let mut forged = repo.state.desired.clone();
+    forged["effect"] = json!(null);
+    assert_eq!(repo.select(revision, forged).unwrap_err().code, "INVALID_REFERENCE");
     repo.healthy(repo.state.revision, effect["instance"].as_str().unwrap()).unwrap();
     assert!(repo.state.recovery.is_some());
     repo.safe(repo.state.revision, true).unwrap();
     assert_eq!(repo.snapshot()["runtime"]["instances"], 0);
     assert!(repo.state.recovery.is_none());
+}
+
+#[test]
+fn playback_slots_survive_optional_lyrics_revocation_and_recovery() {
+    use super::repository::PlaybackSlot;
+    let temp = Temp::new();
+    let mut repo = local_repo(&temp);
+    let digest = install_local(&mut repo, &example("coexistence-minimal"));
+    approve(&mut repo, &digest);
+    let id = repo.state.packages[0].id.clone();
+    select_playback(&mut repo, &id);
+    let effect = repo.open_playback(repo.state.revision, &id, &digest, PlaybackSlot::Effect).unwrap();
+    let lyrics = repo.open_playback(repo.state.revision, &id, &digest, PlaybackSlot::Lyrics).unwrap();
+    let epochs = repo.snapshot()["runtime"]["playbackEpochs"].clone();
+    let selected = repo.state.desired.clone();
+    repo.configure(repo.state.revision, &id, &digest, vec!["media.current".into()], json!({})).unwrap();
+    let runtime = repo.snapshot()["runtime"].clone();
+    assert_eq!(runtime["instances"], 1);
+    assert_eq!(runtime["playbackEpochs"]["effect"], epochs["effect"]);
+    assert_ne!(runtime["playbackEpochs"]["lyrics"], epochs["lyrics"]);
+    assert_eq!(repo.state.recovery.as_ref().unwrap()["instances"].as_array().unwrap().len(), 1);
+    assert!(repo.open_playback(repo.state.revision, &id, &digest, PlaybackSlot::Lyrics).is_err());
+    assert!(repo.playback_failed(repo.state.revision, lyrics["instance"].as_str().unwrap()).is_err());
+    repo.healthy(repo.state.revision, effect["instance"].as_str().unwrap()).unwrap();
+    drop(repo);
+    let repo = local_repo(&temp);
+    assert!(repo.state.safe_mode);
+    assert_eq!(repo.state.desired, selected);
+    assert_eq!(repo.snapshot()["runtime"]["instances"], 0);
+    assert_eq!(repo.state.packages[0].versions[0].grants, ["media.current"]);
 }
 
 #[test]

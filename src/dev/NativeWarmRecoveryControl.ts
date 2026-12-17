@@ -157,8 +157,8 @@ async function run() {
   if (config.arm === "B") {
     const inspected = await manager.inspect(config.fixtureRoot + "/packages/2.0.0");
     await manager.install(inspected.ticket);
-    await manager.configure(packageId, inspected.package.digest, ["lyrics.current", "media.current"], {});
-    await manager.activate(packageId, inspected.package.digest);
+    await manager.playback.configure(packageId, inspected.package.digest, ["lyrics.current", "media.current"], {});
+    await manager.playback.activate(packageId, inspected.package.digest);
     await manager.select(selected(false));
     await wait(() => manager.snapshot.runtime?.instances === 0, "pre-timing package disabled");
     report.seed = { digest: inspected.package.digest, grants: ["lyrics.current", "media.current"], beforeTiming: true, selection: structuredClone(manager.selection) };

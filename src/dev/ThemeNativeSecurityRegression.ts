@@ -43,7 +43,7 @@ try {
     (p) => p.id === pkg.manifest.id,
   )!;
   const version = entry.versions.find((v) => v.digest === pkg.digest)!;
-  await themeManager.configure(
+  await themeManager.playback.configure(
     entry.id,
     pkg.digest,
     [
@@ -52,11 +52,11 @@ try {
     ],
     version.settings,
   );
-  await themeManager.activate(entry.id, pkg.digest);
+  await themeManager.playback.activate(entry.id, pkg.digest);
   results.activationWithoutSession =
     themeManager.snapshot.state.packages.find(p => p.id === entry.id)?.current === pkg.digest &&
     themeManager.snapshot.runtime.instances === 0;
-  await themeManager.applyPreset(entry.id, pkg.digest, "default");
+  await themeManager.playback.applyPreset(entry.id, pkg.digest, "default");
   const { instance } = await themeManager.openPlayback(entry.id, pkg.digest, "effect");
   const denied = async (request: object) => {
     try {

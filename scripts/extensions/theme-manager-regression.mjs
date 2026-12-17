@@ -163,11 +163,41 @@ try {
   await page.evaluate(async () => {
     const m = window.__themeManagerTest.manager;
     const { id, current } = m.snapshot.state.packages[0];
-    await m.applyPreset(id, current, "default");
+    await m.playback.applyPreset(id, current, "default");
   });
   await layers(true);
   const initial = (await request({ op: "snapshot" })).state;
   results.push("preset opens two host layers over the original background");
+
+  const opens = () => operations.filter(op => op === "openPlayback").length;
+  const activeOpens = opens();
+  await page.evaluate(async () => {
+    const m = window.__themeManagerTest.manager;
+    const { id, current, versions } = m.snapshot.state.packages[0];
+    const { grants, settings } = versions.find(v => v.digest === current);
+    await m.playback.configure(id, current, [...grants].reverse(), settings);
+    await m.playback.applyPreset(id, current, "default");
+  });
+  await layers(true);
+  assert.equal((await request({ op: "snapshot" })).state.revision, initial.revision);
+  assert.equal(opens(), activeOpens);
+  results.push("unchanged configuration and preset keep live instances and revision");
+  await page.evaluate(async () => {
+    const m = window.__themeManagerTest.manager;
+    const { id, current } = m.snapshot.state.packages[0];
+    await m.playback.configure(id, current, ["media.current"], {});
+  });
+  await page.locator("[data-plugin-lyrics]").waitFor({ state: "detached" });
+  assert.equal(await page.locator("[data-plugin-effect]").count(), 1);
+  assert.equal((await request({ op: "snapshot" })).runtime.instances, 1);
+  await page.evaluate(async () => {
+    const m = window.__themeManagerTest.manager;
+    const { id, current } = m.snapshot.state.packages[0];
+    await m.playback.configure(id, current, ["lyrics.current", "media.current"], {});
+  });
+  await layers(true);
+  assert.equal(opens(), activeOpens + 1);
+  results.push("revoking and restoring optional lyrics leaves the effect running");
 
   const update = path.join(root, "update");
   await cp("examples/themes/coexistence-minimal", update, { recursive: true });
@@ -179,9 +209,9 @@ try {
     const m = window.__themeManagerTest.manager;
     const staged = await m.inspect(source);
     await m.install(staged.ticket);
-    await m.configure(staged.package.manifest.id, staged.package.digest,
+    await m.playback.configure(staged.package.manifest.id, staged.package.digest,
       ["lyrics.current", "media.current"], staged.package.defaults);
-    await m.activate(staged.package.manifest.id, staged.package.digest);
+    await m.playback.activate(staged.package.manifest.id, staged.package.digest);
   }, update);
   await layers(true);
   const original = initial.packages[0].current;
@@ -203,6 +233,22 @@ try {
   await button("启用").click();
   await layers(true);
   results.push("safe mode and disable restore the original selection");
+  await page.locator(".plugin-slots summary").click();
+  const effectSwitch = page.getByRole("checkbox", { name: "启用叠加特效" });
+  // The controlled switch reflects the committed repository snapshot.
+  assert.ok(await effectSwitch.isChecked());
+  await effectSwitch.click();
+  await page.locator("[data-plugin-effect]").waitFor({ state: "detached" });
+  assert.equal(await page.locator("[data-plugin-lyrics]").count(), 1);
+  const disabled = (await request({ op: "snapshot" })).state.desired;
+  assert.deepEqual(disabled, {
+    ...initial.desired, preset: null, enabled: { ...initial.desired.enabled, effect: false },
+  });
+  assert.equal(await effectSwitch.isChecked(), false);
+  await effectSwitch.click();
+  await layers(true);
+  assert.ok(await effectSwitch.isChecked());
+  results.push("effect switch clears preset and preserves all choices and live lyrics");
   if (!await page.locator(".plugin-card-details[open]").count())
     await page.locator(".plugin-card-details summary").click();
   await button("卸载扩展").click();
@@ -213,6 +259,16 @@ try {
   assert.deepEqual(operations.filter(op =>
     ["begin", "finish", "asset", "read", "releaseAsset"].includes(op)), []);
   results.push("uninstall releases both slots without legacy commands");
+  if (!await page.locator(".plugin-slots[open]").count())
+    await page.locator(".plugin-slots summary").click();
+  await page.getByRole("combobox", { name: "叠加特效" }).selectOption("");
+  await page.waitForFunction(() => !window.__themeManagerTest.manager.selection.effect);
+  assert.deepEqual((await request({ op: "snapshot" })).state.desired.lyrics, initial.desired.lyrics);
+  await page.getByRole("combobox", { name: "歌词插件" }).selectOption("");
+  await page.locator(".plugin-slots").waitFor({ state: "detached" });
+  const cleared = (await request({ op: "snapshot" })).state.desired;
+  assert.deepEqual(cleared, { ...initial.desired, effect: null, lyrics: null, preset: null });
+  results.push("clearing unavailable playback choices preserves saved skin");
   // A historical snapshot cannot be created through the current import API.
   // Use real inspected documents and inject only the old repository metadata.
   const archived = path.resolve("examples/themes/skin-minimal");

@@ -1,5 +1,4 @@
-import type { lyricAppearance } from "../manager/playbackSelection";
-import type { lyricWindow } from "../../lib/playerLyrics";
+import type { PlayerLyrics, lyricWindow } from "../../lib/playerLyrics";
 
 const fonts = {
   system: "system-ui, sans-serif",
@@ -9,7 +8,7 @@ const fonts = {
 };
 
 export function PlayerLyricsLayer({ definition, lines, reducedMotion }: {
-  definition: ReturnType<typeof lyricAppearance>;
+  definition: PlayerLyrics;
   lines: NonNullable<ReturnType<typeof lyricWindow>>;
   reducedMotion: boolean;
 }) {

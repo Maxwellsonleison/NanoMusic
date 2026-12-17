@@ -79,6 +79,35 @@ pub fn selection(value: &Value, preset_owner: Option<&str>) -> Result<()> {
     );
     Ok(())
 }
+// Protect unknown or damaged saved choices from silent replacement by a
+// default UI view. A legacy selection can be replaced by explicit user input.
+fn check_previous(previous: &Value) -> Result<()> {
+    if previous.is_null() || previous["schemaVersion"] == 1 {
+        return Ok(());
+    }
+    selection(previous, None)
+}
+
+pub(super) fn manual_selection(previous: &Value, desired: &Value) -> Result<()> {
+    check_previous(previous)?;
+    selection(desired, None)?;
+    // Only preset() can assign the marker. A switch-only edit may retain it.
+    if !desired["preset"].is_null()
+        && (previous["schemaVersion"] != 2
+            || previous["preset"] != desired["preset"]
+            || ["skin", "effect", "lyrics"]
+                .iter()
+                .any(|key| previous[*key] != desired[*key]))
+    {
+        return Err(fault(
+            "INVALID_REFERENCE",
+            "preset",
+            "apply a declared preset",
+        ));
+    }
+    Ok(())
+}
+
 pub fn format(manifest: &Value) -> Result<()> {
     if manifest["schemaVersion"] != 2
         || manifest["themeFormatVersion"] != 2
@@ -149,10 +178,10 @@ pub(super) fn preset(
         .as_array()
         .and_then(|items| items.iter().find(|p| p["id"] == name))
         .ok_or_else(invalid)?;
-    let enabled = if previous.is_null() || previous["schemaVersion"] == 1 {
+    check_previous(previous)?;
+    let enabled = if previous["schemaVersion"] != 2 {
         json!({"skin":true, "effect":true, "lyrics":true})
     } else {
-        selection(previous, None)?;
         previous["enabled"].clone()
     };
     let mut desired = json!({

@@ -123,7 +123,7 @@ const install = async (version: string) => {
     config.fixtureRoot + "/packages/" + version,
   );
   await manager.install(inspected.ticket);
-  await manager.configure(
+  await manager.playback.configure(
     packageId,
     inspected.package.digest,
     config.boundaryMode
@@ -131,7 +131,7 @@ const install = async (version: string) => {
       : ["lyrics.current", "media.current"],
     config.boundaryMode ? inspected.package.defaults : {},
   );
-  await manager.activate(packageId, inspected.package.digest);
+  await manager.playback.activate(packageId, inspected.package.digest);
   return inspected.package.digest;
 };
 const queue = () =>
@@ -357,7 +357,7 @@ const operation = async (
 const runCase = async (name: string, lyricsAllowed: boolean) => {
   await manager.mutate("toggle", { id: packageId, enabled: true });
   if (current().current !== oldDigest)
-    await manager.activate(packageId, oldDigest);
+    await manager.playback.activate(packageId, oldDigest);
   const base = await takeBaseline(name);
   report.cases.push({
     name,
@@ -444,7 +444,7 @@ const runCase = async (name: string, lyricsAllowed: boolean) => {
     base,
     "revoke-lyrics",
     () =>
-      manager.configure(packageId, current().current!, ["media.current"], {}),
+      manager.playback.configure(packageId, current().current!, ["media.current"], {}),
     () =>
       assert(
         !document.querySelector("[data-plugin-lyrics]"),
@@ -452,7 +452,7 @@ const runCase = async (name: string, lyricsAllowed: boolean) => {
       ),
   );
   await operation(base, "restore-grants", () =>
-    manager.configure(
+    manager.playback.configure(
       packageId,
       current().current!,
       ["lyrics.current", "media.current"],
@@ -479,14 +479,14 @@ const runCase = async (name: string, lyricsAllowed: boolean) => {
     "upgrade",
     async () => {
       if (!newDigest) newDigest = await install("2.1.0");
-      else await manager.activate(packageId, newDigest);
+      else await manager.playback.activate(packageId, newDigest);
     },
     () => assert(current().current === newDigest, "Upgrade pointer"),
   );
   await operation(
     base,
     "rollback",
-    () => manager.activate(packageId, oldDigest),
+    () => manager.playback.activate(packageId, oldDigest),
     () => assert(current().current === oldDigest, "Rollback pointer"),
   );
   await operation(

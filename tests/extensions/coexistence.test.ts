@@ -12,7 +12,8 @@ import {
   migrateLegacyThemeSelection,
 } from "../../src/extensions/manager/selection.ts";
 import { lyricWindow } from "../../src/lib/playerLyrics.ts";
-import { lyricAppearance, resolveSkin, selectedEffect, selectedLyrics, selectedSkin } from "../../src/extensions/manager/playbackSelection.ts";
+import { lyricAppearance } from "../../src/extensions/manager/playbackPackages.ts";
+import { resolveSkin, selectedEffect, selectedLyrics, selectedSkin } from "../../src/extensions/manager/playbackSelection.ts";
 import { controlAppearance, playerControls } from "../../src/lib/playerControls.ts";
 
 function inventory() {
@@ -172,6 +173,93 @@ function playbackFixture(transport?: ConstructorParameters<typeof ThemeManager>[
   return { manager, snapshot, ref, version: snapshot.state.packages[0].versions[0] };
 }
 
+test("queued slot edits compose with each other and stale switches cannot target another choice", async () => {
+  const calls: unknown[] = [];
+  const manager = new ThemeManager(async request => {
+    const next = structuredClone(manager.snapshot);
+    calls.push(request);
+    assert.equal(request.op, "select");
+    assert.equal(request.revision, next.state.revision);
+    assert.ok(isPluginSelection(request.desired));
+    next.state.desired = request.desired;
+    next.state.revision++;
+    next.runtime.sequence++;
+    return next;
+  });
+  const snapshot = testSnapshot();
+  const effect = { packageId: "dev.example", kind: "effect", id: "glow" } as const;
+  const lyrics = { ...effect, kind: "lyrics", id: "fade" } as const;
+  const skin = { ...effect, kind: "skin", id: "controls" } as const;
+  snapshot.state.desired = {
+    ...emptyPluginSelection(), effect, preset: "dev.example/demo",
+    enabled: { effect: true, lyrics: false, skin: false },
+  };
+  manager.accept(snapshot);
+  await Promise.all([
+    manager.chooseSlot("skin", skin),
+    manager.chooseSlot("lyrics", lyrics),
+    manager.setSlotEnabled("effect", false),
+  ]);
+  assert.deepEqual(manager.selection, {
+    ...emptyPluginSelection(), effect, lyrics, skin,
+    enabled: { effect: false, lyrics: false, skin: true },
+  });
+  await Promise.all([
+    manager.chooseSlot("effect", null),
+    assert.rejects(manager.setSlotEnabled("effect", true), /selection changed/),
+  ]);
+  await assert.rejects(manager.chooseSlot("skin", lyrics), /Invalid plugin selection/);
+  assert.equal(calls.length, 4);
+  assert.equal(manager.selection.effect, null);
+  assert.deepEqual(manager.selection.lyrics, lyrics);
+  assert.deepEqual(manager.selection.skin, skin);
+});
+
+test("queued configuration and replacement tolerate session writes but reject concurrent edits", async () => {
+  const requests: Record<string, unknown>[] = [];
+  const { manager, snapshot, ref, version } = playbackFixture(async request => {
+    requests.push(request);
+    return snapshot;
+  });
+  const queued = manager.run(async () => { snapshot.state.revision++; });
+  const grants = ["lyrics.current"] as const;
+  const config = manager.playback.configure(ref.packageId, version.digest, [...grants], {});
+  const select = manager.select(emptyPluginSelection());
+  await Promise.all([queued, config, select]);
+  assert.deepEqual(requests, [
+    { op: "configure", revision: 1, id: ref.packageId, digest: version.digest, grants, settings: {} },
+    { op: "select", revision: 1, desired: emptyPluginSelection() },
+  ]);
+
+  await Promise.all([
+    manager.run(async () => {
+      snapshot.state.revision++;
+      snapshot.state.desired = emptyPluginSelection();
+      version.grants = ["media.current"];
+    }),
+    assert.rejects(manager.select(emptyPluginSelection()), /REVISION_CONFLICT/),
+    assert.rejects(manager.playback.configure(ref.packageId, version.digest, [], {}), /REVISION_CONFLICT/),
+  ]);
+  assert.equal(requests.length, 2);
+});
+
+test("render lookups expose only host data and recheck live grants on cached versions", () => {
+  const { manager, ref, version } = playbackFixture();
+  manager.ready = true;
+  const lyrics = { ...ref, kind: "lyrics", id: "fade" } as const;
+  version.grants = ["lyrics.current"];
+  const skin = manager.available(ref);
+  assert.deepEqual(Object.keys(skin!).sort(), ["controls", "kind"]);
+  const resolved = manager.available(lyrics);
+  assert.ok(resolved?.kind === "lyrics");
+  assert.deepEqual(Object.keys(resolved).sort(), ["kind", "target"]);
+  assert.deepEqual(Object.keys(resolved.target).sort(), ["definition", "digest", "key", "packageId"]);
+  assert.ok(!resolved.target.key.includes("lyrics.current"));
+  version.grants = [];
+  assert.equal(manager.available(lyrics), undefined);
+  assert.deepEqual(manager.available(ref), skin);
+});
+
 test("host lyrics require a live grant and never expose settings or a package to the layer", () => {
   const { manager, snapshot, ref, version } = playbackFixture();
   const lyrics = { ...ref, kind: "lyrics", id: "fade" } as const;
@@ -235,11 +323,11 @@ test("presets submit only the pinned identity and reject stale or unauthorized c
     return testSnapshot();
   });
   manager.ready = true;
-  const apply = () => manager.applyPreset(ref.packageId, version.digest, "default");
+  const apply = () => manager.playback.applyPreset(ref.packageId, version.digest, "default");
   await assert.rejects(apply(), /INVALID_REFERENCE/);
   version.grants = ["lyrics.current"];
-  await assert.rejects(manager.applyPreset(ref.packageId, "stale", "default"), /INVALID_REFERENCE/);
-  await assert.rejects(manager.applyPreset(ref.packageId, version.digest, "missing"), /INVALID_REFERENCE/);
+  await assert.rejects(manager.playback.applyPreset(ref.packageId, "stale", "default"), /INVALID_REFERENCE/);
+  await assert.rejects(manager.playback.applyPreset(ref.packageId, version.digest, "missing"), /INVALID_REFERENCE/);
   snapshot.state.safeMode = true;
   await assert.rejects(apply(), /INVALID_REFERENCE/);
   snapshot.state.safeMode = false;
@@ -431,7 +519,7 @@ test("retained format1 cannot resolve or activate, including rollback, and emits
     undefined,
   );
   await assert.rejects(
-    manager.activate(state.state.packages[0].id, legacy.digest),
+    manager.playback.activate(state.state.packages[0].id, legacy.digest),
     { code: "INCOMPATIBLE" },
   );
   assert.equal("open" in manager, false);
@@ -452,6 +540,8 @@ test("unknown saved selection is retained and cannot be overwritten", async () =
     m.select(emptyPluginSelection()),
     /unknown saved selection retained/,
   );
+  await assert.rejects(m.chooseSlot("skin", null), /unknown saved selection retained/);
+  await assert.rejects(m.playback.applyPreset("dev.test", "digest", "demo"), /unknown saved selection retained/);
   assert.deepEqual(m.snapshot.state.desired, future);
   assert.deepEqual(calls, []);
 });
@@ -494,7 +584,7 @@ test("an archived snapshot evicts cached playback without mutating saved choices
   next.runtime.sequence++;
   next.reports[version.digest] = { digest: version.digest, archivedFormat: 1, files: [] };
   manager.accept(next);
-  assert.equal(manager.playbackInventory(ref.packageId, version.digest), undefined);
+  assert.equal(manager.playback.inventory(ref.packageId, version.digest), undefined);
   assert.equal(manager.available(ref), undefined);
   assert.equal(selectedSkin(manager), undefined);
   assert.deepEqual(manager.selection.skin, ref);

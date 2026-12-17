@@ -197,7 +197,7 @@ function migratingManager(prepared = false) {
 }
 test("a missing migration chain leaves old version and config untouched before any write", async () => {
   const { manager, id, next, old, requests } = migratingManager();
-  await assert.rejects(manager.activate(id, next), /migration chain/);
+  await assert.rejects(manager.playback.activate(id, next), /migration chain/);
   assert.deepEqual(requests, []);
   assert.equal(manager.snapshot.state.packages[0].current, old);
   assert.equal(
@@ -207,7 +207,7 @@ test("a missing migration chain leaves old version and config untouched before a
 });
 test("explicit reset permits a new defaults copy and keeps the previous configuration snapshot", async () => {
   const { manager, id, next, old, requests } = migratingManager();
-  await manager.activate(id, next, true);
+  await manager.playback.activate(id, next, true);
   await manager.run(async () => undefined);
   assert.equal(manager.snapshot.state.packages[0].current, next);
   assert.equal(
@@ -222,7 +222,7 @@ test("explicit reset permits a new defaults copy and keeps the previous configur
 });
 test("a user-prepared candidate is not overwritten by another migration when approving", async () => {
   const { manager, id, next, requests } = migratingManager(true);
-  await manager.activate(id, next);
+  await manager.playback.activate(id, next);
   await manager.run(async () => undefined);
   assert.deepEqual(requests.map(r => r.op), ["activate"]);
   assert.equal(
@@ -277,14 +277,14 @@ test("historical settings cannot be applied across formats even at the same vers
   manager.snapshot.reports[old] = { digest: old, archivedFormat: 1, files: [] };
   manager.snapshot.reports[next] = skinInventory(next);
   manager.snapshot.state.packages[0].versions[1].settingsVersion = 1;
-  const draft = manager.playbackDraft(id, next);
+  const draft = manager.playback.draft(id, next);
   assert.match(draft.resetReason!, /cross package formats/);
   assert.equal(draft.settings.accent, "#B9A0FF");
-  assert.throws(() => manager.configure(id, old, [], {}), /format 2 required/);
-  await assert.rejects(manager.activate(id, next), /cross package formats/);
-  await assert.rejects(manager.activate(id, old, true), /format 2 required/);
+  assert.throws(() => manager.playback.configure(id, old, [], {}), /format 2 required/);
+  await assert.rejects(manager.playback.activate(id, next), /cross package formats/);
+  await assert.rejects(manager.playback.activate(id, old, true), /format 2 required/);
   assert.deepEqual(requests, []);
-  await manager.activate(id, next, true);
+  await manager.playback.activate(id, next, true);
   assert.deepEqual(requests.map(r => r.op), ["activate"]);
   assert.deepEqual(requests[0].settings, draft.settings);
 });
@@ -301,12 +301,12 @@ test("draft and approval use a copy of the current format 2 settings and recheck
     operations: [{ op: "set-default", key: "accent", value: "#FFFFFF" }] });
   report.files.push({ ...manifest, path: "migration.json", text, size: Buffer.byteLength(text) });
   manager.snapshot.reports[next] = report;
-  const draft = manager.playbackDraft(id, next);
+  const draft = manager.playback.draft(id, next);
   assert.equal(draft.resetReason, undefined);
   assert.deepEqual(draft.settings, { accent: "#aabbcc" });
   assert.equal(manager.snapshot.state.packages[0].versions[1].settings.accent, "#ffddee");
   manager.snapshot.state.packages[0].versions[0].settings = { accent: "#111122" };
-  await manager.activate(id, next);
+  await manager.playback.activate(id, next);
   assert.deepEqual(requests[0].settings, { accent: "#111122" });
   assert.deepEqual(draft.settings, { accent: "#aabbcc" });
 });
@@ -316,8 +316,8 @@ test("explicit reset takes precedence over a compatible migration but never repl
     const { manager, id, next, requests } = migratingManager(prepared);
     manager.snapshot.reports[next] = skinInventory(next);
     manager.snapshot.state.packages[0].versions[1].settingsVersion = 1;
-    assert.equal(manager.playbackDraft(id, next).settings.accent, prepared ? "#ffddee" : "#aabbcc");
-    await manager.activate(id, next, true);
+    assert.equal(manager.playback.draft(id, next).settings.accent, prepared ? "#ffddee" : "#aabbcc");
+    await manager.playback.activate(id, next, true);
     assert.equal(requests[0].settings.accent, prepared ? "#ffddee" : "#B9A0FF");
   }
 });

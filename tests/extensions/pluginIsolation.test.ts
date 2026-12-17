@@ -59,6 +59,11 @@ test("session keys use slot epochs independently of the global generation", () =
   const version = { digest: "b", version: "1.0.0", settingsVersion: 1, prepared: true, grants: [], settings: {} };
   const key = () => playbackSessionKey(snapshot, ref, version);
   const initial = key();
+  const privateState = { ...version, settings: { accent: "#123456" }, grants: ["lyrics.current"] };
+  assert.equal(playbackSessionKey(snapshot, ref, privateState), initial);
+  const restarted = structuredClone(snapshot);
+  restarted.runtime.sessionId = "another-session";
+  assert.notEqual(playbackSessionKey(restarted, ref, version), initial);
   snapshot.state.generation++;
   assert.equal(key(), initial);
   snapshot.runtime = { ...snapshot.runtime, instances: 2, staging: 0, playbackEpochs: { effect: 17, lyrics: 18 } };

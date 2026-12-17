@@ -27,7 +27,7 @@ export default function ThemeSettingsPage({ language, onManagePlugins }: {
         accent: theme.palette.accent,
       }));
     }
-    const pkg = manager.playbackInventory(entry.id, entry.current);
+    const pkg = manager.playback.inventory(entry.id, entry.current);
     if (!pkg) return [];
     return (pkg.manifest.contributions.skins ?? []).map(skin => ({
       ref: { packageId: entry.id, kind: "skin", id: skin.id } as const,
@@ -41,8 +41,7 @@ export default function ThemeSettingsPage({ language, onManagePlugins }: {
     setBusy(true);
     setError("");
     try {
-      const current = manager.selection;
-      await manager.select({ ...current, skin, enabled: { ...current.enabled, skin: true }, preset: null });
+      await manager.chooseSlot("skin", skin);
     } catch (error) {
       setError(String(error));
     } finally {

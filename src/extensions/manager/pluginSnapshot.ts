@@ -1,4 +1,4 @@
-import { THEME_CAPABILITIES, type InspectedThemePackage, type ThemeCapability, type ThemeSettings } from "../contracts/theme.ts";
+import type { InspectedThemePackage, ThemeCapability, ThemeSettings } from "../contracts/theme.ts";
 import type { Task } from "./pluginClient.ts";
 import type { PluginManifest } from "../contracts/plugin.ts";
 import type { ThemeRef, PluginSelectionV2, ThemeSelectionV1 } from "./selection.ts";
@@ -74,10 +74,11 @@ export function pluginCapabilities(snapshot: ManagerSnapshot): PluginCapabilitie
   return snapshot.runtime.pluginCapabilities;
 }
 
-export function playbackSessionKey(snapshot: ManagerSnapshot, ref: ThemeRef | null, version?: Version) {
+export function playbackSessionKey(snapshot: ManagerSnapshot, ref: ThemeRef | null, version?: Pick<Version, "digest">) {
   if (!ref || !version || (ref.kind !== "effect" && ref.kind !== "lyrics")) return null;
   const epoch = snapshot.runtime.playbackEpochs[ref.kind] ?? 0;
-  return JSON.stringify([ref.packageId, ref.kind, ref.id, version.digest, version.settings, version.grants, epoch]);
+  // The repository rotates affected slots only after committing a change.
+  return JSON.stringify([snapshot.runtime.sessionId, ref.packageId, ref.kind, ref.id, version.digest, epoch]);
 }
 export const emptySnapshot = (): ManagerSnapshot => ({
   state: {
@@ -153,10 +154,6 @@ export function taskAvailability(snapshot: ManagerSnapshot, task: Task): { actio
   if (!task.compatibility || task.sourceDigest !== entry?.current) return { blocked: "checking" };
   if (task.compatibility === "missingSource") return { blocked: "removed" };
   return { action: task.compatibility === "reparse" ? "reparse" : "continue" };
-}
-
-export function playbackGrants(version: Version) {
-  return THEME_CAPABILITIES.filter(capability => version.grants.includes(capability));
 }
 
 export function newerSnapshot(current: ManagerSnapshot, next: ManagerSnapshot) {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { PlayerEffectLayer } from "../extensions/host/PlayerEffectLayer";
 import { PlayerLyricsLayer } from "../extensions/host/PlayerLyricsLayer";
-import { lyricAppearance } from "../extensions/manager/playbackSelection";
+import { lyricAppearance } from "../extensions/manager/playbackPackages";
 import { controlAppearance } from "../lib/playerControls";
 import type { ThemeSettings, PlaybackPackage } from "../extensions/contracts/theme";
 import "../styles.css";

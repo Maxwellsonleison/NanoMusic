@@ -883,10 +883,7 @@ impl Request {
                 id,
                 keep_settings,
             } => r.remove_with_settings(revision, &id, keep_settings),
-            Request::Select { revision, desired } => {
-                super::coexistence::selection(&desired, None)?;
-                r.select(revision, desired)
-            }
+            Request::Select { revision, desired } => r.select(revision, desired),
             Request::Safe { revision, enabled } => r.safe(revision, enabled),
             Request::Activate { revision, id, digest, settings } => {
                 r.activate(revision, &id, &digest, settings)
