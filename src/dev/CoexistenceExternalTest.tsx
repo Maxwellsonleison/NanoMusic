@@ -8,7 +8,7 @@ import { themeManager as manager } from "../extensions/manager/themeManager";
 import { emptyPluginSelection } from "../extensions/manager/selection";
 import ThemeManagerPanel from "../extensions/manager/ThemeManagerPanel";
 import VisualThemeHost from "../extensions/host/VisualThemeHost";
-import { InstalledEffect, InstalledThemeHost } from "../extensions/host/InstalledThemeHost";
+import { InstalledEffect, useInstalledLyrics } from "../extensions/host/InstalledThemeHost";
 import { controlAppearance } from "../lib/playerControls";
 import { createVisualRegistry } from "../extensions/registry/visualRegistry";
 import { resolveVisualSelection } from "../extensions/registry/visualSelection";
@@ -42,7 +42,7 @@ function Fixture() {
     treble: 0.2,
     beat: 0,
   });
-  const [lyricReady, setLyricReady] = useState(false);
+  const [lyricIndex, setLyricIndex] = useState(1);
   const [effectReduced, setEffectReduced] = useState(false);
   const [panel, setPanel] = useState(false);
   const resource: ExternalVisualResource = {
@@ -61,7 +61,7 @@ function Fixture() {
       { time: 0, text: "宿主歌词" },
       { time: 100, text: "宿主偏移后的当前行" },
     ],
-    lyricIndex: 1,
+    lyricIndex,
     text: "宿主歌词",
     track: { title: "自有测试", artist: "NanoMusic" },
     playing: true,
@@ -77,12 +77,12 @@ function Fixture() {
     macReducedMotion: false,
     viewportVersion: 0,
   });
-  const desired = manager.selection,
-    skin = selectedSkin(manager)?.controls,
-    lyrics = desired.enabled.lyrics && manager.available(desired.lyrics);
+  const skin = selectedSkin(manager)?.controls;
   const allowed =
     !selection.staticLyrics && selection.visual.lyricMode !== "integrated";
+  const lyrics = useInstalledLyrics(allowed, frame.lyrics, lyricIndex, effectReduced);
   testWindow.__coexistenceExternal = {
+    setLyricIndex: (index: number) => flushSync(() => setLyricIndex(index)),
     manager,
     emptyPluginSelection,
     visualSchedulerDiagnostics,
@@ -103,19 +103,12 @@ function Fixture() {
       <VisualThemeHost
         selection={{
           ...selection,
-          standaloneLyrics: selection.standaloneLyrics && !lyricReady,
+          standaloneLyrics: selection.standaloneLyrics && !lyrics,
         }}
         frame={frame}
       />
       <InstalledEffect reducedMotion={effectReduced} />
-      {lyrics && desired.lyrics && allowed && (
-        <InstalledThemeHost
-          reference={desired.lyrics}
-          onReady={setLyricReady}
-          frame={frame}
-          reducedMotion={false}
-        />
-      )}
+      {lyrics}
       <div style={{ position: "absolute", left: 40, bottom: 40, zIndex: 20 }}>
         <button
           id="fixture-control"

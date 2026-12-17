@@ -1,13 +1,13 @@
 // Actual native Tauri commands, production hosts and public format. No test API is
 // exported by App.tsx; this entry exists only in an explicitly launched dev page.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { themeManager as manager } from "../extensions/manager/themeManager";
-import { InstalledEffect, InstalledThemeHost } from "../extensions/host/InstalledThemeHost";
+import { InstalledEffect, useInstalledLyrics } from "../extensions/host/InstalledThemeHost";
 import VisualThemeHost from "../extensions/host/VisualThemeHost";
 import LegacyVisualBaseline from "./LegacyVisualBaseline";
 import { createVisualRegistry } from "../extensions/registry/visualRegistry";
@@ -86,6 +86,11 @@ function View() {
     macReducedMotion: config.reduced,
     viewportVersion: 0,
   });
+  const showLyrics = config.mode === "package" && config.reference?.kind === "lyrics";
+  const lyrics = useInstalledLyrics(showLyrics, frame.lyrics, frame.lyricIndex, config.reduced);
+  useEffect(() => {
+    if (showLyrics) ready = !!lyrics;
+  }, [showLyrics, lyrics]);
   return (
     <main className="player-shell" lang={config.language}>
       <div
@@ -103,16 +108,7 @@ function View() {
         <VisualThemeHost selection={selection} frame={frame} />
       ) : config.mode === "package" && config.reference?.kind === "effect" ? (
         <InstalledEffect reducedMotion={config.reduced} onReady={value => { ready = value; }} />
-      ) : config.mode === "package" && config.reference ? (
-        <InstalledThemeHost
-          reference={config.reference}
-          frame={frame}
-          reducedMotion={config.reduced}
-          onReady={(value) => {
-            ready = value;
-          }}
-        />
-      ) : null}
+      ) : lyrics}
       <div
         style={{
           position: "absolute",

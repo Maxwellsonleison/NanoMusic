@@ -19,8 +19,7 @@ pub enum Request {
         revision: u64,
         id: String,
         digest: String,
-        settings: Value,
-        desired: Value,
+        preset: String,
     },
     Healthy {
         revision: u64,
@@ -816,15 +815,8 @@ pub fn shutdown() {
 impl Request {
     pub fn execute(self, r: &mut Repository) -> Result<Value> {
         match self {
-            Request::Preset {
-                revision,
-                id,
-                digest,
-                settings,
-                desired,
-            } => {
-                super::coexistence::selection(&desired, Some(&id))?;
-                r.preset(revision, &id, &digest, settings, desired)
+            Request::Preset { revision, id, digest, preset } => {
+                r.preset(revision, &id, &digest, &preset)
             }
             Request::Healthy { revision, instance } => r.healthy(revision, &instance),
             Request::Discard { ticket } => {

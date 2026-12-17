@@ -9,7 +9,7 @@ import { platformPlaybackAdapter, type NativePlaybackState } from "./lib/platfor
 import { applyNativeAnalysis, clearNativeAnalysis } from "./lib/nativeAnalysis";
 import { useMobileVisualBudget } from "./lib/useMobileVisualBudget";
 import { normalizeSceneRenderScale, type SceneRenderScale } from "./lib/scene/sceneResolution";
-import { playbackSessionKey, themeManager } from "./extensions/manager/themeManager";
+import { themeManager } from "./extensions/manager/themeManager";
 import ThemeSettingsPage from "./ThemeSettingsPage";
 import ThemeManagerPanel from "./extensions/manager/ThemeManagerPanel";
 import { SCENE_DIAGNOSTICS_ENABLED } from "./lib/scene/sceneDiagnostics";
@@ -17,7 +17,7 @@ import SceneProjectSettings from "./themes/SceneProjectSettings";
 import { controlAppearance, type ControlSlot } from "./lib/playerControls";
 import { interfaceThemeStyle } from "./extensions/adapters/interfaceThemeStyle";
 import { selectedSkin } from "./extensions/manager/playbackSelection";
-import { InstalledEffect, InstalledThemeHost } from "./extensions/host/InstalledThemeHost";
+import { InstalledEffect, useInstalledLyrics } from "./extensions/host/InstalledThemeHost";
 import { openMacExternalFiles, takeMacExternalOpens, relocateMacExternalFile, MAC_AUDIO_EXTENSIONS, type MacExternalOpenResult } from "./lib/macExternalFiles";
 import { useMacVideoCompatibility } from "./lib/useMacVideoCompatibility";
 import type { MacSettingsCommand, MacSettingsSnapshot } from "./lib/macSettingsProtocol";
@@ -204,13 +204,10 @@ export default function App() {
   const menuActionsRef = useRef<(action: string) => void>(() => undefined);
 
   const [, setThemeRevision] = useState(0);
-  const [installedLyricsReady, setInstalledLyricsReady] = useState<string | null>(null);
   useEffect(() => themeManager.subscribe(() => setThemeRevision(v => v + 1)), []);
   useEffect(() => { void themeManager.initialize(); }, []);
-  const themeSnapshot = themeManager.snapshot;
   const desiredTheme = themeManager.selection;
   const skin = selectedSkin(themeManager);
-  const installedLyrics = desiredTheme.enabled.lyrics ? themeManager.available(desiredTheme.lyrics) : undefined;
   const [theme, setTheme] = useState<ThemeId>("spatial");
   const [visualMode, setVisualMode] = useState<VisualMode>("spatial");
   const [language, setLanguage] = useState<SupportedLanguage>("zh-CN");
@@ -1830,8 +1827,9 @@ export default function App() {
   );
   const themeAccent = skin?.accent;
   const control = (slot: ControlSlot) => controlAppearance(controlSkin, slot, themeReducedMotion);
-  const lyricsRunKey = playbackSessionKey(themeSnapshot, desiredTheme.lyrics, installedLyrics?.version);
   const pluginLyricsAllowed = !visualSelection.staticLyrics && visualSelection.visual.lyricMode !== "integrated";
+  const playerVisible = page === "player" || playerTransition === "minimizing";
+  const installedLyrics = useInstalledLyrics(playerVisible && pluginLyricsAllowed, lyrics, lyricIndex, themeReducedMotion);
   const switchTheme = (nextTheme: ThemeId) => {
     const item = findVisual(visualRegistry, nextTheme);
     setActiveExternalVisualId(undefined);
@@ -2164,12 +2162,12 @@ export default function App() {
   return (
     <main className={shellClassName} style={interfaceThemeStyle(themeAccent, interfaceTheme, interfaceBackground)} data-interface-font={interfaceTheme?.font} data-interface-text={interfaceTheme?.textSize} data-interface-radius={interfaceTheme?.radius} data-interface-spacing={interfaceTheme?.spacing} data-interface-theme={themeAccent ? true : undefined} data-plugin-controls-active={controlSkin ? true : undefined} data-platform={desktopPlatform?.platform} data-windows-version={desktopPlatform?.version} onContextMenu={(event) => event.preventDefault()} onMouseDown={handleWindowDragStart} onPointerMove={revealPointerActivity} onPointerDown={revealPointerActivity}>
       {desktopPlatform?.isWindows && <WindowControls platform={desktopPlatform} language={language} />}
-      <video ref={videoRef} className={(page === "player" || playerTransition === "minimizing") && activeIsVideo ? `video-player ${playerTransition === "idle" ? "" : `is-${playerTransition}`}` : "video-player is-hidden"} preload="metadata" playsInline onPlay={onVideoPlay} onPause={onVideoPause} onError={() => { if (videoRef.current) mediaErrorHandlerRef.current(videoRef.current); }} onLoadedMetadata={onVideoMetadata} onEnded={onVideoEnded} onSeeking={onVideoSeeking} onSeeked={onVideoSeeking} />
-      {(page === "player" || playerTransition === "minimizing") && <section className={`player-page-layer ${playerTransition === "idle" ? "" : `is-${playerTransition}`}`}>
+      <video ref={videoRef} className={playerVisible && activeIsVideo ? `video-player ${playerTransition === "idle" ? "" : `is-${playerTransition}`}` : "video-player is-hidden"} preload="metadata" playsInline onPlay={onVideoPlay} onPause={onVideoPause} onError={() => { if (videoRef.current) mediaErrorHandlerRef.current(videoRef.current); }} onLoadedMetadata={onVideoMetadata} onEnded={onVideoEnded} onSeeking={onVideoSeeking} onSeeked={onVideoSeeking} />
+      {playerVisible && <section className={`player-page-layer ${playerTransition === "idle" ? "" : `is-${playerTransition}`}`}>
         {isMac && !fullscreenActive && <div className="player-drag-region" aria-hidden="true" />}
-        {!activeIsVideo && <><div className="ambient ambient-one" /><div className="ambient ambient-two" /><VisualThemeHost selection={{...visualSelection,standaloneLyrics:visualSelection.standaloneLyrics && !(installedLyrics && pluginLyricsAllowed && installedLyricsReady===lyricsRunKey)}} frame={themeFrame}/></>}
+        {!activeIsVideo && <><div className="ambient ambient-one" /><div className="ambient ambient-two" /><VisualThemeHost selection={{...visualSelection,standaloneLyrics:visualSelection.standaloneLyrics && !installedLyrics}} frame={themeFrame}/></>}
         <InstalledEffect reducedMotion={themeReducedMotion}/>
-        {installedLyrics && desiredTheme.lyrics && pluginLyricsAllowed && <InstalledThemeHost reference={desiredTheme.lyrics} frame={themeFrame} reducedMotion={themeReducedMotion} onReady={ready=>setInstalledLyricsReady(current=>ready?lyricsRunKey:current===lyricsRunKey?null:current)}/>}
+        {installedLyrics}
 
 
         <header className={`topbar ${controlsVisible ? "" : "is-hidden"}${effectsOpen ? " has-effect-picker" : ""}`}>

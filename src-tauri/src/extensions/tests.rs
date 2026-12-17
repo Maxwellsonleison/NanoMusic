@@ -947,12 +947,63 @@ fn playback_slots_survive_other_packages_and_sibling_selection_changes() {
     assert_ne!(snapshot["runtime"]["playbackEpochs"]["lyrics"], epochs["lyrics"]);
     assert!(open(&mut repo, "lyrics").is_err());
     assert!(repo.healthy(repo.state.revision, lyrics["instance"].as_str().unwrap()).is_err());
-    repo.preset(repo.state.revision, &id, &digest, json!({}), desired).unwrap();
+    repo.preset(repo.state.revision, &id, &digest, "default").unwrap();
+    assert_eq!(repo.state.desired["enabled"], desired["enabled"]);
+    assert_eq!(repo.state.desired["skin"]["id"], "controls");
+    assert_eq!(repo.state.desired["preset"], format!("{id}/default"));
     repo.healthy(repo.state.revision, effect["instance"].as_str().unwrap()).unwrap();
     assert!(repo.state.recovery.is_some());
     repo.safe(repo.state.revision, true).unwrap();
     assert_eq!(repo.snapshot()["runtime"]["instances"], 0);
     assert!(repo.state.recovery.is_none());
+}
+
+#[test]
+fn preset_uses_installed_version_and_rolls_back_as_one_change() {
+    use super::commands::Request;
+    let temp = Temp::new();
+    let mut repo = local_repo(&temp);
+    let digest = install_local(&mut repo, &example("coexistence-minimal"));
+    approve(&mut repo, &digest);
+    let id = repo.state.packages[0].id.clone();
+    let apply = |repo: &mut super::repository::Repository| {
+        serde_json::from_value::<Request>(json!({
+            "op":"preset", "revision":repo.state.revision, "id":id, "digest":digest, "preset":"default"
+        })).unwrap().execute(repo)
+    };
+    assert!(serde_json::from_value::<Request>(json!({
+        "op":"preset", "revision":repo.state.revision, "id":id, "digest":digest,
+        "preset":"default", "desired":{}, "settings":{}
+    })).is_err());
+    let original = repo.state.desired.clone();
+    assert!(repo.preset(repo.state.revision, &id, &digest, "missing").is_err());
+    assert!(repo.preset(repo.state.revision, &id, "stale", "default").is_err());
+    repo.configure(repo.state.revision, &id, &digest, vec![], json!({})).unwrap();
+    assert_eq!(apply(&mut repo).unwrap_err().code, "PERMISSION_DENIED");
+    repo.configure(repo.state.revision, &id, &digest, vec!["lyrics.current".into()], json!({})).unwrap();
+    repo.safe(repo.state.revision, true).unwrap();
+    assert_eq!(apply(&mut repo).unwrap_err().code, "SAFE_MODE");
+    repo.safe(repo.state.revision, false).unwrap();
+    assert_eq!(repo.state.desired, original);
+    let db = rusqlite::Connection::open(temp.0.join("repo/state.sqlite")).unwrap();
+    db.execute_batch("CREATE TRIGGER reject_preset BEFORE UPDATE ON state
+        BEGIN SELECT RAISE(ABORT, 'simulated write failure'); END;").unwrap();
+    let before = serde_json::to_value(&repo.state).unwrap();
+    assert!(apply(&mut repo).is_err());
+    assert_eq!(serde_json::to_value(&repo.state).unwrap(), before);
+    db.execute_batch("DROP TRIGGER reject_preset").unwrap();
+    apply(&mut repo).unwrap();
+    let selected = repo.state.desired.clone();
+    assert_eq!(selected["lyrics"]["id"], "fade");
+    assert_eq!(selected["effect"]["id"], "glow");
+    drop(repo);
+    let mut repo = local_repo(&temp);
+    assert_eq!(repo.state.desired, selected);
+    repo.configure(repo.state.revision, &id, &digest, vec![], json!({})).unwrap();
+    let request: Request = serde_json::from_value(json!({
+        "op":"begin", "revision":repo.state.revision, "id":id, "digest":digest, "trial":false, "slot":"lyrics"
+    })).unwrap();
+    assert_eq!(request.execute(&mut repo).unwrap_err().code, "PERMISSION_DENIED");
 }
 
 #[test]

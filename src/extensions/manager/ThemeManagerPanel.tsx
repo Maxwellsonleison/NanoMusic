@@ -13,7 +13,6 @@ import type {
   ValidatedThemePackage,
 } from "../contracts/theme";
 import type { PluginManifest, PluginSettingField } from "../contracts/plugin";
-import { emptyPluginSelection, type PluginSelectionV2 } from "./selection";
 import { SettingsFields, themeText } from "./SettingsFields";
 import { PluginUpdateReview } from "./PluginUpdateReview";
 export { themeText };
@@ -484,19 +483,11 @@ export default function ThemeManagerPanel({
     : []);
   const presets = packages.flatMap(({ entry, pkg, contributions }) => {
     if (!entry.enabled || entry.quarantined) return [];
-    const version = entry.versions.find(v => v.digest === entry.current)!;
+    const digest = entry.current!;
     return (contributions.presets ?? []).map(preset => (
-      <button key={`${entry.id}/${preset.id}`} disabled={pkg.manifest.capabilities.required.some(cap => !version.grants.includes(cap))}
-        onClick={() => perform(() => {
-          const desired: PluginSelectionV2 = {
-            ...emptyPluginSelection(),
-            skin: preset.skin ? { packageId: entry.id, kind: "skin", id: preset.skin } : null,
-            effect: preset.effect ? { packageId: entry.id, kind: "effect", id: preset.effect } : null,
-            lyrics: preset.lyrics ? { packageId: entry.id, kind: "lyrics", id: preset.lyrics } : null,
-            preset: `${entry.id}/${preset.id}`,
-          };
-          return manager.applyPreset(entry.id, version.digest, { ...version.settings, ...preset.settings }, desired);
-        })}>
+      <button key={`${entry.id}/${preset.id}`}
+        disabled={!manager.canApplyPreset(entry.id, digest, preset.id)}
+        onClick={() => perform(() => manager.applyPreset(entry.id, digest, preset.id))}>
         {themeText(preset.name, language)} · {themeText(pkg.manifest.name, language)}
       </button>
     ));
@@ -699,7 +690,7 @@ export default function ThemeManagerPanel({
         </details>
         {presets.length > 0 && <details className="extension-surface plugin-presets">
           <summary>{text("扩展组合预设", "Extension Presets")}</summary>
-          <p>{text("应用预设会一起更新界面主题、叠加特效和歌词选择。", "Applying a preset updates the interface theme, effect overlay and lyrics together.")}</p>
+          <p>{text("预设会一起更新界面主题、叠加特效和歌词选择，保留各项开关。未包含的项目恢复默认。", "Presets replace the theme, effect and lyrics selections while keeping each switch unchanged. Omitted selections return to their defaults.")}</p>
           <div className="theme-actions">{presets}</div>
         </details>}
       </fieldset>

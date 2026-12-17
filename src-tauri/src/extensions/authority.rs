@@ -16,6 +16,54 @@ const CAPS: [&str; 6] = [
     "audio.analysis",
     "artwork.current",
 ];
+pub(super) fn validate_grants(m: &Value, grants: &[String]) -> Result<()> {
+    let required = m["capabilities"]["required"].as_array().ok_or_else(|| {
+        fault(
+            "INVALID_PACKAGE",
+            "capabilities",
+            "missing required capabilities",
+        )
+    })?;
+    let optional = m["capabilities"]["optional"].as_array().ok_or_else(|| {
+        fault(
+            "INVALID_PACKAGE",
+            "capabilities",
+            "missing optional capabilities",
+        )
+    })?;
+    let mut requested = HashSet::new();
+    for capability in required.iter().chain(optional) {
+        let cap = capability
+            .as_str()
+            .filter(|s| CAPS.contains(s))
+            .ok_or_else(|| {
+                fault(
+                    "CAPABILITY_UNAVAILABLE",
+                    "capabilities",
+                    "unknown capability",
+                )
+            })?;
+        if !requested.insert(cap.to_owned()) {
+            return Err(fault(
+                "INVALID_PACKAGE",
+                "capabilities",
+                "duplicate capability",
+            ));
+        }
+    }
+    if required.iter().any(|v| {
+        v == "artwork.current" || !grants.iter().any(|g| v.as_str() == Some(g.as_str()))
+    }) || grants.iter().any(|g| !requested.contains(g))
+    {
+        return Err(fault(
+            "PERMISSION_DENIED",
+            "grants",
+            "capability was not granted or requested",
+        ));
+    }
+    Ok(())
+}
+
 pub fn nonce() -> Result<String> {
     let mut bytes = [0u8; 32];
     getrandom::fill(&mut bytes)
@@ -81,50 +129,7 @@ impl ThemeAuthority {
                 "host namespace is reserved",
             ));
         }
-        let required = m["capabilities"]["required"].as_array().ok_or_else(|| {
-            fault(
-                "INVALID_PACKAGE",
-                "capabilities",
-                "missing required capabilities",
-            )
-        })?;
-        let optional = m["capabilities"]["optional"].as_array().ok_or_else(|| {
-            fault(
-                "INVALID_PACKAGE",
-                "capabilities",
-                "missing optional capabilities",
-            )
-        })?;
-        let mut requested = HashSet::new();
-        for capability in required.iter().chain(optional) {
-            let cap = capability
-                .as_str()
-                .filter(|s| CAPS.contains(s))
-                .ok_or_else(|| {
-                    fault(
-                        "CAPABILITY_UNAVAILABLE",
-                        "capabilities",
-                        "unknown capability",
-                    )
-                })?;
-            if !requested.insert(cap.to_owned()) {
-                return Err(fault(
-                    "INVALID_PACKAGE",
-                    "capabilities",
-                    "duplicate capability",
-                ));
-            }
-        }
-        if required.iter().any(|v| {
-            v == "artwork.current" || !grants.iter().any(|g| v.as_str() == Some(g.as_str()))
-        }) || grants.iter().any(|g| !requested.contains(g))
-        {
-            return Err(fault(
-                "PERMISSION_DENIED",
-                "grants",
-                "capability was not granted or requested",
-            ));
-        }
+        validate_grants(&m, grants)?;
         let fields = m["settings"]["fields"]
             .as_array()
             .ok_or_else(|| fault("INVALID_PACKAGE", "settings", "missing fields"))?;

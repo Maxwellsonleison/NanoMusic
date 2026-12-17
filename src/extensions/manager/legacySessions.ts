@@ -69,10 +69,10 @@ export async function activateLegacy(host: Host, id: string, digest: string, res
   }
 }
 
-export async function openLegacy(host: Host, id: string, digest: string, slot?: "lyrics") {
+export async function openLegacy(host: Host, id: string, digest: string) {
   if (!host.package(digest).coexistence)
     throw new Error("INCOMPATIBLE: legacy format cannot activate");
-  const result = await host.beginLegacy(id, digest, false, slot);
+  const result = await host.beginLegacy(id, digest, false);
   const p = host.snapshot.state.packages.find((p) => p.id === id)!,
     v = p.versions.find((v) => v.digest === digest)!;
   const session = new ThemeSession(

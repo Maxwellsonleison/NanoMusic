@@ -1,7 +1,7 @@
 //! Closed production selection boundary. No background or playback commands.
 use super::package::{fault, Result};
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{json, Value};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -95,6 +95,88 @@ pub fn format(manifest: &Value) -> Result<()> {
     Ok(())
 }
 
+pub(super) fn check_slot(
+    manifest: &Value,
+    slot: &str,
+    target: &Value,
+    grants: &[String],
+) -> Result<()> {
+    let invalid = || {
+        fault(
+            "INVALID_REFERENCE",
+            "selection",
+            "missing playback contribution",
+        )
+    };
+    let group = match slot {
+        "skin" => "skins",
+        "effect" => "effects",
+        "lyrics" => "lyrics",
+        _ => return Err(invalid()),
+    };
+    if !target.is_string()
+        || !manifest["contributions"][group]
+            .as_array()
+            .is_some_and(|items| items.iter().any(|item| item["id"] == *target))
+    {
+        return Err(invalid());
+    }
+    if slot == "lyrics" && !grants.iter().any(|grant| grant == "lyrics.current") {
+        return Err(fault(
+            "PERMISSION_DENIED",
+            "lyrics",
+            "lyrics access required",
+        ));
+    }
+    Ok(())
+}
+
+// Resolve only declared contributions of the pinned package. The UI never
+// supplies slot references, switches or setting values for a preset.
+pub(super) fn preset(
+    manifest: &Value,
+    name: &str,
+    previous: &Value,
+    settings: &Value,
+    grants: &[String],
+) -> Result<(Value, Value)> {
+    format(manifest)?;
+    super::authority::validate_grants(manifest, grants)?;
+    let invalid = || fault("INVALID_REFERENCE", "preset", "unknown or invalid preset");
+    let owner = manifest["id"].as_str().ok_or_else(invalid)?;
+    let contributions = &manifest["contributions"];
+    let preset = contributions["presets"]
+        .as_array()
+        .and_then(|items| items.iter().find(|p| p["id"] == name))
+        .ok_or_else(invalid)?;
+    let enabled = if previous.is_null() || previous["schemaVersion"] == 1 {
+        json!({"skin":true, "effect":true, "lyrics":true})
+    } else {
+        selection(previous, None)?;
+        previous["enabled"].clone()
+    };
+    let mut desired = json!({
+        "schemaVersion": 2, "preset": format!("{owner}/{name}"), "enabled": enabled,
+        "skin": null, "effect": null, "lyrics": null
+    });
+    for slot in ["skin", "effect", "lyrics"] {
+        let Some(target) = preset.get(slot) else {
+            continue;
+        };
+        check_slot(manifest, slot, target, grants)?;
+        desired[slot] = json!({"packageId": owner, "kind": slot, "id": target});
+    }
+    selection(&desired, Some(owner))?;
+    let mut merged = settings.clone();
+    let overrides = preset["settings"].as_object().ok_or_else(invalid)?;
+    merged
+        .as_object_mut()
+        .ok_or_else(invalid)?
+        .extend(overrides.clone());
+    super::authority::validate_settings(manifest, &merged)?;
+    Ok((desired, merged))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -125,6 +207,34 @@ mod tests {
         bad["enabled"]["effect"] = json!("true");
         assert!(selection(&bad, None).is_err());
     }
+    #[test]
+    fn preset_uses_only_declared_targets_and_merges_valid_settings() {
+        let mut manifest = json!({
+            "id":"dev.one", "schemaVersion":2, "themeFormatVersion":2, "hostApi":{"major":1,"minMinor":0},
+            "capabilities":{"required":["settings.own"],"optional":[]},
+            "settings":{"fields":[{"id":"flag","type":"boolean"},{"id":"keep","type":"boolean"}]},
+            "contributions":{"effects":[{"id":"dust"}],
+                "presets":[{"id":"demo","effect":"dust","settings":{"flag":true}}]}
+        });
+        let values = json!({"flag":false,"keep":true});
+        let grants = vec!["settings.own".to_owned()];
+        let mut previous = selected();
+        previous["enabled"]["effect"] = json!(false);
+        previous["skin"] = json!({"packageId":"dev.other","kind":"skin","id":"other"});
+        let apply = |m: &Value| preset(m, "demo", &previous, &values, &grants);
+        let (next, merged) = apply(&manifest).unwrap();
+        assert_eq!(next["enabled"], previous["enabled"]);
+        assert_eq!(next["skin"], Value::Null);
+        assert_eq!(next["effect"]["packageId"], "dev.one");
+        assert_eq!(merged, json!({"flag":true,"keep":true}));
+        assert!(preset(&manifest, "demo", &previous, &values, &[]).is_err());
+        manifest["contributions"]["presets"][0]["settings"]["flag"] = json!(1);
+        assert!(apply(&manifest).is_err());
+        manifest["contributions"]["presets"][0]["settings"] = json!({});
+        manifest["contributions"]["presets"][0]["effect"] = json!("missing");
+        assert!(apply(&manifest).is_err());
+    }
+
     #[test]
     fn preset_references_cannot_cross_packages() {
         let mut v = selected();

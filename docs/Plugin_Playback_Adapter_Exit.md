@@ -1,6 +1,6 @@
 # 旧播放适配器退出方案
 
-2026-12-17 · 设计决策与删除条件。控件皮肤和附加特效已切换到宿主显示路径，未启用新协议。参见 [ADR-0002](../architecture/ADR-0002-bounded-plugin-platform.md)、[首发契约](Plugin_API2_Development_Contract.md) 和 [共存验收范围](Plugin_Coexistence_Revision.md)。
+2026-12-17 · 设计决策与删除条件。控件皮肤、附加特效和独立歌词已切换到宿主显示路径，组合预设由原生仓库按 ID 应用，未启用新协议。参见 [ADR-0002](../architecture/ADR-0002-bounded-plugin-platform.md)、[首发契约](Plugin_API2_Development_Contract.md) 和 [共存验收范围](Plugin_Coexistence_Revision.md)。
 
 **建议终态**　播放器只消费宿主校验过的显示参数，宿主掌握播放、背景、歌词交接和资源生命周期。正式版沿用 Schema 3 的 `.nmplugin`，不再扩充格式 2。先用内置实现验证产品能力。确有第三方需求时，再单独评审新的声明式贡献类型、版本和资源预算。首发 SDK 不接受这些未来字段。
 
@@ -16,7 +16,14 @@
 - [包校验](../src/extensions/package/validate.ts) 保留格式 2 的图层、矩形、颜色、粒子数量和资源限制。校验后将默认值补齐，冻结为[宿主显示参数](../src/lib/playerEffects.ts)。正式播放器、预览和验收工具共用 [PlayerEffectLayer](../src/extensions/host/PlayerEffectLayer.tsx)，原附加特效适配器已删除。渲染层不读取包、会话、播放帧或资源句柄。
 - 保留单独的附加层，整组透明度 0.18，指针穿透。光晕使用宿主渐变，粒子共用一张最大 1920 × 1080 的画布。减少动态效果或全部粒子静止时只在初始化和尺寸变化时绘制。卸载、上下文丢失或绘制失败时取消调度、断开观察并将画布尺寸清零。
 - [选择层](../src/extensions/manager/playbackSelection.ts) 检查当前选择、包可用性和特效槽版本。[播放宿主](../src/extensions/host/InstalledThemeHost.tsx) 保留原生实例用于撤销、健康检查和故障隔离，处理迟到的打开结果。特效不再创建前端 ThemeSession。歌词仍走原会话，保留独立交接和预设原子选择。未新增契约、权限或导入入口。
-- [共存回归](../scripts/extensions/theme-coexistence-regression.mjs) 检查背景与歌词连续性、动效开关、调度订阅、画布上限、故障和停用释放。下一步替换独立歌词，继续验证单一呈现者及迟到事件。原生双平台窗口验收和旧会话删除仍待完成。特效切换未改选择存储，同轮下载账本迁移的回退边界见[复审记录](Plugin_Prelaunch_Review.md#批量暂停与附加特效)。
+- [共存回归](../scripts/extensions/theme-coexistence-regression.mjs) 检查背景与歌词连续性、动效开关、调度订阅、画布上限、故障和停用释放。原生双平台窗口验收和旧会话删除仍待完成。特效切换未改选择存储，同轮下载账本迁移的回退边界见[复审记录](Plugin_Prelaunch_Review.md#批量暂停与附加特效)。
+
+## 第三步实施记录
+
+- 独立歌词由[选择层](../src/extensions/manager/playbackSelection.ts)解析受限样式，交给[宿主歌词层](../src/extensions/host/PlayerLyricsLayer.tsx)显示。保留居中与底部布局、设置绑定、上下文行、淡入和滑动。减少动态效果时不启用过渡。模板只接收[当前行及前后最多各两行](../src/lib/playerLyrics.ts)，没有曲目信息、频谱、包文件或设置写入能力。
+- [播放宿主](../src/extensions/host/InstalledThemeHost.tsx)沿用播放器处理跳转与偏移后的索引。取消每秒最多 30 次的整首歌词复制、音频采样和前端会话发布。没有有效当前行、静态歌词、背景集成歌词、授权不足或安全模式时，保留播放器原有呈现逻辑。原生实例与有效当前行均就绪时在一次渲染中完成交接。原生打开等待上限为 5 秒，超时释放管理队列，迟到的实例只做关闭。
+- [预设入口](../src/extensions/manager/ThemeManagerPanel.tsx)只提交包 ID、版本摘要、预设 ID 和仓库修订号。由[原生仓库](../src-tauri/src/extensions/repository.rs)读取当前版本，通过[槽位和预设校验](../src-tauri/src/extensions/coexistence.rs)后一次提交选择与设置。保留用户的三个开关，未声明的选项清空，未覆盖的设置保留。预设声明了无权使用的歌词时整组拒绝。切换后某项失效仍按槽回退。
+- 本步更改内部预设请求，前端和原生程序需配套发布。未改变已保存的选择格式、背景偏好、歌词检索与保存、下载账本或公开 SDK。仅旧开发预览使用格式 1 歌词渲染。旧包激活试运行及部分诊断仍使用前端会话。下一步盘点这些调用、已装旧包与恢复记录，在双平台原生回归完成后再删除旧会话和资源桥。详见[本轮验证](Plugin_Prelaunch_Review.md#独立歌词与组合预设)。
 
 ## 逐项替换
 

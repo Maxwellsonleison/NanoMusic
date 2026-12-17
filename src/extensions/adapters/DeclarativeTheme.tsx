@@ -69,22 +69,20 @@ export function themeSkinStyle(
   return style as CSSProperties;
 }
 
-export function DeclarativeLyrics({
+function DeclarativeLyrics({
   definition,
   settings,
   snapshot,
   reducedMotion = false,
-  useHostActiveIndex = false,
 }: {
   definition: ThemeLyricsV1;
-  useHostActiveIndex?: boolean;
   settings: ThemeSettings;
   snapshot: ThemeHostSnapshot;
   reducedMotion?: boolean;
 }) {
   const lyrics = snapshot.lyrics;
   let active = lyrics?.activeIndex ?? null;
-  if (lyrics && snapshot.media && !useHostActiveIndex) {
+  if (lyrics && snapshot.media) {
     active = null;
     for (
       let i = 0;

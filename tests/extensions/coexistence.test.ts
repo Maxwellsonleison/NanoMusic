@@ -11,7 +11,8 @@ import {
   isPluginSelection,
   migrateLegacyThemeSelection,
 } from "../../src/extensions/manager/selection.ts";
-import { resolveSkin, selectedEffect, selectedSkin } from "../../src/extensions/manager/playbackSelection.ts";
+import { lyricWindow } from "../../src/lib/playerLyrics.ts";
+import { lyricAppearance, resolveSkin, selectedEffect, selectedLyrics, selectedSkin } from "../../src/extensions/manager/playbackSelection.ts";
 import { controlAppearance, playerControls } from "../../src/lib/playerControls.ts";
 
 function inventory() {
@@ -151,9 +152,9 @@ test("control appearance cannot hide controls or set geometry, CSS text or event
   );
   assert.deepEqual(controlAppearance(undefined, "play", false), {});
 });
-function playbackFixture() {
+function playbackFixture(transport?: ConstructorParameters<typeof ThemeManager>[0]) {
   const report = inventory();
-  const manager = new ThemeManager(async () => { throw Error("selection must not open a session"); });
+  const manager = new ThemeManager(transport ?? (async () => { throw Error("selection must not open a session"); }));
   const snapshot = testSnapshot();
   const id = "dev.nanomusic.examples.coexistence-minimal";
   const ref = { kind: "skin", id: "controls", packageId: id } as const;
@@ -165,8 +166,86 @@ function playbackFixture() {
     versions: [{ digest: report.digest, version: "2.0.0", settings: {}, settingsVersion: 1, grants: [], prepared: true }],
   });
   manager.accept(snapshot);
-  return { manager, snapshot, ref };
+  return { manager, snapshot, ref, version: snapshot.state.packages[0].versions[0] };
 }
+
+test("host lyrics require a live grant and never expose settings or a package to the layer", () => {
+  const { manager, snapshot, ref, version } = playbackFixture();
+  const lyrics = { ...ref, kind: "lyrics", id: "fade" } as const;
+  const desired = { ...emptyPluginSelection(), lyrics };
+  snapshot.state.desired = desired;
+  manager.ready = true;
+  assert.equal(selectedLyrics(manager), undefined);
+  version.grants = ["lyrics.current"];
+  const active = selectedLyrics(manager)!;
+  assert.deepEqual(active.definition, {
+    bottom: true, font: "system", size: 36, weight: 600, lineHeight: 1.4,
+    color: "#FFFFFF", contextColor: "#D5C8ED", contextLines: 1, transition: "fade",
+  });
+  assert.ok(Object.isFrozen(active.definition));
+  snapshot.runtime.playbackEpochs.effect = 5;
+  assert.equal(selectedLyrics(manager)?.key, active.key);
+  snapshot.runtime.playbackEpochs.lyrics = 6;
+  assert.notEqual(selectedLyrics(manager)?.key, active.key);
+  snapshot.state.safeMode = true;
+  assert.equal(selectedLyrics(manager), undefined);
+  snapshot.state.safeMode = false;
+  snapshot.state.desired = { ...desired, enabled: { ...desired.enabled, lyrics: false } };
+  assert.equal(selectedLyrics(manager), undefined);
+  snapshot.state.desired = desired;
+  version.grants = [];
+  assert.equal(selectedLyrics(manager), undefined);
+});
+
+test("host lyric appearance resolves only declared display values and preserves zero context", () => {
+  const display = lyricAppearance({
+    formatVersion: 2, template: "centered-v1",
+    style: {
+      color: { setting: "main" }, fontSize: { setting: "size" }, lineHeight: { setting: "spacing" },
+      contextLines: 0, fontFamily: "mono", transition: "slide",
+    },
+  }, { main: "#FFFFFF", size: 32, spacing: 1.6, unrelated: "hidden" });
+  assert.deepEqual(display, {
+    bottom: false, font: "mono", size: 32, weight: 600, lineHeight: 1.6,
+    color: "#FFFFFF", contextColor: "#b9b9c9", contextLines: 0, transition: "slide",
+  });
+});
+
+test("lyric window follows the host index and reads only the bounded visible lines", () => {
+  const lines = Array.from({ length: 4096 }, (_, time) => ({ time, text: String(time) }));
+  Object.defineProperty(lines, 42, { get() { throw Error("unrelated line accessed"); } });
+  assert.deepEqual(lyricWindow(lines, 100, 2)?.map(l => l.offset), [-2, -1, 0, 1, 2]);
+  assert.deepEqual(lyricWindow(lines, 0, 0), [{ index: 0, text: "0", offset: 0 }]);
+  assert.deepEqual(lyricWindow(lines, 4095, 1)?.map(l => l.text), ["4094", "4095"]);
+  for (const index of [-1, 0.5, NaN, 4096]) assert.equal(lyricWindow(lines, index, 1), undefined);
+  assert.equal(lyricWindow(lines, 0, 3), undefined);
+  assert.equal(lyricWindow([{ time: 0, text: "x".repeat(2049) }], 0, 1), undefined);
+  assert.equal(lyricWindow([{ time: NaN, text: "text" }], 0, 0), undefined);
+  lines.push({ time: 4096, text: "overflow" });
+  assert.equal(lyricWindow(lines, 1, 0), undefined);
+});
+
+test("presets submit only the pinned identity and reject stale or unauthorized choices", async () => {
+  const calls: unknown[] = [];
+  const { manager, snapshot, ref, version } = playbackFixture(async request => {
+    calls.push(request);
+    return testSnapshot();
+  });
+  manager.ready = true;
+  const apply = () => manager.applyPreset(ref.packageId, version.digest, "default");
+  await assert.rejects(apply(), /INVALID_REFERENCE/);
+  version.grants = ["lyrics.current"];
+  await assert.rejects(manager.applyPreset(ref.packageId, "stale", "default"), /INVALID_REFERENCE/);
+  await assert.rejects(manager.applyPreset(ref.packageId, version.digest, "missing"), /INVALID_REFERENCE/);
+  snapshot.state.safeMode = true;
+  await assert.rejects(apply(), /INVALID_REFERENCE/);
+  snapshot.state.safeMode = false;
+  assert.deepEqual(calls, []);
+  await apply();
+  assert.deepEqual(calls, [{
+    op: "preset", revision: 0, id: ref.packageId, digest: version.digest, preset: "default",
+  }]);
+});
 
 test("effect selection respects availability and only rotates with its own slot", () => {
   const { manager, snapshot, ref } = playbackFixture();

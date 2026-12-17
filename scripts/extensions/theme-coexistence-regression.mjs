@@ -364,10 +364,10 @@ try {
       const integrated = ["spatial", "spectrum", "earth", "rain"].includes(
         theme,
       );
-      if (roles.includes("lyrics") && !integrated)
-        await page.locator("[data-plugin-lyrics]").waitFor();
-      if (integrated)
-        assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
+      // These WAVs have no sidecar LRC. Keep the built-in empty/loading
+      // state and verify slot ownership independently of visible text.
+      assert.equal([...playbackInstances.values()].includes("lyrics"), roles.includes("lyrics") && !integrated);
+      assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
       if (roles.includes("skin"))
         assert.equal(
           await page
@@ -414,7 +414,7 @@ try {
       await unchanged("unrelated-format2-lifecycle");
       await action("replace-only-lyrics", () => select(["skin", "effect"]));
       await action("restore-only-lyrics", () => select(["skin", "effect", "lyrics"]));
-      await page.locator("[data-plugin-lyrics]").waitFor();
+      assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
       // React StrictMode may mount the new lyrics host twice. The live effect must never move.
       const changes = playbackCalls.slice(index);
       assert.equal(changes[0], "close:lyrics");
@@ -422,34 +422,6 @@ try {
       assert.ok(changes.every(call => call.endsWith(":lyrics")));
       assert.deepEqual([...playbackInstances.values()].sort(), ["effect", "lyrics"]);
       await unchanged("sibling-slot-lifecycle");
-      // Keep lyrics selected while changing grants. Hold back the replacement
-      // session's first frame so a stale frame from the old one is observable.
-      await action("wait-for-replacement-lyrics", () =>
-        page.evaluate(async () => {
-          const m = window.__coexistenceApp.manager;
-          const original = m.open;
-          m.open = async function (...args) {
-            const active = await original.apply(this, args);
-            const read = active.session.readFrame.bind(active.session);
-            active.session.readFrame = () => {
-              window.__resumeLyrics = () => {
-                active.session.readFrame = read;
-                m.open = original;
-                delete window.__resumeLyrics;
-              };
-              throw Error("first frame not ready");
-            };
-            return active;
-          };
-          await m.configure(window.__packageId, window.__oldDigest, ["lyrics.current"], {});
-        }),
-      );
-      await page.waitForFunction(() => !!window.__resumeLyrics);
-      assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
-      await page.evaluate(() => window.__resumeLyrics());
-      await page.locator("[data-plugin-lyrics]").waitFor();
-      await page.locator("[data-plugin-effect]").waitFor();
-      await unchanged("replacement-lyrics-ready");
     }
     await action(`${theme}:disable-effect-keep-choice`, () =>
       page.evaluate(async () => {
@@ -690,9 +662,15 @@ try {
       window.__oldDigest = s.package.digest;
     }, pkg),
   );
-  await page.evaluate(() => window.__coexistenceExternal.setKind("host"));
+  await action("host-lyrics-baseline", async () => {
+    await select([]);
+    await page.evaluate(() => window.__coexistenceExternal.setKind("host"));
+  });
+  const subscribers = () => page.evaluate(() => window.__coexistenceExternal.visualSchedulerDiagnostics().subscribers);
+  const initialSubscribers = await subscribers();
   await select(["lyrics"]);
   await page.locator("[data-plugin-lyrics]").waitFor();
+  assert.equal(await subscribers(), initialSubscribers);
   assert.equal(
     await page
       .locator('[data-plugin-lyrics] [data-current="true"]')
@@ -706,10 +684,85 @@ try {
     lineStart: 100,
     hostActiveIndex: 1,
   });
+  const lyricCalls = playbackCalls.length;
+  const current = page.locator('[data-plugin-lyrics] [data-current="true"]');
+  await page.evaluate(() => window.__coexistenceExternal.setLyricIndex(0));
+  assert.equal(await current.textContent(), "宿主歌词");
+  await page.evaluate(() => window.__coexistenceExternal.setLyricIndex(-1));
+  assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
+  assert.equal(await page.locator(".lyric-gather").count(), 1);
+  await page.evaluate(() => {
+    window.__coexistenceExternal.setLyricIndex(1);
+    window.__coexistenceExternal.setEffectReduced(true);
+  });
+  assert.equal(await current.textContent(), "宿主偏移后的当前行");
+  assert.equal(await current.evaluate(el => el.style.transition), "");
+  await page.evaluate(() => window.__coexistenceExternal.setEffectReduced(false));
+  assert.deepEqual(playbackCalls.slice(lyricCalls), []);
+  results.push({ name: "lyrics-seek-gap-reduced-motion-no-frame-subscription" });
+
+  // Delay the native acknowledgement after a grant change. The built-in
+  // presenter must remain visible until the new instance takes ownership.
+  const delayLyrics = grants => page.evaluate(async (grants) => {
+    const m = window.__coexistenceExternal.manager;
+    const begin = m.beginLegacy;
+    m.beginLegacy = async function (...args) {
+      const opened = await begin.apply(this, args);
+      if (args[3] === "lyrics") {
+        m.beginLegacy = begin;
+        await new Promise(resolve => { window.__resumeLyrics = resolve; });
+      }
+      return opened;
+    };
+    await m.configure(window.__packageId, window.__oldDigest, grants, {});
+  }, grants);
+  const resumeLyrics = () => page.evaluate(() => { window.__resumeLyrics(); delete window.__resumeLyrics; });
+  await delayLyrics(["lyrics.current"]);
+  await page.waitForFunction(() => !!window.__resumeLyrics);
+  assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
+  assert.equal(await page.locator(".lyric-gather").count(), 1);
+  await resumeLyrics();
+  await current.waitFor();
+  assert.equal(await page.locator(".lyric-gather").count(), 0);
+  results.push({ name: "replacement-lyrics-wait-for-native-instance" });
+
+  await delayLyrics(["lyrics.current", "media.current"]);
+  await page.waitForFunction(() => !!window.__resumeLyrics);
+  await page.evaluate(() => {
+    void window.__coexistenceExternal.manager.run(() => { window.__queueAvailable = true; });
+  });
+  await page.waitForFunction(() => window.__queueAvailable, null, { timeout: 10000 });
+  await action("expired-lyrics-release-late-instance", resumeLyrics);
+  assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
+  assert.equal(await page.locator(".lyric-gather").count(), 1);
+  assert.equal([...playbackInstances.values()].includes("lyrics"), false);
+  await select([]);
+  await select(["lyrics"]);
+  await current.waitFor();
+
+  await action("disable-effect-before-preset", () => page.evaluate(async () => {
+    const m = window.__coexistenceExternal.manager;
+    await m.select({ ...m.selection, enabled: { ...m.selection.enabled, effect: false } });
+    window.__coexistenceExternal.setPanel(true);
+  }));
+  const preset = page.locator(".plugin-presets button").first();
+  await page.locator(".plugin-presets summary").click();
+  await preset.click();
+  await page.waitForFunction(() => !!window.__coexistenceExternal.manager.selection.preset);
+  const desired = await page.evaluate(() => window.__coexistenceExternal.manager.selection);
+  assert.equal(desired.enabled.effect, false);
+  assert.equal(desired.effect.id, "glow");
+  assert.equal(desired.skin.id, "controls");
+  assert.equal(desired.lyrics.id, "fade");
+  assert.equal(await page.locator("[data-plugin-effect]").count(), 0);
+  assert.equal(await current.count(), 1);
+  results.push({ name: "preset-ui-preserves-disabled-slots" });
   await page.evaluate(() =>
     window.__coexistenceExternal.manager.mutate("safe", { enabled: true }),
   );
-  await page.evaluate(() => window.__coexistenceExternal.setPanel(true));
+  await page.waitForFunction(() => document.querySelector(".plugin-presets button")?.disabled);
+  assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
+  assert.equal(await page.locator(".lyric-gather").count(), 1);
   const panel = page.getByRole("dialog", { name: /^(插件管理|Plugin Manager)$/ });
   await panel.locator("summary").filter({ hasText: /^(播放扩展|Playback Extensions)$/ }).click();
   const lyricsChoice = panel.getByRole("combobox", { name: /^(歌词插件|Lyrics plugin)$/ });

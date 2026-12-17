@@ -1197,30 +1197,25 @@ impl Repository {
         revision: u64,
         id: &str,
         digest: &str,
-        settings: Value,
-        desired: Value,
+        preset: &str,
     ) -> Result<Value> {
         self.check(revision)?;
-        let pkg = self.load(digest)?;
-        if identity(&manifest(&pkg)?)?.0 != id {
-            return Err(fault("PERMISSION_DENIED", "preset", "package mismatch"));
-        }
-        super::authority::validate_settings(&manifest(&pkg)?, &settings)?;
-        if serde_json::to_vec(&desired).map_err(storage)?.len() > 4096 {
-            return Err(fault("RESOURCE_LIMIT", "selection", "too large"));
+        if self.state.safe_mode {
+            return Err(fault("SAFE_MODE", "preset", "resume explicitly from management"));
         }
         let mut next = self.state.clone();
-        let p = next
-            .packages
-            .iter_mut()
-            .find(|p| {
-                p.id == id && p.current.as_deref() == Some(digest) && p.enabled && !p.quarantined
-            })
+        let version = next.packages.iter_mut()
+            .find(|p| !p.api2 && p.id == id && p.current.as_deref() == Some(digest)
+                && p.enabled && !p.quarantined)
+            .and_then(|p| p.versions.iter_mut().find(|v| v.digest == digest))
             .ok_or_else(|| fault("PERMISSION_DENIED", "preset", "version not active"))?;
-        let version = p.versions
-            .iter_mut()
-            .find(|v| v.digest == digest)
-            .unwrap();
+        let manifest = manifest(&self.load(digest)?)?;
+        if identity(&manifest)?.0 != id {
+            return Err(fault("PERMISSION_DENIED", "preset", "package mismatch"));
+        }
+        let (desired, settings) = super::coexistence::preset(
+            &manifest, preset, &next.desired, &version.settings, &version.grants,
+        )?;
         let reconfigured = (version.settings != settings).then_some(id);
         version.settings = settings;
         self.save_selection(next, desired, reconfigured)?;
@@ -1520,7 +1515,14 @@ impl Repository {
             }
             Arc::new(self.load(digest)?)
         };
-        if coexistence { super::coexistence::format(&manifest(&source)?)?; }
+        if coexistence {
+            let manifest = manifest(&source)?;
+            super::coexistence::format(&manifest)?;
+            if let Some(slot) = slot {
+                let key = slot.key();
+                super::coexistence::check_slot(&manifest, key, &self.state.desired[key]["id"], &v.grants)?;
+            }
+        }
         let mut authority = ThemeAuthority::shared(source.clone());
         let token = authority.open("main", digest, &v.grants)?;
         let instance = nonce()?;

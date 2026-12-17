@@ -283,35 +283,31 @@ export class ThemeManager {
     if (previous && !isThemeSelection(previous) && !isPluginSelection(previous))
       throw new Error("INCOMPATIBLE: unknown saved selection retained");
   }
-  available(ref: ThemeRef | null) {
-    if (
-      !this.ready ||
-      !ref ||
-      this.snapshot.state.safeMode ||
-      this.snapshot.readOnly
-    )
-      return undefined;
-    const p = this.snapshot.state.packages.find((p) => p.id === ref.packageId);
-    if (!p?.enabled || p.api2 || p.quarantined || !p.current) return;
+  private playbackPackage(id: string) {
+    if (!this.ready || this.snapshot.state.safeMode || this.snapshot.readOnly) return;
+    const entry = this.snapshot.state.packages.find(p => p.id === id);
+    if (!entry?.enabled || entry.api2 || entry.quarantined || !entry.current) return;
+    const version = entry.versions.find(v => v.digest === entry.current);
+    if (!version) return;
     try {
-      const pkg = this.package(p.current),
-        v = p.versions.find((v) => v.digest === p.current)!;
-      if (!pkg.coexistence || ref.kind === "visual") return;
-      if (pkg.manifest.capabilities.required.some((c) => !v.grants.includes(c)))
-        return;
-      if (ref.kind === "lyrics" && !v.grants.includes("lyrics.current")) return;
-      validateThemeSettings(pkg, v.settings);
-      const items =
-        ref.kind === "skin"
-          ? pkg.coexistence.skins
-          : ref.kind === "effect"
-            ? pkg.coexistence.effects
-            : pkg.coexistence.lyrics;
-      if (!items.has(ref.id)) return;
-      return { entry: p, version: v, package: pkg };
+      const pkg = this.package(version.digest);
+      if (!pkg.coexistence || pkg.manifest.id !== id) return;
+      if (pkg.manifest.capabilities.required.some(cap => !version.grants.includes(cap))) return;
+      const settings = validateThemeSettings(pkg, version.settings);
+      return { entry, version, package: pkg, settings };
     } catch {
       return undefined;
     }
+  }
+  available(ref: ThemeRef | null) {
+    if (!ref || ref.kind === "visual") return;
+    const active = this.playbackPackage(ref.packageId);
+    if (!active) return;
+    if (ref.kind === "lyrics" && !active.version.grants.includes("lyrics.current")) return;
+    const contributions = active.package.coexistence!;
+    const items = ref.kind === "skin" ? contributions.skins
+      : ref.kind === "effect" ? contributions.effects : contributions.lyrics;
+    if (items.has(ref.id)) return active;
   }
   configure(
     id: string,
@@ -351,26 +347,27 @@ export class ThemeManager {
       },
     };
   }
-  async applyPreset(
-    id: string,
-    digest: string,
-    settings: ThemeSettings,
-    desired: PluginSelectionV2,
-  ) {
-    if (!isPluginSelection(desired) || !this.package(digest).coexistence)
-      throw new Error("INCOMPATIBLE: coexistence preset required");
-    if (
-      [desired.skin, desired.effect, desired.lyrics].some(
-        (ref) => ref && ref.packageId !== id,
-      )
-    )
-      throw new Error("INVALID_REFERENCE: preset must remain in its package");
-    this.checkSelection();
-    const values = validateThemeSettings(this.package(digest), settings);
-    await this.mutate("preset", { id, digest, settings: values, desired });
+  canApplyPreset(id: string, digest: string, name: string) {
+    const active = this.playbackPackage(id);
+    if (!active || active.version.digest !== digest) return false;
+    const presets = active.package.coexistence!.manifest.contributions.presets;
+    const preset = presets?.find(p => p.id === name);
+    if (!preset || (preset.lyrics && !active.version.grants.includes("lyrics.current"))) return false;
+    try {
+      validateThemeSettings(active.package, { ...active.settings, ...preset.settings });
+      return true;
+    } catch {
+      return false;
+    }
   }
-  open(id: string, digest: string, slot?: "lyrics") {
-    return this.run(() => openLegacy(this, id, digest, slot));
+  async applyPreset(id: string, digest: string, preset: string) {
+    this.checkSelection();
+    if (!this.canApplyPreset(id, digest, preset)) throw new Error("INVALID_REFERENCE: preset unavailable");
+    return this.mutate("preset", { id, digest, preset, revision: this.snapshot.state.revision });
+  }
+  // Only developer diagnostics still open a JS session outside activation.
+  open(id: string, digest: string) {
+    return this.run(() => openLegacy(this, id, digest));
   }
   failure(instance: string) {
     return this.mutate("finish", {

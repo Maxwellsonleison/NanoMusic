@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { PlayerEffectLayer } from "../extensions/host/PlayerEffectLayer";
-import { DeclarativeLyrics } from "../extensions/adapters/DeclarativeTheme";
+import { PlayerLyricsLayer } from "../extensions/host/PlayerLyricsLayer";
+import { lyricAppearance } from "../extensions/manager/playbackSelection";
 import { controlAppearance } from "../lib/playerControls";
 import type { ThemeSession } from "../extensions/runtime/themeSession";
-import type { ThemeHostSnapshot } from "../extensions/contracts/theme";
 import "../styles.css";
 // Explicit developer preview. The checker/renderer is shared; this fixed preview
 // backdrop is not evidence of the complete product's background compatibility.
@@ -25,48 +25,6 @@ export function CoexistencePreview({ session }: { session: ThemeSession }) {
   });
   const [playing, setPlaying] = useState(true),
     [volume, setVolume] = useState(0.5);
-  const [snapshot, setSnapshot] = useState<ThemeHostSnapshot>(() =>
-    session.readFrame(),
-  );
-  useEffect(() => {
-    let position = 0;
-    const timer = setInterval(() => {
-      if (playing) position += 0.1;
-      session.publish({
-        media: {
-          revision: 0,
-          trackToken: "preview",
-          title: "Preview",
-          artist: "NanoMusic",
-          album: "",
-          playing,
-          positionSeconds: position,
-          durationSeconds: 180,
-          sampledAtMonotonicMs: performance.now(),
-          artwork: null,
-        },
-        lyrics: {
-          trackToken: "preview",
-          revision: 0,
-          lines: [{ startSeconds: 0, text: "Host synchronized lyrics" }],
-          activeIndex: 0,
-        },
-        audio: {
-          sequence: Math.floor(position * 10),
-          sampledAtMonotonicMs: performance.now(),
-          active: false,
-          bands: Array(64).fill(0),
-          energy: 0,
-          bass: 0,
-          mid: 0,
-          treble: 0,
-          beat: 0,
-        },
-      });
-      setSnapshot(session.readFrame());
-    }, 100);
-    return () => clearInterval(timer);
-  }, [session, playing]);
   useEffect(() => {
     const close = () => {
       void session.dispose();
@@ -102,14 +60,8 @@ export function CoexistencePreview({ session }: { session: ThemeSession }) {
         />
       )}
       {lyrics && (
-        <div className="plugin-lyrics-region is-centered" data-plugin-lyrics>
-          <DeclarativeLyrics
-            useHostActiveIndex
-            definition={{ ...lyrics, formatVersion: 1 }}
-            settings={session.settings}
-            snapshot={snapshot}
-          />
-        </div>
+        <PlayerLyricsLayer definition={lyricAppearance(lyrics, session.settings)}
+          lines={[{ index: 0, offset: 0, text: "Host synchronized lyrics" }]} reducedMotion={false} />
       )}
       <section style={{ position: "relative", zIndex: 4, padding: 24 }}>
         <h1>Format 2 coexistence preview</h1>
