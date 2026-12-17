@@ -14,10 +14,9 @@
   "longRun": {
     "durationMs": 660000,
     "sampleEveryMs": 60000,
-    "expiryCheckAfterMs": 610000,
     "hostRssTailAtMs": [60000, 180000, 300000, 420000, 660000],
     "audio": "same generated 180s WAV looped in acceptance fixture only",
-    "clock": "real monotonic and wall clock; production 9min rotation / 10min TTL unchanged"
+    "clock": "real monotonic and wall clock with continuous host-effect playback and no remount"
   },
   "visibility": "Temporary main test-window always-on-top permission; require document.hidden=false, no clock/renderer throttling"
 }

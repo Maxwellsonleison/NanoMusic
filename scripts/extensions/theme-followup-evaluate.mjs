@@ -110,16 +110,16 @@ export function evaluateFollowup(data, policy, processSamples = []) {
     processSamples,
   ).hostRssTrend;
   rss.scope =
-    "Rust/UI host during sustained package video; pre-recorded 5 checkpoints, 4 intervals, excludes renderer/GPU";
+    "Rust/UI host during sustained playback; pre-recorded 5 checkpoints, 4 intervals, excludes renderer/GPU";
+  // Historical video reports retain their original TTL and rotation gates.
+  const hostEffect = long.workload === "host-effect";
   const cleanup = long.afterCore;
   const cleaned =
-    cleanup &&
+    cleanup && (!hostEffect || cleanup.effectCanvas === false) &&
     [
       "nativeInstances",
-      "themeSessions",
-      "themeObjectUrls",
-      "themePendingReads",
-      "themeAssetBytes",
+      ...(hostEffect ? ["playbackLayers"] :
+        ["themeSessions", "themeObjectUrls", "themePendingReads", "themeAssetBytes"]),
       "videosWithSource",
       "detachedPlayingVideos",
       "timers",
@@ -153,6 +153,12 @@ export function evaluateFollowup(data, policy, processSamples = []) {
   const activeSamples = (long.samples ?? []).filter((s) =>
     Number.isFinite(s.elapsedMs),
   );
+  const sustainedEffect = hostEffect && long.samples?.[0]?.playbackOpens > 0 &&
+    activeSamples.length >= Math.floor(plan.longRun.durationMs / plan.longRun.sampleEveryMs) &&
+    activeSamples.every(s => s.playing && s.effectCanvas && s.playbackLayers === 1 &&
+      s.detachedPlayingVideos === 0 &&
+      s.playbackOpens === long.samples[0].playbackOpens && s.nativeInstances === 1 &&
+      s.videosWithSource === 0 && s.documentHidden === false);
   const activeVideoVerified =
     activeSamples.length >=
       Math.floor(plan.longRun.durationMs / plan.longRun.sampleEveryMs) &&
@@ -194,24 +200,25 @@ export function evaluateFollowup(data, policy, processSamples = []) {
         data.complete &&
         protocolConformance === "passed" &&
         realDuration &&
-        expiry &&
-        rotation &&
+        (hostEffect ? sustainedEffect : expiry && rotation) &&
         cleaned
-          ? activeVideoVerified
+          ? hostEffect || activeVideoVerified
             ? "passed"
             : "partial - missing media positive control"
           : "failed",
-      activeVideoVerified,
+      ...(hostEffect ? { sustainedEffect } : { activeVideoVerified }),
       elapsedMs: long.elapsedMs,
       wallElapsedMs: long.wallElapsedMs,
+      realDuration,
+      ...(!hostEffect && {
       rotationDelayMs: rotationDelaysMs[0] ?? null,
       rotationFromStartMs: rotationFromStartsMs[0] ?? null,
       rotationDelaysMs,
       rotationFromStartsMs,
       expectedRotations,
-      realDuration,
       expiry,
       rotation: !!rotation,
+      }),
       cleaned: !!cleaned,
       hostRssTrend: rss,
     },

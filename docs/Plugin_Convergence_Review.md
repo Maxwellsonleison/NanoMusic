@@ -47,7 +47,7 @@ Windows 本机使用仓库已有的 MSVC 工具链和 Windows SDK。各套用例
 ### 状态与职责
 
 - [快照](../src/extensions/manager/pluginSnapshot.ts) 用宿主会话标识与单调序号处理同修订事件和命令回执。无序号的旧快照保留修订号检查。显示就绪状态由渲染端维护，旧 `effective` 命令仍可应答，不写入仓库。用户选择以仓库 `desired` 为准，停止写入偏好镜像，保留历史备份和独立的主背景偏好。
-- [宿主客户端](../src/extensions/manager/pluginClient.ts)、[查询生命周期](../src/extensions/manager/usePluginQuery.ts) 和 [格式 2 会话](../src/extensions/manager/legacySessions.ts) 独立于 ThemeManager。歌词与下载共用来源筛选、取消、过期和迟到结果检查。混合包来源等待重试时仍可单独使用完整的静态主题。
+- [宿主客户端](../src/extensions/manager/pluginClient.ts)与[查询生命周期](../src/extensions/manager/usePluginQuery.ts)独立于 ThemeManager。原格式 2 试运行封装已在[第四步](Plugin_Playback_Adapter_Exit.md#第四步实施记录)删除。歌词与下载共用来源筛选、取消、过期和迟到结果检查。混合包来源等待重试时仍可单独使用完整的静态主题。
 
 ### P1 回归结果
 

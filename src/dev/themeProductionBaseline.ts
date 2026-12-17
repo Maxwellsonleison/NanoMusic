@@ -31,10 +31,7 @@ export async function runProductionBaseline(
         throw Error("Baseline playback/runtime interrupted");
       for (const key of [
         "nativeInstances",
-        "themeSessions",
-        "themeObjectUrls",
-        "themePendingReads",
-        "themeAssetBytes",
+        "playbackLayers",
         "videosWithSource",
         "detachedPlayingVideos",
         "timers",

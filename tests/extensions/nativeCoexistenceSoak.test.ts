@@ -57,10 +57,8 @@ function fixture() {
       measureEntries: 0,
       resources: Object.fromEntries(
         [
-          "activeSessions",
+          "playbackLayers",
           "pending",
-          "assetBytes",
-          "sessionObjectUrls",
           "objectUrls",
           "activeLegacyPorts",
           "detachedPlayingVideos",
@@ -102,9 +100,9 @@ test("soak resource and production failures cannot be hidden by RSS drops", () =
     (x: any) => x.samples[2].measureEntries++,
     (x: any) => x.samples[2].resources.pending++,
     (x: any) => (x.samples[2].checks.sameMedia = false),
-    (x: any) => (x.afterRelease.checks.sessions = false),
+    (x: any) => (x.afterRelease.checks.playbackLayers = false),
     (x: any) => x.recovery.pop(),
-    (x: any) => x.recovery[2].resources.activeSessions++,
+    (x: any) => x.recovery[2].resources.playbackLayers++,
     (x: any) => x.errors.push("runtime fault"),
   ]) {
     const x = fixture();
@@ -137,7 +135,7 @@ test("web recovery retains only its original main-background port", () => {
     (x: any) => x.afterRelease.resources.activeLegacyPorts++,
     (x: any) => x.samples.at(-1).resources.activeLegacyPorts++,
     (x: any) => x.samples.at(-1).background = "wave",
-    (x: any) => x.recovery[2].resources.activeSessions++,
+    (x: any) => x.recovery[2].resources.playbackLayers++,
   ]) {
     const copy = structuredClone(data); mutate(copy);
     assert.notEqual(evaluateNativeSoak(copy, webPlan).status,"passed within packaged native coexistence soak");

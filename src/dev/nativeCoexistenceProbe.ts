@@ -1,7 +1,6 @@
 // Test-only full-App production probe. No clocks, playback, API responses or
 // application state are mocked. Never imported by the ordinary product entry.
-import { nativeCommandObservations } from "./nativeObservedCore";
-import { ThemeSession } from "../extensions/runtime/themeSession";
+import { nativeCommandObservations, playbackRequests } from "./nativeObservedCore";
 declare const __NATIVE_FRAME_OWNER_DIAGNOSTICS__: boolean;
 export function installNativeCoexistenceProbe() {
   const later = window.setTimeout.bind(window),
@@ -42,7 +41,6 @@ export function installNativeCoexistenceProbe() {
   >();
   const canvases = new Map<number, WeakRef<HTMLCanvasElement>>(),
     removedEffects: { id: number; width: number; height: number }[] = [];
-  const sessions = new Map<number, WeakRef<ThemeSession>>();
   const frameStates = new Map<
     number,
     {
@@ -274,12 +272,6 @@ export function installNativeCoexistenceProbe() {
     }
     return (getContext as (...args: unknown[]) => unknown).apply(this, args);
   } as typeof getContext;
-  const restore = ThemeSession.prototype.restoreSettings;
-  ThemeSession.prototype.restoreSettings = function (values) {
-    const result = restore.call(this, values);
-    sessions.set(id(this), new WeakRef(this));
-    return result;
-  };
   new MutationObserver((records) => {
     for (const record of records)
       for (const node of record.removedNodes) {
@@ -364,10 +356,6 @@ export function installNativeCoexistenceProbe() {
       );
     },
     resources() {
-      const live = [...sessions.values()]
-        .map((r) => r.deref())
-        .filter((x): x is ThemeSession => !!x);
-      const sessionStats = live.map((s) => s.statistics);
       const retiredCanvases = [...canvases].flatMap(([n, r]) => {
         const c = r.deref();
         return c && !c.isConnected
@@ -380,14 +368,11 @@ export function installNativeCoexistenceProbe() {
         raf: frames.size,
         ...(frameOwnerDiagnostics ? { frameOwners: [...pendingFrameOwners.values()].map(owner => ({ ...owner })) } : {}),
         objectUrls: urls.size,
+        pending: playbackRequests.pending,
+        playbackLayers: document.querySelectorAll("[data-plugin-effect],[data-plugin-lyrics]").length,
         activeLegacyPorts: [...ports.values()].filter(
           (p) => !p.closed && p.weak.deref(),
         ).length,
-        activeSessions: sessionStats.filter((s) => !s.disposed).length,
-        pending: sessionStats.reduce((n, s) => n + s.pending, 0),
-        assetBytes: sessionStats.reduce((n, s) => n + s.assetBytes, 0),
-        sessionObjectUrls: sessionStats.reduce((n, s) => n + s.objectUrls, 0),
-        weakLiveDisposedSessions: sessionStats.filter((s) => s.disposed).length,
         sourcedVideos: [...media.values()].flatMap((record) => {
           const v = record.weak.deref();
           return v instanceof HTMLVideoElement && v.getAttribute("src")

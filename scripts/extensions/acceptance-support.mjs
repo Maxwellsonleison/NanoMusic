@@ -105,11 +105,10 @@ export async function grant(client, id, digest, settings) {
 }
 export async function approve(client, id, digest) {
   await grant(client, id, digest);
-  const opened = await client.command("begin", { id, digest, trial: true });
-  return client.command("finish", {
-    instance: opened.instance,
-    success: true,
-    error: "",
-  });
+  return activate(client, id, digest);
+}
+export function activate(client, id, digest) {
+  const version = client.state.packages.find(p => p.id === id).versions.find(v => v.digest === digest);
+  return client.command("activate", { id, digest, settings: version.settings });
 }
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

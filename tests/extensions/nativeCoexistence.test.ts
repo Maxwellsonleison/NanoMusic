@@ -15,7 +15,7 @@ const lifecycle =
     " ",
   );
 const release =
-  "nativeInstances legacyPorts staging sessions pending assetBytes sessionUrls urls timers intervals raf scheduler detachedPlayingVideos retiredEffectsCleared videoSources".split(
+  "nativeInstances legacyPorts staging playbackLayers pending urls timers intervals raf scheduler detachedPlayingVideos retiredEffectsCleared videoSources".split(
     " ",
   );
 const truth = (keys: string[]) =>

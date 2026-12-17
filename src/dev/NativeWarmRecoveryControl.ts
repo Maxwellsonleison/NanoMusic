@@ -8,7 +8,6 @@ import { themeManager as manager } from "../extensions/manager/themeManager";
 import { visualSchedulerDiagnostics, getMacVisualPolicy } from "../lib/macVisualPolicy";
 import { SCENE_RUNTIME_DIAGNOSTIC_HOOKS } from "../lib/scene/sceneDiagnosticHooks";
 import { nativeCommandObservations } from "./nativeWarmObservedCore";
-import { ThemeSession } from "../extensions/runtime/themeSession";
 import { emptyPluginSelection, type PluginSelectionV2 } from "../extensions/manager/selection";
 import { WeakControlWitness } from "./nativeControlWitness";
 declare const __NATIVE_WARM_RECOVERY_CONFIG__: {
@@ -25,11 +24,6 @@ const packageId = "dev.nanomusic.examples.coexistence-minimal";
 const selected = (enabled: boolean): PluginSelectionV2 => ({ ...emptyPluginSelection(),
   skin: { packageId, kind: "skin", id: "controls" }, effect: { packageId, kind: "effect", id: "glow" }, lyrics: { packageId, kind: "lyrics", id: "fade" },
   enabled: { skin: enabled, effect: enabled, lyrics: enabled } });
-const restoreSettings = ThemeSession.prototype.restoreSettings;
-ThemeSession.prototype.restoreSettings = function(values) {
-  witness.remember(this, { type: "session", createdPhase: phase });
-  return Reflect.apply(restoreSettings, this, [values]);
-};
 const delay = (ms: number) => new Promise<void>((r) => later(r, ms));
 function assert(value: unknown, name: string): asserts value { if (!value) throw Error(name); }
 const save = (fileName: string, value: unknown) => invoke("write_acceptance_artifact", { sceneId: "warm-recovery", fileName, contents: Array.from(new TextEncoder().encode(JSON.stringify(value, null, 2))) });
@@ -68,7 +62,6 @@ function mainInfo() {
 }
 function weakSummary() {
   return witness.snapshot((value): Record<string, string | number | boolean | null> => {
-    if (value instanceof ThemeSession) return { ...value.statistics };
     if (value instanceof HTMLCanvasElement) return { connected: value.isConnected, width: value.width, height: value.height };
     if (value instanceof WebGLRenderingContext || value instanceof WebGL2RenderingContext) return { lost: value.isContextLost() };
     return {};
@@ -110,8 +103,6 @@ function snapshot(record = true) {
   assert(hooks.length === (visualMode.startsWith("external:") ? 11 : 0), "Scene hook lifetime");
   if (phase.includes("recovery")) assert(visualSchedulerDiagnostics().subscribers === baseline.subscribers, "Wave scheduler did not return to baseline");
   const weak = weakSummary() as Array<Record<string, string | number | boolean | null>>;
-  assert(weak.filter(x => x.type === "session" && x.alive && !x.disposed).length === (slotsActive ? 2 : 0), "Active JS session lifetime");
-  assert(weak.filter(x => x.type === "session" && x.alive && x.disposed).every(x => !x.pending && !x.assetBytes && !x.objectUrls), "Disposed session payload retained");
   const sample = { slotsActive, selection: structuredClone(manager.selection), repository: structuredClone(manager.snapshot.runtime), at: Date.now(), phase, phaseAt, visualMode, media: { ...media, source: "same-owned-audio" }, events: { ...mediaEvents }, weak, hooks, native: structuredClone(nativeCommandObservations), subscribers: visualSchedulerDiagnostics().subscribers, pluginPackages: manager.snapshot.state.packages.length, pluginInstances: manager.snapshot.runtime?.instances ?? -1, measureEntries, ...(config.plan.fixedWaveDiagnostic ? { viewport, renderPolicy } : {}) };
   if (record) report.samples.push(sample); return sample;
 }
@@ -181,7 +172,7 @@ async function run() {
   await wait(() => mainInfo() && mainInfo()!.time >= 2 && ![...audioRefs.values()].some(r => r.deref()?.seeking), "media time aligned at2s");
   baseline = { selection: JSON.stringify(manager.selection), controls: controls(), waveId: witness.remember(document.querySelector('.visual-layer canvas[aria-label="波形特效"]')!, { type: "canvas", createdPhase: phase }), ...mainInfo()!, events: JSON.stringify(mediaEvents), queue: JSON.stringify([...document.querySelectorAll(".queue-item")].map((n) => n.textContent)), subscribers: visualSchedulerDiagnostics().subscribers,
     viewport: JSON.stringify({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio, hidden: document.hidden }), renderPolicy: JSON.stringify(getMacVisualPolicy()) };
-  report.runtime = { production: import.meta.env.PROD, development: import.meta.env.DEV, reactVersion: (await import("react")).version, width: innerWidth, height: innerHeight, dpr: devicePixelRatio, probe: "weak/scalar identities; context/play forwarding and ThemeSession.restoreSettings weak registration; no timer/RAF wrappers or API mocks" };
+  report.runtime = { production: import.meta.env.PROD, development: import.meta.env.DEV, reactVersion: (await import("react")).version, width: innerWidth, height: innerHeight, dpr: devicePixelRatio, probe: "weak/scalar identities; context/play forwarding and playback layer observations; no timer/RAF wrappers or API mocks" };
   report.timelineStartedAt = Date.now(); report.mediaStart = mainInfo()?.time;
   await observeFor("warm-baseline", config.plan.baselineMs);
   await checkpoint("warm-checkpoint");

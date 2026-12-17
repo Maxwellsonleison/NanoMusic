@@ -1,3 +1,4 @@
+// Historical format-1 contract fixture. Never loaded by the application or preview.
 import {
   THEME_LIMITS as L,
   type ThemeCapability,
@@ -5,12 +6,12 @@ import {
   type ThemeSettings,
   type ValidatedThemePackage,
   type AudioAnalysisV1,
-} from "../contracts/theme.ts";
-import { ThemeError, rejectTheme } from "../contracts/errors.ts";
+} from "../../../src/extensions/contracts/theme.ts";
+import { ThemeError, rejectTheme } from "../../../src/extensions/contracts/errors.ts";
 import {
   assertValidatedTheme,
   validateThemeSettings,
-} from "../package/validate.ts";
+} from "../../../src/extensions/package/validate.ts";
 
 export interface ThemeAssetBackend {
   readAsset(path: string, signal: AbortSignal): Promise<Uint8Array>;

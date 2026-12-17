@@ -1,10 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { isTauriRuntime } from "../../lib/nativeDialog.ts";
-import { validateThemePackage, validateThemeSettings } from "../package/validate.ts";
-import type { ThemeAssetBackend } from "../runtime/themeSession.ts";
-import { activateLegacy, openLegacy } from "./legacySessions.ts";
-import { readNativeThemeAsset } from "../runtime/readNativeAsset.ts";
+import { migrateThemeSettings, validateThemePackage, validateThemeSettings } from "../package/validate.ts";
 import type {
   InspectedThemePackage,
   ValidatedThemePackage,
@@ -109,8 +106,8 @@ export class ThemeManager {
           "remove",
           "select",
           "safe",
-          "begin",
-          "finish",
+          "activate",
+          "playbackFailed",
           "preset",
           "healthy",
         ].includes(op)
@@ -319,33 +316,32 @@ export class ThemeManager {
     return this.mutate("configure", { id, digest, grants, settings });
   }
   activate(id: string, digest: string, reset = false) {
-    return this.run(() => activateLegacy(this, id, digest, reset));
+    return this.run(async () => {
+      const entry = this.snapshot.state.packages.find(p => p.id === id);
+      const version = entry?.versions.find(v => v.digest === digest);
+      if (!entry || entry.api2 || !version) throw new Error("INVALID_REFERENCE: unknown playback version");
+      const pkg = this.package(digest);
+      if (!pkg.coexistence || pkg.manifest.id !== id) throw new Error("INCOMPATIBLE: format 2 required");
+      let settings = version.settings;
+      // Rollback always preserves the previous version's own settings.
+      if (entry.current && entry.candidate === digest && !version.prepared) {
+        const old = entry.versions.find(v => v.digest === entry.current);
+        if (!old) throw new Error("INVALID_REFERENCE: missing current version");
+        settings = reset ? pkg.defaults : migrateThemeSettings(pkg, old.settingsVersion, old.settings);
+      }
+      return this.request("activate", { id, digest, settings: validateThemeSettings(pkg, settings) });
+    });
   }
-  async beginLegacy(id: string, digest: string, trial: boolean, slot?: "effect" | "lyrics") {
+  async openPlayback(id: string, digest: string, slot: "effect" | "lyrics") {
     const opened = await this.transport({
-      op: "begin", revision: this.snapshot.state.revision, id, digest, trial,
-      ...(slot ? { slot } : {}),
-    }) as { instance: string; revision: number; settings: ThemeSettings };
+      op: "openPlayback", revision: this.snapshot.state.revision, id, digest, slot,
+    }) as { instance: string; revision: number };
     this.snapshot = {
       ...this.snapshot,
       state: { ...this.snapshot.state, revision: Math.max(this.snapshot.state.revision, opened.revision) },
     };
     this.notify();
     return opened;
-  }
-  backend(instance: string): ThemeAssetBackend {
-    return {
-      readAsset: async (path, signal) => {
-        return readNativeThemeAsset(request => this.transport(request), instance, path, signal);
-      },
-      writeSettings: async () => {
-        throw new Error("Use host configuration transaction");
-      },
-      revoke: async () => {
-        // Disposal is queued after any active mutation; never recursively await the manager queue.
-        void this.mutate("close", { instance }).catch(() => undefined);
-      },
-    };
   }
   canApplyPreset(id: string, digest: string, name: string) {
     const active = this.playbackPackage(id);
@@ -365,16 +361,8 @@ export class ThemeManager {
     if (!this.canApplyPreset(id, digest, preset)) throw new Error("INVALID_REFERENCE: preset unavailable");
     return this.mutate("preset", { id, digest, preset, revision: this.snapshot.state.revision });
   }
-  // Only developer diagnostics still open a JS session outside activation.
-  open(id: string, digest: string) {
-    return this.run(() => openLegacy(this, id, digest));
-  }
   failure(instance: string) {
-    return this.mutate("finish", {
-      instance,
-      success: false,
-      error: "RUNTIME_FAILED",
-    });
+    return this.mutate("playbackFailed", { instance });
   }
 }
 export const themeManager = new ThemeManager();

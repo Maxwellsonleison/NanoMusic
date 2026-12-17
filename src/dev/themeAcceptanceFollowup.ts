@@ -1,7 +1,6 @@
 // Explicit DEV-only acceptance extension. No product timers, visuals or grants change.
 import { invoke } from "@tauri-apps/api/core";
 import { themeManager as manager } from "../extensions/manager/themeManager";
-import type { ThemeSession } from "../extensions/runtime/themeSession";
 import type { ThemeRef } from "../extensions/manager/selection";
 import type { AcceptanceProbe } from "./themeAcceptanceProbe";
 import followupPlan from "../../scripts/extensions/acceptance-followup.v1.json";
@@ -14,11 +13,6 @@ const ensure = (value: unknown, why: string) => {
   if (!value) throw Error(why);
 };
 type Mode = "host" | "legacy";
-export type SessionEvent = {
-  at: number;
-  action: "open" | "dispose";
-  ordinal: number;
-};
 export async function runFollowup(options: {
   probe: AcceptanceProbe;
   audio: HTMLAudioElement;
@@ -28,9 +22,7 @@ export async function runFollowup(options: {
   snapshot: (label: string) => Promise<any>;
   phase: (name: string) => Promise<void>;
   artifact: (name: string, value: unknown) => Promise<void>;
-  sessions: Set<ThemeSession>;
-  events: SessionEvent[];
-  video: { id: string; digest: string; ref: ThemeRef };
+  effect: ThemeRef;
 }) {
   if (import.meta.env.VITE_THEME_P4_FOLLOWUP === "production-baseline") {
     const { runProductionBaseline } = await import("./themeProductionBaseline");
@@ -49,15 +41,13 @@ export async function runFollowup(options: {
     snapshot,
     phase,
     artifact,
-    sessions,
-    events,
-    video,
+    effect,
   } = options;
   const result: any = {
     plan,
     startedAt: Date.now(),
     earth: [],
-    longRun: { samples: [] },
+    longRun: { workload: "host-effect", samples: [] },
   };
   const save = () => artifact("followup.json", result);
   ensure(
@@ -149,140 +139,36 @@ export async function runFollowup(options: {
       }
     }
     await core();
-    // A separate unrenewed session proves actual TTL independently of the rotating UI session.
-    const spare = await manager.open(video.id, video.digest);
-    const spareBackend = manager.backend(spare.instance);
-    await spare.session.asset("assets/poster.png");
-    const started = performance.now(),
-      wall = Date.now(),
-      eventStart = events.length;
-    await select(video.ref);
-    const originalUiSession = [...sessions].find((s) => s !== spare.session)!;
-    ensure(originalUiSession, "long-run UI session absent");
+    const started = performance.now(), wall = Date.now();
     const originalSource = audio.src;
-    const activeVideo = () => {
-      const v = document.querySelector("video");
-      return v && !v.paused && v.readyState >= 2 && v.getAttribute("src");
-    };
-    const requireVideo = async () => {
-      const deadline = performance.now() + 10000;
-      while (!activeVideo()) {
-        ensure(
-          performance.now() < deadline,
-          "long-run video not actively decoding",
-        );
-        await probe.delay(30);
-      }
-    };
-    await requireVideo();
+    await select(effect);
     result.longRun.startedAt = wall;
-    result.longRun.samples.push(await snapshot("long-start"));
-    let expiryChecked = false,
-      next = plan.longRun.sampleEveryMs;
-    while (performance.now() - started < plan.longRun.durationMs) {
-      await phase(
-        `long-run-${Math.floor((performance.now() - started) / 1000)}s`,
-      );
-      const target = Math.min(
-        next,
-        expiryChecked ? Infinity : plan.longRun.expiryCheckAfterMs,
-        plan.longRun.durationMs,
-      );
-      await probe.delay(Math.max(0, target - (performance.now() - started)));
+    const first = await snapshot("long-start");
+    result.longRun.samples.push(first);
+    for (let target = plan.longRun.sampleEveryMs; ; target += plan.longRun.sampleEveryMs) {
+      await phase(`long-run-${Math.floor((performance.now() - started) / 1000)}s`);
+      const due = Math.min(target, plan.longRun.durationMs);
+      await probe.delay(Math.max(0, due - (performance.now() - started)));
       const elapsedMs = performance.now() - started;
-      if (!expiryChecked && elapsedMs >= plan.longRun.expiryCheckAfterMs) {
-        let nativeError: any, jsError: any;
-        try {
-          await spareBackend.readAsset(
-            "assets/poster.png",
-            new AbortController().signal,
-          );
-        } catch (e) {
-          nativeError = e;
-        }
-        try {
-          spare.session.readFrame();
-        } catch (e) {
-          jsError = e;
-        }
-        result.longRun.expiry = {
-          elapsedMs,
-          nativeCode: nativeError?.code,
-          sessionCode: jsError?.code,
-          statistics: spare.session.statistics,
-        };
-        ensure(
-          nativeError?.code === "PERMISSION_DENIED",
-          "native real TTL did not reject expired session",
-        );
-        ensure(
-          jsError?.code === "CANCELLED",
-          "JS real TTL did not cancel expired session",
-        );
-        await manager.run(async () => undefined);
-        expiryChecked = true;
-      }
-      if (elapsedMs >= next || elapsedMs >= plan.longRun.durationMs) {
-        await requireVideo();
-        const s = await snapshot(`long-${Math.round(elapsedMs / 1000)}s`);
-        if (import.meta.env.VITE_THEME_P4_PRODUCTION === "1")
-          ensure(
-            s.performanceMeasureCount === 0,
-            "Unexpected production User Timing records",
-          );
-        ensure(
-          s.connectedVideosWithSource === 1 &&
-            s.playingVideos === 1 &&
-            s.videosWithSource === 1,
-          "media probe active positive control",
-        );
-        const rotating = [...sessions].filter((v) => v !== spare.session);
-        ensure(
-          rotating.length === 1 &&
-            s.nativeInstances === (expiryChecked ? 1 : 2),
-          "long-run instance accumulation",
-        );
-        ensure(
-          s.themePendingReads === 0 && s.detachedPlayingVideos === 0,
-          "long-run pending read or detached video",
-        );
-        ensure(
-          audio.src === originalSource && !audio.paused && !audio.ended,
-          "long-run playback interrupted",
-        );
-        ensure(probe.errors.length === 0, "long-run page error");
-        result.longRun.samples.push({
-          ...s,
-          elapsedMs,
-          playing: !audio.paused,
-          position: audio.currentTime,
-        });
-        next += plan.longRun.sampleEveryMs;
-        await save();
-      }
+      const s = await snapshot(`long-${Math.round(elapsedMs / 1000)}s`);
+      if (import.meta.env.VITE_THEME_P4_PRODUCTION === "1")
+        ensure(s.performanceMeasureCount === 0, "Unexpected production User Timing records");
+      ensure(s.playbackOpens === first.playbackOpens && s.nativeInstances === 1 &&
+        s.playbackLayers === 1 && s.effectCanvas && s.videosWithSource === 0 &&
+        s.detachedPlayingVideos === 0, "unexpected playback restart or resource accumulation");
+      ensure(audio.src === originalSource && !audio.paused && !audio.ended, "long-run playback interrupted");
+      ensure(probe.errors.length === 0, "long-run page error");
+      result.longRun.samples.push({ ...s, elapsedMs, playing: !audio.paused, position: audio.currentTime });
+      await save();
+      if (due === plan.longRun.durationMs) break;
     }
     result.longRun.elapsedMs = performance.now() - started;
     result.longRun.wallElapsedMs = Date.now() - wall;
-    result.longRun.events = events.slice(eventStart);
-    result.longRun.rotation = {
-      originalDisposed: originalUiSession.statistics.disposed,
-      replacementCount:
-        events.slice(eventStart).filter((e) => e.action === "open").length - 1,
-    };
-    ensure(
-      result.longRun.rotation.originalDisposed &&
-        result.longRun.rotation.replacementCount ===
-          Math.floor(plan.longRun.durationMs / 540000),
-      "real 9min rotation count mismatch",
-    );
     await core();
     result.longRun.afterCore = await snapshot("long-after-core");
     for (const key of [
       "nativeInstances",
-      "themeSessions",
-      "themeObjectUrls",
-      "themePendingReads",
-      "themeAssetBytes",
+      "playbackLayers",
       "videosWithSource",
       "detachedPlayingVideos",
       "timers",
@@ -307,10 +193,8 @@ export async function runFollowup(options: {
         ensure(
           s.performanceMeasureCount === 0 &&
             s.nativeInstances === 0 &&
-            s.themeSessions === 0 &&
-            s.themeObjectUrls === 0 &&
-            s.themeAssetBytes === 0 &&
-            s.themePendingReads === 0 &&
+            s.playbackLayers === 0 &&
+            !s.effectCanvas &&
             s.videosWithSource === 0 &&
             s.timers === 0 &&
             s.raf === 0 &&

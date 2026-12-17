@@ -24,7 +24,7 @@ assert upgraded["previous"] == minimal["current"] and upgraded["current"] == min
 assert rolled_back["current"] == minimal["current"] and rolled_back["previous"] == minimal["candidate"]
 assert not any(p["id"].endswith("coexistence-minimal") for p in history[94]["state"]["packages"])
 assert reimported["current"] is None and reimported["versions"][0]["grants"] == []
-assert history[94]["resources"]["activeSessions"] == 0
+assert history[94]["resources"]["playbackLayers"] == 0
 assert history[94]["resources"]["activeLegacyPorts"] == 1
 assert history[47]["main"]["volume"] == .09 and history[48]["main"]["volume"] == .08
 phases = []

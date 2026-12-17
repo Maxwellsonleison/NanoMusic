@@ -182,16 +182,9 @@ function migratingManager(prepared = false) {
   const requests: any[] = [];
   const manager = new ThemeManager(async (request) => {
     requests.push(request);
-    if (request.op === "begin")
-      return {
-        instance: "native-owned",
-        revision: manager.snapshot.state.revision + 1,
-      };
     const s = structuredClone(manager.snapshot);
-    if (request.op === "configure") {
+    if (request.op === "activate") {
       s.state.packages[0].versions[1].settings = request.settings as any;
-    }
-    if (request.op === "finish") {
       s.state.packages[0].current = next;
       s.state.packages[0].previous = old;
     }
@@ -218,7 +211,7 @@ test("explicit reset permits a new defaults copy and keeps the previous configur
   await manager.run(async () => undefined);
   assert.equal(manager.snapshot.state.packages[0].current, next);
   assert.equal(
-    requests.find((r) => r.op === "configure").settings.accent,
+    requests.find((r) => r.op === "activate").settings.accent,
     "#B9A0FF",
   );
   assert.equal(
@@ -231,8 +224,9 @@ test("a user-prepared candidate is not overwritten by another migration when app
   const { manager, id, next, requests } = migratingManager(true);
   await manager.activate(id, next);
   await manager.run(async () => undefined);
+  assert.deepEqual(requests.map(r => r.op), ["activate"]);
   assert.equal(
-    requests.find((r) => r.op === "configure").settings.accent,
+    requests.find((r) => r.op === "activate").settings.accent,
     "#ffddee",
   );
   assert.equal(manager.snapshot.state.packages[0].current, next);

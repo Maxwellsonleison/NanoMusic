@@ -1,4 +1,6 @@
 pub mod authority;
+#[cfg(any(test, feature = "theme-tools"))]
+pub mod preview;
 pub mod package;
 #[cfg(test)]
 mod tests;

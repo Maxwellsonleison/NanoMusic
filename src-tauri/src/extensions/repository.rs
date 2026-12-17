@@ -10,7 +10,7 @@ pub(crate) mod updates;
 mod checkpointing;
 
 use super::{
-    authority::{nonce, ThemeAuthority},
+    authority::nonce,
     package::{fault, identity, InspectedPackage, PackageReport, Result, ThemeFile},
 };
 use rusqlite::{params, Connection, OptionalExtension};
@@ -157,14 +157,12 @@ impl PlaybackSlot {
     }
 }
 
+// A playback instance is a revocable health/recovery record. It owns no
+// package bytes, media handles, capability tokens or mutable settings.
 struct Instance {
-    authority: ThemeAuthority,
-    source: Arc<InspectedPackage>,
-    token: String,
     id: String,
     digest: String,
-    trial: bool,
-    slot: Option<PlaybackSlot>,
+    slot: PlaybackSlot,
 }
 pub struct Repository {
     db: Connection,
@@ -569,9 +567,6 @@ impl Repository {
             return Err(invalid());
         }
         Ok(report)
-    }
-    fn activity(&self) -> Option<Value> {
-        Self::activity_for(self.instances.values())
     }
     fn activity_for<'a>(instances: impl Iterator<Item = &'a Instance>) -> Option<Value> {
         let active: Vec<_> = instances.map(|i| json!({"packageId":i.id,"digest":i.digest})).collect();
@@ -1144,13 +1139,13 @@ impl Repository {
         v.grants = grants;
         v.settings = settings;
         v.prepared = true;
-        if p.current.as_deref() == Some(digest) {
-            self.stop(id);
-            next.generation += 1;
-        }
-        next.recovery = self.activity();
+        let current = p.current.as_deref() == Some(digest);
         checkpoint("migration-copy");
-        self.save(next)?;
+        if current {
+            self.save_reconfigured(next, id)?;
+        } else {
+            self.save(next)?;
+        }
         checkpoint("candidate-saved");
         Ok(self.snapshot())
     }
@@ -1176,11 +1171,8 @@ impl Repository {
         if changed.is_empty() && reconfigured.is_none() {
             return self.save(next);
         }
-        // Old callers without a slot retain conservative revocation. Trials
-        // are independent of playback selection.
         let keep = |i: &Instance| {
-            reconfigured != Some(i.id.as_str())
-                && (i.trial || i.slot.is_some_and(|s| !changed.contains(&s)))
+            reconfigured != Some(i.id.as_str()) && !changed.contains(&i.slot)
         };
         next.generation += 1;
         next.recovery = Self::activity_for(self.instances.values().filter(|i| keep(i)));
@@ -1266,10 +1258,7 @@ impl Repository {
             p.quarantined = false;
             p.failures = 0;
         }
-        self.stop(id);
-        next.generation += 1;
-        next.recovery = self.activity();
-        self.save(next)?;
+        self.save_reconfigured(next, id)?;
         Ok(self.snapshot())
     }
     pub fn remove(&mut self, revision: u64, id: &str) -> Result<Value> {
@@ -1334,8 +1323,7 @@ impl Repository {
             next.clear_interface_theme_for(id);
         } else {
             next.generation += 1;
-            self.stop(id);
-            next.recovery = self.activity();
+            next.recovery = Self::activity_for(self.instances.values().filter(|i| i.id != id));
         }
         let tx = self.db.transaction().map_err(storage)?;
         if let Some(v) = saved {
@@ -1364,6 +1352,9 @@ impl Repository {
         )
         .map_err(storage)?;
         tx.commit().map_err(storage)?;
+        if !api2 {
+            self.stop(id);
+        }
         self.state = next;
         let _ = self.collect();
         Ok(self.snapshot())
@@ -1420,184 +1411,118 @@ impl Repository {
         }
         next.recovery = None;
         next.journal = None;
-        self.instances.clear();
-        for slot in PlaybackSlot::ALL {
-            self.playback_epochs.insert(slot.key(), self.state.revision + 1);
-        }
         next.generation += 1;
         self.save(next)?;
+        self.instances.clear();
+        for slot in PlaybackSlot::ALL {
+            self.playback_epochs.insert(slot.key(), self.state.revision);
+        }
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         if enabled {
             let _ = self.sources.revoke_all();
         }
         Ok(self.snapshot())
     }
-    pub fn begin(&mut self, revision: u64, id: &str, digest: &str, trial: bool) -> Result<Value> {
-        self.begin_with_format(revision,id,digest,trial,false,None)
+    // Revoke only after durable commit. A failed change must leave the live
+    // version, sibling slots and recovery record consistent with SQLite.
+    fn save_reconfigured(&mut self, next: StoreState, id: &str) -> Result<()> {
+        let desired = next.desired.clone();
+        self.save_selection(next, desired, Some(id))
     }
-    pub fn begin_coexistent(&mut self, revision: u64, id: &str, digest: &str, trial: bool) -> Result<Value> {
-        self.begin_with_format(revision,id,digest,trial,true,None)
-    }
-    pub(super) fn begin_slot(&mut self, revision: u64, id: &str, digest: &str, slot: PlaybackSlot) -> Result<Value> {
-        self.begin_with_format(revision, id, digest, false, true, Some(slot))
-    }
-    // Legacy repository tests/tools may inspect the old model; the production
-    // command always requires coexistence. No IPC option can disable this gate.
-    fn begin_with_format(&mut self, revision: u64, id: &str, digest: &str, trial: bool, coexistence: bool, slot: Option<PlaybackSlot>) -> Result<Value> {
-        self.check(revision)?;
-        if let Some(slot) = slot {
-            let key = slot.key();
-            if self.state.desired[key]["packageId"] != id || self.state.desired["enabled"][key] != true {
-                return Err(fault("CANCELLED", key, "playback slot is no longer selected"));
-            }
+
+    fn playback_manifest(&self, id: &str, digest: &str) -> Result<Value> {
+        let m = manifest(&self.load(digest)?)?;
+        super::coexistence::format(&m)?;
+        if identity(&m)?.0 != id {
+            return Err(fault("PERMISSION_DENIED", "package", "identity mismatch"));
         }
+        Ok(m)
+    }
+
+    pub(super) fn activate(&mut self, revision: u64, id: &str, digest: &str, settings: Value) -> Result<Value> {
+        self.check(revision)?;
         if self.state.safe_mode {
-            return Err(fault(
-                "SAFE_MODE",
-                "activation",
-                "resume explicitly from management",
-            ));
+            return Err(fault("SAFE_MODE", "activation", "resume explicitly from management"));
         }
-        if self.instances.len() >= 8 {
-            return Err(fault("RESOURCE_LIMIT", "instances", "instance limit"));
-        }
-        let p = self
-            .state
-            .packages
-            .iter()
-            .find(|p| p.id == id)
-            .ok_or_else(|| fault("INVALID_REFERENCE", "package", "unknown package"))?;
-        if p.api2 {
-            return Err(fault(
-                "INCOMPATIBLE",
-                "activation",
-                "static themes cannot open a legacy runtime",
-            ));
-        }
-        if p.quarantined || (!trial && (!p.enabled || p.current.as_deref() != Some(digest))) {
-            return Err(fault(
-                "PERMISSION_DENIED",
-                "activation",
-                "disabled, quarantined or not approved",
-            ));
-        }
-        let v = p
-            .versions
-            .iter()
-            .find(|v| v.digest == digest)
-            .ok_or_else(|| fault("INVALID_REFERENCE", "version", "unknown version"))?
-            .clone();
-        let source = if let Some(instance) = self.instances.values().find(|i| i.digest == digest) {
-            instance.source.clone()
-        } else {
-            let report: String = self
-                .db
-                .query_row(
-                    "SELECT report FROM versions WHERE digest=?1",
-                    [digest],
-                    |r| r.get(0),
-                )
-                .map_err(storage)?;
-            let report: PackageReport = serde_json::from_str(&report).map_err(storage)?;
-            let mut seen = HashSet::new();
-            let active: u64 = self
-                .instances
-                .values()
-                .filter(|i| seen.insert(i.digest.clone()))
-                .map(|i| i.source.report.files.iter().map(|f| f.size).sum::<u64>())
-                .sum();
-            if active + report.files.iter().map(|f| f.size).sum::<u64>() > 512 * 1024 * 1024 {
-                return Err(fault(
-                    "RESOURCE_LIMIT",
-                    "instances",
-                    "active native snapshots exceed 512 MiB",
-                ));
-            }
-            Arc::new(self.load(digest)?)
-        };
-        if coexistence {
-            let manifest = manifest(&source)?;
-            super::coexistence::format(&manifest)?;
-            if let Some(slot) = slot {
-                let key = slot.key();
-                super::coexistence::check_slot(&manifest, key, &self.state.desired[key]["id"], &v.grants)?;
-            }
-        }
-        let mut authority = ThemeAuthority::shared(source.clone());
-        let token = authority.open("main", digest, &v.grants)?;
-        let instance = nonce()?;
         let mut next = self.state.clone();
-        next.recovery =
-            Some(json!({"packageId":id,"digest":digest,"phase":if trial{"trial"}else{"active"}}));
-        if trial {
-            next.journal = next.recovery.clone();
+        let p = next.packages.iter_mut().find(|p| p.id == id && !p.api2 && !p.quarantined)
+            .ok_or_else(|| fault("PERMISSION_DENIED", "activation", "unavailable package"))?;
+        let version = p.versions.iter_mut().find(|v| v.digest == digest)
+            .ok_or_else(|| fault("INVALID_REFERENCE", "version", "unknown version"))?;
+        let m = self.playback_manifest(id, digest)?;
+        super::authority::validate_grants(&m, &version.grants)?;
+        super::authority::validate_settings(&m, &settings)?;
+        // Only an unprepared candidate may receive migrated settings. A
+        // rollback or retry reuses the version's own approved configuration.
+        if (p.candidate.as_deref() != Some(digest) || version.prepared) && settings != version.settings {
+            return Err(fault("INVALID_REFERENCE", "settings", "version settings changed"));
         }
-        self.save(next)?;
-        checkpoint("trial-open");
-        self.instances.insert(
-            instance.clone(),
-            Instance {
-                authority,
-                source,
-                token,
-                id: id.into(),
-                digest: digest.into(),
-                trial,
-                slot,
-            },
-        );
-        Ok(json!({"instance":instance,"revision":self.state.revision,"settings":v.settings}))
-    }
-    pub fn finish(
-        &mut self,
-        revision: u64,
-        instance: &str,
-        success: bool,
-        error: &str,
-    ) -> Result<Value> {
-        self.check(revision)?;
-        let i = self
-            .instances
-            .remove(instance)
-            .ok_or_else(|| fault("CANCELLED", "instance", "instance revoked"))?;
-        let scoped_failure = !success && !i.trial && super::coexistence::format(&manifest(&i.source)?).is_ok();
-        let mut next = self.state.clone();
-        let p = next
-            .packages
-            .iter_mut()
-            .find(|p| p.id == i.id)
-            .ok_or_else(|| fault("INVALID_REFERENCE", "package", "removed"))?;
-        if success && i.trial {
-            if p.current.as_deref() != Some(&i.digest) {
-                p.previous = p.current.take();
-                p.current = Some(i.digest.clone());
-            }
-            p.candidate = None;
-            p.enabled = true;
-            p.failures = 0;
-            p.quarantined = false;
-            p.last_error = None;
-            p.versions.retain(|v| {
-                Some(&v.digest) == p.current.as_ref() || Some(&v.digest) == p.previous.as_ref()
-            });
+        version.settings = settings;
+        version.prepared = true;
+        if p.current.as_deref() != Some(digest) {
+            p.previous = p.current.replace(digest.to_owned());
         }
-        if !success {
-            p.failures += 1;
-            p.quarantined = p.failures >= 3;
-            p.last_error = Some(error.chars().take(128).collect());
-        }
-        if (!success && !scoped_failure) || success && i.trial || p.quarantined {
-            self.stop(&i.id);
-            next.generation += 1;
-        }
-        next.recovery = self.activity();
-        next.journal = None;
+        p.candidate = None;
+        p.enabled = true;
+        p.failures = 0;
+        p.last_error = None;
+        p.versions.retain(|v| v.digest == digest || Some(&v.digest) == p.previous.as_ref());
         checkpoint("before-version-commit");
-        self.save(next)?;
+        self.save_reconfigured(next, id)?;
         checkpoint("after-version-commit");
         let _ = self.collect();
         Ok(self.snapshot())
     }
+
+    pub(super) fn open_playback(
+        &mut self, revision: u64, id: &str, digest: &str, slot: PlaybackSlot,
+    ) -> Result<Value> {
+        self.check(revision)?;
+        if self.state.safe_mode {
+            return Err(fault("SAFE_MODE", "activation", "resume explicitly from management"));
+        }
+        let key = slot.key();
+        if self.state.desired[key]["packageId"] != id || self.state.desired["enabled"][key] != true {
+            return Err(fault("CANCELLED", key, "playback slot is no longer selected"));
+        }
+        let v = self.state.packages.iter()
+            .find(|p| p.id == id && !p.api2 && p.enabled && !p.quarantined && p.current.as_deref() == Some(digest))
+            .and_then(|p| p.versions.iter().find(|v| v.digest == digest))
+            .ok_or_else(|| fault("PERMISSION_DENIED", "activation", "version not active"))?;
+        let m = self.playback_manifest(id, digest)?;
+        super::authority::validate_grants(&m, &v.grants)?;
+        super::coexistence::check_slot(&m, key, &self.state.desired[key]["id"], &v.grants)?;
+        let instance = nonce()?;
+        let record = Instance { id: id.into(), digest: digest.into(), slot };
+        let mut next = self.state.clone();
+        // A remount supersedes only this slot. Late callbacks still carry the old nonce.
+        next.recovery = Self::activity_for(self.instances.values()
+            .filter(|i| i.slot != slot).chain(std::iter::once(&record)));
+        self.save(next)?;
+        checkpoint("playback-open");
+        self.instances.retain(|_, i| i.slot != slot);
+        self.instances.insert(instance.clone(), record);
+        Ok(json!({"instance":instance,"revision":self.state.revision}))
+    }
+
+    pub(super) fn playback_failed(&mut self, revision: u64, instance: &str) -> Result<Value> {
+        self.check(revision)?;
+        let id = self.instances.get(instance)
+            .ok_or_else(|| fault("CANCELLED", "instance", "instance revoked"))?.id.clone();
+        let mut next = self.state.clone();
+        let p = next.packages.iter_mut().find(|p| p.id == id)
+            .ok_or_else(|| fault("INVALID_REFERENCE", "package", "removed"))?;
+        p.failures = p.failures.saturating_add(1);
+        p.quarantined = p.failures >= 3;
+        p.last_error = Some("RUNTIME_FAILED".into());
+        if p.quarantined {
+            self.save_reconfigured(next, &id)?;
+        } else {
+            self.save_without_instance(next, instance)?;
+        }
+        Ok(self.snapshot())
+    }
+
     pub fn healthy(&mut self, revision: u64, instance: &str) -> Result<Value> {
         self.check(revision)?;
         let i = self
@@ -1612,44 +1537,17 @@ impl Repository {
         self.save(next)?;
         Ok(self.snapshot())
     }
-    pub fn asset(&mut self, instance: &str, path: &str) -> Result<Value> {
-        let i = self
-            .instances
-            .get_mut(instance)
-            .ok_or_else(|| fault("CANCELLED", "instance", "revoked"))?;
-        Ok(serde_json::to_value(i.authority.asset("main", &i.token, path)?).unwrap())
+    fn save_without_instance(&mut self, mut next: StoreState, instance: &str) -> Result<()> {
+        next.recovery = Self::activity_for(self.instances.iter()
+            .filter_map(|(key, value)| (key != instance).then_some(value)));
+        self.save(next)?;
+        self.instances.remove(instance);
+        Ok(())
     }
-    pub fn read(
-        &mut self,
-        instance: &str,
-        handle: &str,
-        offset: usize,
-        length: usize,
-    ) -> Result<Value> {
-        use base64::Engine;
-        let i = self
-            .instances
-            .get_mut(instance)
-            .ok_or_else(|| fault("CANCELLED", "instance", "revoked"))?;
-        Ok(json!(base64::engine::general_purpose::STANDARD.encode(
-            i.authority.read("main", &i.token, handle, offset, length)?
-        )))
-    }
-    pub fn release_asset(&mut self, instance: &str, handle: &str) -> Result<Value> {
-        let i = self.instances.get_mut(instance)
-            .ok_or_else(|| fault("CANCELLED", "instance", "revoked"))?;
-        i.authority.release_asset("main", &i.token, handle)?;
-        Ok(Value::Null)
-    }
+
     pub fn close(&mut self, instance: &str) -> Result<()> {
-        if self.instances.remove(instance).is_none() {
-            return Ok(());
-        }
-        if self.instances.is_empty() {
-            let mut next = self.state.clone();
-            next.recovery = None;
-            next.journal = None;
-            self.save(next)?;
+        if self.instances.contains_key(instance) {
+            self.save_without_instance(self.state.clone(), instance)?;
         }
         Ok(())
     }
@@ -1659,11 +1557,12 @@ impl Repository {
             let _ = self.sources.revoke_all();
             let _ = self.audio_runs.stop_package(None);
         }
-        self.instances.clear();
         let mut next = self.state.clone();
         next.recovery = None;
         next.journal = None;
-        self.save(next)
+        self.save(next)?;
+        self.instances.clear();
+        Ok(())
     }
 }
 

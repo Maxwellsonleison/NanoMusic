@@ -93,12 +93,8 @@ if (process.platform !== "darwin") {
   const temp = await mkdtemp(path.join(os.tmpdir(), "nanomusic-p4-native-")),
     packages = path.join(temp, "中文 测试主题 与 空格");
   await mkdir(packages);
-  for (const name of ["skin-minimal", "video-spectrum", "integrated-lyrics"])
-    await cp(
-      path.resolve("tests/extensions/fixtures/frozen-v1", name),
-      path.join(packages, name),
-      { recursive: true },
-    );
+  await cp(path.resolve("examples/themes/coexistence-minimal"),
+    path.join(packages, "coexistence-minimal"), { recursive: true });
   process.env.VITE_THEME_P4_PACKAGE_ROOT = packages;
   const policy = JSON.parse(
     await readFile("scripts/extensions/acceptance-policy.v1.json", "utf8"),

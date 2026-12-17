@@ -11,7 +11,7 @@ import {
 import {
   ThemeSession,
   type ThemeAssetBackend,
-} from "../../src/extensions/runtime/themeSession.ts";
+} from "./fixtures/legacyThemeSession.ts";
 import type {
   InspectedThemePackage,
   ThemeHostSnapshot,

@@ -312,10 +312,8 @@ const release = async (base: Baseline, label: string) => {
     legacyPorts:
       resources.activeLegacyPorts === base.resources.activeLegacyPorts,
     staging: manager.snapshot.runtime?.staging === 0,
-    sessions: resources.activeSessions === 0,
+    playbackLayers: resources.playbackLayers === 0,
     pending: resources.pending === 0,
-    assetBytes: resources.assetBytes === 0,
-    sessionUrls: resources.sessionObjectUrls === 0,
     urls: resources.objectUrls <= base.resources.objectUrls,
     timers: resources.timers <= base.resources.timers,
     intervals: resources.intervals <= base.resources.intervals,

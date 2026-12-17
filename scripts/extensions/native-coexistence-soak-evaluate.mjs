@@ -83,10 +83,8 @@ export function evaluateNativeSoak(data, plan) {
         passed(r.checks, NATIVE_LIFECYCLE_CHECKS) &&
         r.measureEntries === 0 &&
         [
-          "activeSessions",
+          "playbackLayers",
           "pending",
-          "assetBytes",
-          "sessionObjectUrls",
           "objectUrls",
           "detachedPlayingVideos",
           "nonzeroRetiredEffectCanvases",

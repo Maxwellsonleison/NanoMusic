@@ -19,7 +19,6 @@ function usePlaybackSlot(
   const readyRef = useRef(onReady);
   readyRef.current = onReady;
   const [active, setActive] = useState<{ key: string; instance: string; release: () => void }>();
-  const [rotation, setRotation] = useState(0);
   const key = target?.key;
   const opened = active?.key === key ? active : undefined;
   useEffect(() => {
@@ -41,7 +40,7 @@ function usePlaybackSlot(
       const expired = new Promise<void>(resolve => {
         timeout = setTimeout(() => { cancelled = true; resolve(); }, 5000);
       });
-      const opening = manager.beginLegacy(target.packageId, target.digest, false, slot)
+      const opening = manager.openPlayback(target.packageId, target.digest, slot)
         .then(({ instance }) => {
           current = instance;
           if (cancelled) return close();
@@ -53,14 +52,12 @@ function usePlaybackSlot(
         clearTimeout(timeout);
       }
     }).catch(() => undefined);
-    const timer = setTimeout(() => setRotation(v => v + 1), 9 * 60 * 1000);
     return () => {
       cancelled = true;
-      clearTimeout(timer);
       readyRef.current?.(false);
       close();
     };
-  }, [slot, key, rotation]);
+  }, [slot, key]);
   useEffect(() => {
     if (!opened) return;
     const healthy = setTimeout(() => {

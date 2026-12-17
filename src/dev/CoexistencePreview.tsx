@@ -1,14 +1,17 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { PlayerEffectLayer } from "../extensions/host/PlayerEffectLayer";
 import { PlayerLyricsLayer } from "../extensions/host/PlayerLyricsLayer";
 import { lyricAppearance } from "../extensions/manager/playbackSelection";
 import { controlAppearance } from "../lib/playerControls";
-import type { ThemeSession } from "../extensions/runtime/themeSession";
+import type { ThemeSettings, ValidatedThemePackage } from "../extensions/contracts/theme";
 import "../styles.css";
 // Explicit developer preview. The checker/renderer is shared; this fixed preview
 // backdrop is not evidence of the complete product's background compatibility.
-export function CoexistencePreview({ session }: { session: ThemeSession }) {
-  const pkg = session.package.coexistence!;
+export function CoexistencePreview({ pkg, settings, lyricsGranted }: {
+  pkg: NonNullable<ValidatedThemePackage["coexistence"]>;
+  settings: ThemeSettings;
+  lyricsGranted: boolean;
+}) {
   const [skin, setSkin] = useState(
     pkg.manifest.contributions.skins?.[0]?.id ?? "",
   );
@@ -25,20 +28,10 @@ export function CoexistencePreview({ session }: { session: ThemeSession }) {
   });
   const [playing, setPlaying] = useState(true),
     [volume, setVolume] = useState(0.5);
-  useEffect(() => {
-    const close = () => {
-      void session.dispose();
-    };
-    window.addEventListener("pagehide", close);
-    return () => {
-      window.removeEventListener("pagehide", close);
-      close();
-    };
-  }, [session]);
   const controlSkin = enabled.skin ? pkg.skins.get(skin) : undefined;
   const definition = enabled.effect ? pkg.effects.get(effect) : undefined;
   const lyrics =
-    enabled.lyrics && session.has("lyrics.current")
+    enabled.lyrics && lyricsGranted
       ? pkg.lyrics.get(lyric)
       : undefined;
   return (
@@ -60,7 +53,7 @@ export function CoexistencePreview({ session }: { session: ThemeSession }) {
         />
       )}
       {lyrics && (
-        <PlayerLyricsLayer definition={lyricAppearance(lyrics, session.settings)}
+        <PlayerLyricsLayer definition={lyricAppearance(lyrics, settings)}
           lines={[{ index: 0, offset: 0, text: "Host synchronized lyrics" }]} reducedMotion={false} />
       )}
       <section style={{ position: "relative", zIndex: 4, padding: 24 }}>

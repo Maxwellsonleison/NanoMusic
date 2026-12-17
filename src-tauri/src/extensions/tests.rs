@@ -1,4 +1,4 @@
-use super::{authority::ThemeAuthority, package::*};
+use super::{preview::ThemeAuthority, package::*};
 use serde_json::json;
 use std::{
     fs,
@@ -504,26 +504,40 @@ fn approve(r: &mut super::repository::Repository, digest: &str) {
         .collect();
     r.configure(r.state.revision, &p.id, digest, grants, v.settings.clone())
         .unwrap();
-    let trial = r.begin(r.state.revision, &p.id, digest, true).unwrap();
-    r.finish(
-        r.state.revision,
-        trial["instance"].as_str().unwrap(),
-        true,
-        "",
-    )
-    .unwrap();
+    r.activate(r.state.revision, &p.id, digest, v.settings.clone()).unwrap();
 }
+
+fn select_playback(r: &mut super::repository::Repository, id: &str) {
+    r.select(r.state.revision, json!({
+        "schemaVersion":2, "preset":null, "skin":null,
+        "effect":{"kind":"effect","id":"glow","packageId":id},
+        "lyrics":{"kind":"lyrics","id":"fade","packageId":id},
+        "enabled":{"effect":true,"lyrics":true,"skin":true}
+    })).unwrap();
+}
+
+fn activate_saved(r: &mut super::repository::Repository, id: &str, digest: &str) -> Result<serde_json::Value> {
+    let settings = r.state.packages.iter().find(|p| p.id == id).unwrap()
+        .versions.iter().find(|v| v.digest == digest).unwrap().settings.clone();
+    r.activate(r.state.revision, id, digest, settings)
+}
+
 fn changed_example(temp: &Temp, version: &str) -> std::path::PathBuf {
     let dir = temp.0.join(version);
+    if dir.join("manifest.json").exists() { return dir; }
     fs::create_dir(&dir).unwrap();
-    for (name, bytes) in fixture_entries(&example("skin-minimal")) {
+    for (name, bytes) in fixture_entries(&example("coexistence-minimal")) {
         let destination = dir.join(name);
         fs::create_dir_all(destination.parent().unwrap()).unwrap();
         fs::write(destination, bytes).unwrap();
     }
     let p = dir.join("manifest.json");
     let mut m: serde_json::Value = serde_json::from_slice(&fs::read(&p).unwrap()).unwrap();
+    let skin: serde_json::Value = serde_json::from_slice(&fs::read(example("skin-minimal").join("manifest.json")).unwrap()).unwrap();
     m["version"] = json!(version);
+    m["id"] = skin["id"].clone();
+    m["settings"] = skin["settings"].clone();
+    m["capabilities"]["required"] = json!(["settings.own"]);
     fs::write(p, serde_json::to_vec(&m).unwrap()).unwrap();
     dir
 }
@@ -563,9 +577,10 @@ fn staging_is_an_immutable_snapshot_and_never_half_installed() {
 fn local_version_permissions_settings_and_rollback_keep_snapshots() {
     let t = Temp::new();
     let mut r = local_repo(&t);
-    let old = install_local(&mut r, &example("skin-minimal"));
+    let old = install_local(&mut r, &changed_example(&t, "1.0.0"));
     approve(&mut r, &old);
     let id = r.state.packages[0].id.clone();
+    select_playback(&mut r, &id);
     r.configure(
         r.state.revision,
         &id,
@@ -576,17 +591,14 @@ fn local_version_permissions_settings_and_rollback_keep_snapshots() {
     .unwrap();
     let new = install_local(&mut r, &changed_example(&t, "1.0.1"));
     assert_eq!(r.state.packages[0].current.as_deref(), Some(old.as_str()));
-    assert!(r.begin(r.state.revision, &id, &new, true).is_err());
+    assert!(activate_saved(&mut r, &id, &new).is_err());
     approve(&mut r, &new);
+    assert_eq!(r.snapshot()["runtime"]["instances"], 0);
+    assert!(r.state.journal.is_none() && r.state.recovery.is_none());
+    assert!(r.activate(r.state.revision, &id, &old, json!({"accent":"#112233"})).is_err());
+    assert_eq!(r.state.packages[0].current.as_deref(), Some(new.as_str()));
     assert_eq!(r.state.packages[0].previous.as_deref(), Some(old.as_str()));
-    let trial = r.begin(r.state.revision, &id, &old, true).unwrap();
-    r.finish(
-        r.state.revision,
-        trial["instance"].as_str().unwrap(),
-        true,
-        "",
-    )
-    .unwrap();
+    activate_saved(&mut r, &id, &old).unwrap();
     assert_eq!(r.state.packages[0].current.as_deref(), Some(old.as_str()));
     assert_eq!(
         r.state.packages[0]
@@ -603,23 +615,23 @@ fn local_version_permissions_settings_and_rollback_keep_snapshots() {
 fn local_recovery_only_marks_unfinished_activation_and_preserves_desired() {
     let t = Temp::new();
     let mut r = local_repo(&t);
-    let d = install_local(&mut r, &example("skin-minimal"));
+    let d = install_local(&mut r, &changed_example(&t, "1.0.0"));
     approve(&mut r, &d);
     let id = r.state.packages[0].id.clone();
-    r.select(r.state.revision, json!({"saved":"choice"}))
-        .unwrap();
-    let opened = r.begin(r.state.revision, &id, &d, false).unwrap();
+    select_playback(&mut r, &id);
+    let desired = r.state.desired.clone();
+    let opened = r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Effect).unwrap();
     drop(r);
     let mut r = local_repo(&t);
     assert!(r.state.safe_mode);
-    assert_eq!(r.state.desired, json!({"saved":"choice"}));
+    assert_eq!(r.state.desired, desired);
     assert!(!r.state.packages[0].quarantined);
-    assert!(r.begin(r.state.revision, &id, &d, false).is_err());
+    assert!(r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Effect).is_err());
     r.safe(r.state.revision, false).unwrap();
-    let next = r.begin(r.state.revision, &id, &d, false).unwrap();
+    let next = r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Effect).unwrap();
     r.close(next["instance"].as_str().unwrap()).unwrap();
     assert!(r
-        .asset(opened["instance"].as_str().unwrap(), "a.png")
+        .healthy(r.state.revision, opened["instance"].as_str().unwrap())
         .is_err());
     drop(r);
     assert!(!local_repo(&t).state.safe_mode);
@@ -628,22 +640,18 @@ fn local_recovery_only_marks_unfinished_activation_and_preserves_desired() {
 fn local_three_failures_quarantine_until_explicit_retry() {
     let t = Temp::new();
     let mut r = local_repo(&t);
-    let d = install_local(&mut r, &example("skin-minimal"));
+    let d = install_local(&mut r, &changed_example(&t, "1.0.0"));
     approve(&mut r, &d);
     let id = r.state.packages[0].id.clone();
+    select_playback(&mut r, &id);
     for n in 1..=3 {
-        let trial = r.begin(r.state.revision, &id, &d, false).unwrap();
-        r.finish(
-            r.state.revision,
-            trial["instance"].as_str().unwrap(),
-            false,
-            "DECODE_FAILED",
-        )
+        let trial = r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Effect).unwrap();
+        r.playback_failed(r.state.revision, trial["instance"].as_str().unwrap())
         .unwrap();
         assert_eq!(r.state.packages[0].failures, n);
     }
     assert!(r.state.packages[0].quarantined);
-    assert!(r.begin(r.state.revision, &id, &d, false).is_err());
+    assert!(r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Effect).is_err());
     r.toggle(r.state.revision, &id, true).unwrap();
     assert!(!r.state.packages[0].quarantined);
 }
@@ -651,18 +659,19 @@ fn local_three_failures_quarantine_until_explicit_retry() {
 fn local_revocation_invalidates_native_instances_before_next_access() {
     let t = Temp::new();
     let mut r = local_repo(&t);
-    let d = install_local(&mut r, &example("video-spectrum"));
+    let d = install_local(&mut r, &changed_example(&t, "1.0.0"));
     approve(&mut r, &d);
     let id = r.state.packages[0].id.clone();
-    let opened = r.begin(r.state.revision, &id, &d, false).unwrap();
+    select_playback(&mut r, &id);
+    let opened = r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Effect).unwrap();
     let instance = opened["instance"].as_str().unwrap();
-    r.asset(instance, "assets/poster.png").unwrap();
+    r.healthy(r.state.revision, instance).unwrap();
     let settings = r.state.packages[0].versions[0].settings.clone();
     r.configure(r.state.revision, &id, &d, vec![], settings)
         .unwrap();
-    assert!(r.asset(instance, "assets/poster.png").is_err());
+    assert!(r.healthy(r.state.revision, instance).is_err());
     assert_eq!(
-        r.begin(r.state.revision, &id, &d, false).unwrap_err().code,
+        r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Effect).unwrap_err().code,
         "PERMISSION_DENIED"
     );
 }
@@ -685,7 +694,7 @@ fn local_install_storage_failure_rolls_back_files_and_index() {
     let path = t.0.join("repo/state.sqlite");
     let db = rusqlite::Connection::open(path).unwrap();
     db.execute_batch("CREATE TRIGGER inject_failure BEFORE INSERT ON files BEGIN SELECT RAISE(ABORT,'injected disk failure'); END;").unwrap();
-    let stage = r.inspect(&pack_fixture(&t, &example("skin-minimal"))).unwrap();
+    let stage = r.inspect(&pack_fixture(&t, &changed_example(&t, "1.0.0"))).unwrap();
     assert!(r
         .install(r.state.revision, stage["ticket"].as_str().unwrap())
         .is_err());
@@ -699,13 +708,14 @@ fn local_install_storage_failure_rolls_back_files_and_index() {
     assert!(local_repo(&t).state.packages.is_empty());
 }
 #[test]
-fn local_trial_commit_failure_recovers_complete_old_version() {
+fn activation_commit_failure_preserves_live_instance_and_old_version() {
     let t = Temp::new();
     let mut r = local_repo(&t);
-    let old = install_local(&mut r, &example("skin-minimal"));
+    let old = install_local(&mut r, &changed_example(&t, "1.0.0"));
     approve(&mut r, &old);
     let new = install_local(&mut r, &changed_example(&t, "1.0.1"));
     let id = r.state.packages[0].id.clone();
+    select_playback(&mut r, &id);
     let settings = r.state.packages[0]
         .versions
         .iter()
@@ -721,19 +731,14 @@ fn local_trial_commit_failure_recovers_complete_old_version() {
         settings,
     )
     .unwrap();
-    let opened = r.begin(r.state.revision, &id, &new, true).unwrap();
+    let opened = r.open_playback(r.state.revision, &id, &old, super::repository::PlaybackSlot::Effect).unwrap();
     let db = rusqlite::Connection::open(t.0.join("repo/state.sqlite")).unwrap();
     db.execute_batch("CREATE TRIGGER inject_commit BEFORE UPDATE ON state BEGIN SELECT RAISE(ABORT,'injected commit failure'); END;").unwrap();
-    assert!(r
-        .finish(
-            r.state.revision,
-            opened["instance"].as_str().unwrap(),
-            true,
-            ""
-        )
-        .is_err());
+    assert!(activate_saved(&mut r, &id, &new).is_err());
+    assert_eq!(r.snapshot()["runtime"]["instances"], 1);
     assert_eq!(r.state.packages[0].current.as_deref(), Some(old.as_str()));
     db.execute_batch("DROP TRIGGER inject_commit;").unwrap();
+    r.healthy(r.state.revision, opened["instance"].as_str().unwrap()).unwrap();
     drop(r);
     let r = local_repo(&t);
     assert!(r.state.safe_mode);
@@ -780,9 +785,10 @@ fn local_same_version_digest_cannot_be_reused_after_uninstall() {
 fn local_corrupted_installed_bytes_are_rejected_before_instance_open() {
     let t = Temp::new();
     let mut r = local_repo(&t);
-    let d = install_local(&mut r, &example("skin-minimal"));
+    let d = install_local(&mut r, &changed_example(&t, "1.0.0"));
     approve(&mut r, &d);
     let id = r.state.packages[0].id.clone();
+    select_playback(&mut r, &id);
     let db = rusqlite::Connection::open(t.0.join("repo/state.sqlite")).unwrap();
     db.execute(
         "UPDATE files SET body=?1 WHERE path='skin.json'",
@@ -790,7 +796,7 @@ fn local_corrupted_installed_bytes_are_rejected_before_instance_open() {
     )
     .unwrap();
     assert_eq!(
-        r.begin(r.state.revision, &id, &d, false).unwrap_err().code,
+        r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Effect).unwrap_err().code,
         "INVALID_PACKAGE"
     );
     assert!(r.state.recovery.is_none());
@@ -799,10 +805,11 @@ fn local_corrupted_installed_bytes_are_rejected_before_instance_open() {
 fn local_candidate_grants_preserve_current_authority_until_version_commit() {
     let t = Temp::new();
     let mut r = local_repo(&t);
-    let old = install_local(&mut r, &example("skin-minimal"));
+    let old = install_local(&mut r, &changed_example(&t, "1.0.0"));
     approve(&mut r, &old);
     let id = r.state.packages[0].id.clone();
-    let opened = r.begin(r.state.revision, &id, &old, false).unwrap();
+    select_playback(&mut r, &id);
+    let opened = r.open_playback(r.state.revision, &id, &old, super::repository::PlaybackSlot::Effect).unwrap();
     let instance = opened["instance"].as_str().unwrap();
     let generation = r.state.generation;
     let new = install_local(&mut r, &changed_example(&t, "1.0.1"));
@@ -823,14 +830,7 @@ fn local_candidate_grants_preserve_current_authority_until_version_commit() {
     .unwrap();
     assert_eq!(r.state.generation, generation);
     assert_eq!(r.snapshot()["runtime"]["instances"], 1);
-    let trial = r.begin(r.state.revision, &id, &new, true).unwrap();
-    r.finish(
-        r.state.revision,
-        trial["instance"].as_str().unwrap(),
-        true,
-        "",
-    )
-    .unwrap();
+    activate_saved(&mut r, &id, &new).unwrap();
     assert!(r.healthy(r.state.revision, instance).is_err());
     assert!(r.state.generation > generation);
     assert!(r.state.packages[0].versions.iter().all(|v| v.prepared));
@@ -839,18 +839,14 @@ fn local_candidate_grants_preserve_current_authority_until_version_commit() {
 fn local_stable_activation_resets_failures_without_replacing_instance() {
     let t = Temp::new();
     let mut r = local_repo(&t);
-    let d = install_local(&mut r, &example("skin-minimal"));
+    let d = install_local(&mut r, &changed_example(&t, "1.0.0"));
     approve(&mut r, &d);
     let id = r.state.packages[0].id.clone();
-    let opened = r.begin(r.state.revision, &id, &d, false).unwrap();
-    r.finish(
-        r.state.revision,
-        opened["instance"].as_str().unwrap(),
-        false,
-        "TEST_FAILURE",
-    )
+    select_playback(&mut r, &id);
+    let opened = r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Effect).unwrap();
+    r.playback_failed(r.state.revision, opened["instance"].as_str().unwrap())
     .unwrap();
-    let opened = r.begin(r.state.revision, &id, &d, false).unwrap();
+    let opened = r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Effect).unwrap();
     let generation = r.state.generation;
     r.healthy(r.state.revision, opened["instance"].as_str().unwrap())
         .unwrap();
@@ -862,9 +858,10 @@ fn local_stable_activation_resets_failures_without_replacing_instance() {
 fn local_optional_retained_settings_never_restore_permissions() {
     let t = Temp::new();
     let mut r = local_repo(&t);
-    let d = install_local(&mut r, &example("skin-minimal"));
+    let d = install_local(&mut r, &changed_example(&t, "1.0.0"));
     approve(&mut r, &d);
     let id = r.state.packages[0].id.clone();
+    select_playback(&mut r, &id);
     r.configure(
         r.state.revision,
         &id,
@@ -875,13 +872,13 @@ fn local_optional_retained_settings_never_restore_permissions() {
     .unwrap();
     r.remove_with_settings(r.state.revision, &id, true).unwrap();
     assert!(r.state.packages.is_empty());
-    assert_eq!(install_local(&mut r, &example("skin-minimal")), d);
+    assert_eq!(install_local(&mut r, &changed_example(&t, "1.0.0")), d);
     let v = &r.state.packages[0].versions[0];
     assert_eq!(v.settings["accent"], "#abcdef");
     assert!(v.grants.is_empty());
     assert!(!r.state.packages[0].enabled);
     r.remove(r.state.revision, &id).unwrap();
-    install_local(&mut r, &example("skin-minimal"));
+    install_local(&mut r, &changed_example(&t, "1.0.0"));
     assert_eq!(
         r.state.packages[0].versions[0].settings["accent"],
         "#B9A0FF"
@@ -890,12 +887,49 @@ fn local_optional_retained_settings_never_restore_permissions() {
 
 #[test]
 fn coexistence_activation_refuses_legacy_without_losing_installed_versions() {
- let t=Temp::new();let mut r=local_repo(&t);let d=install_local(&mut r,&example("skin-minimal"));approve(&mut r,&d);
- let id=r.state.packages[0].id.clone();let before=serde_json::to_value(&r.state).unwrap();
- assert_eq!(r.begin_coexistent(r.state.revision,&id,&d,false).unwrap_err().code,"INCOMPATIBLE");
- assert_eq!(r.begin_coexistent(r.state.revision,&id,&d,true).unwrap_err().code,"INCOMPATIBLE");
- assert_eq!(before,serde_json::to_value(&r.state).unwrap());
- drop(r);let r=local_repo(&t);assert_eq!(r.state.packages[0].current.as_deref(),Some(d.as_str()));assert!(r.snapshot()["reports"][&d].is_object());
+    let t = Temp::new();
+    let mut r = local_repo(&t);
+    let d = install_local(&mut r, &example("skin-minimal"));
+    let id = r.state.packages[0].id.clone();
+    let before = serde_json::to_value(&r.state).unwrap();
+    assert_eq!(activate_saved(&mut r, &id, &d).unwrap_err().code, "INCOMPATIBLE");
+    assert_eq!(before, serde_json::to_value(&r.state).unwrap());
+    drop(r);
+    let r = local_repo(&t);
+    assert_eq!(r.state.packages[0].candidate.as_deref(), Some(d.as_str()));
+    assert!(r.snapshot()["reports"][&d].is_object());
+}
+
+#[test]
+fn interrupted_legacy_journal_still_enters_safe_mode_and_keeps_selection() {
+    let temp = Temp::new();
+    let mut repo = local_repo(&temp);
+    repo.select(repo.state.revision, json!({"saved":"choice"})).unwrap();
+    drop(repo);
+    let db = rusqlite::Connection::open(temp.0.join("repo/state.sqlite")).unwrap();
+    db.execute_batch("UPDATE state SET body=json_set(body,'$.journal',json_object('phase','trial'));").unwrap();
+    let mut repo = local_repo(&temp);
+    assert!(repo.state.safe_mode);
+    assert!(repo.state.journal.is_none());
+    assert_eq!(repo.state.desired, json!({"saved":"choice"}));
+    repo.safe(repo.state.revision, false).unwrap();
+    drop(repo);
+    assert!(!local_repo(&temp).state.safe_mode);
+}
+
+#[test]
+fn desktop_rejects_legacy_session_and_byte_bridge_requests() {
+    use super::commands::Request;
+    for request in [
+        json!({"op":"begin","revision":0,"id":"dev.test","digest":"old","trial":true}),
+        json!({"op":"finish","revision":0,"instance":"x","success":true,"error":""}),
+        json!({"op":"openPlayback","revision":0,"id":"dev.test","digest":"old"}),
+        json!({"op":"asset","instance":"x","path":"poster.png"}),
+        json!({"op":"read","instance":"x","handle":"h","offset":0,"length":1}),
+        json!({"op":"releaseAsset","instance":"x","handle":"h"}),
+    ] {
+        assert!(serde_json::from_value::<Request>(request).is_err());
+    }
 }
 
 #[test]
@@ -906,7 +940,7 @@ fn playback_slots_survive_other_packages_and_sibling_selection_changes() {
     let digest = install_local(&mut repo, &example("coexistence-minimal"));
     approve(&mut repo, &digest);
     let id = repo.state.packages[0].id.clone();
-    let other = install_local(&mut repo, &example("skin-minimal"));
+    let other = install_local(&mut repo, &changed_example(&temp, "1.0.0"));
     let other_id = repo.state.packages[1].id.clone();
     let mut desired = json!({
         "schemaVersion": 2, "skin": null, "preset": null,
@@ -917,12 +951,14 @@ fn playback_slots_survive_other_packages_and_sibling_selection_changes() {
     repo.select(repo.state.revision, desired.clone()).unwrap();
     let open = |repo: &mut super::repository::Repository, slot: &str| {
         let request: Request = serde_json::from_value(json!({
-            "op":"begin", "revision":repo.state.revision, "id":id,
-            "digest":digest, "trial":false, "slot":slot
+            "op":"openPlayback", "revision":repo.state.revision, "id":id,
+            "digest":digest, "slot":slot
         })).unwrap();
         request.execute(repo)
     };
     let effect = open(&mut repo, "effect").unwrap();
+    assert_eq!(effect.as_object().unwrap().len(), 2);
+    assert!(effect["instance"].is_string() && effect["revision"].is_number());
     let lyrics = open(&mut repo, "lyrics").unwrap();
     let epochs = repo.snapshot()["runtime"]["playbackEpochs"].clone();
     assert!(epochs["effect"].is_number() && epochs["lyrics"].is_number());
@@ -1001,16 +1037,58 @@ fn preset_uses_installed_version_and_rolls_back_as_one_change() {
     assert_eq!(repo.state.desired, selected);
     repo.configure(repo.state.revision, &id, &digest, vec![], json!({})).unwrap();
     let request: Request = serde_json::from_value(json!({
-        "op":"begin", "revision":repo.state.revision, "id":id, "digest":digest, "trial":false, "slot":"lyrics"
+        "op":"openPlayback", "revision":repo.state.revision, "id":id, "digest":digest, "slot":"lyrics"
     })).unwrap();
     assert_eq!(request.execute(&mut repo).unwrap_err().code, "PERMISSION_DENIED");
 }
 
 #[test]
+fn playback_remount_rejects_late_callbacks_and_keeps_sibling_after_failed_writes() {
+    use super::repository::PlaybackSlot::{Effect, Lyrics};
+    let t = Temp::new();
+    let mut r = local_repo(&t);
+    let d = install_local(&mut r, &example("coexistence-minimal"));
+    approve(&mut r, &d);
+    let id = r.state.packages[0].id.clone();
+    select_playback(&mut r, &id);
+    let first = r.open_playback(r.state.revision, &id, &d, Effect).unwrap();
+    let old = first["instance"].as_str().unwrap();
+    let sibling = r.open_playback(r.state.revision, &id, &d, Lyrics).unwrap();
+    let revision = r.state.revision;
+    let db = rusqlite::Connection::open(t.0.join("repo/state.sqlite")).unwrap();
+    db.execute_batch("CREATE TRIGGER reject_write BEFORE UPDATE ON state
+        BEGIN SELECT RAISE(ABORT,'injected commit failure'); END;").unwrap();
+    assert!(r.open_playback(revision, &id, &d, Effect).is_err());
+    assert!(r.toggle(revision, &id, false).is_err());
+    assert!(r.safe(revision, true).is_err());
+    assert!(r.remove(revision, &id).is_err());
+    assert!(r.close(old).is_err());
+    assert_eq!(r.state.revision, revision);
+    db.execute_batch("DROP TRIGGER reject_write").unwrap();
+    r.healthy(revision, old).unwrap();
+
+    let latest = r.open_playback(r.state.revision, &id, &d, Effect).unwrap();
+    let revision = r.state.revision;
+    r.close(old).unwrap();
+    assert_eq!(r.playback_failed(revision, old).unwrap_err().code, "CANCELLED");
+    assert_eq!(r.healthy(revision, old).unwrap_err().code, "CANCELLED");
+    assert_eq!(r.state.packages[0].failures, 0);
+    assert_eq!(r.state.recovery.as_ref().unwrap()["instances"].as_array().unwrap().len(), 2);
+    r.close(latest["instance"].as_str().unwrap()).unwrap();
+    let lyrics = sibling["instance"].as_str().unwrap();
+    r.healthy(r.state.revision, lyrics).unwrap();
+    r.close(lyrics).unwrap();
+    assert!(r.state.recovery.is_none());
+}
+
+#[test]
 fn coexistence_runtime_fault_releases_only_failed_instance_until_quarantine() {
  let t=Temp::new();let mut r=local_repo(&t);let d=install_local(&mut r,&example("coexistence-minimal"));approve(&mut r,&d);let id=r.state.packages[0].id.clone();
- let a=r.begin_coexistent(r.state.revision,&id,&d,false).unwrap();let _b=r.begin_coexistent(r.state.revision,&id,&d,false).unwrap();let generation=r.state.generation;
- r.finish(r.state.revision,a["instance"].as_str().unwrap(),false,"RUNTIME_FAILED").unwrap();
+ select_playback(&mut r, &id);
+ let a = r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Effect).unwrap();
+ let _b = r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Lyrics).unwrap();
+ let generation = r.state.generation;
+ r.playback_failed(r.state.revision, a["instance"].as_str().unwrap()).unwrap();
  assert_eq!(r.snapshot()["runtime"]["instances"],1);assert_eq!(r.state.generation,generation);assert_eq!(r.state.packages[0].failures,1);assert!(!r.state.packages[0].quarantined);
 }
 
@@ -1285,8 +1363,10 @@ fn static_plugin_install_select_disable_reopen_and_remove() {
     let legacy_digest = install_local(&mut repo, &example("coexistence-minimal"));
     approve(&mut repo, &legacy_digest);
     let legacy_id = repo.state.packages[0].id.clone();
+    select_playback(&mut repo, &legacy_id);
+    let prior_selection = repo.state.desired.clone();
     let legacy = repo
-        .begin_coexistent(repo.state.revision, &legacy_id, &legacy_digest, false)
+        .open_playback(repo.state.revision, &legacy_id, &legacy_digest, super::repository::PlaybackSlot::Effect)
         .unwrap();
     let stage = repo.inspect(&path).unwrap();
     let digest = stage["report"]["digest"].as_str().unwrap();
@@ -1302,7 +1382,7 @@ fn static_plugin_install_select_disable_reopen_and_remove() {
             .unwrap()
             .enabled
     );
-    assert_eq!(repo.state.desired, serde_json::Value::Null);
+    assert_eq!(repo.state.desired, prior_selection);
     assert!(repo
         .interface_image(id, digest, None)
         .unwrap()
@@ -1314,12 +1394,12 @@ fn static_plugin_install_select_disable_reopen_and_remove() {
     repo.toggle(repo.state.revision, id, true).unwrap();
     let selection = json!({
         "schemaVersion": 2, "skin": {"packageId": id, "id": "harbor", "kind": "skin"},
-        "effect": null, "lyrics": null, "enabled": {"skin": true, "effect": true, "lyrics": true}, "preset": null
+        "effect": prior_selection["effect"], "lyrics": prior_selection["lyrics"], "enabled": {"skin": true, "effect": true, "lyrics": true}, "preset": null
     });
     repo.select(repo.state.revision, selection.clone()).unwrap();
     assert!(repo.interface_image(id, digest, Some("harbor")).is_ok());
     assert!(repo
-        .begin_coexistent(repo.state.revision, id, digest, true)
+        .activate(repo.state.revision, id, digest, json!({}))
         .is_err());
     assert!(repo.remove(repo.state.revision, id).is_err());
     assert_eq!(repo.state.generation, generation);

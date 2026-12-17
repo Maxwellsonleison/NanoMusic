@@ -93,13 +93,12 @@ export function evaluateAcceptance(native, policy, processSamples = []) {
       (s) =>
         [
           "nativeInstances",
-          "themeSessions",
-          "themeObjectUrls",
-          "themePendingReads",
-          "themeAssetBytes",
+          ...("playbackLayers" in s ? ["playbackLayers"] :
+            ["themeSessions", "themeObjectUrls", "themePendingReads", "themeAssetBytes"]),
           "videosWithSource",
           "detachedPlayingVideos",
         ].every((k) => s[k] === 0) &&
+        (!("playbackLayers" in s) || s.objectUrls <= warm.objectUrls) &&
         s.timers <= warm.timers + policy.resources.timerGrowthAfterWarmup &&
         s.raf <= warm.raf + policy.resources.rafGrowthAfterWarmup &&
         s.subscriptions <= warm.subscriptions,

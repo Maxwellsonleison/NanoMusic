@@ -25,7 +25,7 @@ const importPackage=async(input,grants,settings,approve)=>{
  await request("install",{ticket:inspected.ticket});
  const m=JSON.parse(inspected.report.files.find(f=>f.path==="manifest.json").text);
  if(grants)await request("configure",{id:m.id,digest:inspected.report.digest,grants,settings});
- if(approve){const opened=await request("begin",{id:m.id,digest:inspected.report.digest,trial:true});await request("finish",{instance:opened.instance,success:true,error:""});}
+ if(approve) await request("activate",{id:m.id,digest:inspected.report.digest,settings});
  return {id:m.id,digest:inspected.report.digest};
 };
 try{

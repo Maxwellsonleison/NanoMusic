@@ -246,8 +246,8 @@ function EditableVersion({
               ? "Previous snapshot"
               : "上一版本快照"
             : en
-              ? "Pending authorization / trial"
-              : "待授权 / 试运行"}
+              ? "Pending approval"
+              : "待批准"}
       </h4>
       <p>
         {en ? "Author (self reported)" : "作者（自述）"}：
@@ -339,11 +339,11 @@ function EditableVersion({
         >
           {entry.previous === version.digest
             ? en
-              ? "Trial & roll back"
-              : "试运行并回退"
+              ? "Validate & roll back"
+              : "校验并回退"
             : en
-              ? "Trial & approve version"
-              : "试运行并批准版本"}
+              ? "Validate & approve version"
+              : "校验并批准版本"}
         </button>
       )}
     </section>

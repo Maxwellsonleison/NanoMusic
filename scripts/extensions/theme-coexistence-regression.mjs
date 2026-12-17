@@ -64,9 +64,9 @@ const rpc = (request) =>
       reject(Error("native RPC timeout"));
     }, 15000);
     pending.set(id, { resolve(result) {
-      if (request.op === "begin" && !request.trial) {
+      if (request.op === "openPlayback") {
         playbackInstances.set(result.instance, request.slot);
-        playbackCalls.push(`begin:${request.slot}`);
+        playbackCalls.push(`open:${request.slot}`);
       }
       resolve(result);
     }, reject, timer });
@@ -418,7 +418,7 @@ try {
       // React StrictMode may mount the new lyrics host twice. The live effect must never move.
       const changes = playbackCalls.slice(index);
       assert.equal(changes[0], "close:lyrics");
-      assert.ok(changes.includes("begin:lyrics"));
+      assert.ok(changes.includes("open:lyrics"));
       assert.ok(changes.every(call => call.endsWith(":lyrics")));
       assert.deepEqual([...playbackInstances.values()].sort(), ["effect", "lyrics"]);
       await unchanged("sibling-slot-lifecycle");
@@ -705,11 +705,11 @@ try {
   // presenter must remain visible until the new instance takes ownership.
   const delayLyrics = grants => page.evaluate(async (grants) => {
     const m = window.__coexistenceExternal.manager;
-    const begin = m.beginLegacy;
-    m.beginLegacy = async function (...args) {
-      const opened = await begin.apply(this, args);
-      if (args[3] === "lyrics") {
-        m.beginLegacy = begin;
+    const openPlayback = m.openPlayback;
+    m.openPlayback = async function (...args) {
+      const opened = await openPlayback.apply(this, args);
+      if (args[2] === "lyrics") {
+        m.openPlayback = openPlayback;
         await new Promise(resolve => { window.__resumeLyrics = resolve; });
       }
       return opened;

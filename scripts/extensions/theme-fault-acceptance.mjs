@@ -8,8 +8,8 @@ import {
   RepositoryClient,
   install,
   approve,
+  activate,
   grant,
-  sleep,
 } from "./acceptance-support.mjs";
 const option = (name) => process.argv[process.argv.indexOf(name) + 1],
   output = option("--output");
@@ -101,9 +101,8 @@ try {
   try {
     const legacy = await install(client, path.resolve("tests/extensions/fixtures/frozen-v1/video-spectrum"));
     await grant(client, "dev.nanomusic.examples.video-spectrum", legacy);
-    await assert.rejects(client.command("begin", {
-      id: "dev.nanomusic.examples.video-spectrum", digest: legacy, trial: true,
-    }), (error) => error.code === "INCOMPATIBLE");
+    await assert.rejects(activate(client, "dev.nanomusic.examples.video-spectrum", legacy),
+      error => error.code === "INCOMPATIBLE");
     results.push({ name: "frozen-format-1-remains-inspection-only", passed: true, code: "INCOMPATIBLE" });
 
     // Authority checks need activatable format-2 packages. Retain the frozen
@@ -119,104 +118,37 @@ try {
       b = await install(client, two);
     await approve(client, "dev.nanomusic.examples.coexistence-minimal", a);
     await approve(client, "dev.nanomusic.p4.other", b);
-    const x = await client.command("begin", {
-        id: "dev.nanomusic.examples.coexistence-minimal",
-        digest: a,
-        trial: false,
-      }),
-      y = await client.command("begin", {
-        id: "dev.nanomusic.p4.other",
-        digest: b,
-        trial: false,
-      });
-    const own = await client.request({
-      op: "asset",
-      instance: x.instance,
-      path: "assets/poster.png",
-    });
-    assert.ok(
-      await client.request({
-        op: "read",
-        instance: x.instance,
-        handle: own.handle,
-        offset: 0,
-        length: 1,
-      }),
-    );
-    for (const [name, request, code] of [
-      [
-        "cross-package-handle",
-        {
-          op: "read",
-          instance: y.instance,
-          handle: own.handle,
-          offset: 0,
-          length: 1,
-        },
-        "PERMISSION_DENIED",
-      ],
-      [
-        "forged-instance",
-        { op: "asset", instance: "0".repeat(64), path: "assets/poster.png" },
-        "CANCELLED",
-      ],
-      [
-        "oversized-read",
-        {
-          op: "read",
-          instance: x.instance,
-          handle: own.handle,
-          offset: 0,
-          length: 1048577,
-        },
-        "RESOURCE_LIMIT",
-      ],
-      [
-        "arbitrary-command",
-        { op: "invoke", cmd: "list_library" },
-        "INVALID_PACKAGE",
-      ],
-      [
-        "forged-authority-fields",
-        {
-          op: "asset",
-          instance: x.instance,
-          path: "assets/poster.png",
-          packageId: "other",
-        },
-        "INVALID_PACKAGE",
-      ],
+    const id = "dev.nanomusic.examples.coexistence-minimal";
+    const other = "dev.nanomusic.p4.other";
+    await client.command("select", { desired: {
+      schemaVersion: 2, skin: null, preset: null,
+      effect: { packageId: id, kind: "effect", id: "glow" },
+      lyrics: { packageId: other, kind: "lyrics", id: "fade" },
+      enabled: { skin: true, lyrics: true, effect: true },
+    } });
+    const x = await client.command("openPlayback", { id, digest: a, slot: "effect" });
+    const y = await client.command("openPlayback", { id: other, digest: b, slot: "lyrics" });
+    assert.deepEqual(Object.keys(x).sort(), ["instance", "revision"]);
+    for (const request of [
+      { op: "asset", instance: x.instance, path: "assets/poster.png" },
+      { op: "read", instance: y.instance, handle: "foreign", offset: 0, length: 1 },
+      { op: "releaseAsset", instance: x.instance, handle: "foreign" },
+      { op: "begin", revision: client.state.revision, id, digest: a, trial: true },
+      { op: "finish", revision: client.state.revision, instance: x.instance, success: true, error: "" },
     ]) {
-      await assert.rejects(client.request(request), (e) => e.code === code);
-      results.push({ name, passed: true, code });
+      await assert.rejects(client.request(request), e => e.code === "INVALID_PACKAGE");
+      results.push({ name: "removed-desktop-command-" + request.op, passed: true });
     }
-    const burst = await Promise.allSettled(
-      Array.from({ length: 300 }, () =>
-        client.request({
-          op: "asset",
-          instance: x.instance,
-          path: "assets/poster.png",
-        }),
-      ),
-    );
-    assert.ok(
-      burst.some(
-        (r) => r.status === "rejected" && r.reason.code === "RESOURCE_LIMIT",
-      ),
-    );
-    results.push({ name: "native-authority-rate-limit", passed: true });
-    await client.request({ op: "close", instance: x.instance });
-    await assert.rejects(
-      client.request({
-        op: "read",
-        instance: x.instance,
-        handle: own.handle,
-        offset: 0,
-        length: 1,
-      }),
-      (e) => e.code === "CANCELLED",
-    );
-    results.push({ name: "revoked-handle", passed: true });
+    await assert.rejects(client.command("openPlayback", { id, digest: a, slot: "lyrics" }),
+      e => e.code === "CANCELLED");
+    await client.command("playbackFailed", { instance: x.instance });
+    await assert.rejects(client.command("healthy", {instance: x.instance}), e => e.code === "CANCELLED");
+    await client.command("healthy", { instance: y.instance });
+    const final = await client.request({ op: "close", instance: y.instance });
+    assert.equal(final.runtime.instances, 0);
+    assert.equal(final.state.packages.find(p => p.id === id).failures, 1);
+    assert.equal(final.state.packages.find(p => p.id === other).failures, 0);
+    results.push({ name: "revoked-instance-and-sibling-isolation", passed: true });
   } finally {
     await client.close();
   }
@@ -238,7 +170,7 @@ try {
       {
         platform: process.platform,
         scope:
-          "actual native inspector + shared JS validator + native Repository/authority; native decoder fault covered separately",
+          "native inspector, JS validation, removed desktop commands and playback isolation",
         results,
       },
       null,

@@ -44,6 +44,7 @@ function request(value) {
 }
 start();
 const key = crypto.randomUUID();
+const operations = [];
 const server = createServer(async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "http://127.0.0.1:1460");
   res.setHeader("Access-Control-Allow-Headers", "content-type");
@@ -61,7 +62,9 @@ const server = createServer(async (req, res) => {
       body += chunk;
       if (body.length > 65536) throw Error("limit");
     }
-    const result = await request(JSON.parse(body));
+    const message = JSON.parse(body);
+    operations.push(message.op);
+    const result = await request(message);
     res.setHeader("Content-Type", "application/json");
     res.end(JSON.stringify({ result }));
   } catch (error) {
@@ -107,8 +110,12 @@ try {
   await page.addInitScript(
     ({ key, source }) => {
       window.__source = source;
+      window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
       window.__TAURI_INTERNALS__ = {
+        transformCallback: () => 1,
         invoke: async (cmd, args) => {
+          if (cmd === "plugin:event|listen") return 1;
+          if (cmd === "plugin:event|unlisten") return;
           if (cmd === "plugin:dialog|open") return window.__source;
           const value = await fetch("http://127.0.0.1:1461/" + key, {
             method: "POST",
@@ -120,310 +127,89 @@ try {
         },
       };
     },
-    { key, source: path.resolve("examples/themes/video-spectrum") },
+    { key, source: path.resolve("examples/themes/coexistence-minimal") },
   );
   await page.goto(
     "http://127.0.0.1:1460/scripts/extensions/theme-manager.html",
   );
-  await page.waitForFunction(
-    () => window.__themeManagerTest?.manager.snapshot.state.desired,
-  );
-  // Exercise production UI's inspect/confirmation/permissions/trial pipeline.
-  await page.getByRole("button", { name: "导入主题目录", exact: true }).click();
-  await page.getByRole("button", { name: "确认本地导入", exact: true }).click();
-  await page.waitForFunction(
-    () =>
-      window.__themeManagerTest.manager.snapshot.state.packages.length === 1,
-  );
-  assert.equal(
-    await page.evaluate(
-      () =>
-        window.__themeManagerTest.manager.snapshot.state.packages[0].current,
-    ),
-    null,
-  );
-  const checkboxes = page.locator(
-    ".theme-version fieldset input[type=checkbox]",
-  );
-  for (let i = 0; i < (await checkboxes.count()); i++)
-    if (!(await checkboxes.nth(i).isDisabled()))
-      await checkboxes.nth(i).check();
-  await page
-    .getByRole("button", { name: "保存授权与参数", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "试运行并批准版本", exact: true })
-    .click();
-  await page.waitForFunction(
-    () => window.__themeManagerTest.manager.snapshot.state.packages[0].current,
-  );
-  await page
-    .locator(".theme-manager section > label")
-    .filter({ hasText: "视觉" })
-    .locator("select")
-    .selectOption({ index: 1 });
-  await page.getByRole("button", { name: "关闭", exact: true }).click();
-  await page.waitForFunction(
-    () => document.querySelector("[data-node=video] video")?.readyState >= 2,
-  );
-  assert.equal(await page.locator("[data-core-visible=false]").count(), 1);
-  await page.screenshot({ path: path.join(output, "installed-video.png") });
-  results.push(
-    "local UI import → grants → trial → select → native assets → decoded video",
-  );
-  // Revocation immediately falls back while preserving the saved reference.
-  await page.evaluate(async () => {
-    const m = window.__themeManagerTest.manager,
-      p = m.snapshot.state.packages[0],
-      v = p.versions.find((v) => v.digest === p.current);
-    await m.configure(p.id, v.digest, [], v.settings);
-  });
+  page.setDefaultTimeout(8000);
+  await page.waitForFunction(() => window.__themeManagerTest?.manager.pluginStoreStatus === "ready");
+  const button = name => page.getByRole("button", { name, exact: true });
+  const layers = async (visible) => {
+    for (const selector of ["[data-plugin-effect]", "[data-plugin-lyrics]", "[data-theme-skin]"])
+      await page.locator(selector).waitFor({ state: visible ? "attached" : "detached" });
+    assert.equal(await page.locator("[data-core-visible=true]").count(), 1);
+    await page.evaluate(() => window.__themeManagerTest.manager.run(async () => undefined));
+    assert.equal((await request({ op: "snapshot" })).runtime.instances, visible ? 2 : 0);
+  };
+  await button("导入扩展目录").click();
+  await button("确认本地导入").click();
+  await page.waitForFunction(() => window.__themeManagerTest.manager.snapshot.state.packages.length === 1);
+  assert.equal((await request({ op: "snapshot" })).state.packages[0].current, null);
+  const grants = page.locator(".plugin-card-details fieldset input[type=checkbox]");
+  assert.equal(await grants.count(), 2);
+  for (const input of await grants.all()) await input.check();
+  await button("保存授权与参数").click();
   await page.waitForFunction(() =>
-    document.querySelector("[data-core-visible=true]"),
-  );
-  assert.match(
-    await page.evaluate(
-      () =>
-        window.__themeManagerTest.manager.snapshot.state.desired.visual
-          .packageId,
-    ),
-    /video-spectrum/,
-  );
-  results.push("revocation retains desired choice and removes running visual");
-  // Re-authorize, then install a manual update. Approval is separate; rollback restores old snapshot.
+    window.__themeManagerTest.manager.snapshot.state.packages[0].versions[0].grants.length === 2);
+  await button("校验并批准版本").click();
+  await page.waitForFunction(() => window.__themeManagerTest.manager.snapshot.state.packages[0].current);
+  await layers(false);
+  assert.equal(operations.filter(op => op === "activate").length, 1);
+  assert.ok(!operations.includes("openPlayback"));
+  results.push("import, permissions and activation without playback");
+  await button("关闭").click();
   await page.evaluate(async () => {
-    const m = window.__themeManagerTest.manager,
-      p = m.snapshot.state.packages[0],
-      v = p.versions.find((v) => v.digest === p.current),
-      pkg = m.package(v.digest);
-    await m.configure(
-      p.id,
-      v.digest,
-      [
-        ...pkg.manifest.capabilities.required,
-        ...pkg.manifest.capabilities.optional,
-      ],
-      v.settings,
-    );
+    const m = window.__themeManagerTest.manager;
+    const { id, current } = m.snapshot.state.packages[0];
+    await m.applyPreset(id, current, "default");
   });
-  await page.waitForFunction(
-    () => document.querySelector("[data-node=video] video")?.readyState >= 2,
-  );
+  await layers(true);
+  const initial = (await request({ op: "snapshot" })).state;
+  results.push("preset opens two host layers over the original background");
+
   const update = path.join(root, "update");
-  await cp("examples/themes/video-spectrum", update, { recursive: true });
-  const manifest = JSON.parse(
-    await readFile(path.join(update, "manifest.json"), "utf8"),
-  );
-  manifest.version = "1.1.0";
-  await writeFile(path.join(update, "manifest.json"), JSON.stringify(manifest));
-  await page.evaluate(async (update) => {
-    const m = window.__themeManagerTest.manager,
-      s = await m.inspect(update);
-    await m.install(s.ticket);
+  await cp("examples/themes/coexistence-minimal", update, { recursive: true });
+  const manifest = path.join(update, "manifest.json");
+  const updated = JSON.parse(await readFile(manifest, "utf8"));
+  updated.version = "2.0.1";
+  await writeFile(manifest, JSON.stringify(updated));
+  await page.evaluate(async source => {
+    const m = window.__themeManagerTest.manager;
+    const staged = await m.inspect(source);
+    await m.install(staged.ticket);
+    await m.configure(staged.package.manifest.id, staged.package.digest,
+      ["lyrics.current", "media.current"], staged.package.defaults);
+    await m.activate(staged.package.manifest.id, staged.package.digest);
   }, update);
-  const old = await page.evaluate(
-    () => window.__themeManagerTest.manager.snapshot.state.packages[0].current,
-  );
-  await page.evaluate(async () => {
-    const m = window.__themeManagerTest.manager,
-      p = m.snapshot.state.packages[0],
-      v = p.versions.find((v) => v.digest === p.candidate),
-      pkg = m.package(v.digest);
-    await m.configure(
-      p.id,
-      v.digest,
-      [
-        ...pkg.manifest.capabilities.required,
-        ...pkg.manifest.capabilities.optional,
-      ],
-      v.settings,
-    );
-    await m.activate(p.id, v.digest);
-  });
-  assert.notEqual(
-    await page.evaluate(
-      () =>
-        window.__themeManagerTest.manager.snapshot.state.packages[0].current,
-    ),
-    old,
-  );
-  await page.evaluate(async () => {
-    const m = window.__themeManagerTest.manager,
-      p = m.snapshot.state.packages[0];
-    await m.activate(p.id, p.previous);
-  });
-  assert.equal(
-    await page.evaluate(
-      () =>
-        window.__themeManagerTest.manager.snapshot.state.packages[0].current,
-    ),
-    old,
-  );
-  results.push(
-    "manual update and successful trial commit; previous version rollback",
-  );
-  // Approved skin-only packages apply their preset atomically, through production UI.
-  await page.evaluate(async (source) => {
-    const m = window.__themeManagerTest.manager,
-      s = await m.inspect(source);
-    await m.install(s.ticket);
-    await m.configure(
-      s.package.manifest.id,
-      s.package.digest,
-      [...s.package.manifest.capabilities.required],
-      s.package.defaults,
-    );
-    await m.activate(s.package.manifest.id, s.package.digest);
-  }, path.resolve("examples/themes/skin-minimal"));
-  await page.getByRole("button", { name: "Manage", exact: true }).click();
-  await page
-    .getByRole("button", { name: "默认 · 最小皮肤", exact: true })
-    .click();
-  await page.waitForFunction(() =>
-    document.querySelector("[data-theme-skin=active]"),
-  );
-  await page.screenshot({ path: path.join(output, "theme-manager.png") });
-  await page.getByRole("button", { name: "关闭", exact: true }).click();
-  results.push("skin-only approval, atomic preset and scoped skin tokens");
-  // A process killed with a live theme is recovered before loading any package.
-  await page.waitForFunction(
-    () => window.__themeManagerTest.manager.snapshot.state.recovery,
-  );
-  const exited = new Promise((resolve) => native.once("exit", resolve));
-  native.kill("SIGKILL");
-  await exited;
-  start();
-  await page.evaluate(() =>
-    window.__themeManagerTest.manager.mutate("snapshot"),
-  );
-  await page.waitForFunction(
-    () => window.__themeManagerTest.manager.snapshot.state.safeMode,
-  );
-  assert.ok(
-    await page.evaluate(
-      () => window.__themeManagerTest.manager.snapshot.state.desired.skin,
-    ),
-  );
-  results.push(
-    "SIGKILL during active skin → safe startup, desired selection retained",
-  );
-  await page.evaluate(async () => {
-    const m = window.__themeManagerTest.manager;
-    await m.mutate("safe", { enabled: false });
-  });
-  // Repeated selection changes must release all authorities and retain no object URLs.
-  await page.evaluate(async () => {
-    const { manager: m, coreVisual } = window.__themeManagerTest;
-    const video = m.snapshot.state.packages.find((p) =>
-      p.id.endsWith("video-spectrum"),
-    );
-    for (let i = 0; i < 100; i++) {
-      await m.select({
-        ...m.snapshot.state.desired,
-        visual:
-          i % 2
-            ? coreVisual()
-            : {
-                packageId: video.id,
-                kind: "visual",
-                id: m.package(video.current).manifest.contributions.visuals[0]
-                  .id,
-              },
-        skin: null,
-        preset: null,
-      });
-      await new Promise((r) => setTimeout(r, 10));
-    }
-    await m.select({
-      ...m.snapshot.state.desired,
-      visual: coreVisual(),
-      skin: null,
-    });
-  });
-  await page.waitForFunction(
-    () => window.__themeManagerTest.manager.snapshot.runtime?.instances === 0,
-  );
-  results.push(
-    "100 selections release native authorities and clear activation recovery on core",
-  );
-  // Real IndexedDB transaction migration with fresh keys, not a simulated IDB adapter.
-  const migrationCases = [
-    { theme: "ocean", mode: null, id: "ocean", automatic: false },
-    { theme: "earth", mode: "auto", id: "earth", automatic: true },
-    { theme: "ocean", mode: "rain", id: "rain", automatic: false },
-    {
-      theme: "wave",
-      mode: "external:missing-source",
-      id: "missing-source",
-      automatic: false,
-    },
-    { theme: { bad: true }, mode: 42, id: "spatial", automatic: false },
-  ];
-  for (const fixture of migrationCases) {
-    const value = await page.evaluate(async (fixture) => {
-      const t = window.__themeManagerTest;
-      await new Promise((resolve, reject) => {
-        const request = indexedDB.open("nanomusic", 1);
-        request.onsuccess = () => {
-          const db = request.result,
-            tx = db.transaction("preferences", "readwrite"),
-            store = tx.objectStore("preferences");
-          store.delete("themeSelection.v1");
-          store.delete("themeSelection.migration");
-          store.put(fixture.theme, "theme");
-          store.put(fixture.mode, "visualMode");
-          tx.oncomplete = () => {
-            db.close();
-            resolve();
-          };
-          tx.onerror = reject;
-        };
-      });
-      const a = await t.preferences.migrateThemeSelection(),
-        b = await t.preferences.migrateThemeSelection();
-      return {
-        a,
-        b,
-        theme: await t.preferences.readPreference("theme"),
-        mode: await t.preferences.readPreference("visualMode"),
-        marker: await t.preferences.readPreference("themeSelection.migration"),
-      };
-    }, fixture);
-    assert.equal(value.a.visual.id, fixture.id);
-    assert.equal(value.a.automatic, fixture.automatic);
-    assert.deepEqual(value.a, value.b);
-    assert.deepEqual(value.theme, fixture.theme);
-    assert.deepEqual(value.mode, fixture.mode);
-    assert.equal(value.marker.version, 1);
-  }
-  results.push(
-    "5 fresh IndexedDB migration cases: fixed, auto, missing external, damaged types; idempotent transaction and old keys retained",
-  );
-  await page.evaluate(async () => {
-    const m = window.__themeManagerTest.manager;
-    await m.mutate("safe", { enabled: true });
-  });
-  await page.waitForFunction(() =>
-    document.querySelector("[data-core-visible=true]"),
-  );
-  results.push("safe mode preserves selection and restores core");
-  await page.evaluate(async () => {
-    const m = window.__themeManagerTest.manager;
-    for (const p of [...m.snapshot.state.packages])
-      await m.mutate("remove", { id: p.id });
-  });
-  assert.equal(
-    await page.evaluate(
-      () => window.__themeManagerTest.manager.snapshot.state.packages.length,
-    ),
-    0,
-  );
-  results.push("uninstall removes managed copy; source remains available");
-  assert.ok(
-    (
-      await readFile("examples/themes/video-spectrum/manifest.json", "utf8")
-    ).includes("1.0.0"),
-  );
+  await layers(true);
+  const original = initial.packages[0].current;
+  assert.notEqual((await request({ op: "snapshot" })).state.packages[0].current, original);
+  await button("Manage").click();
+  await page.locator(".plugin-card-details summary").click();
+  await button("校验并回退").click();
+  await page.waitForFunction(digest =>
+    window.__themeManagerTest.manager.snapshot.state.packages[0].current === digest, original);
+  await layers(true);
+  results.push("upgrade and UI rollback preserve playback");
+  await button("进入安全模式").click();
+  await layers(false);
+  assert.deepEqual((await request({ op: "snapshot" })).state.desired, initial.desired);
+  await button("退出安全模式").click();
+  await layers(true);
+  await button("停用").click();
+  await layers(false);
+  await button("启用").click();
+  await layers(true);
+  results.push("safe mode and disable restore the original selection");
+  if (!await page.locator(".plugin-card-details[open]").count())
+    await page.locator(".plugin-card-details summary").click();
+  await button("卸载扩展").click();
+  await layers(false);
+  assert.equal((await request({ op: "snapshot" })).state.packages.length, 0);
+  assert.deepEqual(operations.filter(op =>
+    ["begin", "finish", "asset", "read", "releaseAsset"].includes(op)), []);
+  results.push("uninstall releases both slots without legacy commands");
   assert.deepEqual(errors, []);
   await writeFile(
     path.join(output, "results.json"),
@@ -439,6 +225,9 @@ try {
     ),
   );
   console.log(JSON.stringify({ passed: results.length, output }));
+} catch (error) {
+  console.error(operations, await page?.locator("body").innerText({ timeout: 1000 }).catch(() => logs));
+  throw error;
 } finally {
   await browser.close();
   vite.kill();

@@ -147,7 +147,7 @@ try {
                 }
                 const message = JSON.parse(body);
                 if (
-                  !["activate", "asset", "read", "settings", "revoke"].includes(
+                  !["activate", "revoke"].includes(
                     message.op,
                   ) ||
                   Object.hasOwn(message, "token") ||
@@ -175,14 +175,9 @@ try {
                     owned = instances.get(instance);
                   if (!owned || owned.expires <= Date.now())
                     throw Error("Unknown or expired instance");
-                  result = await client.request({
-                    ...message,
-                    session: owned.session,
-                  });
-                  if (message.op === "revoke") {
-                    instances.delete(instance);
-                    revocations++;
-                  }
+                  result = await client.request({ op: "revoke", session: owned.session });
+                  instances.delete(instance);
+                  revocations++;
                 }
                 res.setHeader("Content-Type", "application/json");
                 res.end(JSON.stringify({ result }));

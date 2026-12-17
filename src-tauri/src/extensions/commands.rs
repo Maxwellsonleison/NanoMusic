@@ -199,35 +199,24 @@ pub enum Request {
         revision: u64,
         enabled: bool,
     },
-    Begin {
+    Activate {
         revision: u64,
         id: String,
         digest: String,
-        trial: bool,
-        slot: Option<super::repository::PlaybackSlot>,
+        settings: Value,
     },
-    Finish {
+    OpenPlayback {
+        revision: u64,
+        id: String,
+        digest: String,
+        slot: super::repository::PlaybackSlot,
+    },
+    PlaybackFailed {
         revision: u64,
         instance: String,
-        success: bool,
-        error: String,
-    },
-    Asset {
-        instance: String,
-        path: String,
-    },
-    Read {
-        instance: String,
-        handle: String,
-        offset: usize,
-        length: usize,
     },
     Close {
         instance: String,
-    },
-    ReleaseAsset {
-        instance: String,
-        handle: String,
     },
 }
 #[derive(Clone)]
@@ -899,31 +888,13 @@ impl Request {
                 r.select(revision, desired)
             }
             Request::Safe { revision, enabled } => r.safe(revision, enabled),
-            Request::Begin {
-                revision,
-                id,
-                digest,
-                trial,
-                slot,
-            } => match (trial, slot) {
-                (false, Some(slot)) => r.begin_slot(revision, &id, &digest, slot),
-                (true, Some(_)) => Err(fault("INVALID_REFERENCE", "slot", "trial is not a playback slot")),
-                (_, None) => r.begin_coexistent(revision, &id, &digest, trial),
-            },
-            Request::Finish {
-                revision,
-                instance,
-                success,
-                error,
-            } => r.finish(revision, &instance, success, &error),
-            Request::Asset { instance, path } => r.asset(&instance, &path),
-            Request::Read {
-                instance,
-                handle,
-                offset,
-                length,
-            } => r.read(&instance, &handle, offset, length),
-            Request::ReleaseAsset { instance, handle } => r.release_asset(&instance, &handle),
+            Request::Activate { revision, id, digest, settings } => {
+                r.activate(revision, &id, &digest, settings)
+            }
+            Request::OpenPlayback { revision, id, digest, slot } => {
+                r.open_playback(revision, &id, &digest, slot)
+            }
+            Request::PlaybackFailed { revision, instance } => r.playback_failed(revision, &instance),
             Request::Close { instance } => {
                 r.close(&instance)?;
                 Ok(r.snapshot())

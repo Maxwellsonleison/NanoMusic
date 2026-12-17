@@ -80,6 +80,19 @@ try {
         (window.__backdrop = document.querySelector("[data-preview-original]")),
     );
     if (i === 0) {
+      assert.equal(await page.evaluate(() => "__themePreview" in window), false);
+      for (const op of ["asset", "read", "releaseAsset", "settings"]) {
+        const denial = await page.evaluate(async (op) => {
+          const response = await fetch(location.pathname + "rpc", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ op }),
+          });
+          return [response.status, (await response.json()).error?.message];
+        }, op);
+        assert.deepEqual(denial, [400, "Operation denied"]);
+      }
+      summary.results.push({ name: "preview-denies-session-and-asset-access" });
       await page.getByRole("checkbox", { name: "skin enabled" }).uncheck();
       assert.equal(await page.locator("[data-theme-control]").count(), 0);
       assert.equal(await page.locator("[data-plugin-effect]").count(), 1);

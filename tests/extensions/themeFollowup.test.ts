@@ -179,3 +179,31 @@ test("30-minute rotation acceptance requires all three renewals, not only the fi
   result = evaluateFollowup(data, policy);
   assert.equal(result.longRun.rotation, false);
 });
+
+test("host effect evidence requires continuous playback and complete layer teardown", () => {
+  const active = {
+    playing: true, playbackOpens: 1, effectCanvas: true, playbackLayers: 1,
+    nativeInstances: 1, videosWithSource: 0, detachedPlayingVideos: 0, documentHidden: false,
+  };
+  const { durationMs, sampleEveryMs } = plan.longRun;
+  const longRun = {
+    workload: "host-effect", elapsedMs: durationMs, wallElapsedMs: durationMs,
+    samples: [active, ...Array.from({ length: durationMs / sampleEveryMs },
+      (_, i) => ({ ...active, elapsedMs: (i + 1) * sampleEveryMs }))],
+    afterCore: {
+      nativeInstances: 0, playbackLayers: 0, effectCanvas: false, videosWithSource: 0,
+      detachedPlayingVideos: 0, timers: 0, raf: 0, subscriptions: 0,
+    },
+  };
+  const data = { ...evidence(), complete: true, longRun };
+  const status = () => evaluateFollowup(data, policy).longRun.status;
+  assert.equal(status(), "passed");
+  for (const change of [{ playing: false }, { playbackOpens: 2 }, { effectCanvas: false }]) {
+    const sample = longRun.samples[2];
+    Object.assign(sample, change);
+    assert.equal(status(), "failed");
+    Object.assign(sample, active);
+  }
+  longRun.afterCore.effectCanvas = true;
+  assert.equal(status(), "failed");
+});

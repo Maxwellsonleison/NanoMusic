@@ -1,3 +1,4 @@
+import { activate } from "./acceptance-support.mjs";
 // Format 2 deterministic process death, actual SQLite WAL and production IPC boundary.
 // Frozen format 1 examples are copied and explicitly converted only in temporary fixtures.
 import assert from "node:assert/strict";
@@ -30,6 +31,8 @@ for (let i = 1; i <= 3; i++) {
   m.schemaVersion = 2;
   m.themeFormatVersion = 2;
   m.version = `2.0.${i}`;
+  m.contributions.effects = [{ id: "glow", name: {en: "Glow"}, file: "effect.json" }];
+  await cp("examples/themes/coexistence-minimal/effect.json", path.join(dir, "effect.json"));
   await writeFile(
     path.join(dir, "skin.json"),
     JSON.stringify({
@@ -46,7 +49,7 @@ try {
     "install-files",
     "migration-copy",
     "candidate-saved",
-    "trial-open",
+    "playback-open",
     "before-version-commit",
     "after-version-commit",
     "cleanup",
@@ -78,6 +81,11 @@ try {
         ].includes(phase)
       )
         await grant(client, id, digests.at(-1), { accent: "#fedcba" });
+      await client.command("select", { desired: {
+        schemaVersion: 2, skin: null, lyrics: null, preset: null,
+        effect: { packageId: id, kind: "effect", id: "glow" },
+        enabled: { skin: true, lyrics: true, effect: true },
+      } });
       const before = await client.request({ op: "snapshot" });
       await client.close();
       client = new RepositoryClient(database, {
@@ -98,24 +106,9 @@ try {
           grants: ["settings.own"],
           settings: { accent: "#fedcba" },
         });
-      else if (phase === "trial-open")
-        trigger = client.command("begin", {
-          id,
-          digest: digests.at(-1),
-          trial: true,
-        });
-      else {
-        const opened = await client.command("begin", {
-          id,
-          digest: digests.at(-1),
-          trial: true,
-        });
-        trigger = client.command("finish", {
-          instance: opened.instance,
-          success: true,
-          error: "",
-        });
-      }
+      else if (phase === "playback-open")
+        trigger = client.command("openPlayback", { id, digest: digests[0], slot: "effect" });
+      else trigger = activate(client, id, digests.at(-1));
       const interrupted = trigger.catch((e) => e.message);
       const deadline = Date.now() + 15000;
       while (true) {
@@ -144,7 +137,7 @@ try {
       );
       assert.equal(
         recovered.state.safeMode,
-        ["trial-open", "before-version-commit"].includes(phase),
+        phase === "playback-open",
       );
       assert.equal(recovered.runtime.instances, 0);
       for (const v of entry.versions)
@@ -170,10 +163,10 @@ try {
         );
       if (recovered.state.safeMode)
         await client.command("safe", { enabled: false });
-      const live = await client.command("begin", {
+      const live = await client.command("openPlayback", {
         id,
         digest: expected,
-        trial: false,
+        slot: "effect",
       });
       await client.request({ op: "close", instance: live.instance });
       results.push({

@@ -13,16 +13,15 @@ import LegacyVisualBaseline from "./LegacyVisualBaseline";
 import { createVisualRegistry } from "../extensions/registry/visualRegistry";
 import { resolveVisualSelection } from "../extensions/registry/visualSelection";
 import { BUILT_IN_THEMES } from "../extensions/registry/builtInThemes";
-import { coreVisual } from "../extensions/manager/selection";
+import { emptyPluginSelection } from "../extensions/manager/selection";
 import {
   resolveMacVisualPolicy,
   setMacVisualPolicy,
   visualSchedulerDiagnostics,
 } from "../lib/macVisualPolicy";
-import type { ThemeSession } from "../extensions/runtime/themeSession";
 import type { AnalysisFrame, ThemeId } from "../types";
 import type { ThemeRef } from "../extensions/manager/selection";
-import { runFollowup, type SessionEvent } from "./themeAcceptanceFollowup";
+import { runFollowup } from "./themeAcceptanceFollowup";
 import type { AcceptanceProbe } from "./themeAcceptanceProbe";
 import policy from "../../scripts/extensions/acceptance-policy.v1.json";
 import controls from "../../scripts/extensions/acceptance-controls.v1.json";
@@ -177,25 +176,12 @@ export async function run(probe: AcceptanceProbe) {
   const check = (name: string, detail: unknown = true) => {
     (results.checks as unknown[]).push({ name, passed: true, detail });
   };
-  const sessions = new Set<ThemeSession>();
-  const sessionEvents: SessionEvent[] = [];
-  let sessionOrdinal = 0;
-  const originalOpen = manager.open.bind(manager);
-  manager.open = async (...args) => {
-    const value = await originalOpen(...args);
-    sessions.add(value.session);
-    const ordinal = ++sessionOrdinal;
-    sessionEvents.push({ at: Date.now(), action: "open", ordinal });
-    const dispose = value.session.dispose.bind(value.session);
-    value.session.dispose = async () => {
-      try {
-        return await dispose();
-      } finally {
-        sessions.delete(value.session);
-        sessionEvents.push({ at: Date.now(), action: "dispose", ordinal });
-      }
-    };
-    return value;
+  let playbackOpens = 0;
+  const openPlayback = manager.openPlayback.bind(manager);
+  manager.openPlayback = async (...args) => {
+    const result = await openPlayback(...args);
+    playbackOpens++;
+    return result;
   };
   let audioUrl: string | undefined,
     context: AudioContext | undefined,
@@ -223,7 +209,6 @@ export async function run(probe: AcceptanceProbe) {
     const native = await invoke<any>("theme_repository", {
       request: { op: "snapshot" },
     });
-    const stats = [...sessions].map((s) => s.statistics);
     return {
       label,
       at: Date.now(),
@@ -231,10 +216,10 @@ export async function run(probe: AcceptanceProbe) {
       ...probe.snapshot(),
       subscriptions: visualSchedulerDiagnostics().subscribers,
       nativeInstances: native.runtime.instances,
-      themeSessions: sessions.size,
-      themeObjectUrls: stats.reduce((n, s) => n + s.objectUrls, 0),
-      themePendingReads: stats.reduce((n, s) => n + s.pending, 0),
-      themeAssetBytes: stats.reduce((n, s) => n + s.assetBytes, 0),
+      playbackOpens,
+      effectCanvas: Array.from(document.querySelectorAll<HTMLCanvasElement>("[data-plugin-effect] canvas"))
+        .some(canvas => canvas.width > 0 && canvas.height > 0),
+      playbackLayers: document.querySelectorAll("[data-plugin-lyrics],[data-plugin-effect]").length,
     };
   };
   try {
@@ -254,45 +239,15 @@ export async function run(probe: AcceptanceProbe) {
     await manager.mutate("safe", { enabled: false });
     for (const p of [...manager.snapshot.state.packages])
       await manager.mutate("remove", { id: p.id });
-    const packages: Record<
-      string,
-      { id: string; digest: string; ref: ThemeRef }
-    > = {};
-    for (const name of [
-      "skin-minimal",
-      "video-spectrum",
-      "integrated-lyrics",
-    ]) {
-      const stage = await manager.inspect(
-        `${import.meta.env.VITE_THEME_P4_PACKAGE_ROOT}/${name}`,
-      );
-      await manager.install(stage.ticket);
-      const pkg = stage.package;
-      await manager.configure(
-        pkg.manifest.id,
-        pkg.digest,
-        [
-          ...pkg.manifest.capabilities.required,
-          ...pkg.manifest.capabilities.optional,
-        ].filter((c) => c !== "artwork.current"),
-        pkg.defaults,
-      );
-      await manager.activate(pkg.manifest.id, pkg.digest);
-      packages[name] = {
-        id: pkg.manifest.id,
-        digest: pkg.digest,
-        ref: {
-          packageId: pkg.manifest.id,
-          kind: pkg.visuals.size ? "visual" : "skin",
-          id:
-            pkg.manifest.contributions.visuals?.[0]?.id ??
-            pkg.manifest.contributions.skins![0].id,
-        },
-      };
-    }
-    check(
-      "three frozen format/API 1 examples installed, authorized and trial-decoded",
+    const stage = await manager.inspect(
+      `${import.meta.env.VITE_THEME_P4_PACKAGE_ROOT}/coexistence-minimal`,
     );
+    const pkg = stage.package;
+    await manager.install(stage.ticket);
+    await manager.configure(pkg.manifest.id, pkg.digest, ["lyrics.current", "media.current"], pkg.defaults);
+    await manager.activate(pkg.manifest.id, pkg.digest);
+    ensure(manager.snapshot.runtime.instances === 0, "activation allocated an instance");
+    check("installed and activated the format 2 fixture without a session");
     audio = document.createElement("audio");
     audioUrl = URL.createObjectURL(tone());
     audio.src = audioUrl;
@@ -338,28 +293,21 @@ export async function run(probe: AcceptanceProbe) {
     check(
       "all eight builtin host contributions mount without changing audio source",
     );
-    const video = packages["video-spectrum"];
+    const effect = { packageId: pkg.manifest.id, kind: "effect", id: "glow" } as const;
+    const lyric = { packageId: pkg.manifest.id, kind: "lyrics", id: "fade" } as const;
     async function select(reference: ThemeRef, reduced = false) {
+      await core();
+      await manager.select({ ...emptyPluginSelection(), [reference.kind]: reference });
       ready = false;
       configure({ mode: "package", reference, reduced });
       await wait(() => ready, "installed contribution prepared");
     }
-    await select(video.ref);
-    await wait(
-      () => document.querySelector("video")?.readyState! >= 2,
-      "native package video decode",
-    );
-    ensure(document.querySelector("video")!.muted, "package video muted");
-    ensure(
-      probe.snapshot().videosWithSource >= 1,
-      "media probe positive control",
-    );
+    await select(effect);
+    const canvas = () => document.querySelector<HTMLCanvasElement>("[data-plugin-effect] canvas");
+    await wait(() => (canvas()?.width ?? 0) > 0, "effect canvas ready");
+    ensure(!document.querySelector("video"), "effects must never own video");
     audio.pause();
     configure({ playing: false });
-    await wait(
-      () => document.querySelector("video")?.paused,
-      "pause forwarded",
-    );
     const paused = audio.currentTime;
     await probe.delay(120);
     ensure(Math.abs(audio.currentTime - paused) < 0.01, "pause stable");
@@ -370,11 +318,11 @@ export async function run(probe: AcceptanceProbe) {
     await audio.play();
     configure({ playing: true });
     check("pause, seek and resume do not reload source or queue");
-    await select(video.ref, true);
-    ensure(!document.querySelector("video"), "reduced motion removes video");
-    ensure(document.querySelector("[data-fallback] img"), "reduced poster");
-    await select(video.ref, false);
-    check("native reduced motion uses decoded poster");
+    await select(effect, true);
+    await settle();
+    ensure(canvas() && visualSchedulerDiagnostics().subscribers === 0, "static effect must stop scheduling");
+    await select(effect);
+    check("reduced motion keeps a static host canvas");
     const window = getCurrentWindow();
     await window.setSize(new LogicalSize(960, 640));
     configure({ language: "en" });
@@ -429,18 +377,15 @@ export async function run(probe: AcceptanceProbe) {
       analysisFps: 60,
       reducedMotion: false,
     });
-    await wait(() => document.querySelector("video"), "resume after hide");
-    check(
-      "native hide/show with host policy suspension releases and restores video",
-    );
-    // Decoder failure must revoke this native generation, preserve playback and allow core recovery.
+    await wait(() => canvas()?.isConnected, "resume after hide");
+    check("native hide/show with host policy suspension preserves the effect");
     const previousFailures = manager.snapshot.state.packages.find(
-      (p) => p.id === video.id,
+      (p) => p.id === effect.packageId,
     )!.failures;
-    document.querySelector("video")!.dispatchEvent(new Event("error"));
+    canvas()!.dispatchEvent(new Event("contextlost"));
     await wait(
       () =>
-        manager.snapshot.state.packages.find((p) => p.id === video.id)!
+        manager.snapshot.state.packages.find((p) => p.id === effect.packageId)!
           .failures > previousFailures,
       "runtime failure recorded",
     );
@@ -450,14 +395,13 @@ export async function run(probe: AcceptanceProbe) {
       "failure cannot change playback",
     );
     check(
-      "runtime media error → recorded failure and host fallback, playback source preserved",
+      "canvas context loss → recorded failure and host fallback, playback source preserved",
     );
-    const lyric = packages["integrated-lyrics"];
-    await select(lyric.ref);
+    await select(lyric);
     configure({ lyricsCount: 4097 });
     await probe.delay(100);
     ensure(
-      [...sessions].every((s) => s.readFrame().lyrics === null),
+      !document.querySelector("[data-plugin-lyrics]"),
       "oversize lyrics denied",
     );
     configure({ lyricsCount: 2 });
@@ -477,16 +421,14 @@ export async function run(probe: AcceptanceProbe) {
         snapshot,
         phase,
         artifact,
-        sessions,
-        events: sessionEvents,
-        video,
+        effect,
       });
       check(
         import.meta.env.VITE_THEME_P4_FOLLOWUP === "production-baseline"
           ? "short production core baseline, no sustained workload/performance gates"
           : import.meta.env.VITE_THEME_P4_FOLLOWUP === "memory-control"
             ? "isolated User Timing retention control, playback continuity and cleanup"
-            : "real-duration session rotation, expiry and long-run resource cleanup",
+            : "sustained effect playback and resource cleanup",
       );
     }
     if (import.meta.env.VITE_THEME_P4_FOLLOWUP === "production-baseline") {
@@ -499,7 +441,7 @@ export async function run(probe: AcceptanceProbe) {
     const cold = await snapshot("cold-core");
     (results.resources as unknown[]).push(cold);
     for (let i = 0; i < 6; i++) {
-      await select(i % 2 ? video.ref : lyric.ref);
+      await select(i % 2 ? effect : lyric);
       await core();
     }
     const warm = await snapshot("warm-core");
@@ -507,16 +449,13 @@ export async function run(probe: AcceptanceProbe) {
     for (let round = 0; round < policy.resources.rounds; round++) {
       await phase(`resources-${round}`);
       for (let i = 0; i < policy.resources.switchesPerRound; i++) {
-        await select(i % 2 ? video.ref : lyric.ref);
+        await select(i % 2 ? effect : lyric);
         await core();
       }
       const s = await snapshot(`round-${round}`);
       for (const field of [
         "nativeInstances",
-        "themeSessions",
-        "themeObjectUrls",
-        "themePendingReads",
-        "themeAssetBytes",
+        "playbackLayers",
         "videosWithSource",
         "detachedPlayingVideos",
       ] as const)
@@ -530,10 +469,11 @@ export async function run(probe: AcceptanceProbe) {
         "RAF growth",
       );
       ensure(s.subscriptions <= warm.subscriptions, "subscription growth");
+      ensure(s.objectUrls <= warm.objectUrls, "object URL growth");
       (results.resources as unknown[]).push(s);
     }
     check(
-      "100 native installed-theme switches: handles, object URLs, videos, callbacks, timers and subscriptions return to warm baseline",
+      "100 native playback switches return layers, URLs, timers and subscriptions to baseline",
     );
     ensure(
       innerWidth === policy.viewport.width &&
@@ -614,7 +554,7 @@ export async function run(probe: AcceptanceProbe) {
     probe.stop();
     try {
       await core();
-      for (const session of [...sessions]) await session.dispose();
+      manager.openPlayback = openPlayback;
       for (const p of [...manager.snapshot.state.packages])
         await manager.mutate("remove", { id: p.id });
     } catch (error) {

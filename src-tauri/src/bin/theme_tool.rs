@@ -1,7 +1,7 @@
 //! Feature-gated developer inspector, instance broker and repository test driver.
 //! This CLI is never registered as a product Tauri command.
 use nanomusic_lib::extensions::{
-    authority::ThemeAuthority,
+    preview::ThemeAuthority,
     package::{fault, inspect_package},
 };
 use serde_json::{json, Value};

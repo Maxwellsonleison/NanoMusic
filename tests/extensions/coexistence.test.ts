@@ -431,10 +431,8 @@ test("retained format1 cannot resolve or activate, including rollback, and emits
     manager.activate(state.state.packages[0].id, legacy.digest),
     /INCOMPATIBLE/,
   );
-  await assert.rejects(
-    manager.open(state.state.packages[0].id, legacy.digest),
-    /INCOMPATIBLE/,
-  );
+  assert.equal("open" in manager, false);
+  assert.equal("backend" in manager, false);
   assert.deepEqual(requests, []);
   assert.deepEqual(manager.snapshot, before);
 });

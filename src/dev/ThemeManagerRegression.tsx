@@ -4,34 +4,23 @@ import { createRoot } from "react-dom/client";
 import { themeManager as manager } from "../extensions/manager/themeManager";
 import ThemeManagerPanel from "../extensions/manager/ThemeManagerPanel";
 import { InstalledEffect, useInstalledLyrics } from "../extensions/host/InstalledThemeHost";
-import { themeSkinStyle } from "../extensions/adapters/DeclarativeTheme";
-import * as preferences from "../lib/preferences";
-import { coreVisual } from "../extensions/manager/selection";
+import { selectedSkin } from "../extensions/manager/playbackSelection";
 import "../styles.css";
 import "../extensionSettings.css";
 function Harness() {
   const [, redraw] = useState(0),
-    [open, setOpen] = useState(true),
-    [ready, setReady] = useState(false);
+    [open, setOpen] = useState(true);
   useEffect(() => manager.subscribe(() => redraw((v) => v + 1)), []);
   useEffect(() => {
     void manager.initialize();
   }, []);
-  const s = manager.selection;
-  const skin = manager.available(s.skin);
+  const skin = selectedSkin(manager);
   const lyrics = useInstalledLyrics(true, [{ time: 0, text: "Theme host lyric" }], 0, false);
   return (
     <main
       className="player-shell"
       data-theme-skin={skin ? "active" : undefined}
-      style={
-        skin && s?.skin
-          ? themeSkinStyle(
-              skin.package.skins.get(s.skin.id),
-              skin.version.settings,
-            )
-          : undefined
-      }
+      style={{ color: skin?.accent }}
     >
       <div
         data-core-visible={true}
@@ -44,7 +33,7 @@ function Harness() {
       >
         Core visual
       </div>
-      <InstalledEffect reducedMotion={false} onReady={setReady} />
+      <InstalledEffect reducedMotion={false} />
       {lyrics}
       <button
         style={{ position: "relative", zIndex: 39 }}
@@ -60,7 +49,7 @@ function Harness() {
 }
 if (import.meta.env.DEV) {
   Object.assign(window, {
-    __themeManagerTest: { manager, preferences, coreVisual },
+    __themeManagerTest: { manager },
   });
   createRoot(document.getElementById("root")!).render(<Harness />);
 }

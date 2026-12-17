@@ -56,8 +56,6 @@ async function themeFixture(name, asset) {
   await writeFile(manifestPath, JSON.stringify(manifest));
   return directory;
 }
-const decoderFault = await themeFixture("decoder-failure", "loop.mp4");
-process.env.VITE_THEME_TEST_BAD_PACKAGE = decoderFault;
 process.env.VITE_THEME_TEST_PACKAGE = await themeFixture("native-theme", "poster.png");
 process.env.VITE_THEME_TEST_STATIC_PACKAGE = path.resolve("examples/plugins/harbor");
 process.env.VITE_THEME_TEST_FIXTURES = await realpath(fixtures);
@@ -110,9 +108,9 @@ try {
     await new Promise((r) => setTimeout(r, 100));
   }
   assert.equal(result.failure, undefined);
-  assert.equal(result.localThemeTrial, true);
-  assert.equal(result.decoderFaultRejected, true);
-  assert.equal(result.lateResourceCancelled, true);
+  assert.equal(result.activationWithoutSession, true);
+  assert.equal(result.removedBridgeRejected, true);
+  assert.equal(result.revokedInstanceRejected, true);
   assert.equal(result.invokeKeyCaptured, true);
   assert.equal(result.handshake, true);
   assert.equal(result.web.own.value, "OWN-one");
@@ -135,8 +133,8 @@ try {
         blockedNativeMessages: 5,
         api2PluginMutationBlocked: true,
         nativeLocalThemeTrial: true,
-        realDecoderFaultRejected: true,
-        lateResourceCancelled: true,
+        removedBridgeRejected: true,
+        revokedInstanceRejected: true,
         readOwnResource: true,
         crossResourceDenied: true,
         legacyCallbacks: true,

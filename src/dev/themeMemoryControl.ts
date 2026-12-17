@@ -7,7 +7,7 @@ const ensure = (value: unknown, why: string) => {
 export async function runMemoryControl(
   options: Parameters<typeof runFollowup>[0],
 ) {
-  const { probe, audio, core, select, snapshot, phase, artifact, video } =
+  const { probe, audio, core, select, snapshot, phase, artifact, effect } =
     options;
   const result: any = { plan, records: [], startedAt: Date.now() };
   const save = () => artifact("memory-control.json", result);
@@ -30,9 +30,8 @@ export async function runMemoryControl(
       audioPaused: audio.paused,
     });
     ensure(
-      record.playingVideos === 1 &&
-        record.nativeInstances === 1 &&
-        record.themePendingReads === 0,
+      record.effectCanvas && record.playbackLayers === 1 &&
+        record.nativeInstances === 1 && record.videosWithSource === 0,
       "control active resources invalid",
     );
     ensure(
@@ -45,14 +44,7 @@ export async function runMemoryControl(
   };
   try {
     await core();
-    await select(video.ref);
-    const deadline = performance.now() + 10000;
-    for (;;) {
-      const active = document.querySelector("video");
-      if (active && active.readyState >= 2 && !active.paused) break;
-      ensure(performance.now() < deadline, "control video not playing");
-      await probe.delay(30);
-    }
+    await select(effect);
     const start = performance.now();
     await observe("control-start");
     await phase("memory-control-growing");
@@ -93,10 +85,7 @@ export async function runMemoryControl(
     result.afterCore = await snapshot("control-after-core");
     for (const key of [
       "nativeInstances",
-      "themeSessions",
-      "themeObjectUrls",
-      "themePendingReads",
-      "themeAssetBytes",
+      "playbackLayers",
       "videosWithSource",
       "detachedPlayingVideos",
       "timers",

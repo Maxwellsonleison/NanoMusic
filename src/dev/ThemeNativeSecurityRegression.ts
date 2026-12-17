@@ -53,91 +53,28 @@ try {
     version.settings,
   );
   await themeManager.activate(entry.id, pkg.digest);
-  results.localThemeTrial =
-    themeManager.snapshot.state.packages.find((p) => p.id === entry.id)
-      ?.current === pkg.digest;
-  const immediateBackend = themeManager.backend.bind(themeManager);
-  themeManager.backend = (instance) => {
-    const backend = immediateBackend(instance);
-    return {
-      ...backend,
-      readAsset: async (path, signal) => {
-        const bytes = await backend.readAsset(path, signal);
-        await new Promise((resolve) => setTimeout(resolve, 150));
-        return bytes;
-      },
-    };
+  results.activationWithoutSession =
+    themeManager.snapshot.state.packages.find(p => p.id === entry.id)?.current === pkg.digest &&
+    themeManager.snapshot.runtime.instances === 0;
+  await themeManager.applyPreset(entry.id, pkg.digest, "default");
+  const { instance } = await themeManager.openPlayback(entry.id, pkg.digest, "effect");
+  const denied = async (request: object) => {
+    try {
+      await invoke("theme_repository", { request });
+      return false;
+    } catch {
+      return true;
+    }
   };
-  const lateSession = await themeManager.open(entry.id, pkg.digest);
-  themeManager.backend = immediateBackend;
-  const lateAsset = lateSession.session.asset("assets/poster.png").then(
-    () => "UNEXPECTED_SUCCESS",
-    (error) => error.code,
-  );
-  await lateSession.session.dispose();
-  const lateCode = await lateAsset;
-  await themeManager.run(async () => undefined);
-  const lateStats = lateSession.session.statistics;
-  results.lateResource={code:lateCode,statistics:lateStats};
-  results.lateResourceCancelled =
-    lateCode === "CANCELLED" &&
-    lateStats.pending === 0 &&
-    lateStats.assetBytes === 0 &&
-    lateStats.objectUrls === 0;
+  results.removedBridgeRejected = (await Promise.all([
+    denied({ op: "asset", instance, path: "assets/poster.png" }),
+    denied({ op: "read", instance, handle: "foreign", offset: 0, length: 1 }),
+    denied({ op: "releaseAsset", instance, handle: "foreign" }),
+  ])).every(Boolean);
+  await themeManager.mutate("toggle", { id: entry.id, enabled: false });
+  results.revokedInstanceRejected = themeManager.snapshot.runtime.instances === 0 &&
+    await denied({ op: "healthy", revision: themeManager.snapshot.state.revision, instance });
   await themeManager.mutate("remove", { id: entry.id });
-  const bad = await themeManager.inspect(
-    import.meta.env.VITE_THEME_TEST_BAD_PACKAGE,
-  );
-  await themeManager.install(bad.ticket);
-  await themeManager.configure(
-    bad.package.manifest.id,
-    bad.package.digest,
-    [
-      ...bad.package.manifest.capabilities.required,
-      ...bad.package.manifest.capabilities.optional,
-    ],
-    bad.package.defaults,
-  );
-  const realBackend = themeManager.backend.bind(themeManager);
-  let injectedReads = 0;
-  themeManager.backend = (instance) => {
-    const backend = realBackend(instance);
-    return {
-      ...backend,
-      readAsset: async (path, signal) => {
-        const data = await backend.readAsset(path, signal);
-        if (path.endsWith(".mp4")) {
-          injectedReads++;
-          return new Uint8Array(data.length);
-        }
-        return data;
-      },
-    };
-  };
-  let rejected = false;
-  try {
-    await themeManager.activate(bad.package.manifest.id, bad.package.digest);
-  } catch {
-    rejected = true;
-  } finally {
-    themeManager.backend = realBackend;
-  }
-  const failed = themeManager.snapshot.state.packages.find(
-    (p) => p.id === bad.package.manifest.id,
-  )!;
-  results.decoderFault = {
-    injection: "developer-only resource corruption after native inspection",
-    injectedReads,
-    rejected,
-    approved: failed.current !== null,
-    failures: failed.failures,
-  };
-  results.decoderFaultRejected =
-    injectedReads > 0 &&
-    rejected &&
-    failed.current === null &&
-    failed.failures === 1;
-  await themeManager.mutate("remove", { id: failed.id });
   const extension = await themeManager.inspectExtension({ path: import.meta.env.VITE_THEME_TEST_STATIC_PACKAGE });
   await themeManager.install(extension.ticket);
   const pluginId = extension.package.id;
