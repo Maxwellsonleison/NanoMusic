@@ -1,3 +1,4 @@
+import { playerControls, type PlayerControls } from "../../lib/playerControls.ts";
 import { THEME_SKIN_DEFAULTS } from "../contracts/skinDefaults.ts";
 import * as validators from "../contracts/validators.generated.ts";
 import {
@@ -654,7 +655,7 @@ function validateCoexistencePackage(
     return value as T;
   };
   const manifest = document<ThemeManifestV2>("manifest.json", "manifest2");
-  const skins = new Map<string, ThemeControlSkinV2>(),
+  const skins = new Map<string, PlayerControls>(),
     effects = new Map<string, ThemeEffectV2>(),
     lyrics = new Map<string, ThemeLyricsV2>();
   let effectBudget = 0;
@@ -675,7 +676,7 @@ function validateCoexistencePackage(
       )
         rejectTheme(entry.file, "control focus contrast too low");
     }
-    skins.set(entry.id, freezeTree(skin));
+    skins.set(entry.id, freezeTree(playerControls(skin.controls)));
     replacements.set(
       entry.file,
       JSON.stringify({

@@ -292,7 +292,7 @@ export class ThemeManager {
     )
       return undefined;
     const p = this.snapshot.state.packages.find((p) => p.id === ref.packageId);
-    if (!p?.enabled || p.quarantined || !p.current) return;
+    if (!p?.enabled || p.api2 || p.quarantined || !p.current) return;
     try {
       const pkg = this.package(p.current),
         v = p.versions.find((v) => v.digest === p.current)!;

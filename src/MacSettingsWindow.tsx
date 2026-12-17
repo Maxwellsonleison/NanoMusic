@@ -1,5 +1,5 @@
 import { SCENE_DIAGNOSTICS_ENABLED } from "./lib/scene/sceneDiagnostics";
-import { interfaceThemeStyle } from "./extensions/adapters/controlAppearance";
+import { interfaceThemeStyle } from "./extensions/adapters/interfaceThemeStyle";
 import { useEffect, useRef, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { emitTo, listen } from "@tauri-apps/api/event";

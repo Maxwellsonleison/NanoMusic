@@ -147,56 +147,12 @@ fn lock_contention_profile() {
     inspect.report("inspect");
     install.report("install");
 
-    let mut repo = Repository::open(&fixture.0.join("queue.sqlite")).unwrap();
-    let mut manifest: Value = serde_json::from_str(include_str!(
-        "../../../../../../examples/plugins/audio-demo/manifest.json"
-    ))
-    .unwrap();
-    manifest["id"] = json!(PACKAGE);
-    manifest["contributions"][0]["id"] = json!("audio");
-    manifest["contributions"][0]["formats"] = json!(["m4a"]);
-    let install = |repo: &mut Repository, manifest: &Value| {
-        fixture.install_package(
-            repo,
-            &[
-                ("manifest.json", &serde_json::to_vec(manifest).unwrap()),
-                (
-                    "icon.png",
-                    include_bytes!("../../../../../../examples/plugins/audio-demo/icon.png"),
-                ),
-                (
-                    "LICENSE.txt",
-                    include_bytes!("../../../../../../examples/plugins/audio-demo/LICENSE.txt"),
-                ),
-                (
-                    "source.js",
-                    include_bytes!("../../../../../../examples/plugins/audio-demo/source.js"),
-                ),
-            ],
-        )
-    };
-    let old = install(&mut repo, &manifest);
-    manifest["version"] = json!("2.0.0");
-    let next = install(&mut repo, &manifest);
-    let domains = vec!["interactive-examples.mdn.mozilla.net".to_owned()];
-    repo.state.packages[0].enabled = true;
-    repo.state.packages[0].versions[0].grants = domains.clone();
-    let store = RepoHandle::new(repo);
+    let (store, old, next, domains) = audio_store(&fixture);
     let mut count = 0;
     for total in [100, 4096] {
         let state = store
             .with(|repo| {
-                while count < total {
-                    let size = (total - count).min(100);
-                    let mut plan = fixture.plan(size);
-                    plan.package_digest = old.clone();
-                    for item in &mut plan.items {
-                        item.source_data["locator"] = json!("a".repeat(1024));
-                    }
-                    let proof = propose(&repo.db, &plan)?;
-                    confirm(&mut repo.db, &format!("batch{count}"), &proof, |_| true)?;
-                    count += size;
-                }
+                fill_queue(repo, &fixture, &old, &mut count, total)?;
                 Ok(repo.state.clone())
             })
             .unwrap();
@@ -267,5 +223,298 @@ fn lock_contention_profile() {
             inline.report("safe-inline-4096");
             deferred.report("safe-deferred-4096");
         }
+    }
+}
+
+fn audio_store(fixture: &Fixture) -> (RepoHandle, String, String, Vec<String>) {
+    let mut repo = Repository::open(&fixture.0.join("queue.sqlite")).unwrap();
+    let mut manifest: Value = serde_json::from_str(include_str!(
+        "../../../../../../examples/plugins/audio-demo/manifest.json"
+    ))
+    .unwrap();
+    manifest["id"] = json!(PACKAGE);
+    manifest["contributions"][0]["id"] = json!("audio");
+    manifest["contributions"][0]["formats"] = json!(["m4a"]);
+    let install = |repo: &mut Repository, manifest: &Value| {
+        fixture.install_package(
+            repo,
+            &[
+                ("manifest.json", &serde_json::to_vec(manifest).unwrap()),
+                (
+                    "icon.png",
+                    include_bytes!("../../../../../../examples/plugins/audio-demo/icon.png"),
+                ),
+                (
+                    "LICENSE.txt",
+                    include_bytes!("../../../../../../examples/plugins/audio-demo/LICENSE.txt"),
+                ),
+                (
+                    "source.js",
+                    include_bytes!("../../../../../../examples/plugins/audio-demo/source.js"),
+                ),
+            ],
+        )
+    };
+    let old = install(&mut repo, &manifest);
+    manifest["version"] = json!("2.0.0");
+    let next = install(&mut repo, &manifest);
+    let domains = vec!["interactive-examples.mdn.mozilla.net".to_owned()];
+    repo.state.packages[0].enabled = true;
+    repo.state.packages[0].versions[0].grants = domains.clone();
+    let store = RepoHandle::new(repo);
+    (store, old, next, domains)
+}
+
+fn fill_queue(
+    repo: &mut Repository,
+    fixture: &Fixture,
+    old: &str,
+    count: &mut usize,
+    total: usize,
+) -> Result<()> {
+    while *count < total {
+        let size = (total - *count).min(100);
+        let mut plan = fixture.plan(size);
+        plan.package_digest = old.to_owned();
+        for item in &mut plan.items {
+            item.source_data["locator"] = json!("a".repeat(1024));
+        }
+        let proof = propose(&repo.db, &plan)?;
+        confirm(&mut repo.db, &format!("batch{count}"), &proof, |_| true)?;
+        *count += size;
+    }
+    Ok(())
+}
+
+// Exercise the same file sync and SQLite checkpoint as the download driver.
+// Supply bytes locally so network jitter cannot hide repository lock contention.
+fn during_transfer<T>(
+    store: &RepoHandle,
+    current: &Task,
+    writer: &mut super::super::file::Writer,
+    samples: &mut Samples,
+    operation: impl FnOnce() -> T,
+) -> (T, usize, Duration) {
+    let (stop, done) = std::sync::mpsc::channel::<()>();
+    thread::scope(|scope| {
+        let transfer = scope.spawn(move || {
+            let chunk = vec![17; 1024 * 1024];
+            let mut count = 0;
+            let mut peak = Duration::ZERO;
+            while matches!(
+                done.recv_timeout(Duration::from_millis(8)),
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+            ) {
+                writer.write(&chunk).unwrap();
+                let partial = writer.checkpoint().unwrap();
+                let wait = Instant::now();
+                let stopping = store
+                    .with(|repo| {
+                        peak = peak.max(wait.elapsed());
+                        repo.checkpoint_download(
+                            &current.spec.id,
+                            current.attempt,
+                            writer.bytes,
+                            &partial,
+                        )?;
+                        Ok(task(&repo.db, &current.spec.id)?.state == State::Stopping)
+                    })
+                    .unwrap();
+                count += 1;
+                if stopping {
+                    break;
+                }
+            }
+            (count, peak)
+        });
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            samples.run(store, operation)
+        }));
+        drop(stop);
+        let (count, peak) = transfer.join().unwrap();
+        (
+            result.unwrap_or_else(|e| std::panic::resume_unwind(e)),
+            count,
+            peak,
+        )
+    })
+}
+
+#[test]
+#[ignore = "continuous transfer benchmark, run with --release --features plugin-release-candidate"]
+fn transfer_contention_profile() {
+    let fixture = Fixture::new();
+    let (store, old, next, domains) = audio_store(&fixture);
+    let (state, id) = store
+        .with(|repo| {
+            fill_queue(repo, &fixture, &old, &mut 0, 4096)?;
+            Ok((repo.state.clone(), queued_heads(&repo.db)?.remove(0)))
+        })
+        .unwrap();
+    let mut preview = Samples::default();
+    let mut apply = Samples::default();
+    let mut waits = [vec![], vec![]];
+    let mut writes = [0; 2];
+    let total = 128 * 1024 * 1024;
+    for sample in 0..SAMPLES {
+        let (revision, current) = store
+            .with(|repo| {
+                let task = claim(&repo.db, &id)?;
+                begin_transfer(&repo.db, &task, &validator("\"strong\"", total))?;
+                Ok((repo.state.revision, task))
+            })
+            .unwrap();
+        let mut writer = super::super::file::Writer::open(&current, total).unwrap();
+        let (review, n, wait) =
+            during_transfer(&store, &current, &mut writer, &mut preview, || {
+                store.preview_update(revision, PACKAGE, &next).unwrap()
+            });
+        assert_eq!((review.tasks.resumable, review.tasks.active), (4096, 4096));
+        let (_, m, wait_apply) = during_transfer(&store, &current, &mut writer, &mut apply, || {
+            store
+                .start_update(
+                    revision,
+                    PACKAGE,
+                    &next,
+                    &review.review_id,
+                    domains.clone(),
+                    vec![],
+                    Default::default(),
+                )
+                .unwrap()
+        });
+        if sample > 0 {
+            assert!(n > 0 && m > 0);
+            waits[0].push(wait);
+            waits[1].push(wait_apply);
+            writes[0] += n;
+            writes[1] += m;
+        }
+        store.with(|repo| {
+            let stopped = task(&repo.db,&id)?;
+            assert!(stopped.state == State::Stopping);
+            assert_eq!(stopped.downloaded, writer.bytes);
+            assert_eq!(stopped.partial.unwrap().hash, writer.checkpoint()?.hash);
+            finish_stop(&repo.db,&id,current.attempt)?;
+            repo.save(state.clone())?;
+            assert_eq!(repo.db.execute("UPDATE audio_tasks SET state='queued', reason=NULL, downloaded=0, partial=NULL, total=NULL, validator=NULL WHERE state='paused'",[]).unwrap(),4096);
+            Ok(())
+        }).unwrap();
+        drop(writer);
+        fs::remove_file(current.spec.paths().unwrap().0).unwrap();
+    }
+    preview.report("transfer-preview");
+    apply.report("transfer-begin");
+    for (i, wait) in waits.iter_mut().enumerate() {
+        wait.sort_unstable();
+        println!(
+            "PROFILE writer-{} writes={} peak_wait_p50={} peak_wait_p95={}",
+            ["preview", "begin"][i],
+            writes[i],
+            wait[10].as_micros(),
+            wait[19].as_micros()
+        );
+    }
+}
+
+// A real loopback response straddles another package's maintenance boundary.
+// Gate the response instead of making the correctness test depend on disk speed.
+#[tokio::test]
+async fn unrelated_http_download_keeps_its_attempt_and_prefix_across_upgrade() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    const BLOCK: usize = 1024 * 1024;
+    let fixture = Fixture::new();
+    let (store, old, next, domains) = audio_store(&fixture);
+    let (revision, current) = store
+        .with(|repo| {
+            fill_queue(repo, &fixture, &old, &mut 0, 128)?;
+            let mut plan = fixture.plan(1);
+            plan.package_id = "com.example.other".into();
+            let proof = propose(&repo.db, &plan)?;
+            let ids = confirm(&mut repo.db, "other", &proof, |_| true)?;
+            let current = claim(&repo.db, &ids[0])?;
+            begin_transfer(
+                &repo.db,
+                &current,
+                &validator("\"strong\"", (3 * BLOCK) as u64),
+            )?;
+            Ok((repo.state.revision, current))
+        })
+        .unwrap();
+    let server = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .unwrap();
+    let address = server.local_addr().unwrap();
+    let (send, mut resume) = tokio::sync::mpsc::channel(1);
+    let serving = tokio::spawn(async move {
+        let (mut socket, _) = server.accept().await.unwrap();
+        let mut request = Vec::new();
+        while !request.ends_with(b"\r\n\r\n") {
+            request.push(socket.read_u8().await.unwrap());
+        }
+        let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nETag: \"strong\"\r\nConnection: close\r\n\r\n", 3 * BLOCK);
+        socket.write_all(head.as_bytes()).await.unwrap();
+        for byte in 1..=3 {
+            resume.recv().await.unwrap();
+            socket.write_all(&vec![byte; BLOCK]).await.unwrap();
+        }
+    });
+    let mut response = reqwest::Client::builder()
+        .no_proxy()
+        .timeout(Duration::from_secs(15))
+        .build()
+        .unwrap()
+        .get(format!("http://{address}/audio"))
+        .send()
+        .await
+        .unwrap();
+    let mut writer =
+        super::super::file::Writer::open(&current, response.content_length().unwrap()).unwrap();
+    let mut review_id = String::new();
+    for block in 1..=3 {
+        send.send(()).await.unwrap();
+        while writer.bytes < (block * BLOCK) as u64 {
+            writer
+                .write(&response.chunk().await.unwrap().unwrap())
+                .unwrap();
+        }
+        let partial = writer.checkpoint().unwrap();
+        store
+            .with(|repo| {
+                repo.checkpoint_download(&current.spec.id, current.attempt, writer.bytes, &partial)
+            })
+            .unwrap();
+        if block == 1 {
+            let review = store.preview_update(revision, PACKAGE, &next).unwrap();
+            assert_eq!(review.tasks.active, 128);
+            review_id = review.review_id;
+        } else if block == 2 {
+            store
+                .start_update(
+                    revision,
+                    PACKAGE,
+                    &next,
+                    &review_id,
+                    domains.clone(),
+                    vec![],
+                    Default::default(),
+                )
+                .unwrap();
+        }
+    }
+    serving.await.unwrap();
+    let saved = store.with(|repo| task(&repo.db, &current.spec.id)).unwrap();
+    assert_eq!(saved.state, State::Transferring);
+    assert_eq!(saved.attempt, current.attempt);
+    assert_eq!(saved.downloaded, (3 * BLOCK) as u64);
+    drop(writer);
+    let bytes = fs::read(current.spec.paths().unwrap().0).unwrap();
+    assert_eq!(
+        saved.partial.unwrap().hash,
+        blake3::hash(&bytes).to_hex().as_str()
+    );
+    for (index, chunk) in bytes.chunks(BLOCK).enumerate() {
+        assert!(chunk.iter().all(|&byte| byte == (index + 1) as u8));
     }
 }

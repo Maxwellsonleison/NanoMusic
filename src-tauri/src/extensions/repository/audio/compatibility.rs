@@ -67,6 +67,27 @@ pub(crate) struct TaskImpact {
 }
 
 impl Repository {
+    // A byte checkpoint only changes downloaded and partial. Of those, the
+    // review uses downloaded solely to decide whether a validator is needed.
+    // Check both sides: a weak ETag becomes unsafe at the first byte, then
+    // safe again when all bytes are present.
+    pub(in crate::extensions::repository) fn checkpoint_download(
+        &mut self,
+        id: &str,
+        attempt: u64,
+        bytes: u64,
+        partial: &ledger::Partial,
+    ) -> Result<()> {
+        let mut task = ledger::task(&self.db, id)?;
+        let before = task.needs_validator();
+        ledger::checkpoint_bytes(&self.db, id, attempt, bytes, Some(partial))?;
+        task.downloaded = bytes;
+        if before == task.needs_validator() {
+            self.review_neutral_checkpoints += 1;
+        }
+        Ok(())
+    }
+
     pub(super) fn task_manifest(&self, id: &str) -> Option<(String, Manifest)> {
         let entry = self
             .state

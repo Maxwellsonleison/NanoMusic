@@ -1009,7 +1009,7 @@ async fn checkpoint(store: &RepoHandle, id: &str, attempt: u64, writer: Writer) 
     let id = id.to_owned();
     store
         .clone()
-        .run(move |repo| ledger::checkpoint_bytes(&repo.db, &id, attempt, bytes, Some(&partial)))
+        .run(move |repo| repo.checkpoint_download(&id, attempt, bytes, &partial))
         .await?;
     Ok(writer)
 }

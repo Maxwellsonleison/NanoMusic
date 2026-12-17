@@ -179,6 +179,8 @@ pub struct Repository {
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     sources: sources::SourceRuntime,
     #[cfg(any(target_os = "macos", target_os = "windows"))]
+    review_neutral_checkpoints: u64,
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     audio_query: Option<audio::Query>,
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     pub(crate) audio_runs: audio::driver::Runs,
@@ -262,6 +264,8 @@ impl Repository {
             read_only,
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             sources: sources::SourceRuntime::default(),
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
+            review_neutral_checkpoints: 0,
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             audio_query: None,
             #[cfg(any(target_os = "macos", target_os = "windows"))]

@@ -1441,3 +1441,57 @@ fn detached_review_rechecks_the_ledger_without_rejecting_byte_progress() {
     let latest = store.with(|repo| repo.preview_reviewed(revision, &id, &digest, Some(paused))).unwrap();
     assert_eq!(latest.tasks.active, 128);
 }
+
+#[test]
+#[cfg(any(debug_assertions, all(feature = "plugin-audio", feature = "plugin-updates")))]
+fn checkpoints_only_reuse_reviews_when_resumption_is_unchanged() {
+    use crate::extensions::repository::audio::{ledger, tests::queue_test_downloads};
+
+    let fixture = Fixture::new();
+    let mut repo = fixture.open();
+    let mut manifest: Value = serde_json::from_str(include_str!(
+        "../../../../../examples/plugins/audio-demo/manifest.json"
+    )).unwrap();
+    let script = Some(include_str!("../../../../../examples/plugins/audio-demo/source.js"));
+    let id = manifest["id"].as_str().unwrap().to_owned();
+    manifest["contributions"][0]["id"] = json!("audio");
+    manifest["contributions"][0]["formats"] = json!(["m4a"]);
+    fixture.install(&mut repo, &manifest, script);
+    manifest["version"] = json!("2.0.0");
+    let digest = fixture.install(&mut repo, &manifest, script);
+    let task = queue_test_downloads(&mut repo, &id);
+    let current = ledger::claim(&repo.db, &task).unwrap();
+    ledger::begin_transfer(&repo.db, &current, &ledger::Validator {
+        etag: "W/\"weak\"".into(), stream_key: "stream".into(), resource: "fixture".into(), total: 100,
+    }).unwrap();
+    let revision = repo.state.revision;
+    let store = RepoHandle::new(repo);
+    let read = || store.evaluate_tasks(revision, &id, &digest).unwrap().unwrap();
+    let partial = ledger::Partial { file_id: "test".into(), hash: "test".into() };
+    let initial = store.preview_update(revision, &id, &digest).unwrap();
+    assert_eq!(initial.tasks.resumable, 128);
+    let pending = read();
+    store.with(|repo| {
+        repo.checkpoint_download(&task, current.attempt, 10, &partial)?;
+        assert_ne!(pending.changes, repo.ledger_version()?);
+        let result = repo.begin_reviewed(revision, &id, &digest, &initial.review_id,
+            vec!["interactive-examples.mdn.mozilla.net".into()], vec![], Map::new(), Some(pending));
+        assert_eq!(result.err().unwrap().code, "REVISION_CONFLICT");
+        assert!(repo.state.plugin_updates.is_empty());
+        Ok(())
+    }).unwrap();
+
+    let middle = read();
+    assert_eq!(middle.impact.reparse, 1);
+    store.with(|repo| {
+        repo.checkpoint_download(&task, current.attempt, 20, &partial)?;
+        assert!(repo.checkpoint_download(&task, current.attempt + 1, 30, &partial).is_err());
+        assert_eq!(middle.changes, repo.ledger_version()?);
+        repo.checkpoint_download(&task, current.attempt, 100, &partial)?;
+        assert_ne!(middle.changes, repo.ledger_version()?);
+        let finished = repo.preview_reviewed(revision, &id, &digest, Some(middle))?;
+        assert_eq!(finished.tasks.resumable, 128);
+        assert_eq!(finished.review_id, initial.review_id);
+        Ok(())
+    }).unwrap();
+}

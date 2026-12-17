@@ -11,7 +11,8 @@ import {
   isPluginSelection,
   migrateLegacyThemeSelection,
 } from "../../src/extensions/manager/selection.ts";
-import { controlAppearance } from "../../src/extensions/adapters/controlAppearance.ts";
+import { resolveSkin, selectedSkin } from "../../src/extensions/manager/playbackSelection.ts";
+import { controlAppearance, playerControls } from "../../src/lib/playerControls.ts";
 
 function inventory() {
   return {
@@ -129,6 +130,88 @@ test("control appearance cannot hide controls or set geometry, CSS text or event
   );
   assert.deepEqual(controlAppearance(undefined, "play", false), {});
 });
+test("validated controls become immutable host styles with no package or session access", () => {
+  const report = inventory();
+  const manager = new ThemeManager(async () => { throw Error("static controls must not open a session"); });
+  const snapshot = testSnapshot();
+  const id = "dev.nanomusic.examples.coexistence-minimal";
+  const ref = { kind: "skin", id: "controls", packageId: id } as const;
+  snapshot.state.desired = { ...emptyPluginSelection(), skin: ref };
+  snapshot.reports[report.digest] = report;
+  snapshot.state.packages.push({
+    id, enabled: true, quarantined: false, current: report.digest, previous: null,
+    candidate: null, lastError: null, failures: 0,
+    versions: [{ digest: report.digest, version: "2.0.0", settings: {}, settingsVersion: 1, grants: [], prepared: true }],
+  });
+  manager.accept(snapshot);
+  assert.equal(selectedSkin(manager), undefined);
+  manager.ready = true;
+  const skin = selectedSkin(manager)!;
+  assert.deepEqual(Object.keys(skin).sort(), ["accent", "controls"]);
+  assert.equal(skin.accent, "#C5B0FF");
+  assert.equal(Object.hasOwn(skin.controls!, "formatVersion"), false);
+  const roles = ["play", "pause", "previous", "next", "volume", "progress"] as const;
+  for (const role of roles) {
+    const normal = controlAppearance(skin.controls, role, false);
+    const reduced = controlAppearance(skin.controls, role, true);
+    assert.equal(normal["data-theme-control"], role);
+    assert.equal(reduced["data-theme-motion"], "none");
+    assert.equal(normal.style, reduced.style);
+    assert.ok(Object.isFrozen(normal.style));
+  }
+  assert.equal(controlAppearance(skin.controls, "pause", false)["data-theme-motion"], "fade");
+  assert.equal(controlAppearance(skin.controls, "progress", false).style?.["--plugin-control-track"], "#544966");
+  assert.equal(controlAppearance(skin.controls, "volume", false).style?.accentColor, skin.accent);
+  assert.equal(selectedSkin(manager)?.controls, skin.controls);
+  assert.equal(resolveSkin(manager, { ...ref, kind: "effect" }), undefined);
+  assert.equal(resolveSkin(manager, { ...ref, id: "missing" }), undefined);
+  snapshot.state.desired = { ...emptyPluginSelection(), skin: ref, enabled: { skin: false, effect: true, lyrics: true } };
+  assert.equal(selectedSkin(manager), undefined);
+  assert.equal(resolveSkin(manager, ref)?.controls, skin.controls);
+  snapshot.state.desired = { ...emptyPluginSelection(), skin: ref };
+  snapshot.state.safeMode = true;
+  assert.equal(selectedSkin(manager), undefined);
+  snapshot.state.safeMode = false;
+  snapshot.state.packages[0].quarantined = true;
+  assert.equal(selectedSkin(manager), undefined);
+  snapshot.state.packages[0].quarantined = false;
+  snapshot.readOnly = true;
+  assert.equal(selectedSkin(manager), undefined);
+});
+
+test("host controls preserve accent priority and never forward arbitrary properties", () => {
+  const extra = { accent: "#112233", transform: "scale(0)", onClick: "unexpected", opacity: 0 };
+  const fallback = playerControls({ next: { foreground: "#FFFFFF" }, play: { background: "#123456" } });
+  assert.equal(fallback.accent, "#FFFFFF");
+  assert.deepEqual(controlAppearance(fallback, "pause", false), {});
+  const skin = playerControls({ next: extra, progress: { accent: "#223344" }, play: { accent: "#334455" } });
+  assert.equal(skin.accent, "#334455");
+  assert.deepEqual(controlAppearance(skin, "next", false).style, {
+    accentColor: "#112233", "--plugin-control-accent": "#112233",
+  });
+});
+
+test("API 2 themes use the interface path even when the selected contribution disappears", () => {
+  const manager = new ThemeManager();
+  manager.ready = true;
+  const state = testSnapshot();
+  const ref = { packageId: "dev.test.mixed", id: "harbor", kind: "skin" } as const;
+  const theme = { type: "ui.theme", id: ref.id, palette: { accent: "#224466" } };
+  state.state.desired = { ...emptyPluginSelection(), skin: ref };
+  state.state.packages.push({
+    id: ref.packageId, api2: true, enabled: true, current: "current", sourceRetry: true,
+    previous: null, candidate: null, quarantined: false, failures: 0, lastError: null, versions: [],
+  });
+  state.reports.current = { plugin: { contributions: [theme] } } as unknown as typeof state.reports.current;
+  manager.accept(state);
+  let legacyReads = 0;
+  manager.package = () => { legacyReads++; throw Error("unexpected legacy read"); };
+  assert.deepEqual(selectedSkin(manager), { theme, digest: "current", accent: theme.palette.accent });
+  state.state.packages[0].current = "missing";
+  assert.equal(selectedSkin(manager), undefined);
+  assert.equal(legacyReads, 0);
+});
+
 test("plugin selection is closed, has independent flags, and cannot select a primary background", () => {
   const value = emptyPluginSelection();
   assert.ok(isPluginSelection(value));

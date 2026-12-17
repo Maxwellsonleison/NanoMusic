@@ -1,3 +1,4 @@
+import { selectedSkin } from "../extensions/manager/playbackSelection";
 // Explicit Vite-only external adapter fixture. Native web/Scene calls are simulated;
 // package validation, repository transactions and plugin sessions use real Rust.
 import { useRef, useState, useEffect } from "react";
@@ -8,7 +9,7 @@ import { emptyPluginSelection } from "../extensions/manager/selection";
 import ThemeManagerPanel from "../extensions/manager/ThemeManagerPanel";
 import VisualThemeHost from "../extensions/host/VisualThemeHost";
 import { InstalledThemeHost } from "../extensions/host/InstalledThemeHost";
-import { controlAppearance } from "../extensions/adapters/controlAppearance";
+import { controlAppearance } from "../lib/playerControls";
 import { createVisualRegistry } from "../extensions/registry/visualRegistry";
 import { resolveVisualSelection } from "../extensions/registry/visualSelection";
 import { visualSchedulerDiagnostics } from "../lib/macVisualPolicy";
@@ -76,7 +77,7 @@ function Fixture() {
     viewportVersion: 0,
   });
   const desired = manager.selection,
-    skin = desired.enabled.skin && manager.available(desired.skin),
+    skin = selectedSkin(manager)?.controls,
     effect = desired.enabled.effect && manager.available(desired.effect),
     lyrics = desired.enabled.lyrics && manager.available(desired.lyrics);
   const allowed =
@@ -123,13 +124,7 @@ function Fixture() {
       <div style={{ position: "absolute", left: 40, bottom: 40, zIndex: 20 }}>
         <button
           id="fixture-control"
-          {...controlAppearance(
-            skin
-              ? skin.package.coexistence?.skins.get(desired.skin!.id)
-              : undefined,
-            "play",
-            false,
-          )}
+          {...controlAppearance(skin, "play", false)}
         >
           Host control
         </button>

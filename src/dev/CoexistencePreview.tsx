@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { AdditiveEffect } from "../extensions/adapters/AdditiveEffect";
 import { DeclarativeLyrics } from "../extensions/adapters/DeclarativeTheme";
-import { controlAppearance } from "../extensions/adapters/controlAppearance";
+import { controlAppearance } from "../lib/playerControls";
 import type { ThemeSession } from "../extensions/runtime/themeSession";
 import type { ThemeHostSnapshot } from "../extensions/contracts/theme";
 import "../styles.css";

@@ -120,7 +120,9 @@ impl Repository {
     fn ledger_version(&self) -> Result<(u64, i64)> {
         let other = self.db.query_row("PRAGMA data_version", [], |row| row.get(0))
             .map_err(super::storage)?;
-        Ok((self.db.total_changes(), other))
+        // Discount only single-row checkpoints proven to preserve the review.
+        // Other writes, including concurrent edits to the same task, still count.
+        Ok((self.db.total_changes() - self.review_neutral_checkpoints, other))
     }
 }
 
@@ -213,7 +215,7 @@ impl Repository {
             &before.id, old, &before.candidate, before.source_epoch, before.enabled,
             before.source_retry, before.quarantined, self.state.safe_mode, skin, &settings, &impact,
         )).map_err(super::storage)?);
-        // If a task progressed, was replaced, or was removed while unlocked,
+        // If a potentially relevant change occurred while unlocked,
         // re-evaluate against the live ledger before accepting the approval.
         let (tasks, task_hash) = match prepared {
             Some(review) if review.changes == self.ledger_version()? => (review.impact, review.hash),

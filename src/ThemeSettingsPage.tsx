@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { SupportedLanguage } from "./i18n";
-import { interfaceThemeAccent, interfaceThemeStyle } from "./extensions/adapters/controlAppearance";
+import { interfaceThemeStyle } from "./extensions/adapters/interfaceThemeStyle";
+import { resolveSkin, selectedSkin } from "./extensions/manager/playbackSelection";
 import { themeManager as manager } from "./extensions/manager/themeManager";
 import { themeText } from "./extensions/manager/ThemeManagerPanel";
 import type { ThemeRef } from "./extensions/manager/selection";
@@ -14,8 +15,7 @@ export default function ThemeSettingsPage({ language, onManagePlugins }: {
   const [error, setError] = useState("");
   const text = (zh: string, en: string) => language === "en" ? en : zh;
   const selection = manager.selection;
-  const available = (ref: ThemeRef | null) => manager.availableInterfaceTheme(ref) || manager.available(ref);
-  const activeSkin = selection.enabled.skin && available(selection.skin) ? selection.skin : null;
+  const activeSkin = selectedSkin(manager) ? selection.skin : null;
   const themes = manager.snapshot.state.packages.flatMap(entry => {
     if (!entry.current) return [];
     if (entry.api2) {
@@ -33,7 +33,7 @@ export default function ThemeSettingsPage({ language, onManagePlugins }: {
         ref: { packageId: entry.id, kind: "skin", id: skin.id } as const,
         name: themeText(skin.name, language),
         source: themeText(pkg.manifest.name, language),
-        accent: interfaceThemeAccent(pkg.coexistence?.skins.get(skin.id)),
+        accent: pkg.coexistence?.skins.get(skin.id)?.accent,
       }));
     } catch {
       return [];
@@ -69,7 +69,7 @@ export default function ThemeSettingsPage({ language, onManagePlugins }: {
     <div className="interface-theme-grid" aria-busy={busy}>
       {[{ ref: null, name: text("NanoMusic 默认", "NanoMusic Default"), source: text("内置主题", "Built-in"), accent: undefined }, ...themes].map(({ ref, name, source, accent }) => {
         const active = ref ? ref.packageId === activeSkin?.packageId && ref.id === activeSkin.id : !activeSkin;
-        const unavailable = ref && !available(ref);
+        const unavailable = ref && !resolveSkin(manager, ref);
         return <button key={ref ? `${ref.packageId}/${ref.id}` : "default"} className="interface-theme-card" style={interfaceThemeStyle(accent ?? "#a587f7")}
           aria-pressed={active} disabled={busy || manager.snapshot.readOnly || Boolean(unavailable)} onClick={() => { if (!active || !ref && selection.skin) void apply(ref); }}>
           <span className="interface-theme-preview" aria-hidden="true">

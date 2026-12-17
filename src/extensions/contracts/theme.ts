@@ -1,3 +1,4 @@
+import type { PlayerControls } from "../../lib/playerControls.ts";
 import type { PluginManifest } from "./plugin.ts";
 import limits from "./limits.json" with { type: "json" };
 import type {
@@ -7,7 +8,6 @@ import type {
   ThemeLyricsV1,
   ThemeMigrationV1,
   ThemeManifestV2,
-  ThemeControlSkinV2,
   ThemeEffectV2,
   ThemeLyricsV2,
 } from "./theme.generated.ts";
@@ -53,7 +53,7 @@ export type ValidatedThemePackage = Readonly<{
   // Format-1 fields above are a private validation IR, never a format-2 render entry.
   coexistence?: Readonly<{
     manifest: ThemeManifestV2;
-    skins: ReadonlyMap<string, ThemeControlSkinV2>;
+    skins: ReadonlyMap<string, PlayerControls>;
     effects: ReadonlyMap<string, ThemeEffectV2>;
     lyrics: ReadonlyMap<string, ThemeLyricsV2>;
   }>;

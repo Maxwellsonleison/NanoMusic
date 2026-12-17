@@ -14,7 +14,9 @@ import ThemeSettingsPage from "./ThemeSettingsPage";
 import ThemeManagerPanel from "./extensions/manager/ThemeManagerPanel";
 import { SCENE_DIAGNOSTICS_ENABLED } from "./lib/scene/sceneDiagnostics";
 import SceneProjectSettings from "./themes/SceneProjectSettings";
-import { controlAppearance, interfaceThemeAccent, interfaceThemeStyle } from "./extensions/adapters/controlAppearance";
+import { controlAppearance, type ControlSlot } from "./lib/playerControls";
+import { interfaceThemeStyle } from "./extensions/adapters/interfaceThemeStyle";
+import { selectedSkin } from "./extensions/manager/playbackSelection";
 import { InstalledThemeHost } from "./extensions/host/InstalledThemeHost";
 import { openMacExternalFiles, takeMacExternalOpens, relocateMacExternalFile, MAC_AUDIO_EXTENSIONS, type MacExternalOpenResult } from "./lib/macExternalFiles";
 import { useMacVideoCompatibility } from "./lib/useMacVideoCompatibility";
@@ -208,7 +210,7 @@ export default function App() {
   const themeSnapshot = themeManager.snapshot;
   const desiredTheme = themeManager.selection;
   const installedEffect = desiredTheme.enabled.effect ? themeManager.available(desiredTheme.effect) : undefined;
-  const installedSkin = desiredTheme.enabled.skin && themeManager.available(desiredTheme.skin);
+  const skin = selectedSkin(themeManager);
   const installedLyrics = desiredTheme.enabled.lyrics ? themeManager.available(desiredTheme.lyrics) : undefined;
   const [theme, setTheme] = useState<ThemeId>("spatial");
   const [visualMode, setVisualMode] = useState<VisualMode>("spatial");
@@ -1820,16 +1822,15 @@ export default function App() {
     onPointerActivity: revealPointerActivity,
   };
   const themeReducedMotion = reduceMotion || Boolean(isMac && macPerformance.policy?.reducedMotion);
-  const controlSkin = installedSkin ? installedSkin.package.coexistence?.skins.get(desiredTheme.skin!.id) : undefined;
-  const interfacePlugin = desiredTheme.enabled.skin ? themeManager.availableInterfaceTheme(desiredTheme.skin) : undefined;
-  const interfaceTheme = interfacePlugin?.theme;
+  const controlSkin = skin?.controls;
+  const interfaceTheme = skin?.theme;
   const interfaceBackground = useInterfaceImage(
     interfaceTheme?.background ? desiredTheme.skin?.packageId : undefined,
-    interfacePlugin?.digest,
+    skin?.digest,
     interfaceTheme?.id,
   );
-  const themeAccent = interfaceTheme?.palette.accent ?? interfaceThemeAccent(controlSkin);
-  const control = (slot: import("./extensions/adapters/controlAppearance").ControlSlot) => controlAppearance(controlSkin,slot,themeReducedMotion);
+  const themeAccent = skin?.accent;
+  const control = (slot: ControlSlot) => controlAppearance(controlSkin, slot, themeReducedMotion);
   const lyricsRunKey = playbackSessionKey(themeSnapshot, desiredTheme.lyrics, installedLyrics?.version);
   const pluginLyricsAllowed = !visualSelection.staticLyrics && visualSelection.visual.lyricMode !== "integrated";
   const switchTheme = (nextTheme: ThemeId) => {

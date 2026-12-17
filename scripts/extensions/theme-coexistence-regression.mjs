@@ -379,6 +379,26 @@ try {
     }
     if (theme === "wave") {
       const index = playbackCalls.length;
+      for (const enabled of [false, true]) {
+        await action(`static-controls-${enabled}`, () =>
+          page.evaluate(async enabled => {
+            const m = window.__coexistenceApp.manager;
+            await m.select({ ...m.selection, enabled: { ...m.selection.enabled, skin: enabled } });
+          }, enabled),
+        );
+        const appearance = await page.evaluate(() => {
+          const pause = document.querySelector(".play-button");
+          const progress = document.querySelector(".progress-wrap");
+          return [
+            pause.getAttribute("data-theme-control"),
+            pause.style.backgroundColor,
+            progress.style.getPropertyValue("--plugin-control-track"),
+          ];
+        });
+        assert.deepEqual(appearance, enabled ? ["pause", "rgb(91, 54, 168)", "#544966"] : [null, "", ""]);
+        assert.deepEqual(playbackCalls.slice(index), []);
+        await unchanged(`static-controls-${enabled}`);
+      }
       await action("unrelated-format2-lifecycle", () =>
         page.evaluate(async source => {
           const m = window.__coexistenceApp.manager;
