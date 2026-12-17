@@ -505,7 +505,7 @@ impl Repository {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 
 /// Only the native transfer service consumes this in-memory plan.
 #[derive(Deserialize)]

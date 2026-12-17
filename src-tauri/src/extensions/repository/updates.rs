@@ -1,6 +1,7 @@
 //! Package-scoped update journal. Work that waits for a process or IO never
 //! holds the repository lock. No version can serve requests during maintenance.
-use super::{audio::driver, fault, sources::worker_fault, Entry, Repository, Result, StoreState};
+use crate::extensions::commands::RepoHandle;
+use super::{audio::{driver, TaskImpact}, fault, sources::worker_fault, Entry, Repository, Result, StoreState};
 use crate::extensions::{
     authority::nonce,
     package::InspectedPackage,
@@ -106,6 +107,68 @@ fn selected_skin<'a>(state: &'a StoreState, id: &str) -> Option<&'a str> {
     (skin["packageId"] == id).then(|| skin["id"].as_str()).flatten()
 }
 
+// A detached review is private to one command. It cannot be supplied by the UI.
+// A repository revision alone does not track audio ledger changes.
+struct ReviewedTasks {
+    changes: (u64, i64),
+    impact: TaskImpact,
+    hash: blake3::Hash,
+}
+
+impl Repository {
+    // total_changes tracks this connection, data_version tracks other connections.
+    fn ledger_version(&self) -> Result<(u64, i64)> {
+        let other = self.db.query_row("PRAGMA data_version", [], |row| row.get(0))
+            .map_err(super::storage)?;
+        Ok((self.db.total_changes(), other))
+    }
+}
+
+impl RepoHandle {
+    fn evaluate_tasks(&self, revision: u64, id: &str, digest: &str) -> Result<Option<ReviewedTasks>> {
+        let input = self.with(|repo| {
+            repo.check(revision)?;
+            repo.update_entry(id, digest)?;
+            if !repo.large_queue(Some(id)) {
+                return Ok(None);
+            }
+            let Some(path) = repo.db.path().filter(|path| !path.is_empty()) else { return Ok(None) };
+            let candidate = repo.verified_api2_report(id, digest)?.plugin.ok_or_else(cancelled)?;
+            Ok(Some((repo.ledger_version()?, std::path::PathBuf::from(path), candidate)))
+        })?;
+        // Stream a single SQLite snapshot, without copying thousands of task
+        // descriptions into memory. Short queues and in-memory stores stay inline.
+        let Some((changes, path, candidate)) = input else { return Ok(None) };
+        let reader = rusqlite::Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .map_err(super::storage)?;
+        let (impact, hash) = TaskImpact::review(&reader, &candidate)?;
+        Ok(Some(ReviewedTasks { changes, impact, hash }))
+    }
+
+    pub(crate) fn preview_update(&self, revision: u64, id: &str, digest: &str) -> Result<UpdateReview> {
+        let tasks = self.evaluate_tasks(revision, id, digest)?;
+        self.with(|repo| repo.preview_reviewed(revision, id, digest, tasks))
+    }
+
+    pub(crate) fn start_update(
+        &self,
+        revision: u64,
+        id: &str,
+        digest: &str,
+        review_id: &str,
+        domains: Vec<String>,
+        media: Vec<MediaDelivery>,
+        overrides: Map<String, Value>,
+    ) -> Result<(Stop, Value)> {
+        let tasks = self.evaluate_tasks(revision, id, digest)?;
+        let large = tasks.as_ref().is_some_and(|review| review.impact.active > 0);
+        self.with_checkpoint(|_| large, |repo| {
+            let stop = repo.begin_reviewed(revision, id, digest, review_id, domains, media, overrides, tasks)?;
+            Ok((stop, repo.snapshot()))
+        })
+    }
+}
+
 impl Repository {
     // Preview, staging, settings review and commit must agree, including when
     // a repository is reopened by a build without the previous audio source.
@@ -136,7 +199,7 @@ impl Repository {
             .ok_or_else(cancelled)
     }
 
-    fn update_review(&self, before: &Entry, candidate: &Manifest) -> Result<UpdateReview> {
+    fn update_review(&self, before: &Entry, candidate: &Manifest, prepared: Option<ReviewedTasks>) -> Result<UpdateReview> {
         let (old, current, settings) = self.validate_candidate(before, candidate)?;
         let impact = candidate.impact_from(&current);
         // Check all installed files before revoking the active version.
@@ -150,7 +213,13 @@ impl Repository {
             &before.id, old, &before.candidate, before.source_epoch, before.enabled,
             before.source_retry, before.quarantined, self.state.safe_mode, skin, &settings, &impact,
         )).map_err(super::storage)?);
-        let tasks = self.task_impact(candidate, &mut hash)?;
+        // If a task progressed, was replaced, or was removed while unlocked,
+        // re-evaluate against the live ledger before accepting the approval.
+        let (tasks, task_hash) = match prepared {
+            Some(review) if review.changes == self.ledger_version()? => (review.impact, review.hash),
+            _ => TaskImpact::review(&self.db, candidate)?,
+        };
+        hash.update(task_hash.as_bytes());
         Ok(UpdateReview {
             review_id: hash.finalize().to_hex().to_string(),
             settings, tasks, removed_skin, impact,
@@ -163,10 +232,16 @@ impl Repository {
         id: &str,
         digest: &str,
     ) -> Result<UpdateReview> {
+        self.preview_reviewed(revision, id, digest, None)
+    }
+
+    fn preview_reviewed(
+        &self, revision: u64, id: &str, digest: &str, tasks: Option<ReviewedTasks>,
+    ) -> Result<UpdateReview> {
         self.check(revision)?;
         let entry = self.update_entry(id, digest)?;
         let manifest = self.load(digest)?.report.plugin.ok_or_else(cancelled)?;
-        self.update_review(entry, &manifest)
+        self.update_review(entry, &manifest, tasks)
     }
 
     pub(crate) fn discard_update(
@@ -192,6 +267,7 @@ impl Repository {
         Ok(self.snapshot())
     }
 
+    #[cfg(test)]
     pub(crate) fn begin_update(
         &mut self,
         revision: u64,
@@ -201,6 +277,20 @@ impl Repository {
         domains: Vec<String>,
         media: Vec<MediaDelivery>,
         overrides: Map<String, Value>,
+    ) -> Result<Stop> {
+        self.begin_reviewed(revision, id, digest, review_id, domains, media, overrides, None)
+    }
+
+    fn begin_reviewed(
+        &mut self,
+        revision: u64,
+        id: &str,
+        digest: &str,
+        review_id: &str,
+        domains: Vec<String>,
+        media: Vec<MediaDelivery>,
+        overrides: Map<String, Value>,
+        tasks: Option<ReviewedTasks>,
     ) -> Result<Stop> {
         self.check(revision)?;
         if self.state.safe_mode {
@@ -214,7 +304,7 @@ impl Repository {
             .as_ref()
             .filter(|manifest| manifest.id == id)
             .ok_or_else(cancelled)?;
-        let review = self.update_review(&before, manifest)?;
+        let review = self.update_review(&before, manifest, tasks)?;
         if review.review_id != review_id {
             return Err(fault("REVISION_CONFLICT", "review", "升级影响已变化，请重新审核"));
         }

@@ -145,6 +145,8 @@
 
 .theme-manager-backdrop { position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center; padding: 16px; background: #0009; }
 .theme-manager {
+  /* Keep the query container mounted when the safe mode notice changes. */
+  container-type: inline-size;
   width: min(900px, 100%);
   max-height: 90dvh;
   overflow: auto;
@@ -202,7 +204,7 @@
 .plugin-slot-choice select { width: min(60%, 300px); }
 .plugin-slot-toggle { flex: none; color: #c7c0d4; font-size: 12px; }
 .plugin-slots .extension-notice { margin-top: 12px; }
-.plugin-packages { display: grid; gap: 10px; min-width: 0; container-type: inline-size; }
+.plugin-packages { display: grid; gap: 10px; min-width: 0; }
 .plugin-list-heading { margin: 6px 0 2px; }
 .plugin-workspace {
   display: grid;

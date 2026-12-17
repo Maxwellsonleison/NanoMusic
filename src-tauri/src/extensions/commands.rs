@@ -232,15 +232,18 @@ pub enum Request {
     },
 }
 #[derive(Clone)]
-pub(crate) struct RepoHandle(Arc<Mutex<Repository>>);
+pub(crate) struct RepoHandle {
+    repository: Arc<Mutex<Repository>>,
+    inspection: Arc<Mutex<()>>,
+}
 
 impl RepoHandle {
     pub(crate) fn new(repo: Repository) -> Self {
-        Self(Arc::new(Mutex::new(repo)))
+        Self { repository: Arc::new(Mutex::new(repo)), inspection: Arc::default() }
     }
 
-    fn with<T>(&self, work: impl FnOnce(&mut Repository) -> Result<T>) -> Result<T> {
-        let mut repo = self.0.lock().map_err(|_| {
+    pub(in crate::extensions) fn with<T>(&self, work: impl FnOnce(&mut Repository) -> Result<T>) -> Result<T> {
+        let mut repo = self.repository.lock().map_err(|_| {
             fault(
                 "STORAGE_FAILED",
                 "repository",
@@ -248,6 +251,19 @@ impl RepoHandle {
             )
         })?;
         work(&mut repo)
+    }
+
+    // Keep at most one large archive in flight. No repository lock during
+    // filesystem access, decompression, hashing or image and script validation.
+    pub(in crate::extensions) fn inspect(
+        &self,
+        read: impl FnOnce() -> Result<super::package::InspectedPackage>,
+    ) -> Result<Value> {
+        let _permit = self.inspection.try_lock()
+            .map_err(|_| fault("BUSY", "package", "another import is in progress"))?;
+        let revision = self.with(Repository::begin_inspection)?;
+        let package = read()?;
+        self.with(move |repo| repo.finish_inspection(revision, package))
     }
 
     pub(crate) async fn run<T: Send + 'static>(
@@ -317,8 +333,16 @@ pub(crate) async fn repository<T: Send + 'static>(
     app: AppHandle,
     work: impl FnOnce(&AppHandle, &mut Repository) -> Result<T> + Send + 'static,
 ) -> Result<T> {
+    repository_write(app, |_| false, work).await
+}
+
+async fn repository_write<T: Send + 'static>(
+    app: AppHandle,
+    large: impl FnOnce(&Repository) -> bool + Send + 'static,
+    work: impl FnOnce(&AppHandle, &mut Repository) -> Result<T> + Send + 'static,
+) -> Result<T> {
     tauri::async_runtime::spawn_blocking(move || {
-        let (result, snapshot) = handle(&app)?.with(|repo| {
+        let (result, snapshot) = handle(&app)?.with_checkpoint(large, |repo| {
             let before = repo.state.revision;
             let result = work(&app, repo);
             let snapshot = (repo.state.revision != before
@@ -339,14 +363,25 @@ async fn dispatch(app: AppHandle, request: Request) -> Result<Value> {
     match request {
         // The built-in downloader must not depend on opening the plugin store.
         Request::Capabilities => Ok(serde_json::json!(super::CAPABILITIES)),
+        Request::Install { revision, ticket } => {
+            let key = ticket.clone();
+            repository_write(app, move |repo| repo.large_install(&key),
+                move |_, repo| repo.install(revision, &ticket)).await
+        }
         request @ (Request::Inspect { .. } | Request::InspectBundled { .. }) => {
-            repository(app, move |app, repo| {
-                let response = request.execute(repo)?;
-                if let Some(expiry) = response["ticket"].as_str().and_then(|ticket| repo.arm_stage_expiry(ticket)) {
-                    let app = app.clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                let store = handle(&app)?;
+                let response = store.inspect(|| match request {
+                    Request::Inspect { path } => Repository::read_import(Path::new(&path)),
+                    Request::InspectBundled { digest } => Repository::read_bundled(&digest),
+                    _ => unreachable!(),
+                })?;
+                let expiry = store.with(|repo| Ok(response["ticket"].as_str()
+                    .and_then(|ticket| repo.arm_stage_expiry(ticket))))?;
+                if let Some(expiry) = expiry {
                     tauri::async_runtime::spawn(async move {
                         if let Some(ticket) = expiry.wait().await {
-                            let expired = repository(app.clone(), move |_, repo| {
+                            let expired = store.run(move |repo| {
                                 Ok(repo.expire_stage(&ticket).then_some(ticket))
                             }).await;
                             if let Ok(Some(ticket)) = expired {
@@ -356,7 +391,14 @@ async fn dispatch(app: AppHandle, request: Request) -> Result<Value> {
                     });
                 }
                 Ok(response)
-            }).await
+            }).await.map_err(|_| fault("RUNTIME_FAILED", "package", "import worker failed"))?
+        }
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
+        Request::PluginUpdateSettings { revision, id, digest } => {
+            tauri::async_runtime::spawn_blocking(move || {
+                serde_json::to_value(handle(&app)?.preview_update(revision, &id, &digest)?)
+                    .map_err(|_| fault("RUNTIME_FAILED", "settings", "could not display settings preview"))
+            }).await.map_err(|_| fault("RUNTIME_FAILED", "update", "upgrade review failed"))?
         }
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         Request::PluginUpdate { revision, id, digest, review_id, domains, media_delivery, settings_overrides } => {
@@ -364,10 +406,10 @@ async fn dispatch(app: AppHandle, request: Request) -> Result<Value> {
             // Finish or recover a committed maintenance intent even if the UI
             // disappears while waiting for this request.
             tauri::async_runtime::spawn(async move {
-                let (stop, snapshot) = repo.clone().run(move |repo| {
-                    let stop = repo.begin_update(revision, &id, &digest, &review_id, domains, media_delivery, settings_overrides)?;
-                    Ok((stop, repo.snapshot()))
-                }).await?;
+                let store = repo.clone();
+                let (stop, snapshot) = tauri::async_runtime::spawn_blocking(move || {
+                    store.start_update(revision, &id, &digest, &review_id, domains, media_delivery, settings_overrides)
+                }).await.map_err(|_| fault("RUNTIME_FAILED", "update", "upgrade review failed"))??;
                 let _ = app.emit_to("main", "plugin-update-state", snapshot);
                 let result = run_plugin_update(repo.clone(), stop).await;
                 if let Ok(snapshot) = repo.run(|repo| Ok(repo.snapshot())).await {
@@ -460,7 +502,8 @@ async fn dispatch(app: AppHandle, request: Request) -> Result<Value> {
             id,
             enabled: false,
         } => {
-            let (snapshot, stops, audio) = repository(app.clone(), move |_, repo| {
+            let package = id.clone();
+            let (snapshot, stops, audio) = repository_write(app.clone(), move |repo| repo.large_queue(Some(&package)), move |_, repo| {
                 repo.toggle(revision, &id, false)?;
                 let stops = repo.source_stop(&id).into_iter().collect();
                 let audio = repo.audio_runs.stop_package(Some(&id));
@@ -477,7 +520,7 @@ async fn dispatch(app: AppHandle, request: Request) -> Result<Value> {
                     let _ = app.emit_to("main", "plugin-update-state", snapshot);
                 }).await;
             }
-            let (snapshot, stops, audio) = repository(app.clone(), move |_, repo| {
+            let (snapshot, stops, audio) = repository_write(app.clone(), |repo| repo.large_queue(None), move |_, repo| {
                 repo.safe(revision, true)?;
                 let stops = repo.source_stop_all();
                 let audio = repo.audio_runs.stop_package(None);

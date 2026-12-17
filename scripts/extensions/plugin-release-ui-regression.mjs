@@ -307,6 +307,10 @@ try {
                 snapshot.state.safeMode = request.enabled;
                 return publish();
               case 'inspectBundled':
+                if (scenario === 'bundled-update' && !window.__qaFinishInspection) {
+                  await new Promise(resolve => { window.__qaFinishInspection = resolve; });
+                  throw {code:'REVISION_CONFLICT', message:'Stale import'};
+                }
                 if (request.digest !== report.digest) throw Error("Wrong bundled digest");
                 return {ticket:`bundled-preview-${++bundledPreview}`,report};
               case 'inspect': {
@@ -391,6 +395,9 @@ try {
                 return publish();
               }
               case 'pluginUpdateSettings': {
+                if (scenario === 'bundled-update' && !window.__qaFinishPreview) {
+                  await new Promise(resolve => { window.__qaFinishPreview = resolve; });
+                }
                 const theme = request.digest === 'theme-update';
                 const current = {version:'1.0.0',author:'Original',hostApi:'2.0',networkMethods:theme ? [] : ['get']};
                 const candidate = {version:theme?'2.0.0':'1.2.0',author:'New author',hostApi:'2.1',networkMethods:theme ? [] : ['get','redirect']};
@@ -621,11 +628,30 @@ try {
     } else if (scenario === "bundled-update") {
       await page.getByRole('button',{name:/^(插件管理|Plugin Manager)$/}).click();
       const review = page.getByRole('button',{name:/审核随附更新|Review bundled update/});
+      const enter = page.getByRole('button',{name:/进入安全模式|Enter safe mode/});
+      const leave = page.getByRole('button',{name:/退出安全模式|Leave safe mode/});
+      await review.click();
+      await page.waitForFunction(() => Boolean(window.__qaFinishInspection));
+      assert.equal(await review.isEnabled(), false);
+      await enter.click();
+      await leave.waitFor();
+      await page.evaluate(() => window.__qaFinishInspection());
+      await page.getByText(/Stale import/).waitFor();
+      await leave.click();
       await review.click();
       assert.equal(await page.evaluate(()=>window.__qaRequests.some(request=>request.op==='install')),false);
       await page.getByRole('button',{name:/暂存更新|Stage update/}).click();
       await review.waitFor({state:'detached'});
-      await page.getByRole('button',{name:/预览升级影响|Preview update impact/}).click();
+      await page.getByRole('combobox',{name:/按状态筛选|Filter by status/}).selectOption('disabled');
+      const preview = page.getByRole('button',{name:/预览升级影响|Preview update impact/});
+      await preview.click();
+      await page.waitForFunction(() => Boolean(window.__qaFinishPreview));
+      assert.equal(await preview.isEnabled(), false);
+      await enter.click();
+      await leave.waitFor();
+      await page.evaluate(() => window.__qaFinishPreview());
+      await leave.click();
+      await preview.click();
       await page.locator('.plugin-update-impact').waitFor();
       assert.equal(await page.evaluate(()=>window.__qaRequests.some(request=>request.op==='pluginUpdate')),false);
     } else if (scenario === "availability") {

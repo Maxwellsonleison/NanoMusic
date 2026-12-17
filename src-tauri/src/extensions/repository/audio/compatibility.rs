@@ -76,14 +76,16 @@ impl Repository {
         let report = self.verified_api2_report(id, entry.current.as_deref()?).ok()?;
         Some((report.digest, report.plugin?))
     }
+}
 
-    pub(in crate::extensions::repository) fn task_impact(
-        &self,
+impl TaskImpact {
+    pub(in crate::extensions::repository) fn review(
+        db: &rusqlite::Connection,
         manifest: &Manifest,
-        hash: &mut blake3::Hasher,
-    ) -> Result<TaskImpact> {
+    ) -> Result<(Self, blake3::Hash)> {
+        let mut hash = blake3::Hasher::new();
         let mut impact = TaskImpact::default();
-        ledger::visit_unfinished(&self.db, &manifest.id, |task| {
+        ledger::visit_unfinished(db, &manifest.id, |task| {
             if !task.needs_source() {
                 return;
             }
@@ -108,6 +110,6 @@ impl Repository {
             }
             hash.update(&[class as u8, active as u8]);
         })?;
-        Ok(impact)
+        Ok((impact, hash.finalize()))
     }
 }

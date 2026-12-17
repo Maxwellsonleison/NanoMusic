@@ -7,6 +7,8 @@ pub(crate) mod audio;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) mod updates;
 
+mod checkpointing;
+
 use super::{
     authority::{nonce, ThemeAuthority},
     package::{fault, identity, InspectedPackage, PackageReport, Result, ThemeFile},
@@ -726,20 +728,19 @@ impl Repository {
     }
     // Desktop release IPC accepts a single archive format. Development
     // fixtures still exercise the existing playback and preset adapters.
-    pub(super) fn inspect_import(&mut self, path: &Path) -> Result<Value> {
+    pub(super) fn read_import(path: &Path) -> Result<InspectedPackage> {
         #[cfg(debug_assertions)]
-        return self.inspect(path);
+        return super::package::inspect_package(path);
         #[cfg(not(debug_assertions))]
-        {
-            let package = if path.extension().and_then(|v| v.to_str()) == Some("nmplugin")
-                && !path.is_dir()
-            {
-                super::package::inspect_plugin_package(path)
-            } else {
-                Err(fault("INCOMPATIBLE", "package", "expected a .nmplugin archive"))
-            };
-            self.stage_inspected(package)
+        if path.extension().and_then(|v| v.to_str()) == Some("nmplugin") && !path.is_dir() {
+            super::package::inspect_plugin_package(path)
+        } else {
+            Err(fault("INCOMPATIBLE", "package", "expected a .nmplugin archive"))
         }
+    }
+
+    pub(super) fn inspect_import(&mut self, path: &Path) -> Result<Value> {
+        self.stage_inspected(Self::read_import(path))
     }
 
     #[cfg(any(debug_assertions, test))]
@@ -772,12 +773,15 @@ impl Repository {
         }).collect()
     }
 
-    pub(super) fn inspect_bundled(&mut self, digest: &str) -> Result<Value> {
-        let package = super::package::bundled_packages().iter()
+    pub(super) fn read_bundled(digest: &str) -> Result<InspectedPackage> {
+        super::package::bundled_packages().iter()
             .find(|package| package.report.digest == digest)
             .cloned()
-            .ok_or_else(|| fault("INCOMPATIBLE", "package", "bundled extension unavailable"));
-        self.stage_inspected(package)
+            .ok_or_else(|| fault("INCOMPATIBLE", "package", "bundled extension unavailable"))
+    }
+
+    pub(super) fn inspect_bundled(&mut self, digest: &str) -> Result<Value> {
+        self.stage_inspected(Self::read_bundled(digest))
     }
 
     fn check_identity(&self, id: &str, version: &str, digest: &str) -> Result<()> {
@@ -821,6 +825,17 @@ impl Repository {
             return Err(fault("INCOMPATIBLE", "version", "updates require the desktop host"));
         }
         Ok(())
+    }
+
+    pub(super) fn begin_inspection(&mut self) -> Result<u64> {
+        self.check(self.state.revision)?;
+        self.stages.clear();
+        Ok(self.state.revision)
+    }
+
+    pub(super) fn finish_inspection(&mut self, revision: u64, package: InspectedPackage) -> Result<Value> {
+        self.check(revision)?;
+        self.stage_inspected(Ok(package))
     }
 
     fn stage_inspected(&mut self, package: Result<InspectedPackage>) -> Result<Value> {
@@ -1654,6 +1669,38 @@ mod staging_tests {
     fn stage_fixture(repo: &mut Repository, archive: &Path) -> String {
         let response = repo.inspect(archive).unwrap();
         response["ticket"].as_str().unwrap().into()
+    }
+
+    #[test]
+    fn inspection_allows_safe_mode_and_never_publishes_a_stale_ticket() {
+        use super::super::commands::RepoHandle;
+        use std::sync::mpsc::channel;
+
+        let temp = Temp::new();
+        let archive = harbor_archive(&temp, &serde_json::from_str(include_str!(
+            "../../../examples/plugins/harbor/manifest.json"
+        )).unwrap());
+        let store = RepoHandle::new(Repository::open_for_app(Path::new(":memory:")).unwrap());
+        let (ready, started) = channel();
+        let (resume, wait) = channel();
+        std::thread::scope(|scope| {
+            let import = store.clone();
+            let work = scope.spawn(move || import.inspect(|| {
+                let package = Repository::read_import(&archive)?;
+                ready.send(()).unwrap();
+                wait.recv_timeout(Duration::from_secs(5)).unwrap();
+                Ok(package)
+            }));
+            started.recv_timeout(Duration::from_secs(5)).unwrap();
+            assert_eq!(store.inspect(|| unreachable!()).unwrap_err().code, "BUSY");
+            store.with(|repo| repo.safe(repo.state.revision, true)).unwrap();
+            resume.send(()).unwrap();
+            assert_eq!(work.join().unwrap().unwrap_err().code, "REVISION_CONFLICT");
+        });
+        store.with(|repo| {
+            assert!(repo.stages.is_empty() && repo.state.safe_mode);
+            Ok(())
+        }).unwrap();
     }
 
     #[tokio::test]

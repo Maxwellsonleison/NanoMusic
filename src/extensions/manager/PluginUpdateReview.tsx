@@ -106,7 +106,7 @@ export function PluginUpdateReview({ id, digest, current, candidate, updatesAvai
         const result = await manager.plugins.request("pluginUpdateSettings", { id, digest, revision });
         if (!result.reviewId || !result.tasks || !result.impact) throw Error(text("宿主未提供升级影响，请更新应用。", "Update the app to review this upgrade."));
         setPreview(result);
-      })}>{text("预览升级影响", "Preview update impact")}</button>}
+      }, id)}>{text("预览升级影响", "Preview update impact")}</button>}
     <form onSubmit={event => { event.preventDefault(); apply(); }}>
       {preview && <>
         <ImpactSummary impact={preview.impact} language={language} />

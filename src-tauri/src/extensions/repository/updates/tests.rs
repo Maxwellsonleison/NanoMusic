@@ -1396,3 +1396,48 @@ fn theme_adding_lyrics_shows_new_authority_without_existing_tasks() {
     );
     assert_eq!(denied.err().unwrap().code, "PERMISSION_DENIED");
 }
+
+#[test]
+#[cfg(any(debug_assertions, feature = "plugin-updates"))]
+fn detached_review_rechecks_the_ledger_without_rejecting_byte_progress() {
+    use crate::extensions::repository::audio::tests::queue_test_downloads;
+
+    let fixture = Fixture::new();
+    let mut repo = fixture.open();
+    let mut manifest = harbor();
+    let id = manifest["id"].as_str().unwrap().to_owned();
+    fixture.install(&mut repo, &manifest, None);
+    manifest["version"] = json!("2.0.0");
+    let digest = fixture.install(&mut repo, &manifest, None);
+    let task = queue_test_downloads(&mut repo, &id);
+    let revision = repo.state.revision;
+    let store = RepoHandle::new(repo);
+    let preview = store.preview_update(revision, &id, &digest).unwrap();
+    assert_eq!(preview.tasks.active, 128);
+
+    let read = || store.evaluate_tasks(revision, &id, &digest).unwrap().unwrap();
+    let progress = read();
+    store.with(|repo| {
+        repo.db.execute("UPDATE audio_tasks SET downloaded=12 WHERE id=?1", [&task]).unwrap();
+        let latest = repo.preview_reviewed(revision, &id, &digest, Some(progress))?;
+        assert_eq!(latest.review_id, preview.review_id);
+        Ok(())
+    }).unwrap();
+
+    let pending = read();
+    store.with(|repo| {
+        repo.db.execute("UPDATE audio_tasks SET state='paused' WHERE id=?1", [&task]).unwrap();
+        let result = repo.begin_reviewed(revision, &id, &digest, &preview.review_id,
+            vec![], vec![], Map::new(), Some(pending));
+        assert_eq!(result.err().unwrap().code, "REVISION_CONFLICT");
+        assert_eq!(repo.state.revision, revision);
+        assert!(repo.state.plugin_updates.is_empty());
+        Ok(())
+    }).unwrap();
+
+    let paused = read();
+    let other = rusqlite::Connection::open(fixture.0.join("repo.sqlite")).unwrap();
+    other.execute("UPDATE audio_tasks SET state='queued' WHERE id=?1", [&task]).unwrap();
+    let latest = store.with(|repo| repo.preview_reviewed(revision, &id, &digest, Some(paused))).unwrap();
+    assert_eq!(latest.tasks.active, 128);
+}

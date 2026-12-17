@@ -68,6 +68,19 @@ impl Drop for Fixture {
     }
 }
 
+#[cfg(any(debug_assertions, feature = "plugin-updates"))]
+pub(in crate::extensions::repository) fn queue_test_downloads(repo: &mut Repository, id: &str) -> String {
+    let fixture = Fixture::new();
+    let mut plan = fixture.plan(64);
+    plan.package_id = id.to_owned();
+    let mut batch = |name: &str| {
+        let proof = propose(&repo.db, &plan).unwrap();
+        confirm(&mut repo.db, name, &proof, |_| true).unwrap()
+    };
+    batch("before");
+    batch("after").remove(0)
+}
+
 #[test]
 fn source_locator_rejects_direct_urls_independent_of_case_and_leading_space() {
     let mut item = Item {
@@ -1839,3 +1852,6 @@ fn review_checks_every_unfinished_task_and_blocks_stale_authority_before_stop() 
     assert!(repo.state.plugin_updates.is_empty());
     assert_eq!(repo.audio_tasks(0).unwrap()[0]["state"], "queued");
 }
+
+#[cfg(all(any(debug_assertions, feature = "plugin-updates"), any(debug_assertions, feature = "plugin-audio")))]
+mod contention;
