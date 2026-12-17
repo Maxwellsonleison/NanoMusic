@@ -1,23 +1,10 @@
 import type { Item, Task, Review, ContinueResult } from "./extensions/manager/pluginClient";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { usePluginQuery, queryHasCurrentScope } from "./extensions/manager/usePluginQuery";
-import { sourceCatalog, pluginSourceScope, themeManager, type PluginQuery } from "./extensions/manager/themeManager";
+import { taskAvailability, type TaskBlock, sourceCatalog, pluginSourceScope, themeManager, type PluginQuery } from "./extensions/manager/themeManager";
 import limits from "./extensions/contracts/plugin-api2-limits.json";
 
 const request = themeManager.plugins.request;
-
-function needsRecovery(task: Task) {
-  if (task.sourceMissing || task.state !== "paused" || task.reason === "PUBLICATION_PENDING") return false;
-  if (task.compatibility) return task.compatibility === "reparse";
-  return ["RESTART_REQUIRED", "INCOMPATIBLE"].includes(task.reason ?? "");
-}
-
-function canContinue(task: Task) {
-  if (task.state !== "paused") return false;
-  if (task.reason === "PUBLICATION_PENDING") return true;
-  return !task.sourceMissing && task.compatibility !== "missingSource" && task.compatibility !== "reparse"
-    && task.reason !== "RESTART_REQUIRED";
-}
 
 function messageOf(error: unknown) {
   return error && typeof error === "object" && "message" in error ? String(error.message) : String(error);
@@ -51,19 +38,32 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
     clear();
     setNotice(t("解析结果已过期，请重新解析。", "These results have expired. Resolve the link again."));
   });
-  const installed = new Set(snapshot.state.packages.filter(entry => entry.api2).map(entry => entry.id));
-  const taskRows = tasks.map(task => ({ ...task, sourceMissing: !!task.packageId && !installed.has(task.packageId) }));
+  const taskRows = useMemo(() => tasks.map(task => {
+    const { action, blocked } = taskAvailability(snapshot, task);
+    return { task, action, blocked, resumable: action === "continue" || action === "save" };
+  }), [snapshot, tasks]);
+  const recoveryAvailable = !recovery || taskRows.some(({ task, action }) =>
+    task.id === recovery.id && task.sourceDigest === recovery.sourceDigest && action === "reparse");
   const selected = Object.entries(choices).map(([itemId, qualityId]) => ({ itemId, qualityId }));
   const selectionLocked = busy || Boolean(review);
-  const selectedTasks = taskRows.filter(task => checkedTasks.has(task.id) && canContinue(task));
+  const selectedTasks = taskRows.filter(row => row.resumable && checkedTasks.has(row.task.id));
 
   useEffect(() => {
-    if (query.current && !queryHasCurrentScope(query.current)) {
+    if (!recoveryAvailable || (query.current && !queryHasCurrentScope(query.current))) {
+      setRecovery(undefined);
       clear();
       setNotice(language === "en" ? "The source changed. Resolve the link again." : "音频来源已变更，请重新解析。");
     }
     if (sourceKey && !source) setSourceKey("");
-  }, [snapshot, sourceKey, Boolean(source), language]);
+  }, [snapshot, sourceKey, Boolean(source), recoveryAvailable, language]);
+  useEffect(() => {
+    // A selection must not silently reappear after disabling and re-enabling a source.
+    setCheckedTasks(previous => {
+      if (!previous.size) return previous;
+      const retained = taskRows.filter(({ task, resumable }) => resumable && previous.has(task.id));
+      return retained.length === previous.size ? previous : new Set(retained.map(({ task }) => task.id));
+    });
+  }, [taskRows]);
   useEffect(() => {
     let closed = false;
     let timer: number | undefined;
@@ -106,7 +106,7 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
   }
 
   function resolve(more: boolean) {
-    if (!packageId || !scope || !input.trim()) return;
+    if (!packageId || !scope || !recoveryAvailable || !input.trim()) return;
     const active = more ? query.current : { id: crypto.randomUUID(), packageId, scope };
     if (!active || !queryHasCurrentScope(active)) return;
     const stopped = more ? undefined : clear();
@@ -201,7 +201,7 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
 
   function continueSelected() {
     return perform(async current => {
-      const results = await request("audioContinueBatch", { ids: selectedTasks.map(task => task.id) });
+      const results = await request("audioContinueBatch", { ids: selectedTasks.map(({ task }) => task.id) });
       if (current()) {
         setContinueResults(results);
         setCheckedTasks(new Set());
@@ -263,14 +263,28 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
     completed: t("已完成", "Completed"),
     attention: t("需要处理", "Needs attention"),
   };
+  const blockReason: Record<TaskBlock, string> = {
+    uninstalled: t("来源已卸载", "Source uninstalled"),
+    readOnly: t("插件仓库只读", "Extension storage is read-only"),
+    disabled: t("来源已停用", "Source disabled"),
+    safe: t("安全模式下来源不可用", "Sources unavailable in safe mode"),
+    quarantined: t("来源已隔离", "Source quarantined"),
+    retry: t("来源需要重试", "Source needs retry"),
+    stopping: t("来源正在停止", "Source stopping"),
+    updating: t("来源正在维护", "Source under maintenance"),
+    permission: t("请重新批准来源权限", "Review source permissions again"),
+    unavailable: t("无法读取来源，请检查插件", "Source unavailable. Check the extension"),
+    unsupported: t("此构建不支持音频来源", "Audio sources unavailable in this build"),
+    removed: t("当前版本已移除原来源，请另行发起下载", "Source removed in this version. Start a new download"),
+    checking: t("正在检查任务兼容性", "Checking task compatibility"),
+  };
   const reason: Record<string, string> = {
     APP_RESTART: t("应用重启", "App restarted"),
     USER_PAUSED: t("手动暂停", "Paused by user"),
-    SOURCE_REVOKED: t("来源已停用或撤权", "Source disabled or revoked"),
+    SOURCE_REVOKED: t("此前因来源停用或撤权暂停", "Paused when access was revoked"),
     SOURCE_UPDATING: t("来源更新时暂停", "Paused for source update"),
-    SAFE_MODE: t("安全模式", "Safe mode"),
+    SAFE_MODE: t("进入安全模式时暂停", "Paused when safe mode started"),
     RESTART_REQUIRED: t("资源或下载目录已变更，请重新确认下载", "The resource or destination changed. Confirm a new download."),
-    INCOMPATIBLE: t("旧定位数据或音质需要重新解析", "Resolve again to replace the old locator or quality."),
     PUBLICATION_CONFLICT: t("保存冲突。请检查下载目录后重试，或保留文件并移除记录", "Saving stopped. Check the download folder and retry, or remove the record and keep the files."),
     PUBLICATION_PENDING: t("文件已下载，等待保存", "Downloaded and ready to save"),
     MEDIA_EXPIRED: t("来源地址已失效", "Media address expired"),
@@ -358,8 +372,8 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
         <button className="primary-button" disabled={busy} onClick={() => void discardTask()}>{t("确认移除", "Remove task")}</button>
         <button className="secondary-button" disabled={busy} onClick={() => setDiscardChoice(undefined)}>{t("取消移除", "Cancel removal")}</button>
       </section>}
-      {taskRows.map(task => <div className="plugin-audio-row" key={task.id}>
-        <div>{canContinue(task) && <input type="checkbox" checked={checkedTasks.has(task.id)}
+      {taskRows.map(({ task, action, blocked, resumable }) => <div className="plugin-audio-row" key={task.id}>
+        <div>{resumable && <input type="checkbox" checked={checkedTasks.has(task.id)}
           disabled={busy} aria-label={t(`选择暂停任务 ${task.title}`, `Select paused task ${task.title}`)}
           onChange={event => {
             const checked = event.target.checked;
@@ -372,20 +386,21 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
         <strong>{task.title}</strong><p>{status[task.state] ?? task.state} · {task.quality.label}
           {task.replacementFor && ` · ${t("重新确认的下载", "Reconfirmed download")}`}
           {task.total ? ` · ${Math.floor(100 * task.downloaded / task.total)}%` : ""}
-          {!task.sourceMissing && task.compatibility === "missingSource" &&
-            ` · ${t("当前版本已移除原来源，请另行发起下载", "Source removed in this version. Start a new download")} (${task.sourceId})`}
-          {task.sourceMissing && task.state !== "completed" && ` · ${t("来源已卸载", "Source uninstalled")}`}
-          {task.reason && !(task.reason === "INCOMPATIBLE" && (task.sourceMissing || task.compatibility)) &&
+          {blocked && ` · ${blockReason[blocked]}${blocked === "removed" ? " (" + task.sourceId + ")" : ""}`}
+          {task.reason && task.reason !== "INCOMPATIBLE" && (!blocked || !["SOURCE_REVOKED", "SAFE_MODE", "SOURCE_UPDATING"].includes(task.reason)) &&
             ` · ${reason[task.reason] ?? task.reason}`}
-          {task.compatibility === "reparse" && !task.sourceMissing && task.reason !== "RESTART_REQUIRED" &&
+          {action === "reparse" && task.reason !== "RESTART_REQUIRED" &&
             ` · ${t("需重新解析并确认", "Resolve again and confirm")}`}</p></div>
+        {blocked && blocked !== "checking" && blocked !== "removed" &&
+          <button className="secondary-button" onClick={onOpenPlugins}>{t("管理来源", "Manage source")}</button>}
         {["queued", "preparing", "transferring"].includes(task.state) && <button className="secondary-button" disabled={busy}
           onClick={() => void perform(() => request("audioPause", { id: task.id }))}>{t("暂停", "Pause")}</button>}
-        {canContinue(task) && <button className="secondary-button" disabled={busy}
-          onClick={() => void perform(() => request("audioContinue", { id: task.id }))}>{t("继续", "Continue")}</button>}
-        {task.state === "attention" && task.reason === "PUBLICATION_CONFLICT" && <button className="secondary-button" disabled={busy}
-          onClick={() => void perform(() => request("audioContinue", { id: task.id }))}>{t("重试保存", "Retry saving")}</button>}
-        {needsRecovery(task) && <button className="secondary-button" disabled={busy}
+        {(resumable || action === "retrySave") && <button className="secondary-button" disabled={busy}
+          onClick={() => void perform(() => request("audioContinue", { id: task.id }))}>
+          {action === "retrySave" ? t("重试保存", "Retry saving")
+            : action === "save" ? t("继续保存", "Resume saving") : t("继续", "Continue")}
+        </button>}
+        {action === "reparse" && <button className="secondary-button" disabled={busy}
           onClick={() => startRecovery(task)}>{t("重新解析", "Resolve again")}</button>}
         {task.discardable && <button className="secondary-button" disabled={busy}
           onClick={() => setDiscardChoice({ task, keepFiles: false })}>{task.reason === "DISCARD_BLOCKED"

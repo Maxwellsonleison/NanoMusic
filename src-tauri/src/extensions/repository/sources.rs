@@ -470,6 +470,32 @@ impl Repository {
         })
     }
 
+    pub(super) fn approved_source(
+        &self,
+        authority: &Authority,
+        manifest: &Manifest,
+    ) -> Result<&super::Version> {
+        let entry = self
+            .state
+            .packages
+            .iter()
+            .find(|entry| entry.id == authority.package)
+            .ok_or_else(cancelled)?;
+        let approved = entry
+            .versions
+            .iter()
+            .find(|v| v.digest == authority.digest)
+            .ok_or_else(cancelled)?;
+        manifest.require_source_support()?;
+        if approved.grants != manifest.network_domains
+            || approved.media_grants != manifest.media_delivery
+        {
+            return Err(worker_fault(Fault::PermissionDenied));
+        }
+        manifest.settings.validate_values(approved.settings_version, &approved.settings)?;
+        Ok(approved)
+    }
+
     pub(super) fn source_invocation(
         &mut self,
         authority: &Authority,
@@ -485,25 +511,8 @@ impl Repository {
             }
             Ok(package)
         })?;
-        let entry = self
-            .state
-            .packages
-            .iter()
-            .find(|entry| entry.id == authority.package)
-            .unwrap();
-        let approved = entry
-            .versions
-            .iter()
-            .find(|v| v.digest == authority.digest)
-            .ok_or_else(cancelled)?;
         let manifest = pkg.report.plugin.as_ref().unwrap();
-        manifest.require_source_support()?;
-        if approved.grants != manifest.network_domains
-            || approved.media_grants != manifest.media_delivery
-        {
-            return Err(worker_fault(Fault::PermissionDenied));
-        }
-        manifest.settings.validate_values(approved.settings_version, &approved.settings)?;
+        let approved = self.approved_source(authority, manifest)?;
         let script = manifest
             .entry
             .as_ref()

@@ -90,7 +90,7 @@ try {
     [false], ["updates-only"], [true], ["unknown"],
     [false, "failure"], ["updates-only", "failure"], [true, "audio-only-failure"], [true, "failure"],
     [false, "delay"], ["updates-only", "delay"], [true, "audio-only-delay"], [true, "delay"],
-    [true, "readiness"],
+    [true, "readiness"], [true, "availability"], [true, "bundled-update"],
   ]) {
     const context = await browser.newContext({ viewport:{width:1280,height:820},
       userAgent: `Mozilla/5.0 (${isWindows ? 'Windows NT 10.0; Win64; x64' : 'Macintosh; Intel Mac OS X 10_15_7'}) ${engine === 'webkit'
@@ -108,19 +108,36 @@ try {
       let bundledPreview = 0;
       const quality = {id:'aac-30280',label:'AAC',format:'m4a'};
       const item = {id:'opaque-host-item',title:'Bilibili QA media',artist:'QA',qualities:[quality]};
-      const version = fixture => ({digest:fixture.digest,version:fixture.plugin.version,
-        settings:Object.fromEntries(fixture.plugin.settings.fields.map(field=>[field.id,field.default])),grants:[]});
+      const version = (fixture, approved = false) => ({digest:fixture.digest,version:fixture.plugin.version,
+        settings:Object.fromEntries(fixture.plugin.settings.fields.map(field=>[field.id,field.default])),
+        grants:approved ? fixture.plugin.networkDomains ?? [] : [],
+        mediaGrants:approved ? fixture.plugin.mediaDelivery ?? [] : []});
       const entry = (fixture, active) => ({id:fixture.plugin.id,api2:true,enabled:active,current:fixture.digest,
-        previous:null,candidate:null,versions:[version(fixture)],failures:0,quarantined:false,lastError:null});
+        previous:null,candidate:null,versions:[version(fixture,active)],failures:0,quarantined:false,lastError:null});
       const snapshot = {
         state:{schemaVersion:1,revision:1,generation:0,packages:[],
-          desired:null,effective:null,safeMode:false,recovery:null,journal:null},
-        reports:{},readOnly:false,runtime:{instances:0,staging:0,
-          pluginCapabilities:enabled === "unknown" ? undefined : {
+          desired:null,safeMode:false,recovery:null,journal:null},
+        reports:{},readOnly:false,runtime:{instances:0,staging:0,sessionId:"browser",sequence:0,
+          stopping:[],updating:[],deferredRecovery:[],playbackEpochs:{},
+          pluginCapabilities:enabled === "unknown" ? {updates:false,audioSources:false,downloadMode:"unavailable"} : {
             updates:enabled !== false && !scenario.startsWith("audio-only"), audioSources:enabled === true, downloadMode:enabled === true ? "plugin" : "legacy",
           },
-          bundledBilibiliPackage:enabled === true ? report.plugin.id : null},
+          bundledPackages:[]},
       };
+      if (scenario === "bundled-update") {
+        const old = {...report,digest:"bundled-old",plugin:{...report.plugin,version:"1.0.0"}};
+        snapshot.state.packages.push(entry(old,false));
+        snapshot.reports[old.digest] = old;
+      }
+      if (scenario === "availability") {
+        snapshot.state.packages.push(entry(report,true));
+        snapshot.reports[report.digest] = report;
+        window.__qaSetEnabled = enabled => {
+          snapshot.state.packages[0].enabled = enabled;
+          snapshot.state.packages[0].sourceEpoch = snapshot.state.revision + 1;
+          snapshotListener({payload:publish()});
+        };
+      }
       if (scenario === "readiness") {
         snapshot.state.packages.push(entry(report,false),entry(lyricsReport,true));
         snapshot.reports[report.digest] = report;
@@ -139,9 +156,20 @@ try {
         snapshot.reports[themeReport.digest] = themeReport;
         snapshot.reports[candidate.digest] = candidate;
       }
+      const readSnapshot = () => {
+        if (enabled === true) {
+          const installed = snapshot.state.packages.find(pkg=>pkg.id===report.plugin.id);
+          const action = !installed ? "install"
+            : installed.current === "bundled-old" && !installed.candidate ? "update" : null;
+          snapshot.runtime.bundledPackages = [{id:report.plugin.id,name:report.plugin.name,
+            version:report.plugin.version,digest:report.digest,action}];
+        }
+        snapshot.runtime.sequence++;
+        return structuredClone(snapshot);
+      };
       const publish = () => {
         snapshot.state.revision += 1;
-        return structuredClone(snapshot);
+        return readSnapshot();
       };
       if (enabled === true) {
         const images = {live:new Set(),created:0,released:0};
@@ -200,13 +228,17 @@ try {
       let successfulAudioReviews = 0;
       let tasks=[
         {id:'ready-task',title:'Compatible audio',quality,state:'paused',downloaded:12,total:100},
-        {id:'stale-task',title:'Old locator',packageId:report.plugin.id,quality,state:'paused',downloaded:30,total:100},
+        {id:'stale-task',title:'Old locator',reason:scenario==='availability'?'INCOMPATIBLE':null,packageId:report.plugin.id,quality,state:'paused',downloaded:30,total:100},
         {id:'unselected-task',title:'Unselected audio',quality,state:'paused',downloaded:0,total:100,discardable:true},
         {id:'removed-task',title:'Former source',packageId:report.plugin.id,sourceId:'retired',compatibility:'missingSource',
           quality,state:'paused',reason:'SOURCE_UPDATING',downloaded:42,total:100},
         {id:'retry-task',title:'Retrying audio',quality,state:'preparing',reason:'MEDIA_RETRY_WAIT',downloaded:42,total:100},
         {id:'save-conflict',title:'Save conflict',packageId:'com.example.removed',quality,state:'attention',reason:'PUBLICATION_CONFLICT',downloaded:100,total:100},
       ];
+      if (scenario === 'availability') tasks.push({
+        id:'local', title:'Local publication', packageId:'com.example.removed', state:'paused',
+        reason:'PUBLICATION_PENDING', quality, downloaded:100,total:100,
+      });
       window.__qaRequests=requests;
       window.__qaLegacyInvokes=[];
       window.__qaExpireQuery = query => expiryListener({payload:query});
@@ -231,6 +263,7 @@ try {
         if (replaceDigest) {
           const digest = 'e'.repeat(64);
           snapshot.reports[digest] = { ...snapshot.reports[installed.current], digest };
+          installed.versions.push(version(snapshot.reports[digest], true));
           installed.current = digest;
         } else {
           installed.sourceEpoch = snapshot.state.revision + 1;
@@ -263,17 +296,19 @@ try {
             requests.push(request);
             switch(request.op) {
               case 'capabilities': return snapshot.runtime.pluginCapabilities;
-              case 'sourceSnapshot': return structuredClone(snapshot);
+              case 'sourceSnapshot': return readSnapshot();
               case 'snapshot':
                 if (requests.filter(x=>x.op==='snapshot').length === 1) {
                   if (scenario.endsWith('failure')) throw {code:'STORAGE_FAILED',message:'Store inaccessible'};
                   if (scenario.endsWith('delay')) await new Promise(resolve=>{ window.__qaReleaseSnapshot = resolve; });
                 }
-                return structuredClone(snapshot);
+                return readSnapshot();
               case 'safe':
                 snapshot.state.safeMode = request.enabled;
                 return publish();
-              case 'inspectBundledBilibili': return {ticket:`bundled-preview-${++bundledPreview}`,report};
+              case 'inspectBundled':
+                if (request.digest !== report.digest) throw Error("Wrong bundled digest");
+                return {ticket:`bundled-preview-${++bundledPreview}`,report};
               case 'inspect': {
                 if (request.path === '/tmp/audio-repair.nmplugin') {
                   return {ticket:'repair-audio',report,repair:true};
@@ -317,7 +352,7 @@ try {
                   snapshot.runtime.stopping = [request.id];
                   snapshotListener({payload:publish()});
                   await new Promise(resolve => { window.__qaTimeoutCleanup = resolve; });
-                  snapshotListener({payload:structuredClone(snapshot)});
+                  snapshotListener({payload:readSnapshot()});
                   throw {code:'TIMEOUT',message:'Fixture download still stopping'};
                 }
                 return publish();
@@ -334,6 +369,9 @@ try {
                   await new Promise(resolve=>{ window.__qaFinishReadiness = resolve; });
                   return pending;
                 }
+                const active = installed.versions.find(v=>v.digest === installed.current);
+                active.grants = request.domains;
+                active.mediaGrants = request.mediaDelivery;
                 installed.enabled = true;
                 installed.sourceRetry = false;
                 installed.sourceEpoch = snapshot.state.revision + 1;
@@ -352,10 +390,20 @@ try {
                 installed.sourceEpoch = snapshot.state.revision + 1;
                 return publish();
               }
-              case 'pluginUpdateSettings':
-                return {values:{compact:false,gain:3},conflicts:request.digest === 'theme-update' ? [] : ['gain'],removed:[],reviewId:'review-'+request.digest,
+              case 'pluginUpdateSettings': {
+                const theme = request.digest === 'theme-update';
+                const current = {version:'1.0.0',author:'Original',hostApi:'2.0',networkMethods:theme ? [] : ['get']};
+                const candidate = {version:theme?'2.0.0':'1.2.0',author:'New author',hostApi:'2.1',networkMethods:theme ? [] : ['get','redirect']};
+                const before = {dataVersion:1,readableDataVersions:[],formats:['m4a']};
+                const contributions = theme ? [{kind:'ui.theme',id:'harbor',before:{},after:null}] : [
+                  {kind:'source.download',id:'bilibili',before,after:{dataVersion:2,readableDataVersions:[1],formats:['m4a','mp3']}},
+                  {kind:'source.lyrics',id:'no-tasks',before:null,after:{...before,formats:[]}},
+                  {kind:'source.download',id:'old-download',before,after:null},
+                ];
+                return {impact:{current,candidate,contributions},values:{compact:false,gain:3},conflicts:request.digest === 'theme-update' ? [] : ['gain'],removed:[],reviewId:'review-'+request.digest,
                   removedSkin:request.digest === 'theme-update' ? 'harbor' : null,
                   tasks:{active:1,resumable:1,reparse:1,missingSource:1,missingSourceIds:['retired']}};
+              }
               case 'pluginDiscardUpdate': {
                 const installed = snapshot.state.packages.find(pkg => pkg.id === request.id);
                 if (request.revision !== snapshot.state.revision || installed.candidate !== request.digest) {
@@ -379,12 +427,18 @@ try {
                   window.__qaChangeTasks = false;
                   throw {code:'REVISION_CONFLICT',message:'Task impact changed'};
                 }
+                const upgraded = installed.versions.find(v=>v.digest === request.digest);
+                upgraded.grants = request.domains;
+                upgraded.mediaGrants = request.mediaDelivery;
                 installed.previous = installed.current;
                 installed.current = request.digest;
                 installed.candidate = null;
                 return publish();
               }
-              case 'audioTasks': return tasks;
+              case 'audioTasks': return tasks.map(task=>({
+                packageId:report.plugin.id,sourceId:'bilibili',sourceDigest:report.digest,
+                compatibility:task.reason === 'INCOMPATIBLE' ? 'reparse' : 'continue',...task,
+              }));
               case 'audioPause':
                 tasks = tasks.map(task => task.id === request.id ? {...task,state:'paused',reason:'USER_PAUSED'} : task);
                 return null;
@@ -564,6 +618,40 @@ try {
         await page.locator('.downloader-resolve input').waitFor();
       }
       assert.equal(await page.evaluate(()=>window.__qaRequests.filter(x=>x.op==='snapshot').length),2);
+    } else if (scenario === "bundled-update") {
+      await page.getByRole('button',{name:/^(插件管理|Plugin Manager)$/}).click();
+      const review = page.getByRole('button',{name:/审核随附更新|Review bundled update/});
+      await review.click();
+      assert.equal(await page.evaluate(()=>window.__qaRequests.some(request=>request.op==='install')),false);
+      await page.getByRole('button',{name:/暂存更新|Stage update/}).click();
+      await review.waitFor({state:'detached'});
+      await page.getByRole('button',{name:/预览升级影响|Preview update impact/}).click();
+      await page.locator('.plugin-update-impact').waitFor();
+      assert.equal(await page.evaluate(()=>window.__qaRequests.some(request=>request.op==='pluginUpdate')),false);
+    } else if (scenario === "availability") {
+      const view = page.locator('.plugin-audio-page');
+      const ready = view.locator('.plugin-audio-row').filter({hasText:'Compatible audio'});
+      const stale = view.locator('.plugin-audio-row').filter({hasText:'Old locator'});
+      await ready.getByRole('checkbox').check();
+      await stale.getByRole('button',{name:/^(重新解析|Resolve again)$/}).click();
+      await view.getByRole('button',{name:/退出重新解析|Exit recovery/}).waitFor();
+      await page.evaluate(()=>window.__qaSetEnabled(false));
+      await view.getByRole('button',{name:/退出重新解析|Exit recovery/}).waitFor({state:'detached'});
+      for (const row of [ready,stale]) {
+        await row.getByText(/来源已停用|Source disabled/).waitFor();
+        assert.equal(await row.getByRole('checkbox').count(),0);
+        assert.equal(await row.getByRole('button',{name:/^(继续|Continue|重新解析|Resolve again)$/}).count(),0);
+        await row.getByRole('button',{name:/管理来源|Manage source/}).waitFor();
+      }
+      await view.getByRole('button',{name:/重试保存|Retry saving/}).waitFor();
+      const local = view.locator('.plugin-audio-row').filter({hasText:'Local publication'});
+      assert.equal(await local.getByRole('button',{name:/继续保存|Resume saving/}).isEnabled(),true);
+      assert.equal(await local.getByRole('checkbox').isEnabled(),true);
+      await view.getByRole('button',{name:/移除暂停任务|Remove paused task/}).waitFor();
+      await page.evaluate(()=>window.__qaSetEnabled(true));
+      await ready.getByRole('checkbox').waitFor();
+      assert.equal(await ready.getByRole('checkbox').isChecked(),false);
+      await stale.getByRole('button',{name:/^(重新解析|Resolve again)$/}).waitFor();
     } else if (scenario === "readiness") {
       await page.getByRole('button',{name:/^(插件管理|Plugin Manager)$/}).click();
       const details = page.getByRole('region',{name:/^(插件详情|Extension details)$/});
@@ -623,7 +711,8 @@ try {
       await retrying.getByText(/等待自动重试|Waiting to retry/).waitFor();
       await retrying.getByRole('button',{name:/^暂停$|^Pause$/}).click();
       await retrying.getByText(/手动暂停|Paused by user/).waitFor();
-      await retrying.getByRole('button',{name:/^继续$|^Continue$/}).waitFor();
+      await retrying.getByText(/来源已卸载|Source uninstalled/).waitFor();
+      assert.equal(await retrying.getByRole('button',{name:/^继续$|^Continue$/}).count(),0);
       assert.match(await retrying.innerText(),/42%/);
       assert.equal(await view.locator('select').count(),0);
       await view.getByRole('button',{name:/打开插件管理|Open Plugin Manager/}).click();
@@ -753,7 +842,7 @@ try {
       assert.equal(await retired.getByRole('checkbox').count(),0);
       const conflict = view.locator('.plugin-audio-row').filter({hasText:'Save conflict'});
       const retrySave = conflict.getByRole('button',{name:/重试保存|Retry saving/});
-      await conflict.getByText(/来源已卸载|Source uninstalled/).waitFor();
+      assert.equal(await conflict.getByText(/来源已卸载|Source uninstalled/).count(),0);
       await conflict.getByRole('button',{name:/只移除记录|Remove record only/}).click();
       await view.getByText(/现有文件留在下载目录|keep files in the download folder/).waitFor();
       await view.getByRole('button',{name:/取消移除|Cancel removal/}).click();
@@ -941,6 +1030,10 @@ try {
       assert.equal(await updateApproval.isDisabled(),true);
       await previewImpact.click();
       await details.getByText(/retired/).waitFor();
+      const summary = details.locator('.plugin-update-impact');
+      for (const value of ['Original → New author','2.0 → 2.1','network.redirect','no-tasks','old-download','m4a, mp3']) {
+        assert.ok((await summary.innerText()).includes(value),value);
+      }
       const migratedGain = details.getByRole('group',{name:/请选择新版配置值|Choose values for the new version/})
         .getByRole('spinbutton',{name:'Gain'});
       await migratedGain.fill('5');

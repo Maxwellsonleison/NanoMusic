@@ -1,8 +1,9 @@
+import { testSnapshot } from "./managerSnapshot.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 import {
-  ThemeManager, emptySnapshot, pluginCapabilities, playbackSessionKey, pluginSourceScope, updateScope, sourceCatalog,
+  ThemeManager, taskAvailability, pluginCapabilities, playbackSessionKey, pluginSourceScope, updateScope, sourceCatalog,
 } from "../../src/extensions/manager/themeManager.ts";
 
 const approval = { id: "pkg.a", revision: 0, digest: "a2", reviewId: "review-a", domains: [], mediaDelivery: [], settingsOverrides: {} };
@@ -13,7 +14,7 @@ test("an update does not hold cancellation, disable or safe mode behind its work
   const manager = new ThemeManager(async ({ op }) => {
     calls.push(String(op));
     if (op === "pluginUpdate") await gate.promise;
-    return emptySnapshot();
+    return testSnapshot();
   });
   const update = manager.applyPluginUpdate(approval);
   await setImmediate();
@@ -41,28 +42,26 @@ test("a failed authority refresh does not release a successful preview or hide a
   await assert.rejects(manager.plugins.request("sourceSearch", { query: "b", package: "pkg.b", source: "s", path: "", artist: "", title: "", album: "" }), /source failed/);
 });
 
-test("older runtime snapshots and independent capabilities select exactly one download path", () => {
-  const snapshot = emptySnapshot();
+test("independent capabilities select exactly one download path", () => {
+  const snapshot = testSnapshot();
   assert.equal(pluginCapabilities(snapshot).downloadMode, "unavailable");
   for (const audio of [false, true]) {
-    snapshot.runtime = { instances: 0, staging: 0, pluginMediaAndUpdates: audio };
     const downloadMode = audio ? "plugin" : "legacy";
-    assert.deepEqual(pluginCapabilities(snapshot), { updates: audio, audioSources: audio, downloadMode });
     snapshot.runtime.pluginCapabilities = { updates: !audio, audioSources: audio, downloadMode };
     assert.equal(pluginCapabilities(snapshot).updates, !audio);
     assert.equal(pluginCapabilities(snapshot).downloadMode, downloadMode);
   }
 });
 
-test("session keys use slot epochs on new hosts and generation on old hosts", () => {
-  const snapshot = emptySnapshot();
+test("session keys use slot epochs independently of the global generation", () => {
+  const snapshot = testSnapshot();
   const ref = { packageId: "pkg.b", kind: "effect", id: "glow" } as const;
   const version = { digest: "b", version: "1.0.0", settingsVersion: 1, prepared: true, grants: [], settings: {} };
   const key = () => playbackSessionKey(snapshot, ref, version);
   const initial = key();
   snapshot.state.generation++;
-  assert.notEqual(key(), initial);
-  snapshot.runtime = { instances: 2, staging: 0, playbackEpochs: { effect: 17, lyrics: 18 } };
+  assert.equal(key(), initial);
+  snapshot.runtime = { ...snapshot.runtime, instances: 2, staging: 0, playbackEpochs: { effect: 17, lyrics: 18 } };
   const effect = key();
   snapshot.state.generation++;
   snapshot.runtime.playbackEpochs!.lyrics++;
@@ -79,7 +78,7 @@ for (const op of ["sourceSearch", "sourceFetch"] as const) {
       calls.push(String(request.op));
       if (request.op === "pluginUpdate") await gate.promise;
       if (request.op === op) return op === "sourceFetch" ? { content: "result" } : [];
-      return emptySnapshot();
+      return testSnapshot();
     });
     const update = manager.applyPluginUpdate(approval);
     await setImmediate();
@@ -99,7 +98,7 @@ for (const op of ["sourceSearch", "sourceFetch"] as const) {
 }
 
 test("a late refresh cannot restore a revoked source", async () => {
-  const before = emptySnapshot();
+  const before = testSnapshot();
   before.state.packages.push({
     id: "pkg.b", enabled: true, api2: true, current: "b", sourceEpoch: 3,
     previous: null, candidate: null, versions: [], failures: 0, quarantined: false, lastError: null,
@@ -115,6 +114,7 @@ test("a late refresh cannot restore a revoked source", async () => {
   await setImmediate();
   const revoked = structuredClone(before);
   revoked.state.revision++;
+  revoked.runtime.sequence++;
   revoked.state.packages[0].enabled = false;
   manager.accept(revoked);
   gate.resolve();
@@ -124,7 +124,7 @@ test("a late refresh cannot restore a revoked source", async () => {
 
 test("late command results cannot restore a same-revision stopping event", async () => {
   const snapshot = (sequence: number, stopping: string[]) => ({
-    ...emptySnapshot(), runtime: { instances: 0, staging: 0, sessionId: "desktop", sequence, stopping },
+    ...testSnapshot(), runtime: { ...testSnapshot().runtime, instances: 0, staging: 0, sessionId: "desktop", sequence, stopping },
   });
   const manager = new ThemeManager(async () => snapshot(1, ["pkg.a"]));
   manager.accept(snapshot(1, ["pkg.a"]));
@@ -137,14 +137,14 @@ test("late command results cannot restore a same-revision stopping event", async
 });
 
 test("approval scope ignores unrelated runtime and repository changes but includes authority and configuration", () => {
-  const snapshot = emptySnapshot();
+  const snapshot = testSnapshot();
   const version = { digest: "a", version: "1.0.0", grants: ["old.example"], settings: { compact: false }, settingsVersion: 1, prepared: true };
   const entry = { id: "pkg.a", current: "a", candidate: "a2", versions: [version], sourceEpoch: 2, enabled: true,
     previous: null, failures: 0, quarantined: false, lastError: null, api2: true };
   snapshot.state.packages.push(entry);
   const scope = updateScope(snapshot, entry);
   snapshot.state.revision++;
-  snapshot.runtime = { instances: 3, staging: 1, stopping: ["pkg.b"] };
+  snapshot.runtime = { ...snapshot.runtime, instances: 3, staging: 1, stopping: ["pkg.b"] };
   assert.equal(updateScope(snapshot, entry), scope);
   for (const change of [
     { sourceEpoch: 3 }, { candidate: "a3" }, { enabled: false }, { current: "a0" }, { sourceRetry: true },
@@ -157,22 +157,24 @@ test("approval scope ignores unrelated runtime and repository changes but includ
 test("mixed packages lose source access independently of their static theme", () => {
   const manager = new ThemeManager();
   manager.ready = true;
-  const snapshot = emptySnapshot();
-  const entry = { id: "mixed", current: "a", candidate: null, versions: [], enabled: true, api2: true,
+  const snapshot = testSnapshot();
+  const entry = { id: "mixed", current: "a", candidate: null,
+    versions: [{ digest: "a", version: "1.0.0", grants: [], settings: {}, settingsVersion: 1, prepared: true }],
+    enabled: true, api2: true as const,
     previous: null, failures: 0, quarantined: false, lastError: null, sourceRetry: false };
   snapshot.state.packages.push(entry);
-  snapshot.reports.a = { plugin: { contributions: [
+  snapshot.reports.a = { plugin: { id: "mixed", contributions: [
     { type: "source.lyrics", id: "l", name: { en: "Lyrics" } },
     { type: "source.download", id: "d", name: { en: "Audio" } },
     { type: "ui.theme", id: "skin" },
   ] } } as unknown as typeof snapshot.reports.a;
-  snapshot.runtime = { instances: 0, staging: 0, pluginMediaAndUpdates: true };
+  snapshot.runtime.pluginCapabilities = {updates: false, audioSources: true, downloadMode: "plugin"};
   manager.accept(snapshot);
   const sources = () => sourceCatalog(snapshot, "source.lyrics", "en");
   assert.equal(sources().length, 1);
-  snapshot.runtime.pluginMediaAndUpdates = false;
+  snapshot.runtime.pluginCapabilities.audioSources = false;
   assert.equal(sources().length, 0);
-  snapshot.runtime.pluginMediaAndUpdates = true;
+  snapshot.runtime.pluginCapabilities.audioSources = true;
   entry.sourceRetry = true;
   assert.equal(sources().length, 0);
   assert.equal(sourceCatalog(snapshot, "source.download", "en").length, 0);
@@ -186,7 +188,7 @@ test("source readiness and cleanup never hold unrelated revocation or safe mode"
     const manager = new ThemeManager(async request => {
       calls.push(String(request.id ?? request.op));
       if (request.id === "a") await gate.promise;
-      return emptySnapshot();
+      return testSnapshot();
     });
     const a = op === "toggle"
       ? manager.mutateAtRevision("toggle", 0, { id: "a", enabled: false })
@@ -209,7 +211,7 @@ test("source readiness and cleanup never hold unrelated revocation or safe mode"
 
 test("only an unchanged target can be disabled again after a revision race", async () => {
   for (const change of ["unrelated", "version", "authority", "stale-ui", "enable"]) {
-    const before = emptySnapshot();
+    const before = testSnapshot();
     before.state.packages.push({
       id: "b", api2: true, current: "b1", enabled: true, sourceEpoch: 2,
       previous: null, candidate: null, versions: [], failures: 0, quarantined: false, lastError: null,
@@ -217,6 +219,7 @@ test("only an unchanged target can be disabled again after a revision race", asy
     before.state.revision = 3;
     const after = structuredClone(before);
     after.state.revision++;
+    after.runtime.sequence++;
     if (change === "authority") after.state.packages[0].sourceEpoch++;
     if (change === "version") after.state.packages[0].current = "b2";
     const attempts: unknown[] = [];
@@ -247,7 +250,7 @@ test("safe mode enters before queued edits and exit waits for cleanup", async ()
   const manager = new ThemeManager(async request => {
     calls.push(request.enabled);
     if (request.enabled) await cleanup.promise;
-    return emptySnapshot();
+    return testSnapshot();
   });
   const editing = manager.run(() => work.promise);
   const enter = manager.mutate("safe", {enabled:true});
@@ -284,7 +287,7 @@ test("download routing survives a slow or failed repository and initialization c
         await gate.promise;
         throw Error("broken plugin store");
       }
-      return emptySnapshot();
+      return testSnapshot();
     });
     const first = manager.initialize();
     await setImmediate();
@@ -307,7 +310,7 @@ test("download routing survives a slow or failed repository and initialization c
         return { downloadMode: "plugin", audioSources: true, updates: false };
       }
       reads++;
-      return emptySnapshot();
+      return testSnapshot();
     });
     await unknown.initialize();
     assert.equal(unknown.downloadMode, "unavailable");
@@ -320,4 +323,63 @@ test("download routing survives a slow or failed repository and initialization c
     if (previous) globalThis.window = previous;
     else Reflect.deleteProperty(globalThis, "window");
   }
+});
+
+test("tasks, batch selection and source queries share authority without blocking local file work", () => {
+  const snapshot = testSnapshot();
+  snapshot.runtime.pluginCapabilities = {updates: true, audioSources: true, downloadMode: "plugin"};
+  const media = {domain:"cdn.example.org", refererOrigin:"https://example.org"};
+  const entry = {id:"example.audio", enabled:true, current:"v1", api2:true as const,
+    failures:0, sourceEpoch:4, sourceRetry:false, quarantined:false, lastError:null, candidate:null, previous:null,
+    versions:[{digest:"v1",version:"1.0.0",settingsVersion:1,prepared:true,settings:{},
+      grants:["example.org"],mediaGrants:[media]}]};
+  snapshot.state.packages.push(entry);
+  snapshot.reports.v1 = {plugin:{id:entry.id, networkDomains:["example.org"],mediaDelivery:[media],
+    contributions:[{type:"source.download",id:"music",name:{en:"Audio"}}]}} as unknown as typeof snapshot.reports.v1;
+  const task = {id:"task",state:"paused",packageId:entry.id,sourceId:"music",sourceDigest:"v1",
+    compatibility:"continue" as const,downloaded:1,title:"Audio",quality:{id:"a",label:"A",format:"mp3"}};
+  assert.deepEqual(taskAvailability(snapshot,task), {action:"continue"});
+  assert.deepEqual(taskAvailability(snapshot,{...task,compatibility:"reparse"}), {action:"reparse"});
+  assert.deepEqual(taskAvailability(snapshot,{...task,sourceDigest:"old"}), {blocked:"checking"});
+  assert.deepEqual(taskAvailability(snapshot,{...task,sourceId:"other"}), {blocked:"removed"});
+  assert.ok(pluginSourceScope(snapshot, entry.id));
+  assert.equal(sourceCatalog(snapshot,"source.download","en").length,1);
+  const scenarios: Record<string, (s: typeof snapshot) => void> = {
+    disabled: s => { s.state.packages[0].enabled = false; },
+    uninstalled: s => { s.state.packages = []; },
+    quarantined: s => { s.state.packages[0].quarantined = true; },
+    retry: s => { s.state.packages[0].sourceRetry = true; },
+    updating: s => { s.runtime.updating = [entry.id]; },
+    stopping: s => { s.runtime.stopping = [entry.id]; },
+    unsupported: s => { s.runtime.pluginCapabilities.audioSources = false; },
+    safe: s => { s.state.safeMode = true; },
+    readOnly: s => { s.readOnly = true; },
+    unavailable: s => { s.reports = {}; },
+    permission: s => { s.state.packages[0].versions[0].mediaGrants = []; },
+  };
+  for (const [blocked, change] of Object.entries(scenarios)) {
+    const changed = structuredClone(snapshot);
+    change(changed);
+    assert.equal(pluginSourceScope(changed, entry.id), undefined);
+    assert.deepEqual(sourceCatalog(changed,"source.download","en"), []);
+    assert.deepEqual(taskAvailability(changed,task), {blocked});
+    assert.deepEqual(taskAvailability(changed,{...task,compatibility:"reparse"}), {blocked});
+    assert.deepEqual(taskAvailability(changed,{...task,reason:"PUBLICATION_PENDING"}), {action:"save"});
+    assert.deepEqual(taskAvailability(changed,{...task,state:"attention",reason:"PUBLICATION_CONFLICT"}), {action:"retrySave"});
+    assert.deepEqual(taskAvailability(changed,{...task,state:"completed"}), {});
+  }
+});
+
+test("release imports discard non-plugin reports from local and bundled previews", async () => {
+  const calls: Record<string, unknown>[] = [];
+  const manager = new ThemeManager(async request => {
+    calls.push(request);
+    return {ticket:"invalid",report:{digest:"old",files:[]}};
+  });
+  await assert.rejects(manager.inspectExtension({path:"old.nmtheme"}), /Schema 3/);
+  await assert.rejects(manager.inspectExtension({digest:"old"}), /Schema 3/);
+  assert.deepEqual(calls, [
+    {op:"inspect",path:"old.nmtheme"}, {op:"discard",ticket:"invalid"},
+    {op:"inspectBundled",digest:"old"}, {op:"discard",ticket:"invalid"},
+  ]);
 });

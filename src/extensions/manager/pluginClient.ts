@@ -17,14 +17,26 @@ export type Task = {
   savedPath?: string | null;
   replacementFor?: string | null;
   discardable?: boolean;
-  packageId?: string;
-  sourceId?: string;
-  sourceMissing?: boolean;
-  compatibility?: "continue" | "reparse" | "missingSource" | null;
+  packageId: string;
+  sourceId: string;
+  sourceDigest: string | null;
+  compatibility: "continue" | "reparse" | "missingSource" | null;
 };
 export type ContinueResult = { id: string; accepted: boolean; error?: { code: string; message: string } };
 
+type Profile = { version: string; author: string; hostApi: string; networkMethods: string[] };
+export type ContributionContract = { dataVersion: number | null; readableDataVersions: number[]; formats: string[] };
 export type UpdateReview = PluginSettingsPreview & {
+  impact: {
+    current: Profile;
+    candidate: Profile;
+    contributions: {
+      kind: PluginManifest["contributions"][number]["type"];
+      id: string;
+      before: ContributionContract | null;
+      after: ContributionContract | null;
+    }[];
+  };
   reviewId: string;
   removedSkin: string | null;
   tasks: { resumable: number; reparse: number; missingSource: number; missingSourceIds: string[]; active: number };

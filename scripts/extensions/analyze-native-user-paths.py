@@ -74,7 +74,6 @@ result = {"status": "passed within reviewed native UI phases; not whole P4 accep
           "phases": phases, "loops": loops,
           "transactionChecks": "legacy settings retained; real upgrade/rollback pointers; uninstall cleanup; reimport grants empty",
           "initialSafeMode": data["initial"]["state"]["safeMode"],
-          "legacyBackup": data["final"]["legacyBackup"],
           "finalResources": data["final"]["resources"],
           "limitations": ["Native select option changes are corroborated by later state/AX, not all logged as click actions",
               "Initial actual resolved background is earth although raw visualMode is wave",

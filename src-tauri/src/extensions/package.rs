@@ -75,6 +75,7 @@ pub struct PackageReport {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plugin: Option<super::plugin::Manifest>,
 }
+#[derive(Clone)]
 pub struct InspectedPackage {
     pub report: PackageReport,
     pub(crate) content: BTreeMap<String, Arc<Vec<u8>>>,
@@ -774,7 +775,23 @@ fn inspect_content(
 
 pub(super) const BUNDLED_BILIBILI_ID: &str = "com.example.nanomusic.bilibili-audio";
 
-pub(super) fn inspect_bundled_bilibili() -> Result<InspectedPackage> {
+// The files are compiled into the app. Validate them once, and reuse their
+// immutable bytes for the same staging path as a user-selected archive.
+pub(super) fn bundled_packages() -> &'static [InspectedPackage] {
+    static PACKAGES: std::sync::OnceLock<Vec<InspectedPackage>> = std::sync::OnceLock::new();
+    PACKAGES.get_or_init(|| {
+        let mut packages = Vec::new();
+        if super::CAPABILITIES.audio_sources {
+            match inspect_bundled_bilibili() {
+                Ok(package) => packages.push(package),
+                Err(error) => eprintln!("Bundled audio package unavailable ({})", error.code),
+            }
+        }
+        packages
+    })
+}
+
+fn inspect_bundled_bilibili() -> Result<InspectedPackage> {
     let files: [(&str, &[u8]); 4] = [
         (
             "manifest.json",
@@ -834,7 +851,6 @@ pub(super) fn inspect_bundled_bilibili() -> Result<InspectedPackage> {
     Ok(package)
 }
 
-#[cfg(feature = "theme-tools")]
 pub fn inspect_plugin_package(path: &Path) -> Result<InspectedPackage> {
     let package = inspect_package(path)?;
     if package.report.plugin.is_none() {

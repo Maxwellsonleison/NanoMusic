@@ -67,15 +67,14 @@ pub(crate) struct TaskImpact {
 }
 
 impl Repository {
-    pub(super) fn task_manifest(&self, id: &str) -> Option<Manifest> {
+    pub(super) fn task_manifest(&self, id: &str) -> Option<(String, Manifest)> {
         let entry = self
             .state
             .packages
             .iter()
             .find(|entry| entry.id == id && entry.api2)?;
-        self.verified_api2_report(id, entry.current.as_deref()?)
-            .ok()?
-            .plugin
+        let report = self.verified_api2_report(id, entry.current.as_deref()?).ok()?;
+        Some((report.digest, report.plugin?))
     }
 
     pub(in crate::extensions::repository) fn task_impact(

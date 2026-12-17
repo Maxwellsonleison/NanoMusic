@@ -3,6 +3,8 @@ use super::package::{fault, InspectedPackage, Result, ThemeFile};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 pub(crate) mod settings;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+pub(crate) mod impact;
 use settings::Settings;
 
 pub(crate) const HOST_API_MINOR: u32 = 1;
@@ -13,7 +15,7 @@ pub struct Manifest {
     schema_version: u32,
     pub id: String,
     pub version: String,
-    name: BTreeMap<String, String>,
+    pub(super) name: BTreeMap<String, String>,
     description: BTreeMap<String, String>,
     author: Author,
     pub icon: String,
@@ -108,7 +110,7 @@ enum Contribution {
     },
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum AudioFormat {
     M4a,

@@ -169,7 +169,7 @@ pub enum Request {
     Inspect {
         path: String,
     },
-    InspectBundledBilibili,
+    InspectBundled { digest: String },
     Install {
         revision: u64,
         ticket: String,
@@ -229,10 +229,6 @@ pub enum Request {
     ReleaseAsset {
         instance: String,
         handle: String,
-    },
-    Effective {
-        revision: u64,
-        value: Value,
     },
 }
 #[derive(Clone)]
@@ -343,7 +339,7 @@ async fn dispatch(app: AppHandle, request: Request) -> Result<Value> {
     match request {
         // The built-in downloader must not depend on opening the plugin store.
         Request::Capabilities => Ok(serde_json::json!(super::CAPABILITIES)),
-        request @ (Request::Inspect { .. } | Request::InspectBundledBilibili) => {
+        request @ (Request::Inspect { .. } | Request::InspectBundled { .. }) => {
             repository(app, move |app, repo| {
                 let response = request.execute(repo)?;
                 if let Some(expiry) = response["ticket"].as_str().and_then(|ticket| repo.arm_stage_expiry(ticket)) {
@@ -843,8 +839,8 @@ impl Request {
                 digest,
                 theme_id,
             } => r.interface_image(&id, &digest, theme_id.as_deref()),
-            Request::Inspect { path } => r.inspect(Path::new(&path)),
-            Request::InspectBundledBilibili => r.inspect_bundled_bilibili(),
+            Request::Inspect { path } => r.inspect_import(Path::new(&path)),
+            Request::InspectBundled { digest } => r.inspect_bundled(&digest),
             Request::Install { revision, ticket } => r.install(revision, &ticket),
             Request::Configure {
                 revision,
@@ -897,7 +893,6 @@ impl Request {
                 r.close(&instance)?;
                 Ok(r.snapshot())
             }
-            Request::Effective { revision, value } => r.effective(revision, value),
         }
     }
 }

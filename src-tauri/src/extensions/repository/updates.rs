@@ -97,6 +97,7 @@ pub(crate) struct UpdateReview {
     #[serde(flatten)]
     pub settings: Preview,
     pub tasks: super::audio::TaskImpact,
+    pub impact: crate::extensions::plugin::impact::Impact,
     pub removed_skin: Option<String>,
 }
 
@@ -112,7 +113,7 @@ impl Repository {
         &self,
         entry: &'a Entry,
         candidate: &Manifest,
-    ) -> Result<(&'a super::Version, Preview)> {
+    ) -> Result<(&'a super::Version, Manifest, Preview)> {
         if !crate::extensions::CAPABILITIES.updates {
             return Err(fault("INCOMPATIBLE", "version", "updates require a build with plugin updates enabled"));
         }
@@ -121,7 +122,7 @@ impl Repository {
             .ok_or_else(cancelled)?;
         let current = self.verified_api2_report(&entry.id, &old.digest)?.plugin.ok_or_else(cancelled)?;
         let settings = candidate.preview_upgrade(&current, old.settings_version, &old.settings)?;
-        Ok((old, settings))
+        Ok((old, current, settings))
     }
 
     fn update_entry(&self, id: &str, digest: &str) -> Result<&Entry> {
@@ -136,7 +137,8 @@ impl Repository {
     }
 
     fn update_review(&self, before: &Entry, candidate: &Manifest) -> Result<UpdateReview> {
-        let (old, settings) = self.validate_candidate(before, candidate)?;
+        let (old, current, settings) = self.validate_candidate(before, candidate)?;
+        let impact = candidate.impact_from(&current);
         // Check all installed files before revoking the active version.
         self.load(&old.digest)?;
         let skin = selected_skin(&self.state, &before.id);
@@ -146,12 +148,12 @@ impl Repository {
         let mut hash = blake3::Hasher::new();
         hash.update(&serde_json::to_vec(&(
             &before.id, old, &before.candidate, before.source_epoch, before.enabled,
-            before.source_retry, before.quarantined, self.state.safe_mode, skin, &settings,
+            before.source_retry, before.quarantined, self.state.safe_mode, skin, &settings, &impact,
         )).map_err(super::storage)?);
         let tasks = self.task_impact(candidate, &mut hash)?;
         Ok(UpdateReview {
             review_id: hash.finalize().to_hex().to_string(),
-            settings, tasks, removed_skin,
+            settings, tasks, removed_skin, impact,
         })
     }
 

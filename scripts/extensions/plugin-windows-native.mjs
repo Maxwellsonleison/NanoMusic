@@ -34,7 +34,7 @@ export async function verifyPluginCandidate({
   await check('Windows plugin candidate uses an empty isolated repository', async () => {
     assert.match(await invoke('plugin:app|identifier'), /^com\.nanomusic\.pluginqa\./);
     const { state, runtime } = await snapshot();
-    assert.equal(runtime.pluginMediaAndUpdates, true);
+    assert.equal(runtime.pluginCapabilities.audioSources, true);
     assert.deepEqual(state.packages, []);
     assert.deepEqual(await invoke('list_library'), []);
     const diagnosticsDenied = /Scene diagnostics require a diagnostic build/;
@@ -69,7 +69,7 @@ export async function verifyPluginCandidate({
     await clickText('Confirm install');
     await waitFor(`document.querySelectorAll('.plugin-package-row').length === 3`, 'three installed plugin cards');
     const installed = await snapshot();
-    const bundled = installed.state.packages.find(entry => entry.id === installed.runtime.bundledBilibiliPackage);
+    const bundled = installed.state.packages.find(entry => installed.runtime.bundledPackages.some(pkg => pkg.digest === entry.current));
     assert.equal(bundled.enabled, false);
     assert.deepEqual(bundled.versions[0].grants, []);
     audio = installed.reports[bundled.current];

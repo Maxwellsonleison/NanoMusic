@@ -2,11 +2,43 @@ import { useState } from "react";
 import type { PluginManifest } from "../contracts/plugin";
 import type { ThemeSettings } from "../contracts/theme";
 import { SettingsFields, themeText } from "./SettingsFields";
-import type { UpdateReview } from "./pluginClient";
+import type { ContributionContract, UpdateReview } from "./pluginClient";
 import { themeManager as manager } from "./themeManager";
 
 type Rule = NonNullable<PluginManifest["mediaDelivery"]>[number];
 const sameRule = (a: Rule, b: Rule) => a.domain === b.domain && a.refererOrigin === b.refererOrigin;
+
+function ImpactSummary({ impact, language }: { impact: UpdateReview["impact"]; language: string }) {
+  const text = (zh: string, en: string) => language === "en" ? en : zh;
+  const { current, candidate, contributions } = impact;
+  const transition = (before: string, after: string) => before === after ? after : before + " → " + after;
+  const methods = (names: string[]) => names.map(name => "network." + name).join(", ") || text("无", "None");
+  const describe = (contract: ContributionContract) => [
+    contract.dataVersion && text("数据版本 ", "Data version ") + contract.dataVersion,
+    contract.readableDataVersions.length && text("兼读版本 ", "Also reads ") + contract.readableDataVersions.join(", "),
+    contract.formats.join(", "),
+  ].filter(Boolean).join(" · ");
+  const kinds = {
+    "ui.theme": text("界面主题", "Interface theme"),
+    "source.lyrics": text("歌词来源", "Lyrics source"),
+    "source.download": text("音频来源", "Audio source"),
+  };
+  return <section className="plugin-update-impact">
+    <h4>{text("升级影响", "Update impact")} · v{current.version} → v{candidate.version}</h4>
+    <p>{text("作者自报", "Self-reported author")} · {transition(current.author, candidate.author)}</p>
+    <p>Host API · {transition(current.hostApi, candidate.hostApi)}</p>
+    <p>{text("授权后可用的网络方法", "Network methods after approval")} · {
+      transition(methods(current.networkMethods), methods(candidate.networkMethods))
+    }</p>
+    {!!contributions.length && <ul>{contributions.map(({ kind, id, before, after }) =>
+      <li key={kind + "/" + id}>
+        <strong>{!before ? text("新增", "Added") : !after ? text("移除", "Removed") : text("变更", "Changed")}</strong>
+        {" "}{kinds[kind]} · {id}
+        {kind !== "ui.theme" && <div>{[before, after].filter(value => value !== null).map(describe).join(" → ")}</div>}
+      </li>
+    )}</ul>}
+  </section>;
+}
 
 export function PluginUpdateReview({ id, digest, current, candidate, updatesAvailable, language, busy, perform }: {
   id: string;
@@ -72,11 +104,12 @@ export function PluginUpdateReview({ id, digest, current, candidate, updatesAvai
     {updatesAvailable && !preview && <button disabled={busy || manager.snapshot.state.safeMode}
       onClick={() => perform(async () => {
         const result = await manager.plugins.request("pluginUpdateSettings", { id, digest, revision });
-        if (!result.reviewId || !result.tasks) throw Error(text("宿主未提供升级影响，请更新应用。", "Update the app to review this upgrade."));
+        if (!result.reviewId || !result.tasks || !result.impact) throw Error(text("宿主未提供升级影响，请更新应用。", "Update the app to review this upgrade."));
         setPreview(result);
       })}>{text("预览升级影响", "Preview update impact")}</button>}
     <form onSubmit={event => { event.preventDefault(); apply(); }}>
       {preview && <>
+        <ImpactSummary impact={preview.impact} language={language} />
         <p role="status">{text(
           `将暂停 ${preview.tasks.active} 个活动任务。预计可继续 ${preview.tasks.resumable} 个，需重新解析 ${preview.tasks.reparse} 个，失去原来源 ${preview.tasks.missingSource} 个。`,
           `${preview.tasks.active} active tasks will pause. Expected to resume ${preview.tasks.resumable}, reparse ${preview.tasks.reparse}, source removed ${preview.tasks.missingSource}.`,

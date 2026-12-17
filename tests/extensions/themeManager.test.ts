@@ -1,3 +1,4 @@
+import { testSnapshot } from "./managerSnapshot.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -9,7 +10,6 @@ import {
 } from "../../src/extensions/manager/selection.ts";
 import {
   ThemeManager,
-  emptySnapshot,
 } from "../../src/extensions/manager/themeManager.ts";
 const fixtures = JSON.parse(
   readFileSync("tests/extensions/fixtures/legacy-preferences.json", "utf8"),
@@ -61,8 +61,8 @@ test("main management mutations serialize and use the latest committed revision"
     assert.equal(request.revision, revision);
     revision++;
     return {
-      ...emptySnapshot(),
-      state: { ...emptySnapshot().state, revision },
+      ...testSnapshot(),
+      state: { ...testSnapshot().state, revision },
     };
   });
   await Promise.all([
@@ -80,7 +80,7 @@ test("read and revocation requests do not smuggle revision into native closed va
   const requests: any[] = [];
   const manager = new ThemeManager(async (request) => {
     requests.push(request);
-    return emptySnapshot();
+    return testSnapshot();
   });
   await manager.mutate("snapshot");
   await manager.mutate("close", { instance: "owned" });
@@ -94,8 +94,8 @@ test("a failed transaction does not advance the local pointer or block later man
   const manager = new ThemeManager(async () => {
     if (++count === 1) throw new Error("disk full");
     return {
-      ...emptySnapshot(),
-      state: { ...emptySnapshot().state, revision: 1 },
+      ...testSnapshot(),
+      state: { ...testSnapshot().state, revision: 1 },
     };
   });
   await assert.rejects(manager.mutate("safe", { enabled: true }), /disk full/);
@@ -104,7 +104,7 @@ test("a failed transaction does not advance the local pointer or block later man
   assert.equal(manager.snapshot.state.revision, 1);
 });
 test("safe mode and disabled packages never resolve third-party slots", () => {
-  const manager = new ThemeManager(async () => emptySnapshot());
+  const manager = new ThemeManager(async () => testSnapshot());
   manager.snapshot.state.safeMode = true;
   assert.equal(
     manager.available({ packageId: "dev.test", id: "visual", kind: "visual" }),
@@ -144,7 +144,7 @@ function migratingManager(prepared = false) {
   const old = "a".repeat(64),
     next = "b".repeat(64),
     id = "dev.nanomusic.examples.skin-minimal";
-  const initial = emptySnapshot();
+  const initial = testSnapshot();
   initial.reports = {
     [old]: skinInventory(old),
     [next]: skinInventory(next, 2),
@@ -196,6 +196,7 @@ function migratingManager(prepared = false) {
       s.state.packages[0].previous = old;
     }
     if (request.op !== "close") s.state.revision++;
+    s.runtime.sequence++;
     return s;
   });
   manager.accept(initial);
@@ -237,14 +238,17 @@ test("a user-prepared candidate is not overwritten by another migration when app
   assert.equal(manager.snapshot.state.packages[0].current, next);
 });
 
-test("legacy auto requests cannot modify original background or plugin selection", async () => {
-  const m = new ThemeManager(async () => {
-    throw Error("must not mutate");
-  });
-  const saved = migrateLegacyThemeSelection("ocean", "external:keep-current");
-  m.snapshot.state.desired = saved;
-  await m.legacy("auto", "ocean");
-  assert.deepEqual(m.snapshot.state.desired, saved);
+test("only ordered host snapshots can change the active selection", () => {
+  const manager = new ThemeManager();
+  const current = testSnapshot();
+  current.state.desired = migrateLegacyThemeSelection("ocean", "external:keep-current");
+  manager.accept(current);
+  const invalid = structuredClone(current);
+  invalid.state.desired = null;
+  invalid.state.revision++;
+  Reflect.deleteProperty(invalid.runtime, "sequence");
+  assert.throws(() => manager.accept(invalid), /Invalid repository response/);
+  assert.deepEqual(manager.snapshot.state.desired, current.state.desired);
 });
 
 test("startup blocks third-party resolution until recovery and preference migration finish", () => {

@@ -138,7 +138,7 @@ try {
     failed.current === null &&
     failed.failures === 1;
   await themeManager.mutate("remove", { id: failed.id });
-  const extension = await themeManager.inspectExtension(import.meta.env.VITE_THEME_TEST_STATIC_PACKAGE);
+  const extension = await themeManager.inspectExtension({ path: import.meta.env.VITE_THEME_TEST_STATIC_PACKAGE });
   await themeManager.install(extension.ticket);
   const pluginId = extension.package.id;
   await themeManager.mutate("toggle", { id: pluginId, enabled: true });

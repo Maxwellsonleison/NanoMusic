@@ -103,18 +103,7 @@ impl Repository {
             return Err(fault("INCOMPATIBLE", "source", "请先启用任务来源"));
         }
         let manifest = self.active_source_manifest(&authority)?;
-        let entry = self.state.packages.iter().find(|entry| entry.id == spec.package_id)
-            .ok_or_else(cancelled)?;
-        let approved = entry
-            .versions
-            .iter()
-            .find(|version| version.digest == authority.digest)
-            .ok_or_else(cancelled)?;
-        if approved.grants != manifest.network_domains
-            || approved.media_grants != manifest.media_delivery
-        {
-            return Err(worker_fault(Fault::PermissionDenied));
-        }
+        self.approved_source(&authority, &manifest)?;
         match Compatibility::source(spec, &manifest) {
             Compatibility::MissingSource => return Err(missing_source()),
             Compatibility::Reparse => return Err(fault(
@@ -160,7 +149,7 @@ impl Repository {
         if task.state != ledger::State::Paused || !task.needs_source() {
             return Err(fault("INVALID_REFERENCE", "task", "此任务当前无需重新解析"));
         }
-        let manifest = self.task_manifest(&task.spec.package_id).ok_or_else(cancelled)?;
+        let (_, manifest) = self.task_manifest(&task.spec.package_id).ok_or_else(cancelled)?;
         let compatibility = Compatibility::task(&task, &manifest);
         if compatibility == Compatibility::MissingSource {
             return Err(missing_source());
@@ -508,9 +497,9 @@ impl Repository {
                 return None;
             }
             let package = &task.spec.package_id;
-            let manifest = manifests.entry(package.clone())
+            let (digest, manifest) = manifests.entry(package.clone())
                 .or_insert_with(|| self.task_manifest(package)).as_ref()?;
-            Some(Compatibility::task(task, manifest))
+            Some((digest.clone(), Compatibility::task(task, manifest)))
         })
     }
 }

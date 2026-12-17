@@ -1,7 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { isTauriRuntime } from "../../lib/nativeDialog.ts";
-import { readPreference, writePreference } from "../../lib/preferences.ts";
 import { validateThemePackage, validateThemeSettings } from "../package/validate.ts";
 import type { ThemeAssetBackend } from "../runtime/themeSession.ts";
 import { activateLegacy, openLegacy } from "./legacySessions.ts";
@@ -79,7 +78,7 @@ export class ThemeManager {
   }
   accept(value: unknown) {
     const snapshot = value as ManagerSnapshot;
-    if (!snapshot?.state || !snapshot.reports)
+    if (!snapshot?.state || !snapshot.reports || !snapshot.runtime?.sessionId || !Number.isSafeInteger(snapshot.runtime.sequence))
       throw new Error("Invalid repository response");
     if (!newerSnapshot(this.snapshot, snapshot))
       return this.snapshot;
@@ -112,7 +111,6 @@ export class ThemeManager {
           "safe",
           "begin",
           "finish",
-          "effective",
           "preset",
           "healthy",
         ].includes(op)
@@ -219,19 +217,19 @@ export class ThemeManager {
       report, /Windows/i.test(navigator.userAgent) ? "windows" : "macos",
     ));
   }
-  inspectExtension(path: string) {
-    return this.inspectRequest({ op: "inspect", path }, (report) => report.plugin ?? validateThemePackage(
-      report, /Windows/i.test(navigator.userAgent) ? "windows" : "macos",
-    ).manifest);
-  }
-  inspectBundledBilibili() {
-    return this.inspectRequest({ op: "inspectBundledBilibili" }, report => {
-      if (!report.plugin) throw new Error("Invalid bundled extension report");
-      return report.plugin;
+  inspectExtension(input: { path: string } | { digest: string }) {
+    const request = "path" in input
+      ? { op: "inspect" as const, path: input.path }
+      : { op: "inspectBundled" as const, digest: input.digest };
+    return this.inspectRequest(request, report => {
+      if (report.plugin) return report.plugin;
+      if (import.meta.env?.DEV && request.op === "inspect")
+        return validateThemePackage(report, /Windows/i.test(navigator.userAgent) ? "windows" : "macos").manifest;
+      throw new Error("Expected a Schema 3 .nmplugin package");
     });
   }
   private inspectRequest<T>(
-    request: { op: "inspect"; path: string } | { op: "inspectBundledBilibili" },
+    request: { op: "inspect"; path: string } | { op: "inspectBundled"; digest: string },
     validate: (report: InspectedThemePackage) => T,
   ) {
     return this.run(async () => {
@@ -277,24 +275,13 @@ export class ThemeManager {
   async select(desired: PluginSelectionV2) {
     if (!isPluginSelection(desired))
       throw new Error("Invalid plugin selection");
-    await this.preserveLegacySelection();
+    this.checkSelection();
     await this.mutate("select", { desired });
   }
-  async preserveLegacySelection() {
+  private checkSelection() {
     const previous = this.snapshot.state.desired;
     if (previous && !isThemeSelection(previous) && !isPluginSelection(previous))
       throw new Error("INCOMPATIBLE: unknown saved selection retained");
-    if (
-      previous &&
-      isThemeSelection(previous) &&
-      (await readPreference("themeSelection.legacy-repository.v1")) ===
-        undefined
-    )
-      await writePreference("themeSelection.legacy-repository.v1", previous);
-  }
-  legacy(_mode: string, _theme: string) {
-    // Kept for old tooling only: plugin management never writes background selection.
-    return;
   }
   available(ref: ThemeRef | null) {
     if (
@@ -341,7 +328,7 @@ export class ThemeManager {
   async beginLegacy(id: string, digest: string, trial: boolean, slot?: "effect" | "lyrics") {
     const opened = await this.transport({
       op: "begin", revision: this.snapshot.state.revision, id, digest, trial,
-      ...(slot && this.snapshot.runtime?.playbackEpochs ? { slot } : {}),
+      ...(slot ? { slot } : {}),
     }) as { instance: string; revision: number; settings: ThemeSettings };
     this.snapshot = {
       ...this.snapshot,
@@ -378,7 +365,7 @@ export class ThemeManager {
       )
     )
       throw new Error("INVALID_REFERENCE: preset must remain in its package");
-    await this.preserveLegacySelection();
+    this.checkSelection();
     const values = validateThemeSettings(this.package(digest), settings);
     await this.mutate("preset", { id, digest, settings: values, desired });
   }

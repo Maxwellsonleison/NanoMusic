@@ -703,7 +703,7 @@ pub(super) fn visit_unfinished(
 pub(super) fn list(
     db: &Connection,
     offset: u32,
-    mut compatibility: impl FnMut(&Task) -> Option<super::Compatibility>,
+    mut compatibility: impl FnMut(&Task) -> Option<(String, super::Compatibility)>,
 ) -> Result<Value> {
     let mut query = db
         .prepare(&format!(
@@ -714,9 +714,10 @@ pub(super) fn list(
     let mut visible = Vec::new();
     for row in rows {
         let task = decode(row.map_err(storage)?)?;
+        let (digest, class) = compatibility(&task).unzip();
         visible.push(serde_json::json!({
             "id": task.spec.id, "operationId": task.spec.operation_id, "packageId": task.spec.package_id,
-            "sourceId": task.spec.source_id, "compatibility": compatibility(&task),
+            "sourceId": task.spec.source_id, "compatibility": class, "sourceDigest": digest,
             "replacementFor": task.spec.replacement_for,
             "discardable": task.publication.is_none() && (task.state == State::Paused
                 || task.reason.as_deref() == Some("DISCARD_BLOCKED")),

@@ -1186,8 +1186,8 @@ fn review_follows_selected_skin_and_saved_version_without_display_writes() {
     assert_eq!(initial.removed_skin, None);
     let revision = repo.state.revision;
     let writes = repo.db.total_changes();
-    repo.effective(revision, json!({"skin": null})).unwrap();
-    repo.effective(revision, json!({"skin": null})).unwrap();
+    assert_eq!(preview(&repo).review_id, initial.review_id);
+    assert!(repo.snapshot()["state"].get("effective").is_none());
     assert_eq!(repo.db.total_changes(), writes);
     assert_eq!(repo.state.revision, revision);
     manifest["id"] = json!("com.example.unrelated");
@@ -1294,4 +1294,105 @@ async fn disabling_other_packages_and_safe_mode_fence_a_late_enable_commit() {
     assert!(!entry(&repo, &id).enabled);
     assert!(entry(&repo, &id).versions[0].grants.is_empty());
     assert!(!entry(&repo, "com.example.independent").enabled);
+}
+
+#[test]
+#[cfg(all(any(debug_assertions, feature = "plugin-updates"), any(debug_assertions, feature = "plugin-audio")))]
+fn upgrade_impact_includes_unused_sources_and_methods_even_on_the_same_domain() {
+    let fixture = Fixture::new();
+    let mut repo = fixture.open();
+    let mut manifest: Value = serde_json::from_str(include_str!(
+        "../../../../../examples/plugins/audio-demo/manifest.json"
+    )).unwrap();
+    let script = Some(include_str!("../../../../../examples/plugins/audio-demo/source.js"));
+    let id = manifest["id"].as_str().unwrap().to_owned();
+    let mut retired = manifest["contributions"][0].clone();
+    retired["id"] = json!("retired");
+    manifest["contributions"].as_array_mut().unwrap().push(retired);
+    fixture.install(&mut repo, &manifest, script);
+    manifest["version"] = json!("2.0.0");
+    manifest["author"]["name"] = json!("Another author");
+    manifest["hostApi"]["minMinor"] = json!(1);
+    manifest["contributions"][0]["dataVersion"] = json!(2);
+    manifest["contributions"][0]["readableDataVersions"] = json!([1]);
+    manifest["contributions"][0]["formats"] = json!(["flac","mp3"]);
+    manifest["contributions"][1] = json!({
+        "type":"source.lyrics","id":"lyrics","name":{"en":"Lyrics"},"dataVersion":1
+    });
+    let next = fixture.install(&mut repo, &manifest, script);
+    let result = repo.preview_update_settings(repo.state.revision, &id, &next).unwrap();
+    let review = serde_json::to_value(result).unwrap();
+    assert_eq!(review["tasks"]["missingSource"], 0);
+    let impact = &review["impact"];
+    assert_eq!(impact["current"]["hostApi"], "2.0");
+    assert_eq!(impact["current"]["networkMethods"], json!(["get"]));
+    assert_eq!(impact["candidate"]["hostApi"], "2.1");
+    assert_eq!(impact["candidate"]["networkMethods"], json!(["get","redirect"]));
+    assert_eq!(impact["candidate"]["author"], "Another author");
+    let changes = &impact["contributions"];
+    assert_eq!(changes[0]["before"]["dataVersion"], 1);
+    assert_eq!(changes[0]["after"]["dataVersion"], 2);
+    assert_eq!(changes[0]["after"]["readableDataVersions"], json!([1]));
+    assert_eq!(changes[0]["after"]["formats"], json!(["mp3","flac"]));
+    assert_eq!(changes[1]["id"], "retired");
+    assert!(changes[1]["after"].is_null());
+    assert_eq!(changes[2]["kind"], "source.lyrics");
+    assert!(changes[2]["before"].is_null());
+}
+
+#[test]
+#[cfg(all(any(debug_assertions, feature = "plugin-updates"), any(debug_assertions, feature = "plugin-audio")))]
+fn bundled_upgrade_stages_without_installing_or_approving_the_new_version() {
+    let fixture = Fixture::new();
+    let mut repo = fixture.open();
+    let mut manifest: Value = serde_json::from_str(include_str!(
+        "../../../../../examples/plugins/bilibili-audio/manifest.json"
+    )).unwrap();
+    manifest["version"] = json!("1.0.0");
+    let id = manifest["id"].as_str().unwrap();
+    let script = include_str!("../../../../../examples/plugins/bilibili-audio/source.js");
+    let old = fixture.install(&mut repo, &manifest, Some(script));
+    let catalog = repo.snapshot()["runtime"]["bundledPackages"][0].clone();
+    assert_eq!(catalog["action"], "update");
+    let digest = catalog["digest"].as_str().unwrap();
+    let staged = repo.inspect_bundled(digest).unwrap();
+    assert!(entry(&repo, id).candidate.is_none());
+    repo.install(repo.state.revision, staged["ticket"].as_str().unwrap()).unwrap();
+    assert_eq!(entry(&repo, id).current.as_ref(), Some(&old));
+    assert_eq!(entry(&repo, id).candidate.as_deref(), Some(digest));
+    assert!(entry(&repo, id).versions.iter().all(|v| v.grants.is_empty() && v.media_grants.is_empty()));
+    assert!(repo.snapshot()["runtime"]["bundledPackages"][0]["action"].is_null());
+    repo.preview_update_settings(repo.state.revision, id, digest).unwrap();
+}
+
+#[test]
+#[cfg(any(debug_assertions, feature = "plugin-updates"))]
+fn theme_adding_lyrics_shows_new_authority_without_existing_tasks() {
+    let fixture = Fixture::new();
+    let mut repo = fixture.open();
+    let mut manifest = harbor();
+    let id = manifest["id"].as_str().unwrap().to_owned();
+    fixture.install(&mut repo, &manifest, None);
+    let lyrics: Value = serde_json::from_str(include_str!(
+        "../../../../../examples/plugins/lrclib/manifest.json"
+    )).unwrap();
+    manifest["version"] = json!("2.0.0");
+    for key in ["entry", "networkDomains", "permissions"] {
+        manifest[key] = lyrics[key].clone();
+    }
+    manifest["contributions"].as_array_mut().unwrap().push(lyrics["contributions"][0].clone());
+    let script = include_str!("../../../../../examples/plugins/lrclib/source.js");
+    let next = fixture.install(&mut repo, &manifest, Some(script));
+    let review = repo.preview_update_settings(repo.state.revision, &id, &next).unwrap();
+    let impact = serde_json::to_value(&review.impact).unwrap();
+    assert_eq!(impact["current"]["networkMethods"], json!([]));
+    assert_eq!(impact["candidate"]["networkMethods"], json!(["get"]));
+    let changes = impact["contributions"].as_array().unwrap();
+    assert_eq!(changes.len(), 1);
+    assert_eq!(changes[0]["kind"], "source.lyrics");
+    assert!(changes[0]["before"].is_null());
+    let denied = repo.begin_update(
+        repo.state.revision, &id, &next, &review.review_id, vec![], vec![], Map::new(),
+    );
+    assert_eq!(denied.err().unwrap().code, "PERMISSION_DENIED");
 }

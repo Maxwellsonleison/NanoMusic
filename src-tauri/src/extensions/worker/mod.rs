@@ -8,6 +8,7 @@ pub use broker::NetworkGrant;
 pub(crate) use broker::{media_resource_id, MediaResume};
 pub use child::run_from_args;
 pub use protocol::{Operation, Sources};
+pub(crate) use protocol::NetworkOperation;
 #[cfg(test)]
 pub(crate) use supervisor::test_process::ObservedProcess;
 pub(crate) use supervisor::{WorkerCancellation, WorkerStop};

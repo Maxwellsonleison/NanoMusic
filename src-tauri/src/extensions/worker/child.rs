@@ -119,13 +119,7 @@ fn evaluate(
         let queue = std::rc::Rc::new(RefCell::new(VecDeque::new()));
         if request.network {
             let network = Object::new(ctx.clone()).map_err(|_| Fault::Execution)?;
-            for (name, operation) in [
-                ("get", NetworkOperation::Get),
-                ("redirect", NetworkOperation::Redirect),
-            ] {
-                if !operation.allowed(request.host_api_minor) {
-                    continue;
-                }
+            for (name, operation) in NetworkOperation::available(request.host_api_minor) {
                 let handler = network_function(&ctx, std::rc::Rc::downgrade(&queue), operation)
                     .map_err(|_| Fault::Execution)?;
                 network.set(name, handler).map_err(|_| Fault::Execution)?;

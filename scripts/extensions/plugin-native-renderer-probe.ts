@@ -167,7 +167,7 @@ async function run() {
       artifacts.completedCycles = cycle;
       continue;
     }
-    const { ticket, package: manifest } = await themeManager.inspectExtension(inputs.package);
+    const { ticket, package: manifest } = await themeManager.inspectExtension({ path: inputs.package });
     require(manifest.id === id, "Unexpected package fixture");
     await themeManager.mutate("install", { ticket });
     await verify("installed", false);

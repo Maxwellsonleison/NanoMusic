@@ -859,7 +859,7 @@ async fn startup_recovers_audio_journals_after_host_exit_without_holding_the_rep
             assert_eq!(task(&repo.db, &awaiting)?.state, State::Publishing);
             assert!(repo.audio_import_target(&awaiting).is_err());
             assert_eq!(repo.continue_audio(&awaiting).err().unwrap().code, "BUSY");
-            repo.effective(repo.state.revision, json!({}))
+            Ok(repo.snapshot())
         }),
     )
     .await
@@ -1437,7 +1437,7 @@ async fn live_bilibili_package_resolves_and_publishes_m4a() {
     let worker = std::env::var_os("NANOMUSIC_WORKER_TEST_EXE").unwrap();
     repo.sources
         .use_test_worker(WorkerPool::with_executable(worker.into()));
-    let staged = repo.inspect_bundled_bilibili().unwrap();
+    let staged = repo.inspect_bundled(&crate::extensions::package::bundled_packages()[0].report.digest).unwrap();
     let digest = staged["report"]["digest"].as_str().unwrap().to_owned();
     repo.install(repo.state.revision, staged["ticket"].as_str().unwrap()).unwrap();
     let package = crate::extensions::package::BUNDLED_BILIBILI_ID;
@@ -1791,7 +1791,10 @@ fn review_checks_every_unfinished_task_and_blocks_stale_authority_before_stop() 
     plan.source_id = "removed".into();
     let removed = add(&mut repo, "removed", &plan);
     repo.db.execute("UPDATE audio_tasks SET state='paused', reason='SOURCE_UPDATING' WHERE id=?1", [&removed[0]]).unwrap();
-    assert_eq!(repo.audio_tasks(0).unwrap()[0]["compatibility"], "missingSource");
+    let visible = repo.audio_tasks(0).unwrap();
+    assert_eq!(visible[0]["compatibility"], "missingSource");
+    assert_eq!(visible[0]["sourceDigest"], json!(repo.state.packages[0].current));
+    assert_ne!(visible[0]["sourceDigest"], candidate);
     assert_eq!(repo.audio_replacement_target(&removed[0]).err().unwrap().field, "source");
     assert_eq!(repo.prepare_audio_recovery(&removed[0], nonce().unwrap(), "input".into()).err().unwrap().code, "INCOMPATIBLE");
     let stale = preview(&repo);

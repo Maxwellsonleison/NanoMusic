@@ -49,8 +49,8 @@ function packageOverview(entry: PackageEntry, snapshot: ManagerSnapshot, languag
   if (contribution?.effects?.length || contribution?.lyrics?.length) kinds.push("playback");
   if (manifest?.contributions.some(item => item.type === "source.lyrics")) kinds.push("lyrics");
   if (manifest?.contributions.some(item => item.type === "source.download")) kinds.push("audio");
-  const stopping = snapshot.runtime?.stopping?.includes(entry.id) ?? false;
-  const status = busy || snapshot.runtime?.updating?.includes(entry.id) ? "maintenance"
+  const stopping = snapshot.runtime.stopping.includes(entry.id);
+  const status = busy || snapshot.runtime.updating.includes(entry.id) ? "maintenance"
     : stopping || entry.quarantined || entry.sourceRetry || !metadata ? "attention"
     : !entry.enabled || snapshot.state.safeMode ? "disabled"
     : !entry.api2 && (!entry.current || !legacy?.coexistence
@@ -449,11 +449,11 @@ export default function ThemeManagerPanel({
         multiple: false,
         filters: directory
           ? undefined
-          : [{ name: "NanoMusic extension", extensions: ["nmplugin", "nmtheme"] }],
+          : [{ name: "NanoMusic extension", extensions: import.meta.env.DEV ? ["nmplugin", "nmtheme"] : ["nmplugin"] }],
       });
       if (typeof path === "string") {
         setStaged(undefined);
-        setStaged(await manager.inspectExtension(path).catch(importFailure));
+        setStaged(await manager.inspectExtension({ path }).catch(importFailure));
       }
     });
   const rows = snapshot.state.packages.map(entry => packageOverview(entry, snapshot, language, pendingPackages.includes(entry.id)));
@@ -494,8 +494,6 @@ export default function ThemeManagerPanel({
     ));
   });
   const selection = manager.selection;
-  const bundledBilibili = snapshot.runtime?.bundledBilibiliPackage;
-  const canInstallBundled = bundledBilibili && !snapshot.state.packages.some(entry => entry.id === bundledBilibili);
   const stagedUpdate = staged?.report.plugin && snapshot.state.packages.some(entry =>
     entry.api2 && entry.id === staged.package.id && entry.current !== staged.report.digest);
   return <div className={`theme-manager-backdrop${embedded ? " is-embedded" : ""}`} data-no-window-drag
@@ -520,10 +518,18 @@ export default function ThemeManagerPanel({
           <div className="theme-actions">
             {!android && <>
               <button className="extension-primary" onClick={() => choose(false)}>{text("导入扩展包", "Import package")}</button>
-              {canInstallBundled && <button onClick={() => perform(async () => {
-                setStaged(undefined);
-                setStaged({ ...await manager.inspectBundledBilibili().catch(importFailure), bundled: true });
-              })}>{text("安装随附的哔哩哔哩音频", "Install bundled Bilibili Audio")}</button>}
+              {snapshot.runtime.bundledPackages.map(({ id, name, digest, version, action }) => {
+                if (!action) return null;
+                const title = themeText(name, language);
+                const label = action === "install" ? text(`安装随附的${title}`, `Install bundled ${title}`)
+                  : action === "repair" ? text(`修复${title}`, `Repair ${title}`)
+                  : text(`审核随附更新 ${title} v${version}`, `Review bundled update ${title} v${version}`);
+                return <button key={digest} disabled={pendingPackages.includes(id) || snapshot.runtime.updating.includes(id)}
+                  onClick={() => perform(async () => {
+                    setStaged(undefined);
+                    setStaged({ ...await manager.inspectExtension({ digest }).catch(importFailure), bundled: true });
+                  })}>{label}</button>;
+              })}
               {import.meta.env.DEV && <button onClick={() => choose(true)}>{text("导入扩展目录", "Import folder")}</button>}
             </>}
           </div>
@@ -632,7 +638,7 @@ export default function ThemeManagerPanel({
           </div> : <div className="extension-surface plugin-empty">
             <span aria-hidden="true"><PlayerIcon name="plugin" /></span>
             <div><strong>{text("还没有安装扩展", "No extensions installed")}</strong>
-              <p>{text("导入 .nmplugin 或 .nmtheme 扩展包后，可在这里管理。", "Import a .nmplugin or .nmtheme package to manage it here.")}</p>
+              <p>{text("导入 .nmplugin 扩展包后，可在这里管理。", "Import a .nmplugin package to manage it here.")}</p>
             </div>
           </div>}
         </section>
@@ -711,8 +717,8 @@ function Api2PluginCard({ item, language, busy, perform }: {
   const candidate = candidateDigest ? manager.snapshot.reports[candidateDigest]?.plugin : undefined;
   const currentFields = manifest?.settings?.fields ?? [];
   const currentVersion = entry.versions.find(version => version.digest === digest);
-  const updating = manager.snapshot.runtime?.updating?.includes(entry.id) ?? false;
-  const recoveryDeferred = manager.snapshot.runtime?.deferredRecovery?.includes(entry.id) ?? false;
+  const updating = manager.snapshot.runtime.updating.includes(entry.id);
+  const recoveryDeferred = manager.snapshot.runtime.deferredRecovery.includes(entry.id);
   const blocked = updating || stopping;
   const hasAudio = item.kinds.includes("audio");
   const hasSource = item.kinds.includes("lyrics") || hasAudio;

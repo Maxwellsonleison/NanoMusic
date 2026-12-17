@@ -14,10 +14,9 @@ const report:any={scope:"Real isolated historical repository fixture and native 
 const delay=(ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms));
 const save=(fileName:string,value:unknown)=>invoke("write_acceptance_artifact",{sceneId:"native-userpaths",fileName,contents:Array.from(new TextEncoder().encode(JSON.stringify(value,null,2)))});
 async function snapshot(action:Record<string,unknown>){
- const legacyBackup=await readPreference("themeSelection.legacy-repository.v1");
  const visualMode=await readPreference("visualMode");
  const identity=probe.identity();
- return {at:Date.now(),action,visualMode,legacyBackup,state:structuredClone(manager.snapshot.state),runtime:manager.snapshot.runtime,
+ return {at:Date.now(),action,visualMode,state:structuredClone(manager.snapshot.state),runtime:manager.snapshot.runtime,
   background:nativeIdentitySnapshot<object>(identity,probe.id),main:identity.main?probe.mediaInfo(identity.main):null,
   resources:probe.resources(),focus:document.activeElement?{tag:document.activeElement.tagName,label:document.activeElement.getAttribute("aria-label"),text:document.activeElement.textContent?.slice(0,120)}:null,
   alerts:[...document.querySelectorAll('[role="alert"]')].map(n=>n.textContent?.slice(0,500)),measureEntries:performance.getEntriesByType("measure").length};

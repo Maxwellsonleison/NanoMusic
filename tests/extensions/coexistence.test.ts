@@ -1,10 +1,10 @@
+import { testSnapshot } from "./managerSnapshot.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { validateThemePackage } from "../../src/extensions/package/validate.ts";
 import {
   ThemeManager,
-  emptySnapshot,
 } from "../../src/extensions/manager/themeManager.ts";
 import {
   emptyPluginSelection,
@@ -174,9 +174,9 @@ test("retained format1 cannot resolve or activate, including rollback, and emits
   const requests: any[] = [];
   const manager = new ThemeManager(async (r) => {
     requests.push(r);
-    return emptySnapshot();
+    return testSnapshot();
   });
-  const state = emptySnapshot();
+  const state = testSnapshot();
   state.reports[legacy.digest] = legacy;
   state.state.packages = [
     {
@@ -227,7 +227,7 @@ test("unknown saved selection is retained and cannot be overwritten", async () =
   const calls: unknown[] = [];
   const m = new ThemeManager(async (r) => {
     calls.push(r);
-    return emptySnapshot();
+    return testSnapshot();
   });
   const future = { schemaVersion: 99, background: "keep" };
   m.snapshot.state.desired = future as any;
@@ -238,78 +238,17 @@ test("unknown saved selection is retained and cannot be overwritten", async () =
   assert.deepEqual(m.snapshot.state.desired, future);
   assert.deepEqual(calls, []);
 });
-test("legacy repository choice is backed up before replacement; backup failure blocks mutation", async () => {
-  const previous = (globalThis as any).indexedDB;
-  const saved = new Map<string, unknown>();
-  let fail = false;
-  // Only the preferences wrapper is simulated here. Real IndexedDB is separately
-  // exercised by the full-App browser runner.
-  (globalThis as any).indexedDB = {
-    open() {
-      const request: any = {};
-      queueMicrotask(() => {
-        request.result = {
-          close() {},
-          transaction() {
-            const tx: any = {
-              error: Error("backup storage failure"),
-              objectStore() {
-                return {
-                  get(key: string) {
-                    const read: any = {};
-                    queueMicrotask(() => {
-                      read.result = saved.get(key);
-                      read.onsuccess();
-                    });
-                    return read;
-                  },
-                  put(value: unknown, key: string) {
-                    queueMicrotask(() => {
-                      if (fail) tx.onabort();
-                      else {
-                        saved.set(key, structuredClone(value));
-                        tx.oncomplete();
-                      }
-                    });
-                  },
-                };
-              },
-            };
-            return tx;
-          },
-        };
-        request.onsuccess();
-      });
-      return request;
-    },
-  };
-  try {
-    const legacy = migrateLegacyThemeSelection("earth", "external:original");
-    const calls: any[] = [];
-    const m = new ThemeManager(async (r) => {
-      assert.deepEqual(
-        saved.get("themeSelection.legacy-repository.v1"),
-        legacy,
-      );
-      calls.push(r);
-      const next = emptySnapshot();
-      next.state.desired = r.desired as any;
-      return next;
-    });
-    m.snapshot.state.desired = legacy;
-    fail = true;
-    await assert.rejects(
-      m.select(emptyPluginSelection()),
-      /backup storage failure/,
-    );
-    assert.deepEqual(calls, []);
-    assert.deepEqual(m.snapshot.state.desired, legacy);
-    fail = false;
-    await m.select(emptyPluginSelection());
-    assert.equal(calls.length, 1);
-    assert.deepEqual(saved.get("themeSelection.legacy-repository.v1"), legacy);
-    assert.equal(saved.has("themeSelection.v2"), false);
-  } finally {
-    (globalThis as any).indexedDB = previous;
-  }
+test("selecting a plugin does not require or mirror background preferences", async () => {
+  const legacy = migrateLegacyThemeSelection("earth", "external:original");
+  const calls: unknown[] = [];
+  const manager = new ThemeManager(async request => {
+    calls.push(request);
+    const result = testSnapshot();
+    result.state.desired = emptyPluginSelection();
+    return result;
+  });
+  manager.snapshot.state.desired = legacy;
+  await manager.select(emptyPluginSelection());
+  assert.deepEqual(calls, [{ op: "select", revision: 0, desired: emptyPluginSelection() }]);
+  assert.deepEqual(manager.snapshot.state.desired, emptyPluginSelection());
 });

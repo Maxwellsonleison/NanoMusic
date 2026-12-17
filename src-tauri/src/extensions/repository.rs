@@ -9,7 +9,7 @@ pub(crate) mod updates;
 
 use super::{
     authority::{nonce, ThemeAuthority},
-    package::{fault, identity, inspect_package, InspectedPackage, PackageReport, Result, ThemeFile},
+    package::{fault, identity, InspectedPackage, PackageReport, Result, ThemeFile},
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -68,7 +68,9 @@ pub struct StoreState {
     pub generation: u64,
     pub packages: Vec<Entry>,
     pub desired: Value,
-    pub effective: Value,
+    // Discard obsolete display results when opening a v1 store.
+    #[serde(default, rename = "effective", skip_serializing)]
+    _display: Option<serde::de::IgnoredAny>,
     pub safe_mode: bool,
     pub recovery: Option<Value>,
     pub journal: Option<Value>,
@@ -84,7 +86,7 @@ impl Default for StoreState {
             generation: 0,
             packages: vec![],
             desired: Value::Null,
-            effective: Value::Null,
+            _display: None,
             safe_mode: false,
             recovery: None,
             journal: None,
@@ -97,7 +99,6 @@ impl StoreState {
     fn clear_interface_theme_for(&mut self, id: &str) {
         if self.desired["skin"]["packageId"] == id {
             self.desired["skin"] = Value::Null;
-            self.effective = Value::Null;
         }
     }
 }
@@ -244,13 +245,10 @@ impl Repository {
         };
         if state.recovery.is_some() || state.journal.is_some() {
             state.safe_mode = true;
-            state.effective = Value::Null;
             state.recovery = None;
             state.journal = None;
             state.revision += 1;
         }
-        // v1 stores may contain a display result from a previous renderer.
-        state.effective = Value::Null;
         let mut this = Self {
             snapshot_session: nonce()?,
             snapshot_sequence: std::cell::Cell::new(0),
@@ -498,7 +496,6 @@ impl Repository {
                 entry.last_error = Some(PACKAGE_INTEGRITY_MESSAGE.into());
                 entry.source_epoch = self.state.revision + 1;
                 if next.desired["skin"]["packageId"] == entry.id {
-                    next.effective = Value::Null;
                 }
                 revoked.push(entry.id.clone());
             }
@@ -648,9 +645,7 @@ impl Repository {
             "deferredRecovery":deferred_recovery,
             "stopping":stopping,
             "pluginCapabilities":super::CAPABILITIES,
-            // Older clients use this flag to choose the download page.
-            "pluginMediaAndUpdates":super::CAPABILITIES.audio_sources,
-            "bundledBilibiliPackage":super::CAPABILITIES.audio_sources.then_some(super::package::BUNDLED_BILIBILI_ID)
+            "bundledPackages":self.bundled_catalog(&reports)
         }})
     }
     #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -729,15 +724,62 @@ impl Repository {
             base64::engine::general_purpose::STANDARD.encode(bytes)
         )))
     }
-    pub fn inspect(&mut self, path: &Path) -> Result<Value> {
-        self.stage_inspected(inspect_package(path))
-    }
-    pub(super) fn inspect_bundled_bilibili(&mut self) -> Result<Value> {
-        if !super::CAPABILITIES.audio_sources {
-            return Err(fault("INCOMPATIBLE", "package", "bundled audio requires plugin downloads"));
+    // Desktop release IPC accepts a single archive format. Development
+    // fixtures still exercise the existing playback and preset adapters.
+    pub(super) fn inspect_import(&mut self, path: &Path) -> Result<Value> {
+        #[cfg(debug_assertions)]
+        return self.inspect(path);
+        #[cfg(not(debug_assertions))]
+        {
+            let package = if path.extension().and_then(|v| v.to_str()) == Some("nmplugin")
+                && !path.is_dir()
+            {
+                super::package::inspect_plugin_package(path)
+            } else {
+                Err(fault("INCOMPATIBLE", "package", "expected a .nmplugin archive"))
+            };
+            self.stage_inspected(package)
         }
-        self.stage_inspected(super::package::inspect_bundled_bilibili())
     }
+
+    #[cfg(any(debug_assertions, test))]
+    pub fn inspect(&mut self, path: &Path) -> Result<Value> {
+        self.stage_inspected(super::package::inspect_package(path))
+    }
+    fn bundled_catalog(&self, reports: &serde_json::Map<String, Value>) -> Vec<Value> {
+        super::package::bundled_packages().iter().filter_map(|package| {
+            let manifest = package.report.plugin.as_ref()?;
+            let digest = &package.report.digest;
+            let entry = self.state.packages.iter().find(|p| p.id == manifest.id);
+            let action = match entry {
+                None => Some("install"),
+                Some(p) if p.api2 && p.current.as_ref() == Some(digest) => {
+                    (!reports.contains_key(digest)).then_some("repair")
+                }
+                #[cfg(any(target_os = "macos", target_os = "windows"))]
+                Some(p) if p.api2 && super::CAPABILITIES.updates && p.candidate.as_ref() != Some(digest) => {
+                    let current = p.versions.iter().find(|v| Some(&v.digest) == p.current.as_ref())?;
+                    let old = super::package::plugin_version(&current.version).ok()?;
+                    let next = super::package::plugin_version(&manifest.version).ok()?;
+                    next.cmp_precedence(&old).is_gt().then_some("update")
+                }
+                _ => None,
+            };
+            Some(json!({
+                "id":manifest.id, "name":manifest.name, "version":manifest.version, "digest":digest,
+                "action":action,
+            }))
+        }).collect()
+    }
+
+    pub(super) fn inspect_bundled(&mut self, digest: &str) -> Result<Value> {
+        let package = super::package::bundled_packages().iter()
+            .find(|package| package.report.digest == digest)
+            .cloned()
+            .ok_or_else(|| fault("INCOMPATIBLE", "package", "bundled extension unavailable"));
+        self.stage_inspected(package)
+    }
+
     fn check_identity(&self, id: &str, version: &str, digest: &str) -> Result<()> {
         let known: Option<String> = self
             .db
@@ -1088,7 +1130,6 @@ impl Repository {
             next.generation += 1;
         }
         next.recovery = self.activity();
-        next.effective = Value::Null;
         checkpoint("migration-copy");
         self.save(next)?;
         checkpoint("candidate-saved");
@@ -1113,7 +1154,6 @@ impl Repository {
                 || reconfigured.is_some_and(|id| desired[key]["packageId"] == id)
         }).collect();
         next.desired = desired;
-        next.effective = Value::Null;
         if changed.is_empty() && reconfigured.is_none() {
             return self.save(next);
         }
@@ -1215,7 +1255,6 @@ impl Repository {
         self.stop(id);
         next.generation += 1;
         next.recovery = self.activity();
-        next.effective = Value::Null;
         self.save(next)?;
         Ok(self.snapshot())
     }
@@ -1281,7 +1320,6 @@ impl Repository {
             next.clear_interface_theme_for(id);
         } else {
             next.generation += 1;
-            next.effective = Value::Null;
             self.stop(id);
             next.recovery = self.activity();
         }
@@ -1368,7 +1406,6 @@ impl Repository {
         }
         next.recovery = None;
         next.journal = None;
-        next.effective = Value::Null;
         self.instances.clear();
         for slot in PlaybackSlot::ALL {
             self.playback_epochs.insert(slot.key(), self.state.revision + 1);
@@ -1534,7 +1571,6 @@ impl Repository {
         }
         next.recovery = self.activity();
         next.journal = None;
-        next.effective = Value::Null;
         checkpoint("before-version-commit");
         self.save(next)?;
         checkpoint("after-version-commit");
@@ -1595,17 +1631,6 @@ impl Repository {
             self.save(next)?;
         }
         Ok(())
-    }
-    pub fn effective(&mut self, revision: u64, value: Value) -> Result<Value> {
-        self.check(revision)?;
-        if serde_json::to_vec(&value).map_err(storage)?.len() > 4096 {
-            return Err(fault("RESOURCE_LIMIT", "effective", "too large"));
-        }
-        // Legacy renderer acknowledgement. Display readiness belongs to the
-        // renderer and must never advance the configuration revision.
-        let mut snapshot = self.snapshot();
-        snapshot["state"]["effective"] = value;
-        Ok(snapshot)
     }
     pub fn shutdown(&mut self) -> Result<()> {
         #[cfg(any(target_os = "macos", target_os = "windows"))]

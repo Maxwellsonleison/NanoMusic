@@ -88,6 +88,12 @@ pub enum NetworkOperation {
 }
 
 impl NetworkOperation {
+    pub(crate) fn available(minor: u32) -> impl Iterator<Item = (&'static str, Self)> {
+        [("get", Self::Get), ("redirect", Self::Redirect)]
+            .into_iter()
+            .filter(move |(_, method)| method.allowed(minor))
+    }
+
     pub(super) fn allowed(self, host_api_minor: u32) -> bool {
         match self {
             Self::Get => true,

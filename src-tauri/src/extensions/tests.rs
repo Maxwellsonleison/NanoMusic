@@ -378,12 +378,22 @@ fn desktop_capabilities_and_update_preflight_match_the_compiled_build() {
     assert_eq!(query.execute(&mut repo).unwrap(), json!(CAPABILITIES));
     let runtime = repo.snapshot()["runtime"].clone();
     assert_eq!(runtime["pluginCapabilities"], json!(CAPABILITIES));
-    assert_eq!(runtime["pluginMediaAndUpdates"], CAPABILITIES.audio_sources);
+    assert!(runtime.get("pluginMediaAndUpdates").is_none());
+    assert!(repo.snapshot()["state"].get("effective").is_none());
+    assert!(serde_json::from_value::<super::commands::Request>(
+        json!({"op":"effective","revision":0,"value":null})
+    ).is_err());
+    #[cfg(not(debug_assertions))]
+    {
+        let legacy = pack_fixture(&temp, &example("skin-minimal"));
+        assert_eq!(repo.inspect_import(&legacy).unwrap_err().code, "INCOMPATIBLE");
+        assert_eq!(repo.inspect_import(&example("skin-minimal")).unwrap_err().code, "INCOMPATIBLE");
+    }
 
     let mut theme: serde_json::Value = serde_json::from_str(include_str!(
         "../../../examples/plugins/harbor/manifest.json"
     )).unwrap();
-    let initial = repo.inspect(&harbor_archive(&temp, &theme)).unwrap();
+    let initial = repo.inspect_import(&harbor_archive(&temp, &theme)).unwrap();
     repo.install(repo.state.revision, initial["ticket"].as_str().unwrap()).unwrap();
     // Reimporting the installed digest still works without updates.
     repo.inspect(&harbor_archive(&temp, &theme)).unwrap();
@@ -411,9 +421,9 @@ fn bundled_bilibili_uses_the_archive_digest_and_requires_explicit_installation()
     let mut repo = local_repo(&temp);
     let id = BUNDLED_BILIBILI_ID;
     if !super::CAPABILITIES.audio_sources {
-        assert!(repo.snapshot()["runtime"]["bundledBilibiliPackage"].is_null());
+        assert_eq!(repo.snapshot()["runtime"]["bundledPackages"], json!([]));
         assert_eq!(
-            Request::InspectBundledBilibili
+            Request::InspectBundled { digest: "invalid".into() }
                 .execute(&mut repo)
                 .unwrap_err()
                 .code,
@@ -421,7 +431,10 @@ fn bundled_bilibili_uses_the_archive_digest_and_requires_explicit_installation()
         );
         return;
     }
-    assert_eq!(repo.snapshot()["runtime"]["bundledBilibiliPackage"], id);
+    let catalog = repo.snapshot()["runtime"]["bundledPackages"][0].clone();
+    assert_eq!(catalog["id"], id);
+    assert_eq!(catalog["action"], "install");
+    let inspect = || Request::InspectBundled { digest: catalog["digest"].as_str().unwrap().into() };
     let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../examples/plugins/bilibili-audio");
     let archive_path = temp.0.join("bilibili.nmplugin");
     let files = ["manifest.json", "source.js", "icon.png", "LICENSE.txt"]
@@ -430,14 +443,14 @@ fn bundled_bilibili_uses_the_archive_digest_and_requires_explicit_installation()
         .collect();
     fs::write(&archive_path, archive(files)).unwrap();
     let direct = inspect_package(&archive_path).unwrap().report;
-    let preview = Request::InspectBundledBilibili.execute(&mut repo).unwrap();
+    let preview = inspect().execute(&mut repo).unwrap();
     assert_eq!(preview["report"], serde_json::to_value(direct).unwrap());
     assert!(repo.state.packages.is_empty());
     let cancelled = preview["ticket"].as_str().unwrap();
     repo.discard(cancelled);
     assert!(repo.install(repo.state.revision, cancelled).is_err());
 
-    let staged = Request::InspectBundledBilibili.execute(&mut repo).unwrap();
+    let staged = inspect().execute(&mut repo).unwrap();
     let ticket = staged["ticket"].as_str().unwrap();
     repo.install(repo.state.revision, ticket).unwrap();
     let installed = &repo.state.packages[0];
@@ -445,6 +458,7 @@ fn bundled_bilibili_uses_the_archive_digest_and_requires_explicit_installation()
     assert!(!installed.enabled);
     assert!(installed.versions[0].grants.is_empty());
     assert!(installed.versions[0].media_grants.is_empty());
+    assert!(repo.snapshot()["runtime"]["bundledPackages"][0]["action"].is_null());
     repo.remove(repo.state.revision, id).unwrap();
     drop(repo);
     assert!(local_repo(&temp).state.packages.is_empty());
