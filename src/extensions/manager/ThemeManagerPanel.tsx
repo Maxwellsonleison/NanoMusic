@@ -9,7 +9,6 @@ import type { ManagerSnapshot, PackageEntry, Version } from "./themeManager";
 import type {
   ThemeSettings,
   ThemeCapability,
-  ValidatedThemePackage,
   PlaybackPackage,
 } from "../contracts/theme";
 import type { PluginManifest, PluginSettingField } from "../contracts/plugin";
@@ -26,7 +25,7 @@ type PackageStatus = "enabled" | "disabled" | "attention" | "pending" | "mainten
 type PackageOverview = {
   entry: PackageEntry;
   manifest?: PluginManifest;
-  legacy?: ValidatedThemePackage;
+  playback?: PlaybackPackage;
   name: string;
   author?: string;
   description?: string;
@@ -41,12 +40,9 @@ function packageOverview(entry: PackageEntry, snapshot: ManagerSnapshot, languag
   const digest = entry.current ?? entry.candidate;
   const version = entry.versions.find(item => item.digest === digest);
   const manifest = entry.api2 && digest ? snapshot.reports[digest]?.plugin : undefined;
-  let legacy: ValidatedThemePackage | undefined;
-  if (!entry.api2 && digest) {
-    try { legacy = manager.package(digest); } catch { /* Report the unavailable package in the list. */ }
-  }
-  const metadata = manifest ?? legacy?.manifest;
-  const contribution = legacy?.coexistence?.manifest.contributions;
+  const playback = !entry.api2 && digest ? manager.playbackInventory(entry.id, digest) : undefined;
+  const metadata = manifest ?? playback?.manifest;
+  const contribution = playback?.manifest.contributions;
   const kinds: PackageKind[] = [];
   if (manifest?.contributions.some(item => item.type === "ui.theme") || contribution?.skins?.length) kinds.push("theme");
   if (contribution?.effects?.length || contribution?.lyrics?.length) kinds.push("playback");
@@ -54,12 +50,12 @@ function packageOverview(entry: PackageEntry, snapshot: ManagerSnapshot, languag
   if (manifest?.contributions.some(item => item.type === "source.download")) kinds.push("audio");
   const stopping = snapshot.runtime.stopping.includes(entry.id);
   const status = snapshot.runtime.updating.includes(entry.id) ? "maintenance"
-    : stopping || entry.quarantined || entry.sourceRetry || !metadata || (!entry.api2 && !legacy?.coexistence) ? "attention"
+    : stopping || entry.quarantined || entry.sourceRetry || !metadata ? "attention"
     : !entry.enabled || snapshot.state.safeMode ? "disabled"
-    : !entry.api2 && (!entry.current || legacy?.manifest.capabilities.required.some(capability => !version?.grants.includes(capability)))
+    : !entry.api2 && (!entry.current || playback?.manifest.capabilities.required.some(capability => !version?.grants.includes(capability)))
       ? "pending" : "enabled";
   return {
-    entry, manifest, legacy, kinds, status, stopping,
+    entry, manifest, playback, kinds, status, stopping,
     displayStatus: busy ? "maintenance" : status,
     name: themeText(metadata?.name, language) || entry.id,
     author: metadata?.author.name,
@@ -135,13 +131,7 @@ function VersionEditor({
   language: string;
   perform: (work: () => Promise<unknown>) => void;
 }) {
-  let pkg: ValidatedThemePackage;
-  try {
-    pkg = manager.package(version.digest);
-  } catch (error) {
-    return <p role="alert">{String(error)}</p>;
-  }
-  if (!pkg.coexistence)
+  if (manager.snapshot.reports[version.digest]?.archivedFormat === 1)
     return (
       <section className="theme-version">
         <h4>
@@ -157,6 +147,10 @@ function VersionEditor({
         </p>
       </section>
     );
+  const pkg = manager.playbackInventory(entry.id, version.digest);
+  if (!pkg) return <p role="alert">{version.version} · {language === "en"
+    ? "Version unavailable. You can still uninstall this package."
+    : "版本不可用，仍可卸载此扩展。"}</p>;
   let draft;
   try {
     draft = manager.playbackDraft(entry.id, version.digest);
@@ -452,8 +446,8 @@ export default function ThemeManagerPanel({
     setKindFilter("all");
     setStatusFilter("all");
   };
-  const packages = rows.flatMap(({ entry, legacy: pkg }) => entry.current && pkg?.coexistence
-    ? [{ entry, pkg, contributions: pkg.coexistence.manifest.contributions }]
+  const packages = rows.flatMap(({ entry, playback: pkg }) => entry.current && pkg
+    ? [{ entry, pkg, contributions: pkg.manifest.contributions }]
     : []);
   const presets = packages.flatMap(({ entry, pkg, contributions }) => {
     if (!entry.enabled || entry.quarantined) return [];
@@ -615,6 +609,8 @@ export default function ThemeManagerPanel({
             </div>
           </div>}
         </section>
+        {(selection.effect || selection.lyrics || packages.some(({ contributions }) =>
+          contributions.effects?.length || contributions.lyrics?.length)) &&
         <details className="extension-surface plugin-slots">
           <summary>{text("播放扩展", "Playback Extensions")}</summary>
           {lyricsBlocked && selection.lyrics && <p className="extension-notice" role="status">
@@ -661,7 +657,7 @@ export default function ThemeManagerPanel({
               </label>
             </div>;
           })}
-        </details>
+        </details>}
         {presets.length > 0 && <details className="extension-surface plugin-presets">
           <summary>{text("扩展组合预设", "Extension Presets")}</summary>
           <p>{text("预设会一起更新界面主题、叠加特效和歌词选择，保留各项开关。未包含的项目恢复默认。", "Presets replace the theme, effect and lyrics selections while keeping each switch unchanged. Omitted selections return to their defaults.")}</p>
@@ -844,23 +840,23 @@ function PackageCard({ item, language, perform, keepSettings, onKeepSettings }: 
       <PackageIcon entry={entry} />
       <PackageTitle item={item} language={language} />
       <PackageStatusBadge status={status} language={language} />
-      {entry.current && item.legacy?.coexistence && <button onClick={() => perform(() => manager.mutate("toggle", { id: entry.id, enabled: !entry.enabled || entry.quarantined }))}>
+      {entry.current && item.playback && <button onClick={() => perform(() => manager.mutate("toggle", { id: entry.id, enabled: !entry.enabled || entry.quarantined }))}>
         {entry.quarantined ? text("重试", "Retry") : entry.enabled ? text("停用", "Disable") : text("启用", "Enable")}
       </button>}
     </div>
     {item.description && <p className="plugin-card-description">{item.description}</p>}
     {entry.lastError && <p className="extension-notice" role="status">{entry.lastError}</p>}
-    <details className="plugin-card-details" open={!entry.current || Boolean(entry.candidate)}>
+    <details className="plugin-card-details" open={!item.playback || !entry.current || Boolean(entry.candidate)}>
       <summary>{text("权限、参数与版本", "Permissions, Settings & Versions")}
-        {entry.candidate && <span className="extension-badge" data-state="pending">{text("待审核版本", "Version to review")}</span>}
+        {entry.candidate && !manager.snapshot.reports[entry.candidate]?.archivedFormat && <span className="extension-badge" data-state="pending">{text("待审核版本", "Version to review")}</span>}
       </summary>
       <p className="plugin-package-id">{entry.id}{entry.failures > 0 && ` · ${text("失败次数", "Failures")} ${entry.failures}`}</p>
       {entry.versions.map(version => <VersionEditor key={version.digest} entry={entry} version={version} language={language} perform={perform} />)}
       <div className="plugin-uninstall">
-        {item.legacy?.coexistence && <label><input type="checkbox" checked={keepSettings} onChange={event => onKeepSettings(event.target.checked)} />
+        {item.playback && <label><input type="checkbox" checked={keepSettings} onChange={event => onKeepSettings(event.target.checked)} />
           {text("卸载时仅保留参数", "Keep only settings on uninstall")}
         </label>}
-        <button className="extension-danger" onClick={() => perform(() => manager.mutate("remove", { id: entry.id, keepSettings: !!item.legacy?.coexistence && keepSettings }))}>
+        <button className="extension-danger" onClick={() => perform(() => manager.mutate("remove", { id: entry.id, keepSettings: !!item.playback && keepSettings }))}>
           {text("卸载扩展", "Uninstall extension")}
         </button>
       </div>

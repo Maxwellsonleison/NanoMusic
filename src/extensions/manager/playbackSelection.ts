@@ -21,7 +21,7 @@ export function resolveSkin(host: Host, ref: ThemeRef | null): Skin | undefined 
   if (ref?.kind !== "skin") return;
   const ui = host.availableInterfaceTheme(ref);
   if (ui) return { ...ui, accent: ui.theme.palette.accent };
-  const controls = host.available(ref)?.package.coexistence?.skins.get(ref.id);
+  const controls = host.available(ref)?.package.skins.get(ref.id);
   if (controls) return { controls, accent: controls.accent };
 }
 
@@ -49,7 +49,7 @@ function selectedSlot(host: PlaybackHost, slot: "effect" | "lyrics") {
 export function selectedEffect(host: PlaybackHost) {
   const selected = selectedSlot(host, "effect");
   if (!selected) return;
-  const definition = selected.active.package.coexistence?.effects.get(selected.id);
+  const definition = selected.active.package.effects.get(selected.id);
   if (definition) return { ...selected.instance, definition };
 }
 
@@ -70,6 +70,6 @@ export function lyricAppearance({ template, style }: ThemeLyricsV2, settings: Th
 export function selectedLyrics(host: PlaybackHost) {
   const selected = selectedSlot(host, "lyrics");
   if (!selected) return;
-  const lyric = selected.active.package.coexistence?.lyrics.get(selected.id);
+  const lyric = selected.active.package.lyrics.get(selected.id);
   if (lyric) return { ...selected.instance, definition: lyricAppearance(lyric, selected.active.settings) };
 }

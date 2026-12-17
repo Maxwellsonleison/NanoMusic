@@ -27,17 +27,14 @@ export default function ThemeSettingsPage({ language, onManagePlugins }: {
         accent: theme.palette.accent,
       }));
     }
-    try {
-      const pkg = manager.package(entry.current);
-      return (pkg.coexistence?.manifest.contributions.skins ?? []).map(skin => ({
-        ref: { packageId: entry.id, kind: "skin", id: skin.id } as const,
-        name: themeText(skin.name, language),
-        source: themeText(pkg.manifest.name, language),
-        accent: pkg.coexistence?.skins.get(skin.id)?.accent,
-      }));
-    } catch {
-      return [];
-    }
+    const pkg = manager.playbackInventory(entry.id, entry.current);
+    if (!pkg) return [];
+    return (pkg.manifest.contributions.skins ?? []).map(skin => ({
+      ref: { packageId: entry.id, kind: "skin", id: skin.id } as const,
+      name: themeText(skin.name, language),
+      source: themeText(pkg.manifest.name, language),
+      accent: pkg.skins.get(skin.id)?.accent,
+    }));
   });
   const savedSkin = themes.find(({ ref }) => ref.packageId === selection.skin?.packageId && ref.id === selection.skin.id);
   const apply = async (skin: ThemeRef | null) => {

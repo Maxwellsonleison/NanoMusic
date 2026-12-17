@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import {
-  validateThemePackage,
+  inspectLegacyTheme as validateThemePackage,
   validateThemeSettings,
   migrateThemeSettings,
-  safeThemePath,
-} from "../../src/extensions/package/validate.ts";
+} from "../../scripts/extensions/format1/inspect.ts";
+import { safeThemePath } from "../../src/extensions/package/documents.ts";
+import { validateThemePackage as validatePlayback, migrateThemeSettings as migratePlayback } from "../../src/extensions/package/validate.ts";
 import type { InspectedThemePackage } from "../../src/extensions/contracts/theme.ts";
 function fixture(name = "integrated-lyrics"): InspectedThemePackage {
   const root = path.resolve("examples/themes", name);
@@ -248,7 +249,8 @@ for (const name of ["skin-minimal", "video-spectrum", "integrated-lyrics"]) {
   test(`format 1 inspection cannot create playback contributions or access media: ${name}`, () => {
     const pkg = validateThemePackage(fixture(name));
     assert.equal(pkg.manifest.schemaVersion, 1);
-    assert.equal(pkg.coexistence, undefined);
+    assert.throws(() => validatePlayback(fixture(name)), { code: "INCOMPATIBLE" });
+    assert.throws(() => migratePlayback(pkg as any, 1, {}), /not validated/);
     for (const key of ["session", "handle", "readAsset", "readFrame", "setSettings"])
       assert.equal(key in pkg, false);
     for (const file of pkg.files.values()) {

@@ -16,9 +16,7 @@ const {
   await fetch(base + "package")
 ).json();
 const validated = validateThemePackage(report);
-if (!validated.coexistence)
-  throw Error("INCOMPATIBLE: format 1 is inspection-only");
 createRoot(document.getElementById("root")!).render(
-  <CoexistencePreview pkg={validated.coexistence} settings={validated.defaults}
+  <CoexistencePreview pkg={validated} settings={validated.defaults}
     lyricsGranted={grants.includes("lyrics.current")} />,
 );

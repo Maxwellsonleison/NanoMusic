@@ -268,13 +268,13 @@ test("format 1 inspection discards the ticket without installation", async () =>
     ops.push(request.op);
     return { ticket: "once", report: historicalSkin("f".repeat(64)) };
   });
-  await assert.rejects(manager.inspect("fixture"), /inspection-only/);
+  await assert.rejects(manager.inspect("fixture"), { code: "INCOMPATIBLE" });
   assert.deepEqual(ops, ["inspect", "discard"]);
 });
 
 test("historical settings cannot be applied across formats even at the same version", async () => {
   const { manager, id, old, next, requests } = migratingManager();
-  manager.snapshot.reports[old] = historicalSkin(old);
+  manager.snapshot.reports[old] = { digest: old, archivedFormat: 1, files: [] };
   manager.snapshot.reports[next] = skinInventory(next);
   manager.snapshot.state.packages[0].versions[1].settingsVersion = 1;
   const draft = manager.playbackDraft(id, next);

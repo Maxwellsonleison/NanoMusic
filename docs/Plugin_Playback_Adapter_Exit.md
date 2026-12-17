@@ -1,6 +1,6 @@
 # 旧播放适配器退出方案
 
-2026-12-17 · 设计决策与删除条件。控件皮肤、附加特效和独立歌词已切换到宿主显示路径，组合预设由原生仓库按 ID 应用。桌面端已移除旧试运行和媒体读桥，原生故障隔离与安全恢复仍生效。独立工具的旧资源会话已删除，格式 1 停止导入。剩余依赖见[第五步实施记录](#第五步实施记录)。参见 [ADR-0002](../architecture/ADR-0002-bounded-plugin-platform.md)、[首发契约](Plugin_API2_Development_Contract.md) 和 [共存验收范围](Plugin_Coexistence_Revision.md)。
+2026-12-17 · 设计决策与删除条件。控件皮肤、附加特效和独立歌词已切换到宿主显示路径，组合预设由原生仓库按 ID 应用。桌面端已移除旧试运行和媒体读桥，原生故障隔离与安全恢复仍生效。独立工具的旧资源会话已删除，格式 1 的完整校验已移到离线工具。剩余依赖见[第六步实施记录](#第六步实施记录)。参见 [ADR-0002](../architecture/ADR-0002-bounded-plugin-platform.md)、[首发契约](Plugin_API2_Development_Contract.md) 和 [共存验收范围](Plugin_Coexistence_Revision.md)。
 
 **建议终态**　播放器只消费宿主校验过的显示参数，宿主掌握播放、背景、歌词交接和资源生命周期。正式版沿用 Schema 3 的 `.nmplugin`，不再扩充格式 2。先用内置实现验证产品能力。确有第三方需求时，再单独评审新的声明式贡献类型、版本和资源预算。首发 SDK 不接受这些未来字段。
 
@@ -44,13 +44,23 @@
 - [管理器](../src/extensions/manager/themeManager.ts)统一编辑器与提交时的配置计算。仅同包的格式 2 未准备候选可迁移。跨格式或迁移链缺失时要求显式选择默认值，已保存配置和回退快照按摘要保留。配置时允许撤销必需授权，激活、应用预设与播放时须满足所需授权。存量格式 1 只读且可卸载，不能启用、配置、激活或回退到该版本。
 - 原生实例撤销、同槽替换、按包隔离、异常中断恢复和安全模式沿用第四步。开发工具没有替代原生播放实例的健康检查职责。
 
+## 第六步实施记录
+
+基线 `8172d22`，验证见[格式 1 离线化与存量管理](Plugin_Prelaunch_Review.md#格式-1-离线化与存量管理)。
+
+- [契约生成器](../scripts/extensions/generate-contracts.mjs)分别生成正式播放契约和[离线契约](../scripts/extensions/format1/contracts/theme.generated.ts)。[离线检查器](../scripts/extensions/format1/inspect.ts)独占格式 1 清单、皮肤、背景图层和歌词校验。正式端只导入格式 2 和仍在使用的迁移文档校验器。两端共用[文件与配置规则](../src/extensions/package/documents.ts)，各自只迁移由本端校验过的对象。
+- [原生仓库](../src-tauri/src/extensions/repository.rs)按大小上限读取已装播放包清单中的 ID 与格式号。格式 1 在快照中仅返回摘要、归档标记和空文件列表，清空传给前端的授权和设置副本。原始记录留在数据库，读取快照不会改写用户数据。旧清单索引即使损坏也允许卸载。未知或缺失版本不能启用。正式导入仍限 Schema 3 的 `.nmplugin`。
+- [管理页](../src/extensions/manager/ThemeManagerPanel.tsx)与主题页共用格式 2 版本查询，已归档版本不能复用缓存、打开编辑器或保留配置重装。仅有归档记录时只提供卸载。没有特效、歌词贡献或已保存选择时隐藏播放槽位，引用暂时失效时仍可清除。API 2 界面主题保持独立。
+- 删除八个失效的旧限制字段。保留歌词窗口行数、行长、文件和图像边界，以及 API 2 来源独立的歌词字节和 Worker 控制消息限制。原生播放健康、包隔离、中断恢复以及用户原有背景偏好均保留。
+
 ### 剩余依赖与删除条件
 
 | 依赖 | 当前用途 | 删除条件 |
 | --- | --- | --- |
-| 格式 1 离线检查、冻结夹具、存量记录 | [离线检查](../scripts/extensions/native-client.mjs)与历史包检查仍需要对应的生成类型和校验器 | 先将存量记录简化为只读元数据并确认可卸载，再评估将完整格式 1 解析移到离线工具 |
-| 格式 2 配置、预设和[管理页](../src/extensions/manager/ThemeManagerPanel.tsx) | 开发夹具和存量播放选择仍依赖这些入口 | 确认已装版本、候选与选择的回退路径后，再移除对应配置和播放入口。现有授权不转移到新包 |
-| [历史限制表](../src/extensions/contracts/limits.json) | 检查器和 SDK 导出仍使用此文件，其中旧会话时限和分块大小已无运行时消费者 | 清理历史字段前核对 SDK 导出与冻结夹具，避免改变公开限制 |
+| 格式 1 离线检查和冻结夹具 | `theme:check` 仍可检查旧包，正式应用仅识别历史记录 | 停止提供历史包检查后可独立移除离线契约及夹具。存量记录仍需可卸载 |
+| 格式 2 配置、预设与[播放选择](../src/extensions/manager/playbackSelection.ts) | 已装版本与开发验收仍使用宿主播放能力 | 先验证三槽回退、候选与回退版本处理及选择备份，再移除管理和解析入口。禁止将旧授权继承给同 ID 新包 |
+| [迁移契约](../src/extensions/contracts/schemas/migration.schema.json)和[偏好设置](../src/lib/preferences.ts) | 迁移文档版本 1 仍用于格式 2。旧选择版本 1 记录用户背景偏好 | 两者版本号独立于包格式，需分别确认最后一个消费者退出 |
+| [资源限制](../src/extensions/contracts/limits.json) | 文件检查、图片解码、宿主歌词及离线检查共用。SDK 仍导出资源表 | 后续拆分时核对离线视频检查和 SDK 导出的实际字段。保留 [API 2 来源限制](../src/extensions/contracts/plugin-api2-limits.json) |
 | [共享校验和随机标识](../src-tauri/src/extensions/authority.rs)、[槽位校验](../src-tauri/src/extensions/coexistence.rs)、故障与恢复记录 | 当前播放和仓库仍依赖这些逻辑。旧日志只读兼容中断恢复 | 等最后一个依赖槽位退出并验证异常退出恢复后，再单独评估回收。保留 API 2 界面主题及图片、来源授权、升级恢复、原下载器和下载账本 |
 
 ## 逐项替换

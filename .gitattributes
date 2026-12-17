@@ -5,3 +5,5 @@ tests/extensions/fixtures/frozen-v1/** -text
 # Contract generation compares canonical output, including its LF newlines.
 src/extensions/contracts/*.generated.ts text eol=lf
 src/extensions/contracts/schemas/*.schema.json text eol=lf
+scripts/extensions/format1/contracts/*.generated.ts text eol=lf
+scripts/extensions/format1/contracts/schemas/*.schema.json text eol=lf

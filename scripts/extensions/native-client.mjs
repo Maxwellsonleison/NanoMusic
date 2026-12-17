@@ -33,7 +33,12 @@ export async function inspectTheme(input) {
     );
   }
   const report = JSON.parse(stdout);
-  const pkg = validateThemePackage(
+  // Only the offline checker imports the retired format and its AJV validators.
+  const manifest = report.files.find(f => f.path === "manifest.json");
+  const inspect = JSON.parse(manifest.text).schemaVersion === 1
+    ? (await import("./format1/inspect.ts")).inspectLegacyTheme
+    : validateThemePackage;
+  const pkg = inspect(
     report,
     process.platform === "darwin"
       ? "macos"

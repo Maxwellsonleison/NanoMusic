@@ -142,6 +142,7 @@ try {
     await page.evaluate(() => window.__themeManagerTest.manager.run(async () => undefined));
     assert.equal((await request({ op: "snapshot" })).runtime.instances, visible ? 2 : 0);
   };
+  assert.equal(await page.locator(".plugin-slots").count(), 0);
   await button("导入扩展目录").click();
   await button("确认本地导入").click();
   await page.waitForFunction(() => window.__themeManagerTest.manager.snapshot.state.packages.length === 1);
@@ -207,6 +208,8 @@ try {
   await button("卸载扩展").click();
   await layers(false);
   assert.equal((await request({ op: "snapshot" })).state.packages.length, 0);
+  // Even without an installed package, preserve controls for clearing saved references.
+  assert.equal(await page.locator(".plugin-slots").count(), 1);
   assert.deepEqual(operations.filter(op =>
     ["begin", "finish", "asset", "read", "releaseAsset"].includes(op)), []);
   results.push("uninstall releases both slots without legacy commands");
@@ -226,7 +229,10 @@ try {
     const m = window.__themeManagerTest.manager;
     const snapshot = structuredClone(m.snapshot);
     snapshot.runtime.sequence++;
-    snapshot.reports = { [previous.digest]: previous, [candidate.digest]: candidate };
+    snapshot.reports = {
+      [previous.digest]: { digest: previous.digest, files: [], archivedFormat: 1 },
+      [candidate.digest]: candidate,
+    };
     snapshot.state.packages = [{
       id, current: previous.digest, candidate: candidate.digest, previous: null,
       enabled: false, quarantined: false, failures: 0, lastError: null,
@@ -251,6 +257,23 @@ try {
   assert.equal(await page.locator(".plugin-card-details fieldset input:checked").count(), 0);
   assert.deepEqual(operations.slice(callsBefore), []);
   results.push("injected historical snapshot is read-only and candidate requires separate reset and approval");
+  await page.evaluate(() => {
+    const m = window.__themeManagerTest.manager;
+    const snapshot = structuredClone(m.snapshot);
+    const entry = snapshot.state.packages[0];
+    delete snapshot.reports[entry.candidate];
+    entry.candidate = null;
+    entry.versions = entry.versions.filter(v => v.digest === entry.current);
+    snapshot.runtime.sequence++;
+    m.accept(snapshot);
+  });
+  await button("保存授权与参数").waitFor({ state: "detached" });
+  assert.equal(await page.locator(".plugin-card-details input").count(), 0);
+  assert.equal(await page.locator(".plugin-card-details button").count(), 1);
+  assert.equal(await button("卸载扩展").count(), 1);
+  assert.equal(await button("启用").count(), 0);
+  assert.deepEqual(operations.slice(callsBefore), []);
+  results.push("archived-only package offers removal without configuration or activation");
   assert.deepEqual(errors, []);
   await writeFile(
     path.join(output, "results.json"),

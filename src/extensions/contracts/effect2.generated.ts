@@ -1,5 +1,3 @@
-export type LocalId = string;
-
 export interface ThemeEffectV2 {
   formatVersion: 2;
   /**
@@ -8,7 +6,7 @@ export interface ThemeEffectV2 {
    */
   layers: (
     | {
-        id: LocalId;
+        id: string;
         /**
          * @minItems 4
          * @maxItems 4
@@ -19,7 +17,7 @@ export interface ThemeEffectV2 {
         type: "glow";
       }
     | {
-        id: LocalId;
+        id: string;
         /**
          * @minItems 4
          * @maxItems 4

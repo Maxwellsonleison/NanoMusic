@@ -18,13 +18,5 @@
   "enumOptions": 16,
   "lyricLines": 4096,
   "lyricLineLength": 2048,
-  "lyricsBytes": 524288,
-  "messageBytes": 65536,
-  "inflightRequests": 8,
-  "prepareMs": 5000,
-  "audioFps": 30,
-  "mediaFps": 4,
-  "assetChunkBytes": 1048576,
-  "sessionTtlMs": 600000,
   "inspectionDecodedBytes": 536870912
 }

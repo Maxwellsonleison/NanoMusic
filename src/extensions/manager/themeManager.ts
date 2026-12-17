@@ -4,7 +4,7 @@ import { isTauriRuntime } from "../../lib/nativeDialog.ts";
 import { migrateThemeSettings, validateThemePackage, validateThemeSettings } from "../package/validate.ts";
 import type {
   InspectedThemePackage,
-  ValidatedThemePackage,
+  PlaybackPackage,
   ThemeSettings,
   ThemeCapability,
 } from "../contracts/theme.ts";
@@ -39,7 +39,7 @@ export class ThemeManager {
   }
   #listeners = new Set<() => void>();
   #chain: Promise<unknown> = Promise.resolve();
-  #packages = new Map<string, ValidatedThemePackage>();
+  #packages = new Map<string, PlaybackPackage>();
   private transport: Transport;
   readonly plugins = new PluginClient(request => this.transport(request), () => this.refreshSources());
   constructor(
@@ -59,16 +59,14 @@ export class ThemeManager {
       ? this.snapshot.state.desired
       : emptyPluginSelection();
   }
-  package(digest: string) {
+  private package(digest: string) {
+    const report = this.snapshot.reports[digest];
+    if (!report) throw new Error("RESOURCE_MISSING: package version unavailable");
+    if (report.archivedFormat || report.plugin || report.digest !== digest)
+      throw new Error("INCOMPATIBLE: format 2 required");
     let pkg = this.#packages.get(digest);
     if (!pkg) {
-      const report = this.snapshot.reports[digest];
-      if (!report)
-        throw new Error("RESOURCE_MISSING: package version unavailable");
-      pkg = validateThemePackage(
-        report,
-        /Windows/i.test(navigator.userAgent) ? "windows" : "macos",
-      );
+      pkg = this.inspectPlayback(report);
       this.#packages.set(digest, pkg);
     }
     return pkg;
@@ -82,7 +80,8 @@ export class ThemeManager {
     this.snapshot = snapshot;
     this.error = "";
     for (const digest of this.#packages.keys()) {
-      if (!snapshot.reports[digest]) this.#packages.delete(digest);
+      const report = snapshot.reports[digest];
+      if (!report || report.archivedFormat || report.plugin) this.#packages.delete(digest);
     }
     this.notify();
     return snapshot;
@@ -210,9 +209,7 @@ export class ThemeManager {
     await capabilities;
   }
   private inspectPlayback(report: InspectedThemePackage) {
-    const pkg = validateThemePackage(report, /Windows/i.test(navigator.userAgent) ? "windows" : "macos");
-    if (!pkg.coexistence) throw new Error("INCOMPATIBLE: format 1 is inspection-only");
-    return pkg;
+    return validateThemePackage(report, /Windows/i.test(navigator.userAgent) ? "windows" : "macos");
   }
   inspect(path: string) {
     return this.inspectRequest({ op: "inspect", path }, report => this.inspectPlayback(report));
@@ -289,9 +286,18 @@ export class ThemeManager {
     const version = entry.versions.find(v => v.digest === digest);
     if (!version) throw new Error("INVALID_REFERENCE: unknown playback version");
     const pkg = this.package(digest);
-    if (!pkg.coexistence || pkg.manifest.id !== id || pkg.digest !== digest)
+    if (pkg.manifest.id !== id)
       throw new Error("INCOMPATIBLE: format 2 required");
     return { entry, version, pkg };
+  }
+  // Lists also display disabled versions. Only active playback may open a slot.
+  playbackInventory(id: string, digest: string) {
+    if (this.snapshot.reports[digest]?.archivedFormat) return;
+    try {
+      return this.playbackVersion(id, digest).pkg;
+    } catch {
+      return undefined;
+    }
   }
   // Both the editor and queued approval resolve from the same immutable snapshots.
   playbackDraft(id: string, digest: string, reset = false) {
@@ -302,9 +308,11 @@ export class ThemeManager {
     if (!current) throw new Error("INVALID_REFERENCE: missing current version");
     if (reset) return { settings: pkg.defaults };
     try {
-      const source = this.package(current.digest);
-      if (!source.coexistence || source.manifest.id !== id || source.digest !== current.digest)
+      if (this.snapshot.reports[current.digest]?.archivedFormat)
         throw new Error("INCOMPATIBLE: settings cannot cross package formats");
+      const { pkg: source } = this.playbackVersion(id, current.digest);
+      if (current.settingsVersion !== source.manifest.settings.version)
+        throw new Error("INCOMPATIBLE: source settings version mismatch");
       const settings = migrateThemeSettings(pkg, current.settingsVersion, current.settings);
       return { settings };
     } catch (error) {
@@ -329,7 +337,7 @@ export class ThemeManager {
     const active = this.playbackPackage(ref.packageId);
     if (!active) return;
     if (ref.kind === "lyrics" && !active.version.grants.includes("lyrics.current")) return;
-    const contributions = active.package.coexistence;
+    const contributions = active.package;
     const items = ref.kind === "skin" ? contributions.skins
       : ref.kind === "effect" ? contributions.effects : contributions.lyrics;
     if (items.has(ref.id)) return active;
@@ -364,7 +372,7 @@ export class ThemeManager {
   canApplyPreset(id: string, digest: string, name: string) {
     const active = this.playbackPackage(id);
     if (!active || active.version.digest !== digest) return false;
-    const presets = active.package.coexistence.manifest.contributions.presets;
+    const presets = active.package.manifest.contributions.presets;
     const preset = presets?.find(p => p.id === name);
     if (!preset || (preset.lyrics && !active.version.grants.includes("lyrics.current"))) return false;
     try {

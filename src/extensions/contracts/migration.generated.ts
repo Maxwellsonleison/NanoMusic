@@ -1,5 +1,3 @@
-export type LocalId = string;
-
 export interface ThemeMigrationV1 {
   formatVersion: 1;
   fromVersion: number;
@@ -11,16 +9,16 @@ export interface ThemeMigrationV1 {
   operations: (
     | {
         op: "rename";
-        from: LocalId;
-        to: LocalId;
+        from: string;
+        to: string;
       }
     | {
         op: "remove";
-        key: LocalId;
+        key: string;
       }
     | {
         op: "set-default";
-        key: LocalId;
+        key: string;
         value: boolean | number | string;
       }
   )[];

@@ -46,11 +46,11 @@ test("format2 carries explicit separate roles and preserves the original resourc
   const input = inventory(),
     pkg = validateThemePackage(input);
   assert.equal(pkg.manifest.schemaVersion, 2);
-  assert.equal(pkg.manifest, pkg.coexistence?.manifest);
+  assert.equal("coexistence" in pkg, false);
   assert.ok(!("visuals" in pkg));
   assert.equal(Object.isFrozen(pkg.manifest), true);
   assert.equal(
-    pkg.coexistence?.effects.get("glow")?.particles[0].count,
+    pkg.effects.get("glow")?.particles[0].count,
     24,
   );
   assert.equal(
@@ -58,9 +58,9 @@ test("format2 carries explicit separate roles and preserves the original resourc
     input.files.find((f) => f.path === "manifest.json")!.text,
   );
   assert.equal(pkg.estimatedRenderBytes, 1920 * 1080 * 4);
-  assert.equal((pkg.coexistence!.effects as any).set, undefined);
+  assert.equal((pkg.effects as any).set, undefined);
   assert.equal(
-    Object.isFrozen(pkg.coexistence!.skins.get("controls")!.controls),
+    Object.isFrozen(pkg.skins.get("controls")!.controls),
     true,
   );
 });
@@ -72,7 +72,7 @@ test("validated effects preserve display defaults without forwarding the package
       delete layer.speed;
     }
   }));
-  const effect = pkg.coexistence!.effects.get("glow")!;
+  const effect = pkg.effects.get("glow")!;
   assert.deepEqual(Object.keys(effect).sort(), ["glows", "particles"]);
   assert.deepEqual(effect.glows, [
     { id: "halo", color: "#A78BFA", rect: [0.25, 0.2, 0.5, 0.5], opacity: 1 },
@@ -134,7 +134,7 @@ test("control appearance cannot hide controls or set geometry, CSS text or event
     assert.throws(() => validateThemePackage(changed("skin.json", change)));
   const pkg = validateThemePackage(inventory());
   const appearance = controlAppearance(
-    pkg.coexistence!.skins.get("controls"),
+    pkg.skins.get("controls"),
     "play",
     false,
   );
@@ -148,7 +148,7 @@ test("control appearance cannot hide controls or set geometry, CSS text or event
     ].sort(),
   );
   assert.equal(
-    controlAppearance(pkg.coexistence!.skins.get("controls"), "play", true)[
+    controlAppearance(pkg.skins.get("controls"), "play", true)[
       "data-theme-motion"
     ],
     "none",
@@ -432,7 +432,7 @@ test("retained format1 cannot resolve or activate, including rollback, and emits
   );
   await assert.rejects(
     manager.activate(state.state.packages[0].id, legacy.digest),
-    /INCOMPATIBLE/,
+    { code: "INCOMPATIBLE" },
   );
   assert.equal("open" in manager, false);
   assert.equal("backend" in manager, false);
@@ -485,3 +485,17 @@ for (const [name, file, mutate] of [
     assert.throws(() => validateThemePackage(changed(file, mutate)));
   });
 }
+
+test("an archived snapshot evicts cached playback without mutating saved choices", () => {
+  const { manager, snapshot, ref, version } = playbackFixture();
+  manager.ready = true;
+  assert.ok(manager.available(ref));
+  const next = structuredClone(snapshot);
+  next.runtime.sequence++;
+  next.reports[version.digest] = { digest: version.digest, archivedFormat: 1, files: [] };
+  manager.accept(next);
+  assert.equal(manager.playbackInventory(ref.packageId, version.digest), undefined);
+  assert.equal(manager.available(ref), undefined);
+  assert.equal(selectedSkin(manager), undefined);
+  assert.deepEqual(manager.selection.skin, ref);
+});

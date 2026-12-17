@@ -572,6 +572,34 @@ impl Repository {
         let active: Vec<_> = instances.map(|i| json!({"packageId":i.id,"digest":i.digest})).collect();
         (!active.is_empty()).then(|| json!({"phase":"active","instances":active}))
     }
+    // Only read the bounded header for retired records. Do not deserialize the
+    // old inventory or load its media just to display or uninstall a package.
+    fn playback_format(&self, id: &str, digest: &str) -> Result<u8> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Header {
+            id: String,
+            schema_version: u8,
+            theme_format_version: u8,
+        }
+        let bytes: Vec<u8> = self.db.query_row(
+            "SELECT body FROM files WHERE digest=?1 AND path='manifest.json'
+             AND typeof(body)='blob' AND length(body)<=?2",
+            params![digest, super::package::limits().json_bytes as i64],
+            |row| row.get(0),
+        ).optional().map_err(storage)?
+            .ok_or_else(|| fault("RESOURCE_MISSING", "manifest.json", "missing playback manifest"))?;
+        let header: Header = serde_json::from_slice(&bytes)
+            .map_err(|_| fault("INVALID_PACKAGE", "manifest.json", "invalid playback header"))?;
+        if header.id != id {
+            return Err(fault("PERMISSION_DENIED", "package", "identity mismatch"));
+        }
+        if header.schema_version != header.theme_format_version || !matches!(header.schema_version, 1 | 2) {
+            return Err(fault("INCOMPATIBLE", "format", "unsupported playback format"));
+        }
+        Ok(header.schema_version)
+    }
+
     fn snapshot_reports(&self) -> (serde_json::Map<String, Value>, Vec<(String, String)>) {
         let mut reports = serde_json::Map::new();
         let mut corrupt = Vec::new();
@@ -589,14 +617,20 @@ impl Repository {
                     }
                     continue;
                 }
-                if let Ok(text) = self.db.query_row(
-                    "SELECT report FROM versions WHERE digest=?1",
-                    [&v.digest],
-                    |r| r.get::<_, String>(0),
-                ) {
-                    if let Ok(report) = serde_json::from_str::<Value>(&text) {
-                        reports.insert(v.digest.clone(), report);
+                match self.playback_format(&p.id, &v.digest) {
+                    Ok(1) => {
+                        reports.insert(v.digest.clone(), json!({
+                            "digest": v.digest, "archivedFormat": 1, "files": []
+                        }));
                     }
+                    Ok(2) => {
+                        if let Ok(report) = self.report(&v.digest) {
+                            if report.plugin.is_none() && Self::verify_file_index(&report, &v.digest).is_ok() {
+                                reports.insert(v.digest.clone(), json!(report));
+                            }
+                        }
+                    }
+                    _ => {} // Missing or unknown versions remain removable, never playable.
                 }
             }
         }
@@ -615,6 +649,17 @@ impl Repository {
 
     fn snapshot_with_reports(&self, reports: serde_json::Map<String, Value>) -> Value {
         let mut state = json!(self.state);
+        // Redact retired or unavailable playback versions only in the IPC copy.
+        for entry in state["packages"].as_array_mut().into_iter().flatten() {
+            if entry["api2"] == true { continue; }
+            for version in entry["versions"].as_array_mut().into_iter().flatten() {
+                let report = version["digest"].as_str().and_then(|digest| reports.get(digest));
+                if !report.is_some_and(|r| r["archivedFormat"].is_null()) {
+                    version["settings"] = json!({});
+                    version["grants"] = json!([]);
+                }
+            }
+        }
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         state.as_object_mut().unwrap().remove("pluginUpdates");
         let updating: Vec<&str> = self.state.packages.iter()
@@ -1175,10 +1220,7 @@ impl Repository {
                 && p.enabled && !p.quarantined)
             .and_then(|p| p.versions.iter_mut().find(|v| v.digest == digest))
             .ok_or_else(|| fault("PERMISSION_DENIED", "preset", "version not active"))?;
-        let manifest = manifest(&self.load(digest)?)?;
-        if identity(&manifest)?.0 != id {
-            return Err(fault("PERMISSION_DENIED", "preset", "package mismatch"));
-        }
+        let manifest = self.playback_manifest(id, digest)?;
         let (desired, settings) = super::coexistence::preset(
             &manifest, preset, &next.desired, &version.settings, &version.grants,
         )?;
@@ -1285,6 +1327,13 @@ impl Repository {
         } else {
             Vec::new()
         };
+        if keep_settings && !api2 {
+            if let Some(digest) = p.current.as_ref().or(p.candidate.as_ref()) {
+                if self.playback_format(id, digest)? != 2 {
+                    return Err(fault("INCOMPATIBLE", "settings", "cannot retain archived settings"));
+                }
+            }
+        }
         let saved = if keep_settings {
             p.current
                 .as_ref()
@@ -1409,6 +1458,9 @@ impl Repository {
     }
 
     fn playback_manifest(&self, id: &str, digest: &str) -> Result<Value> {
+        if self.playback_format(id, digest)? != 2 {
+            return Err(fault("INCOMPATIBLE", "format", "archived playback version is read-only"));
+        }
         let m = manifest(&self.load(digest)?)?;
         super::coexistence::format(&m)?;
         if identity(&m)?.0 != id {

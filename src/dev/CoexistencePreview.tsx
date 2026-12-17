@@ -3,12 +3,12 @@ import { PlayerEffectLayer } from "../extensions/host/PlayerEffectLayer";
 import { PlayerLyricsLayer } from "../extensions/host/PlayerLyricsLayer";
 import { lyricAppearance } from "../extensions/manager/playbackSelection";
 import { controlAppearance } from "../lib/playerControls";
-import type { ThemeSettings, ValidatedThemePackage } from "../extensions/contracts/theme";
+import type { ThemeSettings, PlaybackPackage } from "../extensions/contracts/theme";
 import "../styles.css";
 // Explicit developer preview. The checker/renderer is shared; this fixed preview
 // backdrop is not evidence of the complete product's background compatibility.
 export function CoexistencePreview({ pkg, settings, lyricsGranted }: {
-  pkg: NonNullable<ValidatedThemePackage["coexistence"]>;
+  pkg: PlaybackPackage;
   settings: ThemeSettings;
   lyricsGranted: boolean;
 }) {

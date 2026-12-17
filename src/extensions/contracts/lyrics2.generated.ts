@@ -1,5 +1,4 @@
 export type Color = string;
-export type LocalId = string;
 
 export interface ThemeLyricsV2 {
   formatVersion: 2;
@@ -17,5 +16,5 @@ export interface LyricStyle {
   transition?: "none" | "fade" | "slide";
 }
 export interface SettingRef {
-  setting: LocalId;
+  setting: string;
 }

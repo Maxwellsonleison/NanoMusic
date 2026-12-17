@@ -1,4 +1,4 @@
-// Format-1 semantic defaults. Validation and host mapping must use the same colors.
+// Frozen color defaults for offline format-1 contrast checks.
 export const THEME_SKIN_DEFAULTS = Object.freeze({
   "surface.base": "#101018",
   "surface.raised": "#242437",

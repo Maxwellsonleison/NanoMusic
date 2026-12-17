@@ -1,13 +1,13 @@
 export type FilePath = string;
 export type SettingField =
   | {
-      id: LocalId;
+      id: string;
       label: Locale;
       type: "boolean";
       default: boolean;
     }
   | {
-      id: LocalId;
+      id: string;
       label: Locale;
       type: "number";
       default: number;
@@ -16,7 +16,7 @@ export type SettingField =
       step: number;
     }
   | {
-      id: LocalId;
+      id: string;
       label: Locale;
       type: "enum";
       default: string;
@@ -27,12 +27,11 @@ export type SettingField =
       options: string[];
     }
   | {
-      id: LocalId;
+      id: string;
       label: Locale;
       type: "color";
       default: Color;
     };
-export type LocalId = string;
 export type Color = string;
 
 export interface ThemeManifestV2 {
@@ -86,7 +85,7 @@ export interface ThemeManifestV2 {
      * @maxItems 64
      */
     skins?: {
-      id: LocalId;
+      id: string;
       name: Locale;
       file: FilePath;
     }[];
@@ -95,7 +94,7 @@ export interface ThemeManifestV2 {
      * @maxItems 64
      */
     lyrics?: {
-      id: LocalId;
+      id: string;
       name: Locale;
       file: FilePath;
     }[];
@@ -104,10 +103,10 @@ export interface ThemeManifestV2 {
      * @maxItems 64
      */
     presets?: {
-      id: LocalId;
+      id: string;
       name: Locale;
-      skin?: LocalId;
-      lyrics?: LocalId;
+      skin?: string;
+      lyrics?: string;
       settings: {
         [k: string]: boolean | number | string;
       };

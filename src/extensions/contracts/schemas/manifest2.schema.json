@@ -349,12 +349,6 @@
       },
       "additionalProperties": false
     },
-    "LocalId": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 64,
-      "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
-    },
     "Color": {
       "type": "string",
       "minLength": 1,
@@ -366,112 +360,6 @@
       "minLength": 1,
       "maxLength": 512,
       "pattern": "^[^\\\\:\\u0000-\\u001f]+$"
-    },
-    "SettingRef": {
-      "type": "object",
-      "properties": {
-        "setting": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 64,
-          "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
-        }
-      },
-      "required": [
-        "setting"
-      ],
-      "additionalProperties": false
-    },
-    "LyricStyle": {
-      "type": "object",
-      "properties": {
-        "color": {
-          "anyOf": [
-            {
-              "$ref": "#/definitions/Color"
-            },
-            {
-              "$ref": "#/definitions/SettingRef"
-            }
-          ]
-        },
-        "contextColor": {
-          "anyOf": [
-            {
-              "$ref": "#/definitions/Color"
-            },
-            {
-              "$ref": "#/definitions/SettingRef"
-            }
-          ]
-        },
-        "fontSize": {
-          "anyOf": [
-            {
-              "type": "number",
-              "minimum": 16,
-              "maximum": 80
-            },
-            {
-              "$ref": "#/definitions/SettingRef"
-            }
-          ]
-        },
-        "fontFamily": {
-          "enum": [
-            "system",
-            "sans",
-            "serif",
-            "mono"
-          ]
-        },
-        "fontWeight": {
-          "enum": [
-            400,
-            500,
-            600,
-            700
-          ]
-        },
-        "lineHeight": {
-          "anyOf": [
-            {
-              "type": "number",
-              "minimum": 1,
-              "maximum": 2
-            },
-            {
-              "$ref": "#/definitions/SettingRef"
-            }
-          ]
-        },
-        "contextLines": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 2
-        },
-        "transition": {
-          "enum": [
-            "none",
-            "fade",
-            "slide"
-          ]
-        },
-        "backgroundOpacity": {
-          "anyOf": [
-            {
-              "type": "number",
-              "minimum": 0,
-              "maximum": 0.85
-            },
-            {
-              "$ref": "#/definitions/SettingRef"
-            }
-          ]
-        }
-      },
-      "required": [],
-      "additionalProperties": false
     },
     "SettingField": {
       "oneOf": [

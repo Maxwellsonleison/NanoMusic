@@ -16,8 +16,8 @@ try {
       {
         id: pkg.manifest.id,
         version: pkg.manifest.version,
-        schemaVersion: pkg.coexistence ? 2 : 1,
-        activation: pkg.coexistence
+        schemaVersion: pkg.manifest.schemaVersion,
+        activation: pkg.manifest.schemaVersion === 2
           ? "coexistence"
           : "legacy-inspection-only; migration required",
         digest: pkg.digest,
@@ -30,7 +30,7 @@ try {
     ),
   );
   if (command === "preview") {
-    if (!pkg.coexistence)
+    if (pkg.manifest.schemaVersion !== 2)
       throw Object.assign(
         Error(
           "Format 1 is inspection-only; publish format 2 before preview/activation",

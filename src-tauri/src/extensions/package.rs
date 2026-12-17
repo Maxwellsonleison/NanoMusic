@@ -43,9 +43,6 @@ pub struct Limits {
     pub video_height: u32,
     pub video_fps: f64,
     pub settings_bytes: usize,
-    pub asset_chunk_bytes: usize,
-    pub session_ttl_ms: u64,
-    pub inflight_requests: usize,
 }
 pub fn limits() -> Limits {
     serde_json::from_str(include_str!(
@@ -727,6 +724,9 @@ fn inspect_content(
     let declaration = serde_json::from_str::<serde_json::Value>(manifest_text)
         .map_err(|_| fault("INVALID_PACKAGE", "manifest.json", "invalid manifest"))?;
     let schema3 = declaration["schemaVersion"] == 3;
+    if plugin_archive && !schema3 {
+        return Err(fault("INCOMPATIBLE", "manifest.json", "expected a Schema 3 plugin"));
+    }
     if schema3 {
         identity(&declaration)?;
     }

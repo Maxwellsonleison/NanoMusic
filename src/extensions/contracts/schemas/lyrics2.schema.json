@@ -24,36 +24,11 @@
   ],
   "additionalProperties": false,
   "definitions": {
-    "Locale": {
-      "type": "object",
-      "minProperties": 1,
-      "maxProperties": 16,
-      "patternProperties": {
-        "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 512
-        }
-      },
-      "additionalProperties": false
-    },
-    "LocalId": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 64,
-      "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
-    },
     "Color": {
       "type": "string",
       "minLength": 1,
       "maxLength": 9,
       "pattern": "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$"
-    },
-    "FilePath": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 512,
-      "pattern": "^[^\\\\:\\u0000-\\u001f]+$"
     },
     "SettingRef": {
       "type": "object",
@@ -148,145 +123,6 @@
       },
       "required": [],
       "additionalProperties": false
-    },
-    "SettingField": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64,
-              "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
-            },
-            "label": {
-              "$ref": "#/definitions/Locale"
-            },
-            "type": {
-              "const": "boolean"
-            },
-            "default": {
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "id",
-            "label",
-            "type",
-            "default"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64,
-              "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
-            },
-            "label": {
-              "$ref": "#/definitions/Locale"
-            },
-            "type": {
-              "const": "number"
-            },
-            "default": {
-              "type": "number"
-            },
-            "min": {
-              "type": "number"
-            },
-            "max": {
-              "type": "number"
-            },
-            "step": {
-              "type": "number",
-              "exclusiveMinimum": 0
-            }
-          },
-          "required": [
-            "id",
-            "label",
-            "type",
-            "default",
-            "min",
-            "max",
-            "step"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64,
-              "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
-            },
-            "label": {
-              "$ref": "#/definitions/Locale"
-            },
-            "type": {
-              "const": "enum"
-            },
-            "default": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 128
-            },
-            "options": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 128
-              },
-              "minItems": 1,
-              "maxItems": 16,
-              "uniqueItems": true
-            }
-          },
-          "required": [
-            "id",
-            "label",
-            "type",
-            "default",
-            "options"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64,
-              "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9-]{0,63}$"
-            },
-            "label": {
-              "$ref": "#/definitions/Locale"
-            },
-            "type": {
-              "const": "color"
-            },
-            "default": {
-              "$ref": "#/definitions/Color"
-            }
-          },
-          "required": [
-            "id",
-            "label",
-            "type",
-            "default"
-          ],
-          "additionalProperties": false
-        }
-      ]
     }
   }
 }

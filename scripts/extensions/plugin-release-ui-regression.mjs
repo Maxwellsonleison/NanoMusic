@@ -1,6 +1,6 @@
 // Production frontend routing with stubbed IPC. Native bundle and Worker tests are separate.
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -14,6 +14,14 @@ const platform = option('--platform') ?? 'macos';
 assert.ok(['macos', 'windows'].includes(platform));
 const isWindows = platform === 'windows';
 const dist = path.join(root, 'dist');
+// Scan lazy chunks as well. ThemeMigrationV1 is the active settings document for format 2.
+const assets = path.join(dist, 'assets');
+for (const name of await readdir(assets)) {
+  if (!name.endsWith('.js')) continue;
+  const source = await readFile(path.join(assets, name), 'utf8');
+  assert.doesNotMatch(source, /Theme(?:Manifest|Skin|Visual|Lyrics)V1|lyrics-template|assetChunkBytes|sessionTtlMs/,
+    'Retired playback schema or resource session in ' + name);
+}
 const report = {
   digest: 'production-ui-fixture',
   files: [],

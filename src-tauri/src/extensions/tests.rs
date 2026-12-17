@@ -820,7 +820,7 @@ fn coexistence_activation_refuses_legacy_without_losing_installed_versions() {
     drop(r);
     let r = local_repo(&t);
     assert_eq!(r.state.packages[0].candidate.as_deref(), Some(d.as_str()));
-    assert!(r.snapshot()["reports"][&d].is_object());
+    assert_eq!(r.snapshot()["reports"][&d], json!({"digest": d, "archivedFormat": 1, "files": []}));
 }
 
 #[test]
@@ -843,6 +843,13 @@ fn historical_current_and_format_two_candidate_do_not_share_permissions_or_setti
     let entry = &r.state.packages[0];
     assert_eq!(entry.current.as_ref(), Some(&old));
     assert_eq!(entry.candidate.as_ref(), Some(&candidate));
+    let snapshot = r.snapshot();
+    assert_eq!(snapshot["reports"][&old]["archivedFormat"], 1);
+    assert_eq!(snapshot["state"]["packages"][0]["versions"][0]["settings"], json!({}));
+    assert_eq!(snapshot["state"]["packages"][0]["versions"][0]["grants"], json!([]));
+    assert_eq!(entry.versions[0].settings["accent"], "#998877");
+    assert_eq!(entry.versions[0].grants, ["settings.own"]);
+    assert!(snapshot["reports"][&candidate]["files"].as_array().unwrap().len() > 1);
     let version = entry.versions.iter().find(|v| v.digest == candidate).unwrap();
     assert!(version.grants.is_empty());
     assert_ne!(version.settings["accent"], "#998877");
@@ -853,6 +860,23 @@ fn historical_current_and_format_two_candidate_do_not_share_permissions_or_setti
     assert_eq!(r.state.packages[0].previous.as_ref(), Some(&old));
     r.remove(r.state.revision, &id).unwrap();
     assert!(local_repo(&t).state.packages.is_empty());
+}
+
+#[test]
+fn archived_playback_is_removable_without_a_readable_inventory() {
+    let t = Temp::new();
+    let mut repo = local_repo(&t);
+    let digest = install_local(&mut repo, &example("integrated-lyrics"));
+    let id = repo.state.packages[0].id.clone();
+    let db = rusqlite::Connection::open(t.0.join("repo/state.sqlite")).unwrap();
+    db.execute("UPDATE versions SET report='broken' WHERE digest=?1", [&digest]).unwrap();
+    let snapshot = repo.snapshot();
+    assert_eq!(snapshot["reports"][&digest]["archivedFormat"], 1);
+    assert_eq!(snapshot["reports"][&digest]["files"], json!([]));
+    assert_eq!(activate_saved(&mut repo, &id, &digest).unwrap_err().code, "INCOMPATIBLE");
+    assert_eq!(repo.remove_with_settings(repo.state.revision, &id, true).unwrap_err().code, "INCOMPATIBLE");
+    repo.remove(repo.state.revision, &id).unwrap();
+    assert!(repo.state.packages.is_empty());
 }
 
 #[test]
