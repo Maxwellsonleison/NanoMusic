@@ -34,7 +34,7 @@ fn run() -> std::result::Result<(), nanomusic_lib::extensions::package::ThemeFau
         return Err(fault(
             "INVALID_PACKAGE",
             "args",
-            "theme_tool inspect|runtime <package> | repository <state.sqlite> | plugin-check <package> [--ready [--settings <file.json>]] | plugin-pack <directory> <output.nmplugin>",
+            "theme_tool inspect|runtime <package> | repository <state.sqlite> | plugin-check <package> [--ready | --from <previous.nmplugin>] [--settings <file.json>] | plugin-pack <directory> <output.nmplugin>",
         ));
     }
     if args[1] == "repository" {

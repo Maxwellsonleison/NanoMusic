@@ -50,7 +50,7 @@ function packageOverview(entry: PackageEntry, snapshot: ManagerSnapshot, languag
   if (manifest?.contributions.some(item => item.type === "source.lyrics")) kinds.push("lyrics");
   if (manifest?.contributions.some(item => item.type === "source.download")) kinds.push("audio");
   const stopping = snapshot.runtime?.stopping?.includes(entry.id) ?? false;
-  const status = snapshot.runtime?.updating?.includes(entry.id) || stopping && busy ? "maintenance"
+  const status = busy || snapshot.runtime?.updating?.includes(entry.id) ? "maintenance"
     : stopping || entry.quarantined || entry.sourceRetry || !metadata ? "attention"
     : !entry.enabled || snapshot.state.safeMode ? "disabled"
     : !entry.api2 && (!entry.current || !legacy?.coexistence
@@ -386,7 +386,7 @@ export default function ThemeManagerPanel({
   }, [embedded]);
   const [keepSettings, setKeepSettings] = useState<Record<string, boolean>>({});
   const [selectedPackage, setSelectedPackage] = useState<string>();
-  const [pendingUpdates, setPendingUpdates] = useState<string[]>([]);
+  const [pendingPackages, setPendingPackages] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [kindFilter, setKindFilter] = useState<PackageKind | "all">("all");
   const [statusFilter, setStatusFilter] = useState<PackageStatus | "all">("all");
@@ -398,20 +398,23 @@ export default function ThemeManagerPanel({
     snapshot = manager.snapshot;
   const text = (zh: string, english: string) => en ? english : zh;
   const android = runtimePlatform() === "android";
-  const perform = (work: () => Promise<unknown>, updatingId?: string) => {
-    if (updatingId) setPendingUpdates(ids => [...ids, updatingId]);
+  const message = (error: unknown) =>
+    typeof error === "object" && error && "message" in error ? String(error.message) : String(error);
+  const importFailure = (error: unknown): never => {
+    const versionConflict = typeof error === "object" && error && "code" in error && error.code === "VERSION_CONFLICT";
+    const action = versionConflict
+      ? text("请检查包 ID 和版本号，修改包内容后须提升版本号再导入。", "Check the package ID and bump the version for changed content before importing again.")
+      : text("请重新选择扩展包。", "Select the package again.");
+    throw new Error(message(error) + " " + action);
+  };
+  const perform = (work: () => Promise<unknown>, packageId?: string) => {
+    if (packageId) setPendingPackages(ids => [...ids, packageId]);
     else setBusy(true);
     setError("");
     void work()
-      .catch((e) =>
-        setError(
-          typeof e === "object" && e && "message" in e
-            ? String(e.message)
-            : String(e),
-        ),
-      )
+      .catch(error => setError(message(error)))
       .finally(() => {
-        if (updatingId) setPendingUpdates(ids => ids.filter(id => id !== updatingId));
+        if (packageId) setPendingPackages(ids => ids.filter(id => id !== packageId));
         else setBusy(false);
       });
   };
@@ -448,9 +451,12 @@ export default function ThemeManagerPanel({
           ? undefined
           : [{ name: "NanoMusic extension", extensions: ["nmplugin", "nmtheme"] }],
       });
-      if (typeof path === "string") setStaged(await manager.inspectExtension(path));
+      if (typeof path === "string") {
+        setStaged(undefined);
+        setStaged(await manager.inspectExtension(path).catch(importFailure));
+      }
     });
-  const rows = snapshot.state.packages.map(entry => packageOverview(entry, snapshot, language, busy));
+  const rows = snapshot.state.packages.map(entry => packageOverview(entry, snapshot, language, pendingPackages.includes(entry.id)));
   const labels = packageLabels(language);
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const visible = rows.filter(item =>
@@ -505,14 +511,18 @@ export default function ThemeManagerPanel({
         {!embedded && <button onClick={onClose} autoFocus>{text("关闭", "Close")}</button>}
       </header>
       {(error || manager.error) && <p className="extension-notice" role="alert">{error || manager.error}</p>}
+      {manager.error && <button onClick={() => perform(() => manager.initialize())}>
+        {text("重新加载插件仓库", "Retry loading extensions")}
+      </button>}
       {busy && <p className="extension-notice" role="status">{text("正在处理…", "Working…")}</p>}
-      <fieldset className="theme-manager-controls" disabled={busy || snapshot.readOnly}>
+      <fieldset className="theme-manager-controls" disabled={busy || snapshot.readOnly || Boolean(manager.error)}>
         <div className="theme-manager-toolbar">
           <div className="theme-actions">
             {!android && <>
               <button className="extension-primary" onClick={() => choose(false)}>{text("导入扩展包", "Import package")}</button>
               {canInstallBundled && <button onClick={() => perform(async () => {
-                setStaged({ ...await manager.inspectBundledBilibili(), bundled: true });
+                setStaged(undefined);
+                setStaged({ ...await manager.inspectBundledBilibili().catch(importFailure), bundled: true });
               })}>{text("安装随附的哔哩哔哩音频", "Install bundled Bilibili Audio")}</button>}
               {import.meta.env.DEV && <button onClick={() => choose(true)}>{text("导入扩展目录", "Import folder")}</button>}
             </>}
@@ -541,6 +551,10 @@ export default function ThemeManagerPanel({
           {staged.report.plugin?.mediaDelivery?.map(rule => <p key={rule.domain}>
             {text("仅媒体传输", "Media transfers only")} · {rule.domain} {text("及子域", "and subdomains")} · Referer {rule.refererOrigin}
           </p>)}
+          {staged.replacingCandidate && <p className="extension-notice" role="status">
+            {text(`将替换待审核的 v${staged.replacingCandidate.version}，当前运行版本保持不变。`,
+              `Replaces pending v${staged.replacingCandidate.version}. The active version stays unchanged.`)}
+          </p>}
           <p>{staged.repair
             ? text("修复会恢复同一版本的文件，保留设置和下载记录。完成后扩展停用，启用时需重新批准联网权限。", "Repair restores this exact version and keeps its settings and downloads. The extension stays disabled until you enable it and approve network access again.")
             : staged.report.plugin
@@ -551,16 +565,13 @@ export default function ThemeManagerPanel({
           <div className="theme-actions">
             <button className="extension-primary" disabled={busy} onClick={() => perform(async () => {
               try {
-                await manager.install(staged.ticket);
-              } catch (error) {
-                if (staged.repair || typeof error === "object" && error !== null && "code" in error && error.code === "CANCELLED") {
-                  setStaged(current => current?.ticket === staged.ticket ? undefined : current);
-                }
-                throw error;
+                await manager.install(staged.ticket).catch(importFailure);
+              } finally {
+                // Tickets are single use, even when validation rejects an install.
+                setStaged(current => current?.ticket === staged.ticket ? undefined : current);
               }
               resetFilters();
               setSelectedPackage(staged.package.id);
-              setStaged(undefined);
             })}>{staged.repair ? text("确认修复", "Confirm repair")
                 : stagedUpdate ? text("暂存更新", "Stage update")
                 : staged.bundled ? text("确认安装", "Confirm install")
@@ -606,7 +617,7 @@ export default function ThemeManagerPanel({
             <div className="plugin-workspace-detail" role="region" aria-label={text("插件详情", "Extension details")}>
               {active ? active.entry.api2
                 ? <Api2PluginCard key={active.entry.id} item={active} language={language}
-                  busy={busy || pendingUpdates.includes(active.entry.id)} perform={perform} />
+                  busy={busy || pendingPackages.includes(active.entry.id)} perform={perform} />
                 : <PackageCard key={active.entry.id} item={active} language={language} perform={perform}
                   keepSettings={keepSettings[active.entry.id] ?? false}
                   onKeepSettings={value => setKeepSettings(current => ({ ...current, [active.entry.id]: value }))} />
@@ -686,7 +697,7 @@ function Api2PluginCard({ item, language, busy, perform }: {
   item: PackageOverview;
   language: string;
   busy: boolean;
-  perform: (work: () => Promise<unknown>, updatingId?: string) => void;
+  perform: (work: () => Promise<unknown>, packageId?: string) => void;
 }) {
   const text = (zh: string, en: string) => language === "en" ? en : zh;
   const { entry, manifest, status, stopping } = item;
@@ -722,14 +733,14 @@ function Api2PluginCard({ item, language, busy, perform }: {
       {entry.enabled && <button disabled={blocked || busy} onClick={() => perform(async () => {
         setApprovedSource(undefined);
         await manager.mutateAtRevision("toggle", revision, { id: entry.id, enabled: false });
-      })}>{text("停用", "Disable")}</button>}
+      }, entry.id)}>{text("停用", "Disable")}</button>}
       {(!entry.enabled || entry.sourceRetry) && <button
         disabled={blocked || busy || !digest || !manifest || sourceUnavailable || manager.snapshot.state.safeMode || needsApproval && !approved}
         onClick={() => perform(async () => {
           setApprovedSource(undefined);
           if (hasSource && digest) await manager.mutateAtRevision("sourceEnable", revision, { id: entry.id, digest, domains, mediaDelivery });
           else await manager.mutateAtRevision("toggle", revision, { id: entry.id, enabled: true });
-        })}>{attention ? text("重试", "Retry") : text("启用", "Enable")}</button>}
+        }, entry.id)}>{attention ? text("重试", "Retry") : text("启用", "Enable")}</button>}
     </div>
     {entry.sourceRetry && manager.selection.enabled.skin && manager.selection.skin?.packageId === entry.id &&
       manager.availableInterfaceTheme(manager.selection.skin) && <p className="extension-notice">
@@ -773,7 +784,7 @@ function Api2PluginCard({ item, language, busy, perform }: {
       {text("刷新维护状态", "Refresh maintenance status")}
     </button>}
     {recoveryDeferred && <button disabled={busy || stopping} onClick={() => perform(() =>
-      manager.mutateAtRevision("toggle", revision, { id: entry.id, enabled: false }))}>
+      manager.mutateAtRevision("toggle", revision, { id: entry.id, enabled: false }), entry.id)}>
       {text("放弃恢复并保持停用", "Skip recovery and keep disabled")}
     </button>}
     {candidateDigest && !candidate && !blocked && <section className="plugin-card-details">

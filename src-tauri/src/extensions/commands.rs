@@ -156,6 +156,7 @@ pub enum Request {
         #[serde(rename = "operationId")]
         operation_id: String,
     },
+    Capabilities,
     Snapshot,
     // Refresh authority after a source call without starting unrelated update workers.
     SourceSnapshot,
@@ -340,6 +341,8 @@ pub(crate) async fn repository<T: Send + 'static>(
 
 async fn dispatch(app: AppHandle, request: Request) -> Result<Value> {
     match request {
+        // The built-in downloader must not depend on opening the plugin store.
+        Request::Capabilities => Ok(serde_json::json!(super::CAPABILITIES)),
         request @ (Request::Inspect { .. } | Request::InspectBundledBilibili) => {
             repository(app, move |app, repo| {
                 let response = request.execute(repo)?;
@@ -379,7 +382,9 @@ async fn dispatch(app: AppHandle, request: Request) -> Result<Value> {
         }
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         Request::Snapshot => {
-            snapshot_with_update_recovery(repository_handle(app).await?).await
+            snapshot_with_update_recovery(repository_handle(app.clone()).await?, move |snapshot| {
+                let _ = app.emit_to("main", "plugin-update-state", snapshot);
+            }).await
         }
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         Request::SourceEnable {
@@ -389,12 +394,15 @@ async fn dispatch(app: AppHandle, request: Request) -> Result<Value> {
             domains,
             media_delivery,
         } => {
-            let (call, commit) = repository(app.clone(), move |_, repo| {
-                Ok(repo
-                    .prepare_source_enable(revision, &id, &digest, domains, media_delivery)?
-                    .split())
-            })
-            .await?;
+            let (call, commit, snapshot) = repository(app.clone(), move |_, repo| {
+                let (call, commit) = repo.prepare_source_enable(
+                    revision, &id, &digest, domains, media_delivery,
+                )?.split();
+                Ok((call, commit, repo.snapshot()))
+            }).await?;
+            // Publish the new authority before waiting. Other packages can
+            // now be disabled against the correct revision during readiness.
+            let _ = app.emit_to("main", "plugin-update-state", snapshot);
             let result = call.wait().await;
             repository(app, move |_, repo| {
                 repo.finish_source_enable(commit, result)
@@ -467,9 +475,11 @@ async fn dispatch(app: AppHandle, request: Request) -> Result<Value> {
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         Request::Safe { revision, enabled } => {
             if !enabled {
-                let repo = repository_handle(app).await?;
+                let repo = repository_handle(app.clone()).await?;
                 repo.clone().run(move |repo| repo.safe(revision, false)).await?;
-                return snapshot_with_update_recovery(repo).await;
+                return snapshot_with_update_recovery(repo, move |snapshot| {
+                    let _ = app.emit_to("main", "plugin-update-state", snapshot);
+                }).await;
             }
             let (snapshot, stops, audio) = repository(app.clone(), move |_, repo| {
                 repo.safe(revision, true)?;
@@ -673,11 +683,30 @@ async fn publish_plugin_stop(
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-async fn snapshot_with_update_recovery(repo: RepoHandle) -> Result<Value> {
-    tauri::async_runtime::spawn(async move {
-        recover_plugin_updates(repo.clone()).await?;
-        repo.run(Repository::refresh_snapshot).await
-    }).await.map_err(|_| fault("RUNTIME_FAILED", "update", "recovery worker failed"))?
+pub(super) async fn snapshot_with_update_recovery(
+    repo: RepoHandle,
+    notify: impl Fn(Value) + Send + 'static,
+) -> Result<Value> {
+    let (snapshot, pending) = repo.clone().run(|repo| {
+        let snapshot = repo.refresh_snapshot()?;
+        Ok((snapshot, repo.pending_update_recovery()))
+    }).await?;
+    // The journal keeps these packages fenced. A snapshot read never waits
+    // for a worker, and each finished recovery publishes an ordered snapshot.
+    if !pending.is_empty() {
+        tauri::async_runtime::spawn(async move {
+            for token in pending {
+                // A failed recovery stays fenced by the journal for explicit retry.
+                if let Err(error) = recover_update(repo.clone(), token).await {
+                    eprintln!("Plugin recovery deferred ({})", error.code);
+                }
+                if let Ok(snapshot) = repo.clone().run(|repo| Ok(repo.snapshot())).await {
+                    notify(snapshot);
+                }
+            }
+        });
+    }
+    Ok(snapshot)
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -710,30 +739,27 @@ async fn run_plugin_update(
         let message = error.message.clone();
         let aborting = token.clone();
         repo.clone().run(move |repo| repo.abort_update(&aborting, &message)).await?;
-        recover_plugin_updates(repo).await?;
+        recover_update(repo, token).await?;
     }
     result
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-pub(super) async fn recover_plugin_updates(repo: RepoHandle) -> Result<()> {
-    let pending = repo.clone().run(|repo| Ok(repo.pending_update_recovery())).await?;
-    for token in pending {
-        let starting = token.clone();
-        let recovery = match repo.clone().run(move |repo| repo.start_update_recovery(&starting)).await {
-            Ok(recovery) => recovery,
-            Err(error) if matches!(error.code, "BUSY" | "CANCELLED") => continue,
-            Err(error) => return Err(error),
-        };
-        if let Some(recovery) = recovery {
-            let result = recovery.call.wait().await;
-            repo.clone().run(move |repo| {
-                match repo.finish_update_recovery(&token, recovery.epoch, result) {
-                    Err(error) if error.code == "CANCELLED" => Ok(()),
-                    result => result,
-                }
-            }).await?;
-        }
+async fn recover_update(repo: RepoHandle, token: super::repository::updates::Token) -> Result<()> {
+    let starting = token.clone();
+    let recovery = match repo.clone().run(move |repo| repo.start_update_recovery(&starting)).await {
+        Ok(recovery) => recovery,
+        Err(error) if matches!(error.code, "BUSY" | "CANCELLED") => return Ok(()),
+        Err(error) => return Err(error),
+    };
+    if let Some(recovery) = recovery {
+        let result = recovery.call.wait().await;
+        repo.run(move |repo| {
+            match repo.finish_update_recovery(&token, recovery.epoch, result) {
+                Err(error) if error.code == "CANCELLED" => Ok(()),
+                result => result,
+            }
+        }).await?;
     }
     Ok(())
 }
@@ -810,6 +836,7 @@ impl Request {
                 "audio",
                 "audio operation requires the desktop host",
             )),
+            Request::Capabilities => Ok(serde_json::json!(super::CAPABILITIES)),
             Request::Snapshot | Request::SourceSnapshot => r.refresh_snapshot(),
             Request::InterfaceImage {
                 id,

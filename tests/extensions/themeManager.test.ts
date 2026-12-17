@@ -68,7 +68,7 @@ test("main management mutations serialize and use the latest committed revision"
   await Promise.all([
     manager.mutate("safe", { enabled: true }),
     manager.mutate("safe", { enabled: false }),
-    manager.mutate("toggle", { id: "dev.test", enabled: false }),
+    manager.mutate("toggle", { id: "dev.test", enabled: true }),
   ]);
   assert.deepEqual(
     requests.map((r) => r.revision),

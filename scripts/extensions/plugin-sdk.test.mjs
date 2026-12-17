@@ -35,6 +35,48 @@ function runTool(executable, cwd, args, env = process.env) {
   return JSON.parse(result.stdout);
 }
 
+test("offline upgrade checks use the installed schema and distinguish conflicts from missing migrations", () => {
+  const directory = mkdtempSync(path.join(os.tmpdir(), "nanomusic-upgrade-"));
+  try {
+    const source = path.join(directory, "source");
+    cpSync(path.join(examples, "lrclib"), source, {recursive:true});
+    const file = path.join(source, "manifest.json");
+    const declaration = readJson(file);
+    declaration.permissions.required.push("settings.own");
+    const gain = {type:"number", id:"gain", label:{en:"Gain"}, default:2, min:0, max:10};
+    declaration.settings.fields = [gain];
+    const run = (...args) => runTool(authorTool, root, args);
+    const pack = version => {
+      const output = path.join(directory, version + ".nmplugin");
+      writeFileSync(file, JSON.stringify({...declaration,version}));
+      assert.ok(run("plugin-pack", source, output).digest);
+      return output;
+    };
+    const old = pack("1.0.0");
+    assert.equal(run("plugin-check", old, "--from", old).error.code, "VERSION_CONFLICT");
+    const rebuild = pack("1.0.0+build.2");
+    assert.equal(run("plugin-check", rebuild, "--from", old).error.code, "VERSION_CONFLICT");
+    const prerelease = pack("1.0.0-rc.1");
+    assert.equal(run("plugin-check", old, "--from", prerelease).upgrade.fromVersion, "1.0.0-rc.1");
+    declaration.settings = {version:2, fields:[{...gain,id:"level",max:5}]};
+    const invalid = pack("2.0.0");
+    assert.ok(run("plugin-check", invalid, "--ready").digest);
+    assert.equal(run("plugin-check", invalid, "--from", old).error.field, "settings.migrations");
+    declaration.settings.migrations = [{fromVersion:1, rename:[{from:"gain",to:"level"}]}];
+    const next = pack("3.0.0");
+    const compare = (...args) => run("plugin-check", next, "--from", old, ...args);
+    assert.deepEqual(compare().upgrade, {fromVersion:"1.0.0", removed:[], conflicts:[]});
+    const settings = path.join(directory, "old-settings.json");
+    writeFileSync(settings, JSON.stringify({gain:9}));
+    assert.deepEqual(compare("--settings", settings).upgrade,
+      {fromVersion:"1.0.0", removed:[], conflicts:["level"]});
+    writeFileSync(file, JSON.stringify({...declaration,version:"1.0.18446744073709551616"}));
+    assert.equal(run("plugin-check", source).error.field, "version");
+  } finally {
+    rmSync(directory, {recursive:true, force:true});
+  }
+});
+
 test("all SDK manifests pack and revalidate with the native inspector", () => {
   const directory = mkdtempSync(path.join(os.tmpdir(), "nanomusic-plugin-sdk-"));
   try {

@@ -6,6 +6,24 @@ use super::{
 };
 use serde_json::Value;
 
+/// Offline comparison only. Do not print configuration values or start a worker.
+pub fn check_plugin_upgrade(
+    current: &InspectedPackage,
+    candidate: &InspectedPackage,
+    settings: Option<Value>,
+) -> Result<Value> {
+    let missing = || fault("INVALID_PACKAGE", "manifest", "expected a plugin package");
+    let old = current.report.plugin.as_ref().ok_or_else(missing)?;
+    let next = candidate.report.plugin.as_ref().ok_or_else(missing)?;
+    let values = settings.unwrap_or_else(|| old.settings.defaults());
+    let preview = next.preview_upgrade(old, old.settings.version.into(), &values)?;
+    Ok(serde_json::json!({
+        "fromVersion": old.version,
+        "conflicts": preview.conflicts,
+        "removed": preview.removed,
+    }))
+}
+
 pub async fn check_plugin_ready(package: &InspectedPackage, settings: Option<Value>) -> Result<()> {
     let manifest = package
         .report

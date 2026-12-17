@@ -16,7 +16,7 @@ impl Fixture {
         Repository::open(&self.0.join("repo.sqlite")).unwrap()
     }
 
-    fn install(&self, repo: &mut Repository, manifest: &Value, script: Option<&str>) -> String {
+    fn inspect(&self, repo: &mut Repository, manifest: &Value, script: Option<&str>) -> Result<Value> {
         let path = self.0.join("version.nmplugin");
         let mut archive = zip::ZipWriter::new(fs::File::create(&path).unwrap());
         let text = serde_json::to_vec(manifest).unwrap();
@@ -41,7 +41,11 @@ impl Fixture {
             archive.write_all(bytes).unwrap();
         }
         archive.finish().unwrap();
-        let review = repo.inspect(&path).unwrap();
+        repo.inspect(&path)
+    }
+
+    fn install(&self, repo: &mut Repository, manifest: &Value, script: Option<&str>) -> String {
+        let review = self.inspect(repo, manifest, script).unwrap();
         repo.install(repo.state.revision, review["ticket"].as_str().unwrap())
             .unwrap();
         review["report"]["digest"].as_str().unwrap().into()
@@ -208,7 +212,7 @@ fn write_update_boundary(fixture: &Fixture, phase: Phase) {
 #[tokio::test]
 #[ignore = "requires a built NanoMusic worker executable"]
 async fn restart_recovers_executable_update_and_keeps_downloads_paused() {
-    use crate::extensions::commands::{recover_plugin_updates, RepoHandle};
+    use crate::extensions::commands::{snapshot_with_update_recovery, RepoHandle};
     const CHILD_DIRECTORY: &str = "NANOMUSIC_EXECUTABLE_UPDATE_CRASH_FIXTURE";
     const CHILD_PHASE: &str = "NANOMUSIC_EXECUTABLE_UPDATE_CRASH_PHASE";
     let ordinary_build = std::env::var_os("NANOMUSIC_ORDINARY_UPDATE_TEST_EXE");
@@ -264,7 +268,18 @@ async fn restart_recovers_executable_update_and_keeps_downloads_paused() {
         repo.sources
             .use_test_worker(WorkerPool::with_executable(worker.clone()));
         let store = RepoHandle::new(repo);
-        recover_plugin_updates(store.clone()).await.unwrap();
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let initial = snapshot_with_update_recovery(store.clone(), move |snapshot| {
+            tx.send(snapshot).unwrap();
+        }).await.unwrap();
+        let mut latest = initial.clone();
+        while let Some(snapshot) = rx.recv().await {
+            assert!(snapshot["runtime"]["sequence"].as_u64() > latest["runtime"]["sequence"].as_u64());
+            latest = snapshot;
+        }
+        if initial["runtime"]["updating"] != json!([]) {
+            assert_eq!(latest["runtime"]["updating"], json!([]));
+        }
         store
             .clone()
             .run(move |repo| {
@@ -318,7 +333,7 @@ async fn restart_recovers_executable_update_and_keeps_downloads_paused() {
 #[tokio::test]
 #[ignore = "requires an update journal created by the candidate build regression"]
 async fn ordinary_build_preserves_pending_audio_recovery() {
-    use crate::extensions::commands::{recover_plugin_updates, RepoHandle};
+    use crate::extensions::commands::{snapshot_with_update_recovery, RepoHandle};
 
     let directory = PathBuf::from(std::env::var_os("NANOMUSIC_ORDINARY_UPDATE_FIXTURE").unwrap());
     let receipt: Value = serde_json::from_slice(&fs::read(directory.join("receipt.json")).unwrap()).unwrap();
@@ -333,7 +348,7 @@ async fn ordinary_build_preserves_pending_audio_recovery() {
     let token = Token { package: id.into(), operation_id: update.operation_id.clone() };
     assert!(repo.start_update_recovery(&token).unwrap().is_none());
     let store = RepoHandle::new(repo);
-    recover_plugin_updates(store.clone()).await.unwrap();
+    snapshot_with_update_recovery(store.clone(), |_| panic!("deferred recovery must not run")).await.unwrap();
     store.run(move |repo| {
         let mut next = repo.snapshot();
         assert!(next["runtime"]["sequence"].as_u64() > snapshot["runtime"]["sequence"].as_u64());
@@ -983,6 +998,14 @@ async fn executable_candidate_failure_restores_previous_source_and_leaves_tasks_
     let next = fixture.install(&mut repo, &manifest, Some(&good));
     let review = repo.preview_update_settings(repo.state.revision, &id, &next).unwrap();
     assert_eq!(review.tasks.reparse, 1);
+    // A broken newer release cannot invalidate the approval, settings or
+    // task impact of the candidate we are about to publish.
+    let mut broken = manifest.clone();
+    broken["version"] = json!("4.0.0");
+    broken["settings"]["migrations"] = json!([]);
+    let rejected = fixture.inspect(&mut repo, &broken, Some(&good)).unwrap_err();
+    assert_eq!(rejected.field, "settings.migrations");
+    assert_eq!(entry(&repo, &id).candidate.as_ref(), Some(&next));
     let stop = repo
         .begin_update(
             repo.state.revision,
@@ -1188,4 +1211,87 @@ fn review_follows_selected_skin_and_saved_version_without_display_writes() {
     assert_eq!(repo.state.desired["skin"]["id"], "harbor");
     repo.publish_update(&stop.token).unwrap();
     assert!(repo.state.desired["skin"].is_null());
+}
+
+#[test]
+#[cfg(any(debug_assertions, feature = "plugin-updates"))]
+fn migration_preflight_preserves_the_pending_candidate_and_fences_replacement() {
+    let fixture = Fixture::new();
+    let mut repo = fixture.open();
+    let mut manifest: Value = serde_json::from_str(include_str!(
+        "../../../../../examples/plugins/lrclib/manifest.json"
+    )).unwrap();
+    let script = Some(include_str!("../../../../../examples/plugins/lrclib/source.js"));
+    let id = manifest["id"].as_str().unwrap().to_owned();
+    manifest["permissions"]["required"] = json!(["network.request","settings.own"]);
+    manifest["settings"]["fields"] = json!([{
+        "id":"compact","type":"boolean","default":false,"label":{"en":"Compact"}
+    }]);
+    let current = fixture.install(&mut repo, &manifest, script);
+    repo.configure_source(repo.state.revision, &id, &current, json!({"compact":true})).unwrap();
+    manifest["version"] = json!("2.0.0");
+    let pending = fixture.install(&mut repo, &manifest, script);
+    let revision = repo.state.revision;
+    manifest["version"] = json!("3.0.0");
+    manifest["settings"]["version"] = json!(2);
+    manifest["settings"]["fields"][0]["id"] = json!("dense");
+    let err = fixture.inspect(&mut repo, &manifest, script).unwrap_err();
+    assert_eq!(err.field, "settings.migrations");
+    assert_eq!(repo.state.revision, revision);
+    let old = repo.preview_update_settings(revision, &id, &pending).unwrap();
+    assert_eq!(old.settings.values["compact"], true);
+
+    manifest["settings"]["migrations"] = json!([{
+        "fromVersion":1,"rename":[{"from":"compact","to":"dense"}]
+    }]);
+    let stage = fixture.inspect(&mut repo, &manifest, script).unwrap();
+    assert_eq!(stage["replacingCandidate"]["version"], "2.0.0");
+    let expired = stage["ticket"].as_str().unwrap();
+    assert_eq!(repo.install(revision - 1, expired).unwrap_err().code, "REVISION_CONFLICT");
+    assert_eq!(repo.install(revision, expired).unwrap_err().code, "CANCELLED");
+    assert_eq!(entry(&repo, &id).candidate.as_ref(), Some(&pending));
+    let stage = fixture.inspect(&mut repo, &manifest, script).unwrap();
+    repo.discard_update(revision, &id, &pending).unwrap();
+    let ticket = stage["ticket"].as_str().unwrap();
+    assert_eq!(repo.install(repo.state.revision, ticket).unwrap_err().code, "REVISION_CONFLICT");
+    assert_eq!(repo.install(repo.state.revision, ticket).unwrap_err().code, "CANCELLED");
+    assert!(entry(&repo, &id).candidate.is_none());
+    let next = fixture.install(&mut repo, &manifest, script);
+    let migrated = repo.preview_update_settings(repo.state.revision, &id, &next).unwrap();
+    assert_eq!(migrated.settings.values["dense"], true);
+    assert_eq!(entry(&repo, &id).current.as_ref(), Some(&current));
+}
+
+#[tokio::test]
+#[ignore = "requires a built NanoMusic worker executable"]
+async fn disabling_other_packages_and_safe_mode_fence_a_late_enable_commit() {
+    let fixture = Fixture::new();
+    let mut repo = fixture.open();
+    let worker = std::env::var_os("NANOMUSIC_WORKER_TEST_EXE").unwrap();
+    repo.sources.use_test_worker(WorkerPool::with_executable(worker.into()));
+    let mut manifest: Value = serde_json::from_str(include_str!(
+        "../../../../../examples/plugins/lrclib/manifest.json"
+    )).unwrap();
+    let script = Some(include_str!("../../../../../examples/plugins/lrclib/source.js"));
+    let id = manifest["id"].as_str().unwrap().to_owned();
+    let digest = fixture.install(&mut repo, &manifest, script);
+    manifest["id"] = json!("com.example.independent");
+    let other = fixture.install(&mut repo, &manifest, script);
+    let domains = vec!["lrclib.net".to_owned()];
+    let (call, approval) = repo.prepare_source_enable(
+        repo.state.revision, "com.example.independent", &other, domains.clone(), vec![],
+    ).unwrap().split();
+    repo.finish_source_enable(approval, call.wait().await).unwrap();
+    let (call, approval) = repo.prepare_source_enable(
+        repo.state.revision, &id, &digest, domains, vec![],
+    ).unwrap().split();
+    let ready = call.wait().await;
+    assert!(ready.is_ok());
+    repo.toggle(repo.state.revision, "com.example.independent", false).unwrap();
+    repo.safe(repo.state.revision, true).unwrap();
+    repo.safe(repo.state.revision, false).unwrap();
+    assert_eq!(repo.finish_source_enable(approval, ready).unwrap_err().code, "CANCELLED");
+    assert!(!entry(&repo, &id).enabled);
+    assert!(entry(&repo, &id).versions[0].grants.is_empty());
+    assert!(!entry(&repo, "com.example.independent").enabled);
 }

@@ -86,36 +86,6 @@ impl Stop {
     }
 }
 
-fn validate_candidate_version(entry: &Entry, version: &str) -> Result<()> {
-    if !crate::extensions::CAPABILITIES.updates {
-        return Err(fault(
-            "INCOMPATIBLE",
-            "version",
-            "updates require a build with plugin updates enabled",
-        ));
-    }
-    let current = entry
-        .versions
-        .iter()
-        .find(|version| Some(&version.digest) == entry.current.as_ref())
-        .ok_or_else(cancelled)?;
-    let parse = |value: &str| {
-        semver::Version::parse(value)
-            .map_err(|_| fault("INVALID_PACKAGE", "version", "invalid semantic version"))
-    };
-    if !parse(version)?
-        .cmp_precedence(&parse(&current.version)?)
-        .is_gt()
-    {
-        return Err(fault(
-            "VERSION_CONFLICT",
-            "version",
-            "update version must be newer",
-        ));
-    }
-    Ok(())
-}
-
 fn cancelled() -> crate::extensions::package::ThemeFault {
     fault("CANCELLED", "update", "plugin update is no longer current")
 }
@@ -138,19 +108,20 @@ fn selected_skin<'a>(state: &'a StoreState, id: &str) -> Option<&'a str> {
 impl Repository {
     // Preview, staging, settings review and commit must agree, including when
     // a repository is reopened by a build without the previous audio source.
-    pub(super) fn validate_candidate(
+    pub(super) fn validate_candidate<'a>(
         &self,
-        entry: &Entry,
-        candidate: &crate::extensions::plugin::Manifest,
-    ) -> Result<()> {
-        validate_candidate_version(entry, &candidate.version)?;
-        candidate.require_source_support()?;
-        if !crate::extensions::CAPABILITIES.audio_sources {
-            let digest = entry.current.as_deref().ok_or_else(cancelled)?;
-            let current = self.verified_api2_report(&entry.id, digest)?.plugin.ok_or_else(cancelled)?;
-            current.require_source_support()?;
+        entry: &'a Entry,
+        candidate: &Manifest,
+    ) -> Result<(&'a super::Version, Preview)> {
+        if !crate::extensions::CAPABILITIES.updates {
+            return Err(fault("INCOMPATIBLE", "version", "updates require a build with plugin updates enabled"));
         }
-        Ok(())
+        let old = entry.versions.iter()
+            .find(|version| Some(&version.digest) == entry.current.as_ref())
+            .ok_or_else(cancelled)?;
+        let current = self.verified_api2_report(&entry.id, &old.digest)?.plugin.ok_or_else(cancelled)?;
+        let settings = candidate.preview_upgrade(&current, old.settings_version, &old.settings)?;
+        Ok((old, settings))
     }
 
     fn update_entry(&self, id: &str, digest: &str) -> Result<&Entry> {
@@ -165,15 +136,9 @@ impl Repository {
     }
 
     fn update_review(&self, before: &Entry, candidate: &Manifest) -> Result<UpdateReview> {
-        if candidate.id != before.id {
-            return Err(cancelled());
-        }
-        self.validate_candidate(before, candidate)?;
-        let old = before.versions.iter()
-            .find(|version| Some(&version.digest) == before.current.as_ref())
-            .ok_or_else(cancelled)?;
-        let manifest = self.load(&old.digest)?.report.plugin.ok_or_else(cancelled)?;
-        let settings = candidate.settings.preview(&manifest.settings, old.settings_version, &old.settings)?;
+        let (old, settings) = self.validate_candidate(before, candidate)?;
+        // Check all installed files before revoking the active version.
+        self.load(&old.digest)?;
         let skin = selected_skin(&self.state, &before.id);
         let removed_skin = skin.filter(|id| !candidate.has_theme(id)).map(str::to_owned);
         // No repository revision, worker progress or other packages in this key.

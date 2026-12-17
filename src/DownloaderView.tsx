@@ -3,7 +3,7 @@ import { isTauriRuntime } from "./lib/nativeDialog";
 import { runtimePlatform } from "./lib/platform";
 import { useTranslation } from "./i18n";
 import { readPreference, writePreference } from "./lib/preferences";
-import { pluginCapabilities, themeManager } from "./extensions/manager/themeManager";
+import { themeManager } from "./extensions/manager/themeManager";
 import {
   cancelBilibiliDownload,
   chooseBilibiliDownloadDirectory,
@@ -76,7 +76,11 @@ export default function DownloaderView({ language, onOpenPlugins }: { language: 
   const [pluginDownloads, setPluginDownloads] = useState(true);
   const mediaMode = useSyncExternalStore(
     themeManager.subscribe,
-    () => themeManager.ready ? pluginCapabilities(themeManager.snapshot).downloadMode : "loading",
+    () => themeManager.downloadMode,
+  );
+  const pluginStatus = useSyncExternalStore(
+    themeManager.subscribe,
+    () => themeManager.pluginStoreStatus,
   );
   if (runtimePlatform() === "android" && !isBilibiliBackendMock()) {
     return <section className="settings-page downloader-page">
@@ -88,14 +92,17 @@ export default function DownloaderView({ language, onOpenPlugins }: { language: 
     </section>;
   }
   if (isTauriRuntime() && ["macos", "windows"].includes(runtimePlatform())) {
-    if (mediaMode === "loading" || mediaMode === "unavailable") {
-      return <section className="downloader-page" aria-busy={mediaMode === "loading"}>
+    const unavailable = (status: "loading" | "unavailable") =>
+      <section className="downloader-page" aria-busy={status === "loading"}>
         <h1>{t("downloader.title")}</h1>
-        {mediaMode === "unavailable" && <p role="status">
+        {status === "unavailable" && <><p role="status">
           {language === "en" ? "Download services are unavailable." : "下载服务暂不可用。"}
-        </p>}
+        </p>
+        <button className="secondary-button" onClick={() => void themeManager.initialize()}>
+          {language === "en" ? "Retry" : "重试"}
+        </button></>}
       </section>;
-    }
+    if (mediaMode === "loading" || mediaMode === "unavailable") return unavailable(mediaMode);
     if (mediaMode === "plugin") return <>
       <div className="plugin-audio-controls">
         <button className="secondary-button" aria-pressed={!pluginDownloads} onClick={() => setPluginDownloads(false)}>
@@ -105,8 +112,9 @@ export default function DownloaderView({ language, onOpenPlugins }: { language: 
           {language === "en" ? "Plugin audio downloads" : "插件音频下载"}
         </button>
       </div>
-      {pluginDownloads ? <Suspense fallback={null}><PluginAudioDownloads language={language} onOpenPlugins={onOpenPlugins} /></Suspense>
-        : <BilibiliHistoryArchive language={language} />}
+      {!pluginDownloads ? <BilibiliHistoryArchive language={language} />
+        : pluginStatus !== "ready" ? unavailable(pluginStatus)
+        : <Suspense fallback={null}><PluginAudioDownloads language={language} onOpenPlugins={onOpenPlugins} /></Suspense>}
     </>;
   }
   return <BilibiliDownloader language={language} />;

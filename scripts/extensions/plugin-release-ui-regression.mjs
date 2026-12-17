@@ -86,7 +86,12 @@ const origin = 'http://127.0.0.1:' + server.address().port;
 let browser;
 try {
   browser = await playwright[engine].launch({ headless:true });
-  for (const enabled of [false,"updates-only",true,"unknown"]) {
+  for (const [enabled, scenario = "normal"] of [
+    [false], ["updates-only"], [true], ["unknown"],
+    [false, "failure"], ["updates-only", "failure"], [true, "audio-only-failure"], [true, "failure"],
+    [false, "delay"], ["updates-only", "delay"], [true, "audio-only-delay"], [true, "delay"],
+    [true, "readiness"],
+  ]) {
     const context = await browser.newContext({ viewport:{width:1280,height:820},
       userAgent: `Mozilla/5.0 (${isWindows ? 'Windows NT 10.0; Win64; x64' : 'Macintosh; Intel Mac OS X 10_15_7'}) ${engine === 'webkit'
         ? 'AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15'
@@ -94,7 +99,7 @@ try {
     const page = await context.newPage();
     const errors=[];
     page.on('pageerror',error=>errors.push(String(error)));
-    await page.addInitScript(({enabled,report,lyricsReport,themeReport,updateReport,iconUrl,platform,isWindows,playbackPath})=>{
+    await page.addInitScript(({enabled,scenario,report,lyricsReport,themeReport,updateReport,iconUrl,platform,isWindows,playbackPath})=>{
       const requests=[];
       const callbacks = new Map();
       let snapshotListener;
@@ -112,10 +117,15 @@ try {
           desired:null,effective:null,safeMode:false,recovery:null,journal:null},
         reports:{},readOnly:false,runtime:{instances:0,staging:0,
           pluginCapabilities:enabled === "unknown" ? undefined : {
-            updates:enabled !== false, audioSources:enabled === true, downloadMode:enabled === true ? "plugin" : "legacy",
+            updates:enabled !== false && !scenario.startsWith("audio-only"), audioSources:enabled === true, downloadMode:enabled === true ? "plugin" : "legacy",
           },
           bundledBilibiliPackage:enabled === true ? report.plugin.id : null},
       };
+      if (scenario === "readiness") {
+        snapshot.state.packages.push(entry(report,false),entry(lyricsReport,true));
+        snapshot.reports[report.digest] = report;
+        snapshot.reports[lyricsReport.digest] = lyricsReport;
+      }
       if (enabled === false) {
         snapshot.state.packages.push(entry(report, false));
         snapshot.reports[report.digest] = report;
@@ -252,20 +262,30 @@ try {
             const request=args.request;
             requests.push(request);
             switch(request.op) {
-              case 'sourceSnapshot':
-              case 'snapshot': return structuredClone(snapshot);
+              case 'capabilities': return snapshot.runtime.pluginCapabilities;
+              case 'sourceSnapshot': return structuredClone(snapshot);
+              case 'snapshot':
+                if (requests.filter(x=>x.op==='snapshot').length === 1) {
+                  if (scenario.endsWith('failure')) throw {code:'STORAGE_FAILED',message:'Store inaccessible'};
+                  if (scenario.endsWith('delay')) await new Promise(resolve=>{ window.__qaReleaseSnapshot = resolve; });
+                }
+                return structuredClone(snapshot);
+              case 'safe':
+                snapshot.state.safeMode = request.enabled;
+                return publish();
               case 'inspectBundledBilibili': return {ticket:`bundled-preview-${++bundledPreview}`,report};
               case 'inspect': {
                 if (request.path === '/tmp/audio-repair.nmplugin') {
                   return {ticket:'repair-audio',report,repair:true};
                 }
                 const fixture = request.path === themePath ? themeReport : updateReport;
-                return {ticket:fixture.digest,report:fixture};
+                return {ticket:fixture.digest,report:fixture,replacingCandidate:fixture === updateReport
+                  ? {digest:'pending',version:'1.5.0'} : null};
               }
               case 'install': {
                 if (window.__qaRejectInstall) {
                   window.__qaRejectInstall = false;
-                  throw {code:'CANCELLED',message:'Fixture import expired before confirmation'};
+                  throw {code:'VERSION_CONFLICT',message:'Fixture version conflict'};
                 }
                 if (request.ticket === 'repair-audio') {
                   const installed = snapshot.state.packages.find(pkg => pkg.id === report.plugin.id);
@@ -307,6 +327,13 @@ try {
               case 'sourceEnable': {
                 const installed = snapshot.state.packages.find(pkg => pkg.id === request.id);
                 if (request.revision !== snapshot.state.revision) throw Error('Stale source approval');
+                if (scenario === 'readiness') {
+                  installed.sourceEpoch = snapshot.state.revision + 1;
+                  const pending = publish();
+                  snapshotListener({payload:pending});
+                  await new Promise(resolve=>{ window.__qaFinishReadiness = resolve; });
+                  return pending;
+                }
                 installed.enabled = true;
                 installed.sourceRetry = false;
                 installed.sourceEpoch = snapshot.state.revision + 1;
@@ -477,7 +504,7 @@ try {
           return null;
         },
       };
-    },{enabled,report,lyricsReport,themeReport,updateReport,iconUrl,platform,isWindows,playbackPath});
+    },{enabled,scenario,report,lyricsReport,themeReport,updateReport,iconUrl,platform,isWindows,playbackPath});
     if (isWindows && enabled === true) {
       await page.goto(origin + '/qa-preferences');
       await page.evaluate(() => new Promise((resolve,reject) => {
@@ -505,7 +532,55 @@ try {
       console.log(JSON.stringify({text: (await page.locator('body').innerText()).slice(0,3000), errors}));
       throw error;
     }
-    if (enabled === "unknown") {
+    if (scenario.endsWith("delay")) {
+      if (enabled === true) {
+        await page.getByRole('button',{name:/旧版 Bilibili 记录|Legacy Bilibili history/}).click();
+        await page.getByRole('heading',{name:/旧版 Bilibili 记录|Legacy Bilibili history/}).waitFor();
+        assert.equal(await page.locator('.downloader-resolve input').count(),0);
+        await page.getByRole('button',{name:/插件音频下载|Plugin audio downloads/}).click();
+        assert.equal(await page.locator('.plugin-audio-page').count(),0);
+      } else {
+        await page.locator('.downloader-resolve input').waitFor();
+      }
+      await page.evaluate(()=>window.__qaReleaseSnapshot());
+      if (enabled === true) await page.locator('.plugin-audio-page').waitFor();
+    } else if (scenario.endsWith("failure")) {
+      if (enabled === true) {
+        await page.getByText(/下载服务暂不可用|Download services are unavailable/).waitFor();
+        assert.equal(await page.locator('.downloader-resolve input').count(),0);
+        const history = /旧版 Bilibili 记录|Legacy Bilibili history/;
+        await page.getByRole('button',{name:history}).click();
+        await page.getByRole('heading',{name:history}).waitFor();
+        await page.getByRole('button',{name:/插件音频下载|Plugin audio downloads/}).click();
+        await page.getByRole('button',{name:/^(重试|Retry)$/}).click();
+        await page.locator('.plugin-audio-page').waitFor();
+        assert.deepEqual(await page.evaluate(()=>window.__qaLegacyInvokes),[]);
+      } else {
+        await page.locator('.downloader-resolve input').waitFor();
+        await page.getByRole('button',{name:/^(插件管理|Plugin Manager)$/}).click();
+        await page.getByRole('button',{name:/重新加载插件仓库|Retry loading extensions/}).click();
+        await page.getByText('Store inaccessible').waitFor({state:'detached'});
+        await page.getByRole('button',{name:/^(下载缓存|Downloads)$/}).click();
+        await page.locator('.downloader-resolve input').waitFor();
+      }
+      assert.equal(await page.evaluate(()=>window.__qaRequests.filter(x=>x.op==='snapshot').length),2);
+    } else if (scenario === "readiness") {
+      await page.getByRole('button',{name:/^(插件管理|Plugin Manager)$/}).click();
+      const details = page.getByRole('region',{name:/^(插件详情|Extension details)$/});
+      await page.locator('.plugin-package-row').filter({hasText:/哔哩哔哩音频|Bilibili Audio/}).click();
+      await details.getByRole('checkbox',{name:/批准上述解析域名和媒体传输范围|Approve the listed lookup domains and media scopes/}).check();
+      await details.getByRole('button',{name:/^(启用|Enable)$/}).click();
+      await page.waitForFunction(()=>typeof window.__qaFinishReadiness==='function');
+      await page.locator('.plugin-package-row').filter({hasText:/LRCLIB/i}).click();
+      await details.getByRole('button',{name:/^(停用|Disable)$/}).click();
+      await page.waitForFunction(id=>window.__qaRequests.some(x=>x.op==='toggle' && x.id===id && !x.enabled),lyricsReport.plugin.id);
+      await page.getByRole('button',{name:/进入安全模式|Enter safe mode/}).click();
+      const leave = page.getByRole('button',{name:/退出安全模式|Leave safe mode/});
+      await leave.waitFor();
+      await page.evaluate(()=>window.__qaFinishReadiness());
+      await page.waitForFunction(()=>window.__qaRequests.some(x=>x.op==='safe' && x.enabled));
+      assert.equal(await leave.isVisible(),true);
+    } else if (enabled === "unknown") {
       await page.getByText(/下载服务暂不可用|Download services are unavailable/).waitFor();
       assert.equal(await page.locator('.downloader-page input').count(),0);
       assert.deepEqual(await page.evaluate(()=>window.__qaLegacyInvokes),[]);
@@ -570,7 +645,8 @@ try {
       await page.evaluate(()=>{window.__qaRejectInstall = true;});
       await confirmBundled.click();
       await confirmBundled.waitFor({state:'detached'});
-      await page.getByText('Fixture import expired before confirmation').waitFor();
+      await page.getByText('Fixture version conflict').waitFor();
+      await page.getByText(/提升版本号再导入|bump the version/).waitFor();
       await installBundled.click();
       await confirmBundled.click();
       await installBundled.waitFor({state:'detached'});
@@ -846,6 +922,7 @@ try {
       await audio.getByText(/已启用|Enabled/).waitFor();
       await page.evaluate(()=>{ window.__qaImportPath = '/tmp/audio-update.nmplugin'; });
       await importPackage.click();
+      await manager.getByText(/将替换待审核的 v1.5.0|Replaces pending v1.5.0/).waitFor();
       await manager.getByRole('button',{name:/暂存更新|Stage update/}).click();
       await audio.getByLabel(/有待审核更新|Update to review/).waitFor();
       const apply = details.getByRole('button',{name:/应用更新|Apply update/});
@@ -994,7 +1071,7 @@ try {
     }
     assert.deepEqual(errors,[]);
     await context.close();
-    console.log(JSON.stringify({platform, engine, enabled, result:'pass', actualProductionFrontend:true, mockedIpc:true}));
+    console.log(JSON.stringify({platform, engine, enabled, scenario, result:'pass', actualProductionFrontend:true, mockedIpc:true}));
   }
 } finally {
   await browser?.close();

@@ -459,6 +459,12 @@ fn portable_path_prefixes(
     Ok(())
 }
 
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+pub(super) fn plugin_version(value: &str) -> Result<semver::Version> {
+    semver::Version::parse(value)
+        .map_err(|_| fault("INVALID_PACKAGE", "version", "invalid semantic version"))
+}
+
 pub(super) fn identity(m: &serde_json::Value) -> Result<(String, String)> {
     let id = m["id"].as_str().unwrap_or("");
     let version = m["version"].as_str().unwrap_or("");
@@ -483,6 +489,10 @@ pub(super) fn identity(m: &serde_json::Value) -> Result<(String, String)> {
             "identity",
             "invalid or reserved identity",
         ));
+    }
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    if m["schemaVersion"] == 3 {
+        plugin_version(version)?;
     }
     Ok((id.into(), version.into()))
 }

@@ -19,15 +19,28 @@ import {
   emptyPluginSelection,
   isPluginSelection,
 } from "./selection.ts";
-import { emptySnapshot, newerSnapshot, type ManagerSnapshot } from "./pluginSnapshot.ts";
+import { emptySnapshot, newerSnapshot, type ManagerSnapshot, type PluginCapabilities } from "./pluginSnapshot.ts";
 import { PluginClient, type PackageChanges, type UpdateApproval, type Transport } from "./pluginClient.ts";
 export * from "./pluginSnapshot.ts";
+
+function isRevisionConflict(error: unknown) {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "REVISION_CONFLICT";
+}
 
 export class ThemeManager {
   snapshot = emptySnapshot();
   error = "";
   ready = false;
   #initializing?: Promise<void>;
+  #subscribed = false;
+  #mode: PluginCapabilities["downloadMode"] | "loading" = "loading";
+  get downloadMode() {
+    return this.#mode;
+  }
+  get pluginStoreStatus() {
+    if (!this.ready) return "loading";
+    return this.error || this.snapshot.readOnly ? "unavailable" : "ready";
+  }
   #listeners = new Set<() => void>();
   #chain: Promise<unknown> = Promise.resolve();
   #packages = new Map<string, ValidatedThemePackage>();
@@ -71,6 +84,7 @@ export class ThemeManager {
     if (!newerSnapshot(this.snapshot, snapshot))
       return this.snapshot;
     this.snapshot = snapshot;
+    this.error = "";
     for (const digest of this.#packages.keys()) {
       if (!snapshot.reports[digest]) this.#packages.delete(digest);
     }
@@ -109,26 +123,46 @@ export class ThemeManager {
     );
   }
   async refreshSources() {
-    const before = this.snapshot;
-    const legacy = !before.runtime?.pluginCapabilities && before.runtime?.pluginMediaAndUpdates !== undefined;
-    const value = await this.transport({ op: legacy ? "snapshot" : "sourceSnapshot" }) as ManagerSnapshot;
-    // A stop-completed event can supersede this read without changing revision.
-    if (value?.runtime?.sequence === undefined && before !== this.snapshot && value?.state?.revision <= this.snapshot.state.revision)
-      return this.snapshot;
-    return this.accept(value);
+    return this.request("sourceSnapshot");
   }
   mutate(op: string, values: Record<string, unknown> = {}) {
-    return this.run(() => this.request(op, values));
-  }
-  async mutateAtRevision<K extends keyof PackageChanges>(op: K, revision: number, values: PackageChanges[K]) {
-    try {
-      return await this.mutate(op, { ...values, revision });
-    } catch (error) {
-      if (typeof error === "object" && error !== null && "code" in error && error.code === "REVISION_CONFLICT") {
-        await this.refreshSources().catch(() => undefined);
-      }
-      throw error;
+    // Readiness and cleanup may wait on a native process. Keep those waits
+    // out of the queue used for edits to unrelated packages.
+    const send = () => this.sendMutation(op, values);
+    if (op === "sourceEnable" || (op === "toggle" && values.enabled === false)) return send();
+    if (op === "safe" && values.enabled === true) {
+      // Enter immediately, but serialize later edits (including exit) with cleanup.
+      const entering = send();
+      this.#chain = Promise.allSettled([this.#chain, entering]);
+      return entering;
     }
+    return this.run(send);
+  }
+  private async sendMutation(op: string, values: Record<string, unknown>) {
+    const before = this.snapshot.state;
+    try {
+      return await this.request(op, values);
+    } catch (error) {
+      if (!isRevisionConflict(error)) throw error;
+      await this.refreshSources().catch(() => undefined);
+      const after = this.snapshot.state;
+      // A stale approval is never repeated. Retry revocation once, only
+      // when the user saw the same version and source authority.
+      if (op === "toggle" && values.enabled === false) {
+        const target = before.packages.find(entry => entry.id === values.id);
+        const current = after.packages.find(entry => entry.id === values.id);
+        if ((values.revision !== undefined && values.revision !== before.revision)
+          || !target || !current || current.current !== target.current || current.sourceEpoch !== target.sourceEpoch)
+          throw error;
+      } else if (op !== "safe" || values.enabled !== true) {
+        throw error;
+      }
+      if (after.revision === before.revision) throw error;
+      return this.request(op, { ...values, revision: after.revision });
+    }
+  }
+  mutateAtRevision<K extends keyof PackageChanges>(op: K, revision: number, values: PackageChanges[K]) {
+    return this.mutate(op, { ...values, revision });
   }
   // Wait for earlier edits without holding cancellation behind the native worker.
   async applyPluginUpdate(approval: UpdateApproval) {
@@ -141,7 +175,16 @@ export class ThemeManager {
     }
   }
   initialize() {
-    return (this.#initializing ??= this.#initialize());
+    if (this.#initializing) return this.#initializing;
+    if (this.pluginStoreStatus === "ready" && this.#mode !== "unavailable") return Promise.resolve();
+    this.#initializing = this.#initialize().finally(() => { this.#initializing = undefined; });
+    return this.#initializing;
+  }
+  async #readCapabilities() {
+    const capabilities = await this.transport({ op: "capabilities" }).catch(() => undefined) as PluginCapabilities | undefined;
+    const mode = capabilities?.downloadMode;
+    this.#mode = mode === "legacy" || mode === "plugin" ? mode : "unavailable";
+    this.notify();
   }
   async #initialize() {
     if (!isTauriRuntime()) {
@@ -149,26 +192,27 @@ export class ThemeManager {
       this.notify();
       return;
     }
+    // This call bypasses the store. A failed or slow snapshot cannot hide
+    // the built-in downloader in builds where the native host enables it.
+    const capabilities = this.#mode === "loading" || this.#mode === "unavailable"
+      ? this.#readCapabilities() : undefined;
     try {
-      await listen<ManagerSnapshot>("plugin-update-state", ({ payload }) => {
-        this.accept(payload);
-      }).catch(() => undefined);
-      await this.run(async () => {
-        await this.request("snapshot");
-        // Legacy selections and background preferences remain untouched. Only
-        // an explicit new plugin choice replaces the repository selection.
-      });
+      if (!this.#subscribed) {
+        await listen<ManagerSnapshot>("plugin-update-state", ({ payload }) => this.accept(payload));
+        this.#subscribed = true;
+      }
+      if (this.pluginStoreStatus !== "ready") await this.request("snapshot");
     } catch (error) {
-      this.error = String(error);
+      this.error = error && typeof error === "object" && "message" in error ? String(error.message) : String(error);
       this.snapshot = {
         ...this.snapshot,
         state: { ...this.snapshot.state, safeMode: true },
       };
-      this.notify();
     } finally {
       this.ready = true;
       this.notify();
     }
+    await capabilities;
   }
   inspect(path: string) {
     return this.inspectRequest({ op: "inspect", path }, (report) => validateThemePackage(
@@ -195,6 +239,7 @@ export class ThemeManager {
         ticket: string;
         report: InspectedThemePackage;
         repair?: boolean;
+        replacingCandidate?: { digest: string; version: string } | null;
       };
       try {
         return { ...result, package: validate(result.report) };

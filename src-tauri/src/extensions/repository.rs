@@ -101,7 +101,20 @@ impl StoreState {
         }
     }
 }
+#[derive(PartialEq)]
+struct ImportTarget {
+    current: Option<String>,
+    candidate: Option<String>,
+}
+
+impl From<&Entry> for ImportTarget {
+    fn from(entry: &Entry) -> Self {
+        Self { current: entry.current.clone(), candidate: entry.candidate.clone() }
+    }
+}
+
 struct Stage {
+    target: Option<ImportTarget>,
     package: InspectedPackage,
     repair: bool,
     expires: Instant,
@@ -725,22 +738,68 @@ impl Repository {
         }
         self.stage_inspected(super::package::inspect_bundled_bilibili())
     }
+    fn check_identity(&self, id: &str, version: &str, digest: &str) -> Result<()> {
+        let known: Option<String> = self
+            .db
+            .query_row(
+                "SELECT digest FROM identities WHERE package=?1 AND version=?2",
+                params![id, version],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(storage)?;
+        if known.as_ref().is_some_and(|d| d != digest) {
+            return Err(fault(
+                "VERSION_CONFLICT",
+                "version",
+                "same version has different content, including a previously pruned version",
+            ));
+        }
+        Ok(())
+    }
+
+    // Run at preview and again under the install lock. A field conflict is
+    // reviewable, but a missing migration cannot replace a valid candidate.
+    fn check_plugin_import(
+        &self,
+        candidate: &super::plugin::Manifest,
+        digest: &str,
+        entry: Option<&Entry>,
+    ) -> Result<()> {
+        self.check_identity(&candidate.id, &candidate.version, digest)?;
+        let Some(entry) = entry else { return Ok(()) };
+        if !entry.api2 {
+            return Err(fault("VERSION_CONFLICT", "id", "package ID belongs to another format"));
+        }
+        self.check_update_idle(&entry.id)?;
+        if entry.current.as_deref() != Some(digest) {
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
+            self.validate_candidate(entry, candidate)?;
+            #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+            return Err(fault("INCOMPATIBLE", "version", "updates require the desktop host"));
+        }
+        Ok(())
+    }
+
     fn stage_inspected(&mut self, package: Result<InspectedPackage>) -> Result<Value> {
         self.stages.clear();
         let package = package?;
-        let (id, _) = identity(&manifest(&package)?)?;
         let digest = &package.report.digest;
-        #[cfg(any(target_os = "macos", target_os = "windows"))]
-        if let Some(candidate) = &package.report.plugin {
-            if let Some(entry) = self.state.packages.iter().find(|p| p.api2 && p.id == id
-                && p.current.as_ref() != Some(digest))
-            {
-                self.validate_candidate(entry, candidate)?;
-            }
-        }
-        let repair = if package.report.plugin.is_some() && self.state.packages.iter().any(|entry| {
-            entry.api2 && entry.id == id && entry.current.as_ref() == Some(digest)
-        }) {
+        let installed = if let Some(candidate) = &package.report.plugin {
+            let entry = self.state.packages.iter().find(|entry| entry.id == candidate.id);
+            self.check_plugin_import(candidate, digest, entry)?;
+            entry
+        } else {
+            identity(&manifest(&package)?)?;
+            None
+        };
+        let target = installed.map(ImportTarget::from);
+        let same_version = installed.is_some_and(|entry| entry.current.as_ref() == Some(digest));
+        let replacing = installed.filter(|_| !same_version).and_then(|entry| {
+            let pending = entry.candidate.as_ref().filter(|pending| *pending != digest)?;
+            entry.versions.iter().find(|v| &v.digest == pending)
+        }).map(|v| json!({"digest":v.digest,"version":v.version}));
+        let repair = if same_version {
             match self.load(digest) {
                 Ok(installed) => serde_json::to_value(installed.report).map_err(storage)?
                     != serde_json::to_value(&package.report).map_err(storage)?,
@@ -755,6 +814,7 @@ impl Repository {
         self.stages.insert(
             ticket.clone(),
             Stage {
+                target,
                 package,
                 repair,
                 expires: Instant::now() + Duration::from_secs(600),
@@ -762,7 +822,7 @@ impl Repository {
             },
         );
         checkpoint("staged");
-        Ok(json!({"ticket":ticket,"report":report,"repair":repair}))
+        Ok(json!({"ticket":ticket,"report":report,"repair":repair,"replacingCandidate":replacing}))
     }
     pub fn discard(&mut self, ticket: &str) {
         self.stages.remove(ticket);
@@ -782,73 +842,50 @@ impl Repository {
     }
 
     pub fn install(&mut self, revision: u64, ticket: &str) -> Result<Value> {
-        self.check(revision)?;
         let stage = self
             .stages
             .remove(ticket)
             .filter(|s| s.expires > Instant::now())
             .ok_or_else(|| fault("CANCELLED", "ticket", "staging expired"))?;
+        self.check(revision)?;
         let pkg = stage.package;
         let m = manifest(&pkg)?;
         let (id, version) = identity(&m)?;
         let digest = pkg.report.digest.clone();
         let api2 = pkg.report.plugin.is_some();
-        let mut next = self.state.clone();
-        let known: Option<String> = self
-            .db
-            .query_row(
-                "SELECT digest FROM identities WHERE package=?1 AND version=?2",
-                params![id, version],
-                |r| r.get(0),
-            )
-            .optional()
-            .map_err(storage)?;
-        if known.as_ref().is_some_and(|d| d != &digest) {
-            return Err(fault(
-                "VERSION_CONFLICT",
-                "version",
-                "same version has different content, including a previously pruned version",
-            ));
+        let index = self.state.packages.iter().position(|entry| entry.id == id);
+        let installed = index.map(|i| &self.state.packages[i]);
+        if let Some(candidate) = &pkg.report.plugin {
+            if installed.map(ImportTarget::from) != stage.target {
+                return Err(fault("REVISION_CONFLICT", "candidate", "已安装版本或候选已变化，请重新导入"));
+            }
+            self.check_plugin_import(candidate, &digest, installed)?;
+        } else {
+            self.check_identity(&id, &version, &digest)?;
+            if let Some(entry) = installed {
+                if entry.api2 {
+                    return Err(fault("VERSION_CONFLICT", "id", "package ID belongs to another format"));
+                }
+                self.check_update_idle(&id)?;
+            }
         }
         if stage.repair {
             return self.repair_installed_version(&id, &version, pkg);
         }
-        let index = next.packages.iter().position(|p| p.id == id);
-        if index.is_none() && next.packages.len() >= 32 {
+        if index.is_none() && self.state.packages.len() >= 32 {
             return Err(fault(
                 "RESOURCE_LIMIT",
                 "packages",
                 "32 local packages maximum",
             ));
         }
-        if let Some(p) = index.map(|i| &next.packages[i]) {
-            if p.api2 != api2 {
-                return Err(fault(
-                    "VERSION_CONFLICT",
-                    "id",
-                    "package ID belongs to another format",
-                ));
+        if let Some(v) = installed.and_then(|p| p.versions.iter().find(|v| v.version == version)) {
+            if v.digest == digest {
+                return Ok(self.snapshot());
             }
-            self.check_update_idle(&id)?;
-            if let Some(candidate) = &pkg.report.plugin {
-                if p.current.as_ref() != Some(&digest) {
-                    #[cfg(any(target_os = "macos", target_os = "windows"))]
-                    self.validate_candidate(p, candidate)?;
-                    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-                    return Err(fault("INCOMPATIBLE", "version", "updates require the desktop host"));
-                }
-            }
-            if let Some(v) = p.versions.iter().find(|v| v.version == version) {
-                if v.digest == digest {
-                    return Ok(self.snapshot());
-                }
-                return Err(fault(
-                    "VERSION_CONFLICT",
-                    "version",
-                    "same version has different content",
-                ));
-            }
+            return Err(fault("VERSION_CONFLICT", "version", "same version has different content"));
         }
+        let mut next = self.state.clone();
         self.check_install_capacity(&pkg, None)?;
         let mut settings = serde_json::Map::new();
         for f in m["settings"]["fields"]

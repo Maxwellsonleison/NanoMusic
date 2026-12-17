@@ -36,6 +36,17 @@ Windows PowerShell 使用 `plugin_sdk.exe`。
 
 导入 `MyLyrics.nmplugin`，确认界面显示新名称，审核权限后启用。按上面的歌词流程验证搜索、预览和应用。在「插件管理」停用该包，展开「扩展包详情」，点击「卸载扩展」。重新打开播放器，可检查已应用的歌词是否仍保留。
 
+## 发布升级前
+
+保持包 ID 不变，提高版本号，分别运行新版握手检查和新旧包对比。以支持 macOS 或 Windows 的 SDK 为例，Windows 可将命令中的 `./plugin_sdk` 换为 `.\plugin_sdk.exe`。
+
+```sh
+./plugin_sdk plugin-check ./MyLyrics-v3.nmplugin --ready
+./plugin_sdk plugin-check ./MyLyrics-v3.nmplugin --from ./MyLyrics-v1.nmplugin --settings ./v1-settings.json
+```
+
+`v1-settings.json` 应包含旧版的完整设置。去掉 `--settings` 参数及文件名可测试旧版默认值。对每个支持直升的旧版各运行一次。若报告 `settings.migrations` 错误，请补齐该旧版到新版的字段迁移。若 `upgrade.conflicts` 非空，请在播放器的升级预览中验证用户可以逐项选取新值。离线检查不会启动来源或修改本地插件仓库。
+
 ## 独立作者试用
 
 只需解压后的 SDK、一份支持 API 2.x 的 NanoMusic 候选构建和一首允许写入歌词的本地测试曲目。若测试曲目没有对应的公开歌词，可在匹配窗口填入艺术家 `Jonathan Coulton`、歌名 `Still Alive`，专辑留空。搜索服务的结果可能变化。

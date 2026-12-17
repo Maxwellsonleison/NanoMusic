@@ -10,6 +10,8 @@ use serde_json::Value;
 use std::io::Read;
 use std::path::Path;
 
+const CHECK_USAGE: &str = "plugin-check <package> [--ready | --from <previous.nmplugin>] [--settings <file.json>]";
+
 pub fn run(args: &[String]) -> Result<()> {
     if let [_, command, directory, output] = args {
         if command == "plugin-pack" {
@@ -20,6 +22,23 @@ pub fn run(args: &[String]) -> Result<()> {
     }
     if let [_, command, input, options @ ..] = args {
         if command == "plugin-check" {
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
+            if let [flag, previous, rest @ ..] = options {
+                if flag == "--from" {
+                    let settings = match rest {
+                        [] => None,
+                        [key, path] if key == "--settings" => Some(read_settings(Path::new(path))?),
+                        _ => return Err(fault("INVALID_PACKAGE", "args", CHECK_USAGE)),
+                    };
+                    let current = inspect_plugin_package(Path::new(previous))?;
+                    let candidate = inspect_plugin_package(Path::new(input))?;
+                    let upgrade = nanomusic_lib::extensions::sdk::check_plugin_upgrade(
+                        &current, &candidate, settings,
+                    )?;
+                    println!("{}", serde_json::json!({"report": candidate.report, "upgrade": upgrade}));
+                    return Ok(());
+                }
+            }
             let readiness = match options {
                 [] => None,
                 [ready] if ready == "--ready" => Some(None),
@@ -30,7 +49,7 @@ pub fn run(args: &[String]) -> Result<()> {
                     return Err(fault(
                         "INVALID_PACKAGE",
                         "args",
-                        "plugin-check <package> [--ready [--settings <file.json>]]",
+                        CHECK_USAGE,
                     ))
                 }
             };
@@ -44,7 +63,7 @@ pub fn run(args: &[String]) -> Result<()> {
     }
     Err(fault(
         "INVALID_PACKAGE", "args",
-        "plugin_sdk plugin-check <package> [--ready [--settings <file.json>]] | plugin-pack <directory> <output.nmplugin>",
+        format!("plugin_sdk {CHECK_USAGE} | plugin-pack <directory> <output.nmplugin>"),
     ))
 }
 

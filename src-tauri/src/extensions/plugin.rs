@@ -427,6 +427,26 @@ impl Manifest {
         Ok(manifest)
     }
 
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    pub(crate) fn preview_upgrade(
+        &self,
+        current: &Self,
+        settings_version: u64,
+        values: &serde_json::Value,
+    ) -> Result<settings::Preview> {
+        if self.id != current.id {
+            return Err(invalid("id", "upgrade requires the same package ID"));
+        }
+        let next = super::package::plugin_version(&self.version)?;
+        let old = super::package::plugin_version(&current.version)?;
+        if !next.cmp_precedence(&old).is_gt() {
+            return Err(fault("VERSION_CONFLICT", "version", "update version must be newer"));
+        }
+        self.require_source_support()?;
+        current.require_source_support()?;
+        self.settings.preview(&current.settings, settings_version, values)
+    }
+
     pub(super) fn require_source_support(&self) -> Result<()> {
         if self.has_audio() && !super::CAPABILITIES.audio_sources {
             return Err(fault(

@@ -374,6 +374,8 @@ fn desktop_capabilities_and_update_preflight_match_the_compiled_build() {
     assert_eq!(mobile.download_mode, DownloadMode::Unavailable);
     let temp = Temp::new();
     let mut repo = local_repo(&temp);
+    let query: super::commands::Request = serde_json::from_value(json!({"op":"capabilities"})).unwrap();
+    assert_eq!(query.execute(&mut repo).unwrap(), json!(CAPABILITIES));
     let runtime = repo.snapshot()["runtime"].clone();
     assert_eq!(runtime["pluginCapabilities"], json!(CAPABILITIES));
     assert_eq!(runtime["pluginMediaAndUpdates"], CAPABILITIES.audio_sources);
@@ -1292,10 +1294,7 @@ fn static_plugin_install_select_disable_reopen_and_remove() {
     assert_eq!(repo.state.generation, generation);
 
     manifest["description"]["en"] = json!("Changed package with the same version");
-    let stage = repo.inspect(&harbor_archive(&temp, &manifest)).unwrap();
-    let err = repo
-        .install(repo.state.revision, stage["ticket"].as_str().unwrap())
-        .unwrap_err();
+    let err = repo.inspect(&harbor_archive(&temp, &manifest)).unwrap_err();
     assert_eq!(err.code, "VERSION_CONFLICT");
 }
 

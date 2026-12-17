@@ -178,3 +178,146 @@ test("mixed packages lose source access independently of their static theme", ()
   assert.equal(sourceCatalog(snapshot, "source.download", "en").length, 0);
   assert.equal(manager.availableInterfaceTheme({ kind: "skin", id: "skin", packageId: "mixed" })?.digest, "a");
 });
+
+test("source readiness and cleanup never hold unrelated revocation or safe mode", async () => {
+  for (const op of ["sourceEnable", "toggle"]) {
+    const gate = Promise.withResolvers<void>();
+    const calls: string[] = [];
+    const manager = new ThemeManager(async request => {
+      calls.push(String(request.id ?? request.op));
+      if (request.id === "a") await gate.promise;
+      return emptySnapshot();
+    });
+    const a = op === "toggle"
+      ? manager.mutateAtRevision("toggle", 0, { id: "a", enabled: false })
+      : manager.mutateAtRevision("sourceEnable", 0, { id: "a", digest: "a", domains: [], mediaDelivery: [] });
+    await setImmediate();
+    await manager.plugins.request("sourceSearch", {
+      query: "c", package: "c", source: "s", path: "", artist: "", title: "", album: "",
+    });
+    const b = manager.mutateAtRevision("toggle", 0, { id: "b", enabled: false });
+    const safe = manager.mutate("safe", { enabled: true });
+    try {
+      await setImmediate();
+      assert.deepEqual(calls, ["a", "sourceSearch", "sourceSnapshot", "b", "safe"]);
+    } finally {
+      gate.resolve();
+      await Promise.all([a, b, safe]);
+    }
+  }
+});
+
+test("only an unchanged target can be disabled again after a revision race", async () => {
+  for (const change of ["unrelated", "version", "authority", "stale-ui", "enable"]) {
+    const before = emptySnapshot();
+    before.state.packages.push({
+      id: "b", api2: true, current: "b1", enabled: true, sourceEpoch: 2,
+      previous: null, candidate: null, versions: [], failures: 0, quarantined: false, lastError: null,
+    });
+    before.state.revision = 3;
+    const after = structuredClone(before);
+    after.state.revision++;
+    if (change === "authority") after.state.packages[0].sourceEpoch++;
+    if (change === "version") after.state.packages[0].current = "b2";
+    const attempts: unknown[] = [];
+    const manager = new ThemeManager(async request => {
+      if (request.op === "sourceSnapshot") return after;
+      attempts.push(request.revision);
+      if (attempts.length === 1) throw {code:"REVISION_CONFLICT"};
+      return after;
+    });
+    manager.accept(before);
+    const result = change === "enable"
+      ? manager.mutateAtRevision("sourceEnable", 3, {id:"b", digest:"b1", domains:[], mediaDelivery:[]})
+      : manager.mutateAtRevision("toggle", change === "stale-ui" ? 2 : 3, {id:"b", enabled:false});
+    if (change === "unrelated") {
+      await result;
+      assert.deepEqual(attempts, [3, 4]);
+    } else {
+      await assert.rejects(result, {code:"REVISION_CONFLICT"});
+      assert.equal(attempts.length, 1);
+    }
+  }
+});
+
+test("safe mode enters before queued edits and exit waits for cleanup", async () => {
+  const work = Promise.withResolvers<void>();
+  const cleanup = Promise.withResolvers<void>();
+  const calls: unknown[] = [];
+  const manager = new ThemeManager(async request => {
+    calls.push(request.enabled);
+    if (request.enabled) await cleanup.promise;
+    return emptySnapshot();
+  });
+  const editing = manager.run(() => work.promise);
+  const enter = manager.mutate("safe", {enabled:true});
+  const leave = manager.mutate("safe", {enabled:false});
+  try {
+    await setImmediate();
+    assert.deepEqual(calls, [true]);
+    work.resolve();
+    await setImmediate();
+    assert.deepEqual(calls, [true]);
+  } finally {
+    work.resolve();
+    cleanup.resolve();
+    await Promise.all([editing, enter, leave]);
+  }
+  assert.deepEqual(calls, [true, false]);
+});
+
+test("download routing survives a slow or failed repository and initialization can retry", async () => {
+  const previous = globalThis.window;
+  let listeners = 0, reads = 0, capabilityReads = 0;
+  const gate = Promise.withResolvers<void>();
+  Object.assign(globalThis, { window: { __TAURI_INTERNALS__: {
+    transformCallback: () => 1, invoke: async () => ++listeners,
+  } } });
+  try {
+    const manager = new ThemeManager(async ({op}) => {
+      if (op === "capabilities") {
+        capabilityReads++;
+        return { downloadMode: "legacy", audioSources: false, updates: false };
+      }
+      assert.equal(op, "snapshot");
+      if (++reads === 1) {
+        await gate.promise;
+        throw Error("broken plugin store");
+      }
+      return emptySnapshot();
+    });
+    const first = manager.initialize();
+    await setImmediate();
+    assert.equal(manager.downloadMode, "legacy");
+    gate.resolve();
+    await first;
+    assert.match(manager.error, /broken plugin store/);
+    assert.equal(manager.downloadMode, "legacy");
+    await Promise.all([manager.initialize(), manager.initialize()]);
+    assert.equal(reads, 2);
+    assert.equal(listeners, 1);
+    assert.equal(capabilityReads, 1);
+    assert.equal(manager.error, "");
+    assert.equal(manager.snapshot.state.safeMode, false);
+
+    // A failure of the independent capability query must not reopen the store.
+    const unknown = new ThemeManager(async ({op}) => {
+      if (op === "capabilities") {
+        if (++capabilityReads === 2) throw Error("native capabilities unavailable");
+        return { downloadMode: "plugin", audioSources: true, updates: false };
+      }
+      reads++;
+      return emptySnapshot();
+    });
+    await unknown.initialize();
+    assert.equal(unknown.downloadMode, "unavailable");
+    await unknown.initialize();
+    assert.equal(unknown.downloadMode, "plugin");
+    assert.equal(reads, 3);
+    assert.equal(listeners, 2);
+  } finally {
+    gate.resolve();
+    if (previous) globalThis.window = previous;
+    else Reflect.deleteProperty(globalThis, "window");
+  }
+});
