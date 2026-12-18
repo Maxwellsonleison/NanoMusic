@@ -1,3 +1,4 @@
+import { matchesLayers } from "./host-layer-evidence.mjs";
 // Independent diagnostic validity, not a new memory/performance acceptance gate.
 export function evaluateBackgroundControl(data, samples, plan) {
   const expected = [
@@ -17,7 +18,7 @@ export function evaluateBackgroundControl(data, samples, plan) {
     points.push(...eligible);
   }
   if (new Set(points.map((s) => s.pid)).size !== 1) issues.push("mixed/missing host PID");
-  if (!data.samples?.length || data.samples.some((s) => s.pluginPackages !== 0 || s.pluginInstances !== 0 || s.measureEntries !== 0 || !s.media?.playing || !Number.isFinite(s.media.time) || s.media.time <= 0 || s.media.id !== data.samples[0].media.id || s.media.volume !== data.samples[0].media.volume)) issues.push("plugin/media/production invariant");
+  if (!data.samples?.length || data.samples.some((s) => s.pluginPackages !== 0 || !matchesLayers(s.layers, false, false) || s.measureEntries !== 0 || !s.media?.playing || !Number.isFinite(s.media.time) || s.media.time <= 0 || s.media.id !== data.samples[0].media.id || s.media.volume !== data.samples[0].media.volume)) issues.push("plugin/media/production invariant");
   if (data.samples?.some((s, i) => i && s.media.time < data.samples[i - 1].media.time)) issues.push("media time reset");
   return { status: issues.length ? "incomplete diagnostic control" : "valid bounded diagnostic control", issues, arm: data.arm, phases: expected.length, stableHostSamples: points.length, thresholdsChanged: false, memoryAcceptance: "pending; diagnostics are not a new RSS/WebGL pass gate", releaseAcceptance: "pending", windows: "pending", p5Started: false };
 }

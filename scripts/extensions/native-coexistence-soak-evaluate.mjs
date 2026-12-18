@@ -1,3 +1,4 @@
+import { matchesLayers } from "./host-layer-evidence.mjs";
 // Functional verdict only; RSS/footprint changes are diagnostic, no new gate.
 import {
   NATIVE_LIFECYCLE_CHECKS,
@@ -34,6 +35,18 @@ export function evaluateNativeSoak(data, plan) {
     )
   )
     issues.push("checkpoint-timing");
+  if (!samples.every((s, i) => {
+    // The final checkpoint holds the previous role. Only Wave presents the
+    // independent lyric layer in this plan.
+    const at = Math.min(i * plan.sampleEveryMs, plan.durationMs - 1);
+    const roles = plan.roles[Math.floor(at / plan.roleEveryMs) % plan.roles.length];
+    const background = plan.rotations.filter(r => r.atMs <= i * plan.sampleEveryMs).at(-1)?.background ?? "wave";
+    const previous = samples[i - 1];
+    const retained = previous?.background === background && previous?.resources?.effectCanvas && roles.includes("effect");
+    return (!retained || previous.resources.effectCanvasId === s.resources?.effectCanvasId) &&
+      s.background === background &&
+      matchesLayers(s.resources, roles.includes("effect"), background === "wave" && roles.includes("lyrics"));
+  })) issues.push("host-layers");
   const first = samples[0]?.media;
   if (
     !first ||
@@ -82,6 +95,7 @@ export function evaluateNativeSoak(data, plan) {
       (r) =>
         passed(r.checks, NATIVE_LIFECYCLE_CHECKS) &&
         r.measureEntries === 0 &&
+        matchesLayers(r.resources, false, false) &&
         [
           "playbackLayers",
           "pending",

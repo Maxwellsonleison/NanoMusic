@@ -1,3 +1,4 @@
+import { layers } from "./hostLayerEvidence.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -182,8 +183,8 @@ test("30-minute rotation acceptance requires all three renewals, not only the fi
 
 test("host effect evidence requires continuous playback and complete layer teardown", () => {
   const active = {
-    playing: true, playbackOpens: 1, effectCanvas: true, playbackLayers: 1,
-    nativeInstances: 1, videosWithSource: 0, detachedPlayingVideos: 0, documentHidden: false,
+    ...layers(true), playing: true, videosWithSource: 0, detachedPlayingVideos: 0, documentHidden: false,
+    subscriptions: 1, canvases: 1, iframes: 0, objectUrls: 1, timers: 0, raf: 1,
   };
   const { durationMs, sampleEveryMs } = plan.longRun;
   const longRun = {
@@ -191,19 +192,23 @@ test("host effect evidence requires continuous playback and complete layer teard
     samples: [active, ...Array.from({ length: durationMs / sampleEveryMs },
       (_, i) => ({ ...active, elapsedMs: (i + 1) * sampleEveryMs }))],
     afterCore: {
-      nativeInstances: 0, playbackLayers: 0, effectCanvas: false, videosWithSource: 0,
+      ...layers(), videosWithSource: 0, canvases: 0, iframes: 0, objectUrls: 1,
       detachedPlayingVideos: 0, timers: 0, raf: 0, subscriptions: 0,
     },
   };
   const data = { ...evidence(), complete: true, longRun };
   const status = () => evaluateFollowup(data, policy).longRun.status;
   assert.equal(status(), "passed");
-  for (const change of [{ playing: false }, { playbackOpens: 2 }, { effectCanvas: false }]) {
+  for (const change of [{ playing: false }, { effectCanvasId: 8 }, { effectCanvas: false },
+    { subscriptions: 0 }, { subscriptions: 2 }, { effectCanvases: 2 }, { raf: 2 }, { objectUrls: 2 }]) {
     const sample = longRun.samples[2];
     Object.assign(sample, change);
     assert.equal(status(), "failed");
     Object.assign(sample, active);
   }
+  const incomplete = structuredClone(data);
+  incomplete.longRun.samples.splice(1, 1);
+  assert.equal(evaluateFollowup(incomplete, policy).longRun.status, "failed");
   longRun.afterCore.effectCanvas = true;
   assert.equal(status(), "failed");
 });

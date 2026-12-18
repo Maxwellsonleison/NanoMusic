@@ -1,3 +1,4 @@
+import { layers } from "./hostLayerEvidence.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -15,7 +16,7 @@ const lifecycle =
     " ",
   );
 const release =
-  "nativeInstances legacyPorts staging playbackLayers pending urls timers intervals raf scheduler detachedPlayingVideos retiredEffectsCleared videoSources".split(
+  "hostLayersReleased legacyPorts staging playbackLayers pending urls timers intervals raf scheduler detachedPlayingVideos retiredEffectsCleared videoSources".split(
     " ",
   );
 const truth = (keys: string[]) =>
@@ -69,9 +70,11 @@ function fixture() {
     resourceSelections: Array.from({ length: 100 }, (_, i) => ({
       round: Math.floor(i / 25) + 1,
       index: (i % 25) + 1,
+      layers: [layers(true, true), layers(true), layers(false, true), layers()][i % 25 === 24 ? 3 : i % 25 % 4],
       checks: truth(lifecycle),
     })),
-    finalNative: { instances: 0, staging: 0 },
+    finalNative: { staging: 0 },
+    finalResources: layers(),
   };
 }
 const samples = (growth: number) =>
@@ -132,7 +135,10 @@ test("resource acceptance rejects missing selections, retained resources and mix
   );
   for (const mutate of [
     (x: any) => x.resourceSelections.pop(),
-    (x: any) => (x.finalNative.instances = 1),
+    (x: any) => (x.finalResources.effectCanvases = 1),
+    (x: any) => (x.resourceSelections[0].layers = layers()),
+    (x: any) => (x.resourceSelections[3].layers = layers(true)),
+    (x: any) => (x.resourceSelections[2].index = 2),
     (x: any) => (x.resourceRounds[0].checks.retiredEffectsCleared = false),
     (x: any) => (x.resourceRounds[0].checks.timers = false),
   ]) {

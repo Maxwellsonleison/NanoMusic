@@ -7,15 +7,14 @@ export async function productionFixture(temp, output) {
   const outDir = path.join(temp, "production-dist");
   const audit = {
     mode: "production",
-    nativeProfile: "debug with theme-tools",
+    nativeProfile: "ordinary debug",
     transport:
-      "Tauri dev launcher with --features theme-tools and static loopback preview; not an embedded/signed product app",
+      "Tauri dev launcher with ordinary debug host and static loopback preview; not an embedded/signed product app",
     environmentOverrides: "No import.meta.env.DEV/PROD or NODE_ENV overrides",
     reactModules: [],
     files: {},
   };
   await build({
-    define: { __NANOMUSIC_PLAYBACK_TOOLS__: "true" },
     mode: "production",
     plugins: [
       {
@@ -29,7 +28,10 @@ export async function productionFixture(temp, output) {
             ),
         },
         generateBundle() {
-          audit.reactModules = [...this.getModuleIds()]
+          const modules = [...this.getModuleIds()].map(id => id.replaceAll("\\", "/"));
+          const retired = modules.filter(id => /\/(dev\/playback\/|extensions\/manager\/themeManager\.ts|extensions\/format2\/)/.test(id));
+          if (retired.length) throw Error("Unexpected host acceptance dependencies: " + retired.join(", "));
+          audit.reactModules = modules
             .filter((id) => /node_modules\/react(?:-dom)?\//.test(id))
             .map((id) => id.slice(id.indexOf("node_modules/")));
           if (

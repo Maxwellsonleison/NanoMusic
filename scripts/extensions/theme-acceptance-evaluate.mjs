@@ -1,3 +1,4 @@
+import { hostCoreReleased } from "./host-layer-evidence.mjs";
 export function percentile(values, p) {
   const list = values.filter(Number.isFinite).sort((a, b) => a - b);
   return list.length
@@ -86,22 +87,20 @@ export function evaluateAcceptance(native, policy, processSamples = []) {
   const resources = native.resources ?? [],
     warm = resources.find((s) => s.label === "warm-core"),
     rounds = resources.filter((s) => s.label.startsWith("round-"));
+  const host = resources.some(s => "playbackLayers" in s || "released" in s);
+  const count = policy.resources.switchesPerRound;
   const resourcePass =
-    !!warm &&
+    !!warm && (!host || hostCoreReleased(warm)) &&
     rounds.length === policy.resources.rounds &&
-    rounds.every(
-      (s) =>
-        [
-          "nativeInstances",
-          ...("playbackLayers" in s ? ["playbackLayers"] :
-            ["themeSessions", "themeObjectUrls", "themePendingReads", "themeAssetBytes"]),
-          "videosWithSource",
-          "detachedPlayingVideos",
-        ].every((k) => s[k] === 0) &&
-        (!("playbackLayers" in s) || s.objectUrls <= warm.objectUrls) &&
-        s.timers <= warm.timers + policy.resources.timerGrowthAfterWarmup &&
-        s.raf <= warm.raf + policy.resources.rafGrowthAfterWarmup &&
-        s.subscriptions <= warm.subscriptions,
+    rounds.every((s, i) =>
+      s.label === `round-${i}` &&
+      (host ? hostCoreReleased(s) &&
+        s.released?.effect === Math.floor(count / 2) && s.released?.lyrics === Math.ceil(count / 2)
+        : ["nativeInstances", "themeSessions", "themeObjectUrls", "themePendingReads",
+           "themeAssetBytes", "videosWithSource", "detachedPlayingVideos"].every(k => s[k] === 0)) &&
+      s.timers <= warm.timers + policy.resources.timerGrowthAfterWarmup &&
+      s.raf <= warm.raf + policy.resources.rafGrowthAfterWarmup &&
+      s.subscriptions <= warm.subscriptions,
     );
   const tail = [warm, ...rounds].filter(Boolean).map((s) => {
     const candidates = processSamples

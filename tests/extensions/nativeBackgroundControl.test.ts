@@ -1,3 +1,4 @@
+import { layers } from "./hostLayerEvidence.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -9,7 +10,7 @@ function fixture() {
   let at = 1000000;
   for (const [name, duration] of [["control-baseline", plan.baselineMs], ...Array.from({ length: 3 }, (_, i) => [["control-active-" + (i + 1), plan.activeMs], ["control-recovery-" + (i + 1), plan.recoveryMs]]).flat(), ["control-final-recovery", plan.finalRecoveryMs]] as [string, number][]) {
     phases.push({ name, at, endedAt: at + duration + 1, elapsedMs: duration });
-    for (let offset = 0; offset <= duration; offset += plan.sampleEveryMs) samples.push({ phase: name, phaseAt: at, at: at + offset, elapsedMs: offset, plannedOffsetMs: offset, pluginPackages: 0, pluginInstances: 0, measureEntries: 0, media: { playing: true, time: samples.length + 1, id: 1, volume: 0.08 } });
+    for (let offset = 0; offset <= duration; offset += plan.sampleEveryMs) samples.push({ phase: name, phaseAt: at, at: at + offset, elapsedMs: offset, plannedOffsetMs: offset, pluginPackages: 0, layers: layers(), measureEntries: 0, media: { playing: true, time: samples.length + 1, id: 1, volume: 0.08 } });
     for (let i = 1; i <= 3; i++) host.push({ phase: name, phaseAt: at, phaseAfterAt: at, at: at + i * 100, pid: 1, phaseStable: true, rssKiB: 200000 });
     at += duration + 1000;
   }
@@ -21,7 +22,8 @@ test("controls require complete real-duration phases, plugin absence and continu
     (x: any) => x.phases.pop(),
     (x: any) => x.phases[1].elapsedMs--,
     (x: any) => x.samples[1].elapsedMs--,
-    (x: any) => x.samples[1].pluginInstances++,
+    (x: any) => x.samples[1].layers.playbackLayers++,
+    (x: any) => delete x.samples[1].layers,
     (x: any) => x.samples[1].pluginPackages++,
     (x: any) => x.samples[1].media.time = 0,
     (x: any) => x.samples[1].measureEntries++,

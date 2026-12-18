@@ -1,3 +1,4 @@
+import { coreReleased, effectPlaying } from "./host-layer-evidence.mjs";
 // Diagnostics never replace the frozen p95 gates or relabel a failed run as passed.
 import {
   evaluateAcceptance,
@@ -114,18 +115,10 @@ export function evaluateFollowup(data, policy, processSamples = []) {
   // Historical video reports retain their original TTL and rotation gates.
   const hostEffect = long.workload === "host-effect";
   const cleanup = long.afterCore;
-  const cleaned =
-    cleanup && (!hostEffect || cleanup.effectCanvas === false) &&
-    [
-      "nativeInstances",
-      ...(hostEffect ? ["playbackLayers"] :
-        ["themeSessions", "themeObjectUrls", "themePendingReads", "themeAssetBytes"]),
-      "videosWithSource",
-      "detachedPlayingVideos",
-      "timers",
-      "raf",
-      "subscriptions",
-    ].every((k) => cleanup[k] === 0);
+  const cleaned = hostEffect ? coreReleased(cleanup) : !!cleanup &&
+    ["nativeInstances", "themeSessions", "themeObjectUrls", "themePendingReads",
+      "themeAssetBytes", "videosWithSource", "detachedPlayingVideos", "subscriptions", "timers", "raf"]
+      .every(k => cleanup[k] === 0);
   const realDuration =
     long.elapsedMs >= plan.longRun.durationMs &&
     long.wallElapsedMs >= plan.longRun.durationMs;
@@ -153,12 +146,12 @@ export function evaluateFollowup(data, policy, processSamples = []) {
   const activeSamples = (long.samples ?? []).filter((s) =>
     Number.isFinite(s.elapsedMs),
   );
-  const sustainedEffect = hostEffect && long.samples?.[0]?.playbackOpens > 0 &&
-    activeSamples.length >= Math.floor(plan.longRun.durationMs / plan.longRun.sampleEveryMs) &&
-    activeSamples.every(s => s.playing && s.effectCanvas && s.playbackLayers === 1 &&
-      s.detachedPlayingVideos === 0 &&
-      s.playbackOpens === long.samples[0].playbackOpens && s.nativeInstances === 1 &&
-      s.videosWithSource === 0 && s.documentHidden === false);
+  const initial = long.samples?.[0];
+  const sustainedEffect = hostEffect && !!initial &&
+    activeSamples.length === Math.ceil(plan.longRun.durationMs / plan.longRun.sampleEveryMs) &&
+    long.samples.length === activeSamples.length + 1 &&
+    activeSamples.every((s, i) => s.elapsedMs >= Math.min(plan.longRun.durationMs, (i + 1) * plan.longRun.sampleEveryMs)) &&
+    long.samples.every(s => s.playing === true && s.documentHidden === false && effectPlaying(s, initial));
   const activeVideoVerified =
     activeSamples.length >=
       Math.floor(plan.longRun.durationMs / plan.longRun.sampleEveryMs) &&

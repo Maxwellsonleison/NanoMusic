@@ -72,6 +72,7 @@ await cp(
 );
 await mkdir(path.join(output, "source"));
 for (const file of [
+  "src/dev/hostLayerProbe.ts", "scripts/extensions/host-layer-evidence.mjs",
   "src/dev/NativeCoexistenceBootstrap.ts",
   "src/dev/nativeIdentitySnapshot.ts",
   "src/dev/nativeCoexistenceProbe.ts",

@@ -1,4 +1,5 @@
 // Native-leaks attribution control: same startup checks, no sustained theme workload.
+import { coreReleased } from "./hostLayerProbe";
 import type { runFollowup } from "./themeAcceptanceFollowup";
 import plan from "../../scripts/extensions/acceptance-production-baseline.v1.json";
 export async function runProductionBaseline(
@@ -29,16 +30,7 @@ export async function runProductionBaseline(
         s.performanceMeasureCount !== 0
       )
         throw Error("Baseline playback/runtime interrupted");
-      for (const key of [
-        "nativeInstances",
-        "playbackLayers",
-        "videosWithSource",
-        "detachedPlayingVideos",
-        "timers",
-        "raf",
-        "subscriptions",
-      ])
-        if (s[key] !== 0) throw Error("Baseline resource drift: " + key);
+      if (!coreReleased(s)) throw Error("Baseline resource drift");
       result.productionRecovery.samples.push(s);
       await phase(`production-recovery-${target / 1000}s`);
       await save();

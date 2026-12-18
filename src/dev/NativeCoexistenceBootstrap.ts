@@ -1,3 +1,4 @@
+import { captureRelease, hostLayers, matchesLayers } from "./hostLayerProbe";
 import { SCENE_RUNTIME_DIAGNOSTIC_HOOKS } from "../lib/scene/sceneDiagnosticHooks";
 // Explicit packaged QA entry: complete, unchanged main/App in production mode,
 // real Tauri IPC, asset protocol, web sessions, video streams and Scene runtime.
@@ -200,8 +201,8 @@ const takeBaseline = async (name: string) => {
     receipts: probe.receiptStatistics(),
   };
   assert(
-    manager.snapshot.runtime?.instances === 0,
-    "Native instances at baseline",
+    matchesLayers(baseline.resources, false, false),
+    "Unexpected host layers at baseline",
   );
   return baseline;
 };
@@ -302,13 +303,15 @@ const invariant = async (base: Baseline, label: string) => {
   return { checks: value, main, background };
 };
 const release = async (base: Baseline, label: string) => {
+  const checkRelease = captureRelease();
   await select([]);
   await settle();
+  checkRelease();
   await manager.mutate("snapshot");
   const resources = probe.resources(),
     scheduler = visualSchedulerDiagnostics();
   const value = {
-    nativeInstances: manager.snapshot.runtime?.instances === 0,
+    hostLayersReleased: matchesLayers(resources, false, false),
     legacyPorts:
       resources.activeLegacyPorts === base.resources.activeLegacyPorts,
     staging: manager.snapshot.runtime?.staging === 0,
@@ -604,11 +607,9 @@ async function runNativeSoak(external: ExternalVisualResource[]) {
   };
   const checkpoint = async (label: string) => {
     const observed = await invariant(base, label);
-    assert(
-      !!document.querySelector("[data-plugin-effect]") ===
-        roles.includes("effect"),
-      "Soak effect role mismatch",
-    );
+    const resources = compact();
+    assert(matchesLayers(resources, roles.includes("effect"), background === "wave" && roles.includes("lyrics")),
+      "Soak host layer mismatch");
     assert(
       !!document.querySelector("[data-theme-control]") ===
         roles.includes("skin"),
@@ -626,7 +627,7 @@ async function runNativeSoak(external: ExternalVisualResource[]) {
       roles,
       checks: observed.checks,
       media: observed.main,
-      resources: compact(),
+      resources,
       scheduler: visualSchedulerDiagnostics(),
       frames: probe.frameStatistics(),
       receipts: probe.receiptStatistics(),
@@ -1015,12 +1016,11 @@ async function run() {
   for (let round = 0; round < 4; round++) {
     await stage("resource-running-round-" + (round + 1));
     for (let i = 0; i < 25; i++) {
-      await select(
-        i === 24
-          ? []
-          : [["skin", "effect", "lyrics"], ["effect"], ["lyrics"], []][i % 4],
-      );
+      const roles = i === 24 ? [] : [["skin", "effect", "lyrics"], ["effect"], ["lyrics"], []][i % 4];
+      await select(roles);
       await settle();
+      const layers = hostLayers();
+      assert(matchesLayers(layers, roles.includes("effect"), roles.includes("lyrics")), "Switch host layer mismatch");
       const observed = await invariant(
         base,
         `resource round ${round + 1} switch ${i + 1}`,
@@ -1031,6 +1031,7 @@ async function run() {
         at: Date.now(),
         checks: observed.checks,
         mainTime: observed.main.time,
+        layers,
       });
     }
     const value = await release(base, "round " + (round + 1));

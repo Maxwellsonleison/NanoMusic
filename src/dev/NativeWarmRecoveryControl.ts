@@ -1,3 +1,4 @@
+import { captureRelease, hostLayers, matchesLayers } from "./hostLayerProbe";
 // Explicit two-arm QA only. Product renderer/backend unchanged; weak/scalar diagnostics.
 import { invoke } from "@tauri-apps/api/core";
 import { getIdentifier } from "@tauri-apps/api/app";
@@ -76,14 +77,15 @@ function snapshot(record = true) {
   assert(media.id === baseline.id && media.source === baseline.source && media.volume === baseline.volume && media.time >= baseline.time, "Audio identity/source/volume/progress changed");
   assert(JSON.stringify(mediaEvents) === baseline.events, "Audio lifecycle changed");
   assert(manager.snapshot.state.packages.length === (config.arm === "B" ? 1 : 0), "Package count changed");
-  assert(manager.snapshot.runtime?.instances === (slotsActive ? 2 : 0) && manager.snapshot.runtime.staging === 0, "Native instance/staging lifetime");
+  assert(manager.snapshot.runtime.staging === 0, "Staged import still present");
   assert(JSON.stringify(manager.selection) === baseline.selection, "Slot refs/config changed unexpectedly");
   for (const kind of ["skin", "effect", "lyrics"] as const) {
     const ref = manager.selection[kind];
     assert(config.arm === "B" ? ref?.packageId === packageId && ref.kind === kind && ref.id === ({ skin: "controls", effect: "glow", lyrics: "fade" }[kind]) && manager.selection.enabled[kind] === slotsActive : !ref, "Slot identity/enabled changed");
   }
-  assert(!!document.querySelector("[data-plugin-effect]") === slotsActive, "Effect ownership");
-  assert(document.querySelectorAll("[data-plugin-lyrics]").length === (slotsActive ? 1 : 0), "Lyrics ownership");
+  const layers = hostLayers();
+  assert(matchesLayers(layers, slotsActive, slotsActive), "Playback layer ownership");
+  if (slotsActive) assert(layers.effectCanvasId === baseline.effectCanvasId, "Effect canvas restarted");
   assert(!!document.querySelector('[data-theme-control="pause"]') === slotsActive, "Skin ownership");
   if (slotsActive) assert(!document.querySelector(".lyric-gather"), "Duplicate lyrics");
   assert(controls() === baseline.controls, "Host control identity/hit area/semantics changed");
@@ -103,7 +105,7 @@ function snapshot(record = true) {
   assert(hooks.length === (visualMode.startsWith("external:") ? 11 : 0), "Scene hook lifetime");
   if (phase.includes("recovery")) assert(visualSchedulerDiagnostics().subscribers === baseline.subscribers, "Wave scheduler did not return to baseline");
   const weak = weakSummary() as Array<Record<string, string | number | boolean | null>>;
-  const sample = { slotsActive, selection: structuredClone(manager.selection), repository: structuredClone(manager.snapshot.runtime), at: Date.now(), phase, phaseAt, visualMode, media: { ...media, source: "same-owned-audio" }, events: { ...mediaEvents }, weak, hooks, native: structuredClone(nativeCommandObservations), subscribers: visualSchedulerDiagnostics().subscribers, pluginPackages: manager.snapshot.state.packages.length, pluginInstances: manager.snapshot.runtime?.instances ?? -1, measureEntries, ...(config.plan.fixedWaveDiagnostic ? { viewport, renderPolicy } : {}) };
+  const sample = { slotsActive, selection: structuredClone(manager.selection), repository: structuredClone(manager.snapshot.runtime), at: Date.now(), phase, phaseAt, visualMode, media: { ...media, source: "same-owned-audio" }, events: { ...mediaEvents }, weak, hooks, native: structuredClone(nativeCommandObservations), subscribers: visualSchedulerDiagnostics().subscribers, pluginPackages: manager.snapshot.state.packages.length, layers, measureEntries, ...(config.plan.fixedWaveDiagnostic ? { viewport, renderPolicy } : {}) };
   if (record) report.samples.push(sample); return sample;
 }
 async function observeFor(name: string, ms: number) {
@@ -133,14 +135,15 @@ async function checkpoint(name: string) {
 async function toggle(enabled: boolean) {
   await stage("transition-" + (enabled ? "on" : "off"));
   const started = performance.now();
+  const checkRelease = !enabled ? captureRelease() : undefined;
   if (config.arm === "B") await manager.playback.select(selected(enabled));
   slotsActive = config.arm === "B" && enabled;
   baseline.selection = JSON.stringify(manager.selection);
-  await wait(() => manager.snapshot.runtime?.instances === (slotsActive ? 2 : 0) &&
-    !!document.querySelector("[data-plugin-effect]") === slotsActive &&
-    document.querySelectorAll("[data-plugin-lyrics]").length === (slotsActive ? 1 : 0), "slot transition");
+  await wait(() => matchesLayers(hostLayers(), slotsActive, slotsActive), "slot transition");
+  baseline.effectCanvasId = hostLayers().effectCanvasId;
   // Equal minimum transition allowance in A/B; actual completion is recorded.
   while (performance.now() < started + 1000) await delay(Math.ceil(started + 1000 - performance.now()));
+  checkRelease?.();
   report.phases.at(-1).endedAt = Date.now();
 }
 function resetAudio() {
@@ -160,7 +163,7 @@ async function run() {
     await manager.playback.configure(packageId, inspected.package.digest, ["lyrics.current", "media.current"], {});
     await manager.playback.activate(packageId, inspected.package.digest);
     await manager.playback.select(selected(false));
-    await wait(() => manager.snapshot.runtime?.instances === 0, "pre-timing package disabled");
+    await wait(() => matchesLayers(hostLayers(), false, false), "pre-timing layers disabled");
     report.seed = { digest: inspected.package.digest, grants: ["lyrics.current", "media.current"], beforeTiming: true, selection: structuredClone(manager.selection) };
   }
   [...document.querySelectorAll("button")].find((n) => n.textContent?.includes("Coex Audio"))!.click();

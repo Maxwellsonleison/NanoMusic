@@ -1,3 +1,4 @@
+import { layers } from "./hostLayerEvidence.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -157,4 +158,23 @@ test("the acceptance policy still equals all three historical pre-run freezes", 
         ),
       ),
     );
+});
+
+test("host switch rounds require every release and reject residual buffers or missing metrics", () => {
+  const data = nativeEvidence();
+  data.resources.forEach((s: any) => {
+    delete s.nativeInstances;
+    Object.assign(s, layers(), { objectUrls: 1, canvases: 0, iframes: 0 });
+    if (s.label.startsWith("round-")) s.released = { effect: 12, lyrics: 13 };
+  });
+  assert.equal(evaluateAcceptance(data, policy).managedResources, "passed");
+  for (const change of [
+    { released: { effect: 11, lyrics: 13 } }, { released: undefined }, { effectCanvasId: 1 },
+    { currentLyrics: 1 }, { objectUrls: 2 }, { effectCanvases: undefined }, { canvases: 1 },
+    { label: "round-0" }, { subscriptions: 1 }, { iframes: 1 },
+  ]) {
+    const copy = structuredClone(data);
+    Object.assign(copy.resources[2], change);
+    assert.equal(evaluateAcceptance(copy, policy).managedResources, "failed");
+  }
 });

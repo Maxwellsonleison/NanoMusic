@@ -1,3 +1,4 @@
+import { layers } from "./hostLayerEvidence.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -20,13 +21,16 @@ const truth = Object.fromEntries(
     true,
   ]),
 );
-function fixture() {
+function fixture(activePlan = plan) {
+  const background = (i: number) => activePlan.rotations.filter((r: any) => r.atMs <= i * 60000).at(-1)?.background ?? "wave";
+  const roles = (i: number) => activePlan.roles[Math.floor(Math.min(i, 29) / 2) % 4];
   return {
     startedAt: 1000000,
     elapsedMs: 1800000,
     wallElapsedMs: 1800000,
     errors: [],
     samples: Array.from({ length: 31 }, (_, i) => ({
+      background: background(i),
       elapsedMs: i * 60000,
       at: 1000000 + i * 60000,
       media: {
@@ -41,6 +45,7 @@ function fixture() {
       checks: { ...truth },
       measureEntries: 0,
       resources: {
+        ...layers(roles(i).includes("effect"), background(i) === "wave" && roles(i).includes("lyrics")),
         pending: 0,
         detachedPlayingVideos: 0,
         nonzeroRetiredEffectCanvases: 0,
@@ -55,7 +60,7 @@ function fixture() {
     recovery: Array.from({ length: 4 }, () => ({
       checks: { ...truth },
       measureEntries: 0,
-      resources: Object.fromEntries(
+      resources: { ...layers(), ...Object.fromEntries(
         [
           "playbackLayers",
           "pending",
@@ -64,7 +69,7 @@ function fixture() {
           "detachedPlayingVideos",
           "nonzeroRetiredEffectCanvases",
         ].map((k) => [k, 0]),
-      ),
+      ) },
     })),
   };
 }
@@ -99,6 +104,11 @@ test("soak resource and production failures cannot be hidden by RSS drops", () =
   for (const mutate of [
     (x: any) => x.samples[2].measureEntries++,
     (x: any) => x.samples[2].resources.pending++,
+    (x: any) => x.samples[0].resources.effectCanvases++,
+    (x: any) => x.samples[1].resources.effectCanvasId++,
+    (x: any) => x.samples[0].resources.currentLyrics--,
+    (x: any) => x.samples[2].resources.effectCanvasId = null,
+    (x: any) => x.recovery[0].resources.effectCanvases++,
     (x: any) => (x.samples[2].checks.sameMedia = false),
     (x: any) => (x.afterRelease.checks.playbackLayers = false),
     (x: any) => x.recovery.pop(),
@@ -122,7 +132,7 @@ test("soak resource and production failures cannot be hidden by RSS drops", () =
 test("web recovery retains only its original main-background port", () => {
   const webPlan = structuredClone(plan);
   webPlan.rotations.at(-1).background = "external-web";
-  const data: any = fixture();
+  const data: any = fixture(webPlan);
   data.rotations.at(-1).background = "external-web";
   data.samples.at(-1).background = "external-web";
   data.samples.at(-1).resources.activeLegacyPorts = 1;

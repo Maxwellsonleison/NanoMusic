@@ -1,7 +1,5 @@
 // Explicit DEV-only acceptance extension. No product timers, visuals or grants change.
-import { invoke } from "@tauri-apps/api/core";
-import { themeManager as manager } from "../extensions/manager/themeManager";
-import type { ThemeRef } from "../extensions/manager/selection";
+import { coreReleased, effectPlaying } from "./hostLayerProbe";
 import type { AcceptanceProbe } from "./themeAcceptanceProbe";
 import followupPlan from "../../scripts/extensions/acceptance-followup.v1.json";
 import soakPlan from "../../scripts/extensions/acceptance-soak.v1.json";
@@ -18,11 +16,10 @@ export async function runFollowup(options: {
   audio: HTMLAudioElement;
   configure: (value: { mode: Mode; theme: "earth" }) => void;
   core: () => Promise<void>;
-  select: (ref: ThemeRef) => Promise<void>;
+  showEffect: () => Promise<void>;
   snapshot: (label: string) => Promise<any>;
   phase: (name: string) => Promise<void>;
   artifact: (name: string, value: unknown) => Promise<void>;
-  effect: ThemeRef;
 }) {
   if (import.meta.env.VITE_THEME_P4_FOLLOWUP === "production-baseline") {
     const { runProductionBaseline } = await import("./themeProductionBaseline");
@@ -37,11 +34,10 @@ export async function runFollowup(options: {
     audio,
     configure,
     core,
-    select,
+    showEffect,
     snapshot,
     phase,
     artifact,
-    effect,
   } = options;
   const result: any = {
     plan,
@@ -141,21 +137,21 @@ export async function runFollowup(options: {
     await core();
     const started = performance.now(), wall = Date.now();
     const originalSource = audio.src;
-    await select(effect);
+    await showEffect();
     result.longRun.startedAt = wall;
     const first = await snapshot("long-start");
-    result.longRun.samples.push(first);
+    ensure(effectPlaying(first, first) && !audio.paused && !first.documentHidden, "effect missing at start");
+    result.longRun.samples.push({ ...first, playing: true, position: audio.currentTime });
     for (let target = plan.longRun.sampleEveryMs; ; target += plan.longRun.sampleEveryMs) {
       await phase(`long-run-${Math.floor((performance.now() - started) / 1000)}s`);
       const due = Math.min(target, plan.longRun.durationMs);
-      await probe.delay(Math.max(0, due - (performance.now() - started)));
+      while (performance.now() - started < due)
+        await probe.delay(Math.ceil(due - (performance.now() - started)));
       const elapsedMs = performance.now() - started;
       const s = await snapshot(`long-${Math.round(elapsedMs / 1000)}s`);
       if (import.meta.env.VITE_THEME_P4_PRODUCTION === "1")
         ensure(s.performanceMeasureCount === 0, "Unexpected production User Timing records");
-      ensure(s.playbackOpens === first.playbackOpens && s.nativeInstances === 1 &&
-        s.playbackLayers === 1 && s.effectCanvas && s.videosWithSource === 0 &&
-        s.detachedPlayingVideos === 0, "unexpected playback restart or resource accumulation");
+      ensure(effectPlaying(s, first) && !s.documentHidden, "host effect restarted or leaked resources");
       ensure(audio.src === originalSource && !audio.paused && !audio.ended, "long-run playback interrupted");
       ensure(probe.errors.length === 0, "long-run page error");
       result.longRun.samples.push({ ...s, elapsedMs, playing: !audio.paused, position: audio.currentTime });
@@ -166,16 +162,7 @@ export async function runFollowup(options: {
     result.longRun.wallElapsedMs = Date.now() - wall;
     await core();
     result.longRun.afterCore = await snapshot("long-after-core");
-    for (const key of [
-      "nativeInstances",
-      "playbackLayers",
-      "videosWithSource",
-      "detachedPlayingVideos",
-      "timers",
-      "raf",
-      "subscriptions",
-    ])
-      ensure(result.longRun.afterCore[key] === 0, `long cleanup ${key}`);
+    ensure(coreReleased(result.longRun.afterCore), "long-run resource cleanup");
     if (import.meta.env.VITE_THEME_P4_PRODUCTION === "1") {
       result.productionRecovery = {
         plan: productionPlan,
@@ -191,14 +178,7 @@ export async function runFollowup(options: {
         );
         const s = await snapshot(`production-core-${target / 1000}s`);
         ensure(
-          s.performanceMeasureCount === 0 &&
-            s.nativeInstances === 0 &&
-            s.playbackLayers === 0 &&
-            !s.effectCanvas &&
-            s.videosWithSource === 0 &&
-            s.timers === 0 &&
-            s.raf === 0 &&
-            s.subscriptions === 0,
+          s.performanceMeasureCount === 0 && coreReleased(s),
           "Production recovery resource drift",
         );
         ensure(
@@ -216,11 +196,6 @@ export async function runFollowup(options: {
       documentHidden: document.hidden,
       visibility: document.visibilityState,
       probe: probe.snapshot(),
-      packages: manager.snapshot.state.packages.map((p) => ({
-        id: p.id,
-        failures: p.failures,
-        quarantined: p.quarantined,
-      })),
     };
     result.failure = String(error);
     result.complete = false;

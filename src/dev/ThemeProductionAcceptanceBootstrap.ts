@@ -23,7 +23,7 @@ async function start() {
             reactVersion: version,
             initialMeasureCount: performance.getEntriesByType("measure").length,
             transport:
-              "production frontend fixture via loopback with debug theme-tools host",
+              "production frontend fixture via loopback with ordinary debug host",
           },
           null,
           2,

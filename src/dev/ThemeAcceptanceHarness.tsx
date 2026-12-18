@@ -1,26 +1,26 @@
-// Actual native Tauri commands, production hosts and public format. No test API is
-// exported by App.tsx; this entry exists only in an explicitly launched dev page.
-import { useEffect, useRef, useState } from "react";
+// Isolated host playback acceptance. The desktop supplies window and artifact APIs.
+import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LogicalSize } from "@tauri-apps/api/dpi";
-import { themeManager as manager } from "../extensions/manager/themeManager";
-import { InstalledEffect, useInstalledLyrics } from "./playback/InstalledThemeHost";
+import { PlayerEffectLayer } from "../extensions/host/PlayerEffectLayer";
+import { PlayerLyricsLayer } from "../extensions/host/PlayerLyricsLayer";
+import type { PlayerEffect } from "../lib/playerEffects";
+import { lyricWindow, type PlayerLyrics } from "../lib/playerLyrics";
+import { captureRelease, hostLayers, matchesLayers } from "./hostLayerProbe";
 import VisualThemeHost from "../extensions/host/VisualThemeHost";
 import LegacyVisualBaseline from "./LegacyVisualBaseline";
 import { createVisualRegistry } from "../extensions/registry/visualRegistry";
 import { resolveVisualSelection } from "../extensions/registry/visualSelection";
 import { BUILT_IN_THEMES } from "../extensions/registry/builtInThemes";
-import { emptyPluginSelection } from "../extensions/manager/selection";
 import {
   resolveMacVisualPolicy,
   setMacVisualPolicy,
   visualSchedulerDiagnostics,
 } from "../lib/macVisualPolicy";
 import type { AnalysisFrame, ThemeId } from "../types";
-import type { ThemeRef } from "../extensions/manager/selection";
 import { runFollowup } from "./themeAcceptanceFollowup";
 import type { AcceptanceProbe } from "./themeAcceptanceProbe";
 import policy from "../../scripts/extensions/acceptance-policy.v1.json";
@@ -29,17 +29,23 @@ import "../styles.css";
 const ensure = (condition: unknown, message: string) => {
   if (!condition) throw Error(message);
 };
+const effect: PlayerEffect = {
+  glows: [{ id: "halo", color: "#A78BFA", opacity: 0.6, rect: [0.2, 0.1, 0.5, 0.5] }],
+  particles: [{ id: "dust", color: "#FFFFFF", opacity: 0.5, rect: [0, 0, 1, 1], count: 24, speed: 0.4 }],
+};
+const lyric: PlayerLyrics = {
+  bottom: true, font: "system", size: 36, weight: 600, lineHeight: 1.4,
+  color: "#FFFFFF", contextColor: "#D5C8ED", contextLines: 1, transition: "fade",
+};
 type Config = {
-  mode: "core" | "legacy" | "host" | "package";
+  mode: "core" | "legacy" | "host" | "effect" | "lyrics";
   theme: ThemeId;
-  reference?: ThemeRef;
   reduced: boolean;
   lyricsCount: number;
   playing: boolean;
   language: string;
 };
-let configure: (value: Partial<Config>) => void,
-  ready = false;
+let configure: (value: Partial<Config>) => void;
 const frameData: AnalysisFrame = {
   source: "nanomusic-current-media",
   sourceActive: true,
@@ -85,11 +91,7 @@ function View() {
     macReducedMotion: config.reduced,
     viewportVersion: 0,
   });
-  const showLyrics = config.mode === "package" && config.reference?.kind === "lyrics";
-  const lyrics = useInstalledLyrics(showLyrics, frame.lyrics, frame.lyricIndex, config.reduced);
-  useEffect(() => {
-    if (showLyrics) ready = !!lyrics;
-  }, [showLyrics, lyrics]);
+  const lines = config.mode === "lyrics" && lyricWindow(frame.lyrics, frame.lyricIndex, lyric.contextLines);
   return (
     <main className="player-shell" lang={config.language}>
       <div
@@ -105,9 +107,12 @@ function View() {
         />
       ) : config.mode === "host" ? (
         <VisualThemeHost selection={selection} frame={frame} />
-      ) : config.mode === "package" && config.reference?.kind === "effect" ? (
-        <InstalledEffect reducedMotion={config.reduced} onReady={value => { ready = value; }} />
-      ) : lyrics}
+      ) : config.mode === "effect" ? (
+        <PlayerEffectLayer definition={effect} reducedMotion={config.reduced}
+          onReady={() => {}} onFailure={() => configure({ mode: "core" })} />
+      ) : lines ? (
+        <PlayerLyricsLayer definition={lyric} lines={lines} reducedMotion={config.reduced} />
+      ) : null}
       <div
         style={{
           position: "absolute",
@@ -176,13 +181,6 @@ export async function run(probe: AcceptanceProbe) {
   const check = (name: string, detail: unknown = true) => {
     (results.checks as unknown[]).push({ name, passed: true, detail });
   };
-  let playbackOpens = 0;
-  const openPlayback = manager.playback.openPlayback.bind(manager.playback);
-  manager.playback.openPlayback = async (...args) => {
-    const result = await openPlayback(...args);
-    playbackOpens++;
-    return result;
-  };
   let audioUrl: string | undefined,
     context: AudioContext | undefined,
     analysisTimer: number | undefined;
@@ -195,31 +193,23 @@ export async function run(probe: AcceptanceProbe) {
       await probe.delay(30);
     }
   };
-  const settle = async () => {
-    await manager.run(async () => undefined);
-    await probe.delay(policy.resources.settleMs);
-    await manager.run(async () => undefined);
-  };
+  const settle = () => probe.delay(policy.resources.settleMs);
   const core = async () => {
-    configure({ mode: "core", reference: undefined });
+    const verifyRelease = captureRelease();
+    configure({ mode: "core", reduced: false });
     await settle();
+    verifyRelease();
+    ensure(visualSchedulerDiagnostics().subscribers === 0, "Host scheduler still active");
   };
   const snapshot = async (label: string) => {
     await settle();
-    const native = await invoke<any>("theme_repository", {
-      request: { op: "snapshot" },
-    });
     return {
       label,
       at: Date.now(),
       performanceMeasureCount: performance.getEntriesByType("measure").length,
       ...probe.snapshot(),
       subscriptions: visualSchedulerDiagnostics().subscribers,
-      nativeInstances: native.runtime.instances,
-      playbackOpens,
-      effectCanvas: Array.from(document.querySelectorAll<HTMLCanvasElement>("[data-plugin-effect] canvas"))
-        .some(canvas => canvas.width > 0 && canvas.height > 0),
-      playbackLayers: document.querySelectorAll("[data-plugin-lyrics],[data-plugin-effect]").length,
+      ...hostLayers(),
     };
   };
   try {
@@ -234,25 +224,12 @@ export async function run(probe: AcceptanceProbe) {
     );
     createRoot(document.getElementById("root")!).render(<View />);
     await wait(() => configure, "React root");
-    await manager.initialize();
-    ensure(!manager.error, manager.error);
-    await manager.mutate("safe", { enabled: false });
-    for (const p of [...manager.snapshot.state.packages])
-      await manager.mutate("remove", { id: p.id });
-    const stage = await manager.inspect(
-      `${import.meta.env.VITE_THEME_P4_PACKAGE_ROOT}/coexistence-minimal`,
-    );
-    const pkg = stage.package;
-    await manager.install(stage.ticket);
-    await manager.playback.configure(pkg.manifest.id, pkg.digest, ["lyrics.current", "media.current"], pkg.defaults);
-    await manager.playback.activate(pkg.manifest.id, pkg.digest);
-    ensure(manager.snapshot.runtime.instances === 0, "activation allocated an instance");
-    check("installed and activated the format 2 fixture without a session");
     audio = document.createElement("audio");
     audioUrl = URL.createObjectURL(tone());
     audio.src = audioUrl;
     audio.volume = 0.02;
     document.body.appendChild(audio);
+    audio.loop = true;
     await audio.play();
     context = new AudioContext();
     await context.resume();
@@ -291,18 +268,15 @@ export async function run(probe: AcceptanceProbe) {
     }
     await core();
     check(
-      "all eight builtin host contributions mount without changing audio source",
+      "all registered builtin host contributions mount without changing audio source",
     );
-    const effect = { packageId: pkg.manifest.id, kind: "effect", id: "glow" } as const;
-    const lyric = { packageId: pkg.manifest.id, kind: "lyrics", id: "fade" } as const;
-    async function select(reference: ThemeRef, reduced = false) {
-      await core();
-      await manager.playback.select({ ...emptyPluginSelection(), [reference.kind]: reference });
-      ready = false;
-      configure({ mode: "package", reference, reduced });
-      await wait(() => ready, "installed contribution prepared");
+    async function select(mode: "effect" | "lyrics", reduced = false) {
+      configure({ mode, reduced });
+      await wait(() => matchesLayers(hostLayers(), mode === "effect", mode === "lyrics") &&
+        visualSchedulerDiagnostics().subscribers === Number(mode === "effect" && !reduced),
+        "host layer ready: " + mode);
     }
-    await select(effect);
+    await select("effect");
     const canvas = () => document.querySelector<HTMLCanvasElement>("[data-plugin-effect] canvas");
     await wait(() => (canvas()?.width ?? 0) > 0, "effect canvas ready");
     ensure(!document.querySelector("video"), "effects must never own video");
@@ -318,10 +292,12 @@ export async function run(probe: AcceptanceProbe) {
     await audio.play();
     configure({ playing: true });
     check("pause, seek and resume do not reload source or queue");
-    await select(effect, true);
+    await core();
+    await select("effect", true);
     await settle();
     ensure(canvas() && visualSchedulerDiagnostics().subscribers === 0, "static effect must stop scheduling");
-    await select(effect);
+    await core();
+    await select("effect");
     check("reduced motion keeps a static host canvas");
     const window = getCurrentWindow();
     await window.setSize(new LogicalSize(960, 640));
@@ -379,25 +355,19 @@ export async function run(probe: AcceptanceProbe) {
     });
     await wait(() => canvas()?.isConnected, "resume after hide");
     check("native hide/show with host policy suspension preserves the effect");
-    const previousFailures = manager.snapshot.state.packages.find(
-      (p) => p.id === effect.packageId,
-    )!.failures;
+    const verifyFault = captureRelease();
     canvas()!.dispatchEvent(new Event("contextlost"));
-    await wait(
-      () =>
-        manager.snapshot.state.packages.find((p) => p.id === effect.packageId)!
-          .failures > previousFailures,
-      "runtime failure recorded",
-    );
+    await wait(() => !canvas(), "host effect fallback");
+    verifyFault();
     await core();
     ensure(
       audio.src === originalSource && !audio.paused,
       "failure cannot change playback",
     );
     check(
-      "canvas context loss → recorded failure and host fallback, playback source preserved",
+      "canvas context loss → host fallback, playback source preserved",
     );
-    await select(lyric);
+    await select("lyrics");
     configure({ lyricsCount: 4097 });
     await probe.delay(100);
     ensure(
@@ -417,11 +387,10 @@ export async function run(probe: AcceptanceProbe) {
         audio,
         configure,
         core,
-        select,
+        showEffect: () => select("effect"),
         snapshot,
         phase,
         artifact,
-        effect,
       });
       check(
         import.meta.env.VITE_THEME_P4_FOLLOWUP === "production-baseline"
@@ -437,24 +406,28 @@ export async function run(probe: AcceptanceProbe) {
       results.complete = true;
       return;
     }
-    // Release probes: cold/core, warm/core, then four rounds of 25 actual native instances.
+    // Count a switch only after a positive mount and verified cleanup.
     const cold = await snapshot("cold-core");
     (results.resources as unknown[]).push(cold);
     for (let i = 0; i < 6; i++) {
-      await select(i % 2 ? effect : lyric);
+      await select(i % 2 ? "effect" : "lyrics");
       await core();
     }
     const warm = await snapshot("warm-core");
     (results.resources as unknown[]).push(warm);
     for (let round = 0; round < policy.resources.rounds; round++) {
       await phase(`resources-${round}`);
+      const released = { effect: 0, lyrics: 0 };
       for (let i = 0; i < policy.resources.switchesPerRound; i++) {
-        await select(i % 2 ? effect : lyric);
+        const mode = i % 2 ? "effect" : "lyrics";
+        await select(mode);
         await core();
+        released[mode]++;
+        ensure(!audio.paused && audio.src === originalSource, "Playback interrupted during switch");
       }
-      const s = await snapshot(`round-${round}`);
+      const s = { ...await snapshot(`round-${round}`), released };
       for (const field of [
-        "nativeInstances",
+        "effectCanvases",
         "playbackLayers",
         "videosWithSource",
         "detachedPlayingVideos",
@@ -473,7 +446,7 @@ export async function run(probe: AcceptanceProbe) {
       (results.resources as unknown[]).push(s);
     }
     check(
-      "100 native playback switches return layers, URLs, timers and subscriptions to baseline",
+      "Host switches release canvases, lyrics, URLs, timers and subscriptions",
     );
     ensure(
       innerWidth === policy.viewport.width &&
@@ -554,9 +527,6 @@ export async function run(probe: AcceptanceProbe) {
     probe.stop();
     try {
       await core();
-      manager.playback.openPlayback = openPlayback;
-      for (const p of [...manager.snapshot.state.packages])
-        await manager.mutate("remove", { id: p.id });
     } catch (error) {
       results.cleanupFailure = String(error);
     }

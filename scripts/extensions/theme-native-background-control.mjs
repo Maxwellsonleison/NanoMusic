@@ -69,6 +69,7 @@ await cp(
 );
 await mkdir(path.join(output, "source"));
 for (const file of [
+  "src/dev/hostLayerProbe.ts", "scripts/extensions/host-layer-evidence.mjs",
  "src/dev/NativeBackgroundControl.ts", "src/dev/nativeControlWitness.ts", "src/dev/nativeObservedCore.ts",
  "scripts/extensions/theme-native-background-control.mjs", "scripts/extensions/native-background-control-evaluate.mjs",
  planFile, "scripts/extensions/background-control-native.html",

@@ -90,12 +90,7 @@ if (process.platform !== "darwin") {
     );
     process.exit(2);
   }
-  const temp = await mkdtemp(path.join(os.tmpdir(), "nanomusic-p4-native-")),
-    packages = path.join(temp, "中文 测试主题 与 空格");
-  await mkdir(packages);
-  await cp(path.resolve("examples/themes/coexistence-minimal"),
-    path.join(packages, "coexistence-minimal"), { recursive: true });
-  process.env.VITE_THEME_P4_PACKAGE_ROOT = packages;
+  const temp = await mkdtemp(path.join(os.tmpdir(), "nanomusic-p4-native-"));
   const policy = JSON.parse(
     await readFile("scripts/extensions/acceptance-policy.v1.json", "utf8"),
   );
@@ -151,7 +146,6 @@ if (process.platform !== "darwin") {
         await import("./theme-production-build.mjs")
       ).productionFixture(temp, output)
     : await createServer({
-      mode: "playback-fixtures",
         server: { host: "127.0.0.1", port: 1472, strictPort: true, hmr: false },
       });
   if (!production) await server.listen();
@@ -196,7 +190,6 @@ if (process.platform !== "darwin") {
     [
       "node_modules/.bin/tauri",
       "dev",
-      "--features", "theme-tools",
       "--no-watch",
       "--no-dev-server",
       "--config",

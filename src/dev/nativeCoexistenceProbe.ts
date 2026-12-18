@@ -1,3 +1,4 @@
+import { hostLayers } from "./hostLayerProbe";
 // Test-only full-App production probe. No clocks, playback, API responses or
 // application state are mocked. Never imported by the ordinary product entry.
 import { nativeCommandObservations, playbackRequests } from "./nativeObservedCore";
@@ -369,7 +370,7 @@ export function installNativeCoexistenceProbe() {
         ...(frameOwnerDiagnostics ? { frameOwners: [...pendingFrameOwners.values()].map(owner => ({ ...owner })) } : {}),
         objectUrls: urls.size,
         pending: playbackRequests.pending,
-        playbackLayers: document.querySelectorAll("[data-plugin-effect],[data-plugin-lyrics]").length,
+        ...hostLayers(),
         activeLegacyPorts: [...ports.values()].filter(
           (p) => !p.closed && p.weak.deref(),
         ).length,

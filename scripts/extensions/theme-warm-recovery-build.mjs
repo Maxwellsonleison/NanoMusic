@@ -25,7 +25,7 @@ await cp(planPath,path.join(output,'plan-before-run.json'));
 const sourceCommit=(await exec('git',['rev-parse','HEAD'])).stdout.trim();
 assert.equal((await exec('git',['status','--porcelain'])).stdout.trim(),'','Freeze QA before building');
 await mkdir(path.join(output,'sources'));
-const sourceFiles=['src/dev/NativeWarmRecoveryControl.ts','src/dev/nativeWarmObservedCore.ts','src/dev/nativeControlWitness.ts',planPath,'scripts/extensions/warm-recovery-native.html','scripts/extensions/theme-warm-recovery-build.mjs','scripts/extensions/theme-warm-recovery-run.py','scripts/extensions/theme-process-births.py',...(posthoc?['scripts/extensions/theme-posthoc-native.py']:[])];
+const sourceFiles=['src/dev/hostLayerProbe.ts','scripts/extensions/host-layer-evidence.mjs','src/dev/NativeWarmRecoveryControl.ts','src/dev/nativeWarmObservedCore.ts','src/dev/nativeControlWitness.ts',planPath,'scripts/extensions/warm-recovery-native.html','scripts/extensions/theme-warm-recovery-build.mjs','scripts/extensions/theme-warm-recovery-run.py','scripts/extensions/theme-process-births.py',...(posthoc?['scripts/extensions/theme-posthoc-native.py']:[])];
 const sources=[];
 for(const p of sourceFiles){const b=await readFile(p);await writeFile(path.join(output,'sources',path.basename(p)+'.txt'),b);sources.push({path:p,sha256:sha(b)});}
 const dependencies=[];

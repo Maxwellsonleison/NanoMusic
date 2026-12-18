@@ -1,3 +1,4 @@
+import { hostLayers, matchesLayers } from "./hostLayerProbe";
 // Complete unchanged App; fresh isolated store, no package installation/selection.
 import { invoke } from "@tauri-apps/api/core";
 import { getIdentifier } from "@tauri-apps/api/app";
@@ -71,7 +72,8 @@ function snapshot() {
   const media = mainInfo(); assert(media, "Playing audio missing");
   assert(media.id === baseline.id && media.source === baseline.source && media.volume === baseline.volume && media.time >= baseline.time, "Audio identity/source/volume/progress changed");
   assert(JSON.stringify(mediaEvents) === baseline.events, "Audio lifecycle changed");
-  assert(manager.snapshot.state.packages.length === 0 && manager.snapshot.runtime?.instances === 0, "Plugins must remain absent");
+  const layers = hostLayers();
+  assert(manager.snapshot.state.packages.length === 0 && matchesLayers(layers, false, false), "Plugins must remain absent");
   assert(!manager.selection.skin && !manager.selection.effect && !manager.selection.lyrics, "Plugin choice appeared");
   assert(!document.querySelector("[data-plugin-effect],[data-plugin-lyrics],[data-theme-control]"), "Plugin DOM appeared");
   const queue = [...document.querySelectorAll(".queue-item")].map((n) => n.textContent);
@@ -87,7 +89,7 @@ function snapshot() {
   const hooks = SCENE_RUNTIME_DIAGNOSTIC_HOOKS.filter((key) => typeof (window as any)[key] === "function");
   assert(hooks.length === (visualMode.startsWith("external:") ? 11 : 0), "Scene hook lifetime");
   if (phase.includes("recovery")) assert(visualSchedulerDiagnostics().subscribers === baseline.subscribers, "Wave scheduler did not return to baseline");
-  const sample = { at: Date.now(), phase, phaseAt, visualMode, media: { ...media, source: "same-owned-audio" }, events: { ...mediaEvents }, weak: weakSummary(), hooks, native: structuredClone(nativeCommandObservations), subscribers: visualSchedulerDiagnostics().subscribers, pluginPackages: manager.snapshot.state.packages.length, pluginInstances: manager.snapshot.runtime?.instances ?? -1, measureEntries, ...(config.plan.fixedWaveDiagnostic ? { viewport, renderPolicy } : {}) };
+  const sample = { at: Date.now(), phase, phaseAt, visualMode, media: { ...media, source: "same-owned-audio" }, events: { ...mediaEvents }, weak: weakSummary(), hooks, native: structuredClone(nativeCommandObservations), subscribers: visualSchedulerDiagnostics().subscribers, pluginPackages: manager.snapshot.state.packages.length, layers, measureEntries, ...(config.plan.fixedWaveDiagnostic ? { viewport, renderPolicy } : {}) };
   report.samples.push(sample); return sample;
 }
 async function observeFor(name: string, ms: number) {

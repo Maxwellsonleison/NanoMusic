@@ -1,3 +1,4 @@
+import { matchesLayers } from "./host-layer-evidence.mjs";
 // Scoped verdicts: native lifecycle evidence cannot stand in for performance,
 // Windows, or the complete Scene content corpus. Numeric policy is external.
 export const NATIVE_BACKGROUNDS = [
@@ -58,7 +59,7 @@ export const NATIVE_LIFECYCLE_CHECKS = [
   "visible",
 ];
 export const NATIVE_RELEASE_CHECKS = [
-  "nativeInstances",
+  "hostLayersReleased",
   "legacyPorts",
   "staging",
   "playbackLayers",
@@ -142,13 +143,14 @@ export function evaluateNativeCoexistence(data, samples, policy) {
     rounds.every((r, i) => r.round === i + 1 && check(r.checks, release)) &&
     selections.length ===
       policy.resources.rounds * policy.resources.switchesPerRound &&
-    rounds.every(
-      (r) =>
-        selections.filter((s) => s.round === r.round).length ===
-        policy.resources.switchesPerRound,
-    ) &&
-    selections.every((s) => check(s.checks, lifecycle)) &&
-    data.finalNative?.instances === 0 &&
+    selections.every((s, i) => {
+      const index = i % policy.resources.switchesPerRound;
+      const cycle = index === policy.resources.switchesPerRound - 1 ? 3 : index % 4;
+      return s.round === Math.floor(i / policy.resources.switchesPerRound) + 1 &&
+        s.index === index + 1 && check(s.checks, lifecycle) &&
+        matchesLayers(s.layers, cycle < 2, cycle === 0 || cycle === 2);
+    }) &&
+    matchesLayers(data.finalResources, false, false) &&
     data.finalNative?.staging === 0;
   const phases = [
     "resource-warmup",

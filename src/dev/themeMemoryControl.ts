@@ -1,4 +1,5 @@
 // Standalone diagnostic only. Never called by the frozen 30min soak or App.tsx.
+import { coreReleased, effectPlaying } from "./hostLayerProbe";
 import type { runFollowup } from "./themeAcceptanceFollowup";
 import plan from "../../scripts/extensions/memory-control-plan.v1.json";
 const ensure = (value: unknown, why: string) => {
@@ -7,7 +8,7 @@ const ensure = (value: unknown, why: string) => {
 export async function runMemoryControl(
   options: Parameters<typeof runFollowup>[0],
 ) {
-  const { probe, audio, core, select, snapshot, phase, artifact, effect } =
+  const { probe, audio, core, showEffect, snapshot, phase, artifact } =
     options;
   const result: any = { plan, records: [], startedAt: Date.now() };
   const save = () => artifact("memory-control.json", result);
@@ -30,8 +31,7 @@ export async function runMemoryControl(
       audioPaused: audio.paused,
     });
     ensure(
-      record.effectCanvas && record.playbackLayers === 1 &&
-        record.nativeInstances === 1 && record.videosWithSource === 0,
+      effectPlaying(record, result.records[0] ?? record),
       "control active resources invalid",
     );
     ensure(
@@ -44,7 +44,7 @@ export async function runMemoryControl(
   };
   try {
     await core();
-    await select(effect);
+    await showEffect();
     const start = performance.now();
     await observe("control-start");
     await phase("memory-control-growing");
@@ -83,16 +83,7 @@ export async function runMemoryControl(
     await probe.delay(plan.inspectionHoldMs);
     await core();
     result.afterCore = await snapshot("control-after-core");
-    for (const key of [
-      "nativeInstances",
-      "playbackLayers",
-      "videosWithSource",
-      "detachedPlayingVideos",
-      "timers",
-      "raf",
-      "subscriptions",
-    ])
-      ensure(result.afterCore[key] === 0, `control release ${key}`);
+    ensure(coreReleased(result.afterCore), "control resource cleanup");
     ensure(probe.errors.length === 0, "control page errors");
     result.elapsedMs = performance.now() - start;
     result.complete = true;
