@@ -1,7 +1,9 @@
 //! Closed production selection boundary. No background or playback commands.
 use super::package::{fault, Result};
 use serde::Deserialize;
-use serde_json::{json, Value};
+#[cfg(any(debug_assertions, test))]
+use serde_json::json;
+use serde_json::Value;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -108,6 +110,7 @@ pub(super) fn manual_selection(previous: &Value, desired: &Value) -> Result<()> 
     Ok(())
 }
 
+#[cfg(any(debug_assertions, test))]
 pub fn format(manifest: &Value) -> Result<()> {
     if manifest["schemaVersion"] != 2
         || manifest["themeFormatVersion"] != 2
@@ -124,6 +127,7 @@ pub fn format(manifest: &Value) -> Result<()> {
     Ok(())
 }
 
+#[cfg(any(debug_assertions, test))]
 pub(super) fn check_slot(
     manifest: &Value,
     slot: &str,
@@ -162,6 +166,7 @@ pub(super) fn check_slot(
 
 // Resolve only declared contributions of the pinned package. The UI never
 // supplies slot references, switches or setting values for a preset.
+#[cfg(any(debug_assertions, test))]
 pub(super) fn preset(
     manifest: &Value,
     name: &str,
@@ -170,7 +175,7 @@ pub(super) fn preset(
     grants: &[String],
 ) -> Result<(Value, Value)> {
     format(manifest)?;
-    super::authority::validate_grants(manifest, grants)?;
+    super::playback_authority::validate_grants(manifest, grants)?;
     let invalid = || fault("INVALID_REFERENCE", "preset", "unknown or invalid preset");
     let owner = manifest["id"].as_str().ok_or_else(invalid)?;
     let contributions = &manifest["contributions"];
@@ -202,7 +207,7 @@ pub(super) fn preset(
         .as_object_mut()
         .ok_or_else(invalid)?
         .extend(overrides.clone());
-    super::authority::validate_settings(manifest, &merged)?;
+    super::playback_authority::validate_settings(manifest, &merged)?;
     Ok((desired, merged))
 }
 

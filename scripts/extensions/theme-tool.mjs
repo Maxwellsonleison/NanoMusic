@@ -18,8 +18,8 @@ try {
         version: pkg.manifest.version,
         schemaVersion: pkg.manifest.schemaVersion,
         activation: pkg.manifest.schemaVersion === 2
-          ? "coexistence"
-          : "legacy-inspection-only; migration required",
+          ? "developer-preview-only"
+          : "legacy-inspection-only",
         digest: pkg.digest,
         files: report.files.length,
         estimatedRenderBytes: pkg.estimatedRenderBytes,
@@ -33,7 +33,7 @@ try {
     if (pkg.manifest.schemaVersion !== 2)
       throw Object.assign(
         Error(
-          "Format 1 is inspection-only; publish format 2 before preview/activation",
+          "Format 1 is inspection-only. The developer preview requires format 2.",
         ),
         { code: "INCOMPATIBLE", field: "format" },
       );

@@ -1,7 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { isTauriRuntime } from "../../lib/nativeDialog.ts";
-import { PlaybackPackages } from "./playbackPackages.ts";
 import type { InspectedThemePackage } from "../contracts/theme.ts";
 import {
   checkSavedSelection,
@@ -14,6 +13,12 @@ import {
 import { emptySnapshot, newerSnapshot, type ManagerSnapshot, type PluginCapabilities } from "./pluginSnapshot.ts";
 import { PluginClient, type PackageChanges, type UpdateApproval, type Transport } from "./pluginClient.ts";
 export * from "./pluginSnapshot.ts";
+
+// Only the dev server and the unbundled test runner load format 2.
+declare const __NANOMUSIC_PLAYBACK_TOOLS__: boolean;
+export const playbackToolsEnabled = typeof __NANOMUSIC_PLAYBACK_TOOLS__ === "undefined"
+  ? !import.meta.env?.PROD : __NANOMUSIC_PLAYBACK_TOOLS__;
+const tools = playbackToolsEnabled ? await import("./playbackPackages.ts") : undefined;
 
 function isRevisionConflict(error: unknown) {
   return typeof error === "object" && error !== null && "code" in error && error.code === "REVISION_CONFLICT";
@@ -35,9 +40,13 @@ export class ThemeManager {
   }
   #listeners = new Set<() => void>();
   #chain: Promise<unknown> = Promise.resolve();
-  readonly playback = new PlaybackPackages(this, (op, prepare) =>
+  readonly #playback = tools && new tools.PlaybackPackages(this, (op, prepare) =>
     this.run(() => this.sendMutation(op, prepare())),
   );
+  get playback() {
+    if (!this.#playback) throw new Error("INCOMPATIBLE: playback tools unavailable");
+    return this.#playback;
+  }
   private transport: Transport;
   readonly plugins = new PluginClient(request => this.transport(request), () => this.refreshSources());
   constructor(
@@ -64,7 +73,7 @@ export class ThemeManager {
     if (!newerSnapshot(this.snapshot, snapshot))
       return this.snapshot;
     this.snapshot = snapshot;
-    this.playback.prune();
+    this.#playback?.prune();
     this.error = "";
     this.notify();
     return snapshot;
@@ -192,6 +201,7 @@ export class ThemeManager {
     await capabilities;
   }
   inspect(path: string) {
+    if (!playbackToolsEnabled) throw new Error("INCOMPATIBLE: playback inspection unavailable");
     return this.inspectRequest({ op: "inspect", path }, report => this.playback.inspect(report));
   }
   inspectExtension(input: { path: string } | { digest: string }) {
@@ -200,7 +210,7 @@ export class ThemeManager {
       : { op: "inspectBundled" as const, digest: input.digest };
     return this.inspectRequest(request, report => {
       if (report.plugin) return report.plugin;
-      if (import.meta.env?.DEV && request.op === "inspect")
+      if (playbackToolsEnabled && import.meta.env?.DEV && request.op === "inspect")
         return this.playback.inspect(report).manifest;
       throw new Error("Expected a Schema 3 .nmplugin package");
     });
@@ -284,7 +294,7 @@ export class ThemeManager {
     });
   }
   available(ref: ThemeRef | null) {
-    return this.playback.resolve(ref);
+    return this.#playback?.resolve(ref);
   }
   async openPlayback(id: string, digest: string, slot: "effect" | "lyrics") {
     const opened = await this.transport({

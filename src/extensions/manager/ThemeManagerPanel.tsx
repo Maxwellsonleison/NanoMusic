@@ -5,7 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import PlayerIcon from "../../PlayerIcon";
 import { requireDesktopFileAccess, runtimePlatform } from "../../lib/platform.ts";
 import { capabilityLabel, PlaybackSettings, VersionEditor } from "./PlaybackSettings";
-import { updateScope, pluginCapabilities, themeManager as manager } from "./themeManager";
+import { playbackToolsEnabled, updateScope, pluginCapabilities, themeManager as manager } from "./themeManager";
 import type { ManagerSnapshot, PackageEntry, Version } from "./themeManager";
 import type {
   ThemeSettings,
@@ -20,7 +20,7 @@ export { themeText };
 const importScope = Symbol("import");
 
 type PackageKind = "theme" | "playback" | "lyrics" | "audio";
-type PackageStatus = "enabled" | "disabled" | "attention" | "pending" | "maintenance";
+type PackageStatus = "archived" | "enabled" | "disabled" | "attention" | "pending" | "maintenance";
 
 type PackageOverview = {
   entry: PackageEntry;
@@ -40,16 +40,18 @@ function packageOverview(entry: PackageEntry, snapshot: ManagerSnapshot, languag
   const digest = entry.current ?? entry.candidate;
   const version = entry.versions.find(item => item.digest === digest);
   const manifest = entry.api2 && digest ? snapshot.reports[digest]?.plugin : undefined;
-  const playback = !entry.api2 && digest ? manager.playback.inventory(entry.id, digest) : undefined;
+  const archived = !entry.api2 && (!playbackToolsEnabled ||
+    entry.versions.some(v => snapshot.reports[v.digest]?.archivedFormat === 2));
+  const playback = !archived && !entry.api2 && digest ? manager.playback.inventory(entry.id, digest) : undefined;
   const metadata = manifest ?? playback?.manifest;
   const contribution = playback?.manifest.contributions;
   const kinds: PackageKind[] = [];
   if (manifest?.contributions.some(item => item.type === "ui.theme") || contribution?.skins?.length) kinds.push("theme");
-  if (contribution?.effects?.length || contribution?.lyrics?.length) kinds.push("playback");
+  if (archived || contribution?.effects?.length || contribution?.lyrics?.length) kinds.push("playback");
   if (manifest?.contributions.some(item => item.type === "source.lyrics")) kinds.push("lyrics");
   if (manifest?.contributions.some(item => item.type === "source.download")) kinds.push("audio");
   const stopping = snapshot.runtime.stopping.includes(entry.id);
-  const status = snapshot.runtime.updating.includes(entry.id) ? "maintenance"
+  const status = archived ? "archived" : snapshot.runtime.updating.includes(entry.id) ? "maintenance"
     : stopping || entry.quarantined || entry.sourceRetry || !metadata ? "attention"
     : !entry.enabled || snapshot.state.safeMode ? "disabled"
     : !entry.api2 && (!entry.current || playback?.manifest.capabilities.required.some(capability => !version?.grants.includes(capability)))
@@ -72,6 +74,7 @@ function packageLabels(language: string) {
       lyrics: text("歌词来源", "Lyrics source"), audio: text("音频来源", "Audio source"),
     },
     status: {
+      archived: text("已归档", "Archived"),
       enabled: text("已启用", "Enabled"), disabled: text("已停用", "Disabled"),
       attention: text("需要处理", "Needs attention"), pending: text("待配置", "Needs setup"),
       maintenance: text("正在处理", "Working"),
@@ -278,7 +281,7 @@ export default function ThemeManagerPanel({
           <h3>{themeText(staged.package.name, language)} · v{staged.package.version}</h3>
           <p>{staged.package.id} · {staged.package.author.name}</p>
           <p>{themeText(staged.package.description, language)}</p>
-          {"capabilities" in staged.package && <p>{[...staged.package.capabilities.required, ...staged.package.capabilities.optional]
+          {playbackToolsEnabled && "capabilities" in staged.package && <p>{[...staged.package.capabilities.required, ...staged.package.capabilities.optional]
             .map(capability => capabilityLabel(capability, en)).join(" · ")}</p>}
           {Boolean(staged.report.plugin?.networkDomains?.length) && <p>
             {text("联网域名", "Network domains")} · {staged.report.plugin?.networkDomains?.join(", ")}
@@ -347,7 +350,7 @@ export default function ThemeManagerPanel({
                     <strong>{item.name}</strong>
                     <span>{[item.version && `v${item.version}`, labels.status[item.displayStatus]].filter(Boolean).join(" · ")}</span>
                   </span>
-                  {item.entry.candidate && item.entry.current && <span className="plugin-row-update"
+                  {item.status !== "archived" && item.entry.candidate && item.entry.current && <span className="plugin-row-update"
                     aria-label={text("有待审核更新", "Update to review")} title={text("有待审核更新", "Update to review")} />}
                 </button>)}
               </nav>
@@ -356,6 +359,8 @@ export default function ThemeManagerPanel({
               {active ? active.entry.api2
                 ? <Api2PluginCard key={active.entry.id} item={active} language={language}
                   busy={busy || pending.includes(active.entry.id)} perform={perform} />
+                : active.status === "archived" || !playbackToolsEnabled
+                ? <ArchivedCard key={active.entry.id} item={active} language={language} perform={perform} />
                 : <PackageCard key={active.entry.id} item={active} language={language} perform={perform}
                   keepSettings={keepSettings[active.entry.id] ?? false}
                   onKeepSettings={value => setKeepSettings(current => ({ ...current, [active.entry.id]: value }))} />
@@ -374,7 +379,9 @@ export default function ThemeManagerPanel({
             </div>
           </div>}
         </section>
-        <PlaybackSettings rows={rows} language={language} lyricsBlocked={lyricsBlocked} perform={perform} />
+        {playbackToolsEnabled
+          ? <PlaybackSettings rows={rows} language={language} lyricsBlocked={lyricsBlocked} perform={perform} />
+          : <RetiredChoices language={language} perform={perform} />}
       </fieldset>
     </section>
   </div>;
@@ -536,6 +543,53 @@ function PluginSettingsEditor({ entry, version, fields, disabled, busy, perform,
       </fieldset>
     </form>
   </details>;
+}
+
+type ArchiveActions = { language: string; perform: (work: () => Promise<unknown>) => void };
+
+function ArchivedCard({ item, language, perform }: ArchiveActions & { item: PackageOverview }) {
+  const text = (zh: string, en: string) => language === "en" ? en : zh;
+  const { entry } = item;
+  const [confirmed, setConfirmed] = useState(false);
+  const revision = manager.snapshot.state.revision;
+  return <article className="extension-surface plugin-package plugin-archive">
+    <div className="plugin-card-heading">
+      <PackageIcon entry={entry} />
+      <PackageTitle item={item} language={language} />
+      <PackageStatusBadge status="archived" language={language} />
+    </div>
+    <p>{text("旧播放包已停用，当前使用宿主播放组件。配置和原选择已在本机备份，恢复副本不会自动启用旧包。",
+      "This playback package is disabled. Settings and previous choices are backed up locally. Restoring a copy keeps the package disabled.")}</p>
+    <ul>{entry.versions.map(version => {
+      const format = manager.snapshot.reports[version.digest]?.archivedFormat;
+      const role = version.digest === entry.current ? text("原版本", "Previously active")
+        : version.digest === entry.candidate ? text("候选版本", "Candidate") : text("历史版本", "Previous");
+      return <li key={version.digest}>{role} · v{version.version} · {format ? text("格式 ", "Format ") + format : text("格式未知", "Unknown format")}</li>;
+    })}</ul>
+    <div className="plugin-uninstall">
+      <label><input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />
+        {text("卸载会同时删除此包的本机配置和选择备份", "Uninstalling also deletes this package’s local settings and selection backup")}
+      </label>
+      <button className="extension-danger" disabled={!confirmed}
+        onClick={() => perform(() => manager.mutate("remove", { id: entry.id, revision }))}>
+        {text("卸载扩展", "Uninstall extension")}
+      </button>
+    </div>
+  </article>;
+}
+
+// Older uninstalls could leave orphaned choices with no package to archive.
+function RetiredChoices({ language, perform }: ArchiveActions) {
+  const text = (zh: string, en: string) => language === "en" ? en : zh;
+  return (["effect", "lyrics"] as const).map(kind => {
+    const ref = manager.selection[kind];
+    if (!ref) return null;
+    return <p className="extension-notice" key={kind}>{ref.packageId} / {ref.id}{" "}
+      <button onClick={() => perform(() => manager.chooseSlot(kind, null))}>
+        {kind === "effect" ? text("清除旧特效选择", "Clear old effect") : text("清除旧歌词选择", "Clear old lyrics")}
+      </button>
+    </p>;
+  });
 }
 
 function PackageCard({ item, language, perform, keepSettings, onKeepSettings }: {

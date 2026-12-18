@@ -29,11 +29,18 @@ fn run() -> std::result::Result<(), nanomusic_lib::extensions::package::ThemeFau
     ) {
         return plugin_author_commands::run(&args);
     }
+    if args.len() == 4 && args[1] == "restore-playback" {
+        let result = nanomusic_lib::extensions::repository::restore_playback_copy(
+            Path::new(&args[2]), Path::new(&args[3]),
+        )?;
+        println!("{result}");
+        return Ok(());
+    }
     if args.len() != 3 || !matches!(args[1].as_str(), "inspect" | "repository") {
         return Err(fault(
             "INVALID_PACKAGE",
             "args",
-            "theme_tool inspect <package> | repository <state.sqlite> | plugin-check <package> [--ready | --from <previous.nmplugin>] [--settings <file.json>] | plugin-pack <directory> <output.nmplugin>",
+            "theme_tool inspect <package> | repository <state.sqlite> | restore-playback <state.sqlite> <new-copy.sqlite> | plugin-check <package> [--ready | --from <previous.nmplugin>] [--settings <file.json>] | plugin-pack <directory> <output.nmplugin>",
         ));
     }
     if args[1] == "repository" {

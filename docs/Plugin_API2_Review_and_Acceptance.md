@@ -2,6 +2,8 @@
 
 2026-11-06，修订 1.1。设计依据为 [ADR-0002](../architecture/ADR-0002-bounded-plugin-platform.md)，开发语义见 [API 2.0 契约](Plugin_API2_Development_Contract.md)。矩阵列出验收条件，已执行的验证及适用范围另见文末。
 
+2026-12-18 补充。下文的格式 2 播放验收保留为开发回归记录。正式构建的存量包管理和安全恢复以[退出方案第八步](Plugin_Playback_Adapter_Exit.md#第八步实施记录)为准。
+
 ## 审查意见的处理结果
 
 | 审查项 | 确认的决定 | 相对旧方案的变化 |

@@ -1,4 +1,6 @@
 pub mod authority;
+#[cfg(any(debug_assertions, test))]
+mod playback_authority;
 pub mod package;
 #[cfg(test)]
 mod tests;

@@ -49,6 +49,7 @@
     "test:theme:browser:format2": "node scripts/extensions/theme-coexistence-preview-regression.mjs",
     "test:theme:native": "node scripts/extensions/native-security-regression.mjs",
     "test:theme:manager": "node scripts/extensions/theme-manager-regression.mjs",
+    "test:theme:archive": "node scripts/extensions/playback-archive-regression.mjs",
     "test:theme:transactions": "node scripts/extensions/theme-transaction-acceptance.mjs",
     "test:theme:faults": "node --experimental-strip-types scripts/extensions/theme-fault-acceptance.mjs",
     "test:theme:acceptance:mac": "node scripts/extensions/theme-native-acceptance.mjs",

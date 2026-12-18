@@ -2,7 +2,7 @@
 
 2026-11-07，首发 SDK 契约已冻结。本文记录 Schema 3、Host API 2.0/2.1 作者接口和桌面构建的验证范围。[ADR-0002](../architecture/ADR-0002-bounded-plugin-platform.md) · [格式 2 开发验收记录](Plugin_P2_Theme_Development.md)
 
-正式版只接收 Schema 3 的 `.nmplugin` 归档。目录和 `.nmtheme` 的导入仅用于调试及开发验收。已有控件皮肤、播放特效、歌词呈现和预设仍可使用。
+正式版只接收 Schema 3 的 `.nmplugin` 归档。目录和 `.nmtheme` 的导入仅用于调试及开发验收。已安装的旧播放包转为[只读归档](Plugin_Playback_Adapter_Exit.md#第八步实施记录)。格式 2 的控件皮肤、播放特效、歌词呈现和组合预设仅供开发验收。
 
 ## 1. 首发可交付什么
 

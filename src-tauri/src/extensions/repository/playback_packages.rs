@@ -1,12 +1,13 @@
 //! Management of installed format 2 versions. Playback sessions and recovery
 //! stay in the repository, independent of configuration and preset migration.
-use super::super::{authority, coexistence};
+use super::super::{coexistence, playback_authority};
 use super::{
     checkpoint, fault, identity, manifest, PlaybackChange, PlaybackSlot, Repository, Result, Value,
 };
 
 impl Repository {
     pub(super) fn playback_manifest(&self, id: &str, digest: &str) -> Result<Value> {
+        self.require_playback_tools()?;
         if self.playback_format(id, digest)? != 2 {
             return Err(fault(
                 "INCOMPATIBLE",
@@ -32,8 +33,8 @@ impl Repository {
     ) -> Result<Value> {
         self.check(revision)?;
         let m = self.playback_manifest(id, digest)?;
-        authority::validate_configured_grants(&m, &grants)?;
-        authority::validate_settings(&m, &settings)?;
+        playback_authority::validate_configured_grants(&m, &grants)?;
+        playback_authority::validate_settings(&m, &settings)?;
         let mut next = self.state.clone();
         let p = next
             .packages
@@ -95,6 +96,7 @@ impl Repository {
         settings: Value,
     ) -> Result<Value> {
         self.check(revision)?;
+        self.require_playback_tools()?;
         if self.state.safe_mode {
             return Err(fault(
                 "SAFE_MODE",
@@ -114,8 +116,8 @@ impl Repository {
             .find(|v| v.digest == digest)
             .ok_or_else(|| fault("INVALID_REFERENCE", "version", "unknown version"))?;
         let m = self.playback_manifest(id, digest)?;
-        authority::validate_grants(&m, &version.grants)?;
-        authority::validate_settings(&m, &settings)?;
+        playback_authority::validate_grants(&m, &version.grants)?;
+        playback_authority::validate_settings(&m, &settings)?;
         // Only an unprepared candidate may receive migrated settings. A
         // rollback or retry reuses the version's own approved configuration.
         if (p.candidate.as_deref() != Some(digest) || version.prepared)
@@ -147,6 +149,7 @@ impl Repository {
 
     pub fn preset(&mut self, revision: u64, id: &str, digest: &str, preset: &str) -> Result<Value> {
         self.check(revision)?;
+        self.require_playback_tools()?;
         if self.state.safe_mode {
             return Err(fault(
                 "SAFE_MODE",

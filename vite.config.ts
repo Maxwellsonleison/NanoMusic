@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 export default defineConfig(({ command }) => ({
   plugins: [react()],
   define: {
+    __NANOMUSIC_PLAYBACK_TOOLS__: JSON.stringify(command === "serve"),
     // Cargo reads the inherited environment too. Vite's .env files and
     // NODE_ENV must not turn on diagnostics in a packaged frontend.
     __NANOMUSIC_SCENE_DIAGNOSTICS__: JSON.stringify(

@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { SupportedLanguage } from "./i18n";
 import { interfaceThemeStyle } from "./extensions/adapters/interfaceThemeStyle";
 import { resolveSkin, selectedSkin } from "./extensions/manager/playbackSelection";
-import { themeManager as manager } from "./extensions/manager/themeManager";
+import { playbackToolsEnabled, themeManager as manager } from "./extensions/manager/themeManager";
 import { themeText } from "./extensions/manager/ThemeManagerPanel";
 import type { ThemeRef } from "./extensions/manager/selection";
 import PlayerIcon from "./PlayerIcon";
@@ -27,6 +27,7 @@ export default function ThemeSettingsPage({ language, onManagePlugins }: {
         accent: theme.palette.accent,
       }));
     }
+    if (!playbackToolsEnabled) return [];
     const pkg = manager.playback.inventory(entry.id, entry.current);
     if (!pkg) return [];
     return (pkg.manifest.contributions.skins ?? []).map(skin => ({

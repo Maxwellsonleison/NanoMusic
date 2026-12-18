@@ -8,7 +8,11 @@ pub(crate) mod audio;
 pub(crate) mod updates;
 
 mod checkpointing;
+#[cfg(any(debug_assertions, test))]
 mod playback_packages;
+mod playback_archive;
+#[cfg(any(test, feature = "theme-tools"))]
+pub use playback_archive::restore_playback_copy;
 
 use super::{
     authority::nonce,
@@ -161,14 +165,16 @@ impl PlaybackSlot {
 // A configuration edit can invalidate one capability or the entire package.
 enum PlaybackChange<'a> {
     Package(&'a str),
+    #[cfg(any(debug_assertions, test))]
     Slot(&'a str, PlaybackSlot),
 }
 
 impl PlaybackChange<'_> {
-    fn affects(&self, id: &str, slot: PlaybackSlot) -> bool {
+    fn affects(&self, id: &str, _slot: PlaybackSlot) -> bool {
         match *self {
             Self::Package(package) => package == id,
-            Self::Slot(package, target) => package == id && target == slot,
+            #[cfg(any(debug_assertions, test))]
+            Self::Slot(package, target) => package == id && target == _slot,
         }
     }
 }
@@ -190,6 +196,7 @@ pub struct Repository {
     // Ephemeral, just like the instances. Keep the persisted v1 store readable by older hosts.
     playback_epochs: BTreeMap<&'static str, u64>,
     read_only: bool,
+    archive_playback: bool,
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     sources: sources::SourceRuntime,
     #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -225,6 +232,10 @@ impl Repository {
     }
 
     pub(super) fn open_for_app(path: &Path) -> Result<Self> {
+        Self::open_mode(path, !cfg!(debug_assertions))
+    }
+
+    pub(super) fn open_mode(path: &Path, archive_playback: bool) -> Result<Self> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(storage)?;
         }
@@ -276,6 +287,7 @@ impl Repository {
             instances: HashMap::new(),
             playback_epochs: BTreeMap::new(),
             read_only,
+            archive_playback,
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             sources: sources::SourceRuntime::default(),
             #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -288,6 +300,7 @@ impl Repository {
         if !read_only {
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             audio::ledger::initialize(&this.db)?;
+            this.archive_installed_playback()?;
             this.quarantine_at_startup()?;
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             {
@@ -414,9 +427,11 @@ impl Repository {
         Ok(())
     }
     fn report(&self, digest: &str) -> Result<PackageReport> {
-        let report: Option<String> = self
-            .db
-            .query_row(
+        Self::stored_report(&self.db, digest)
+    }
+
+    fn stored_report(db: &Connection, digest: &str) -> Result<PackageReport> {
+        let report: Option<String> = db.query_row(
                 "SELECT CASE WHEN typeof(report)='text' THEN report END FROM versions WHERE digest=?1",
                 [digest],
                 |r| r.get(0),
@@ -429,9 +444,20 @@ impl Repository {
             .map_err(|_| fault("INVALID_PACKAGE", "storage", "stored package report invalid"))
     }
     fn load(&self, digest: &str) -> Result<InspectedPackage> {
-        let report = self.report(digest)?;
+        let report = Self::stored_index(&self.db, digest)?;
+        let mut content = BTreeMap::new();
+        for file in &report.files {
+            content.insert(file.path.clone(), Arc::new(Self::indexed_file(&self.db, digest, file)?));
+        }
+        let package = InspectedPackage { report, content };
+        super::plugin::Manifest::verify(&package)?;
+        Ok(package)
+    }
+
+    fn stored_index(db: &Connection, digest: &str) -> Result<PackageReport> {
+        let report = Self::stored_report(db, digest)?;
         Self::verify_file_index(&report, digest)?;
-        let count: i64 = self.db.query_row(
+        let count: i64 = db.query_row(
             "SELECT COUNT(*) FROM files WHERE digest=?1",
             [digest],
             |row| row.get(0),
@@ -446,13 +472,7 @@ impl Repository {
         if count > report.files.len() as i64 {
             return Err(fault("INVALID_PACKAGE", "storage", "unindexed file"));
         }
-        let mut content = BTreeMap::new();
-        for file in &report.files {
-            content.insert(file.path.clone(), Arc::new(self.indexed_file(digest, file)?));
-        }
-        let package = InspectedPackage { report, content };
-        super::plugin::Manifest::verify(&package)?;
-        Ok(package)
+        Ok(report)
     }
     fn validate_static_version(&self, entry: &Entry) -> Result<()> {
         let digest = entry.current.as_deref().ok_or_else(|| {
@@ -530,10 +550,10 @@ impl Repository {
         Ok(())
     }
 
-    fn indexed_file(&self, digest: &str, file: &ThemeFile) -> Result<Vec<u8>> {
+    fn indexed_file(db: &Connection, digest: &str, file: &ThemeFile) -> Result<Vec<u8>> {
         // SQLite's BLOB affinity does not constrain the storage type. Keep invalid
         // or oversized values inside SQLite instead of allocating them in the host.
-        let mut query = self.db.prepare_cached(
+        let mut query = db.prepare_cached(
             "SELECT CASE WHEN typeof(body)='blob' AND length(body)=?3 THEN body END
              FROM files WHERE digest=?1 AND path=?2",
         ).map_err(storage)?;
@@ -577,7 +597,7 @@ impl Repository {
             .ok_or_else(invalid)?;
         // The digest binds this manifest to its original inspection. Keep metadata
         // visible even when the current build gates a capability off.
-        let declared = serde_json::from_slice::<super::plugin::Manifest>(&self.indexed_file(digest, manifest)?)
+        let declared = serde_json::from_slice::<super::plugin::Manifest>(&Self::indexed_file(&self.db, digest, manifest)?)
             .map_err(|_| invalid())?;
         if report.plugin.as_ref() != Some(&declared) {
             return Err(invalid());
@@ -634,9 +654,9 @@ impl Repository {
                     continue;
                 }
                 match self.playback_format(&p.id, &v.digest) {
-                    Ok(1) => {
+                    Ok(format) if format == 1 || self.archive_playback => {
                         reports.insert(v.digest.clone(), json!({
-                            "digest": v.digest, "archivedFormat": 1, "files": []
+                            "digest": v.digest, "archivedFormat": format, "files": []
                         }));
                     }
                     Ok(2) => {
@@ -673,6 +693,7 @@ impl Repository {
                 if !report.is_some_and(|r| r["archivedFormat"].is_null()) {
                     version["settings"] = json!({});
                     version["grants"] = json!([]);
+                    version.as_object_mut().unwrap().remove("mediaGrants");
                 }
             }
         }
@@ -778,7 +799,7 @@ impl Repository {
         {
             return Err(fault("INVALID_PACKAGE", "image", "invalid image metadata"));
         }
-        let bytes = self.indexed_file(digest, file)?;
+        let bytes = Self::indexed_file(&self.db, digest, file)?;
         use base64::Engine;
         Ok(json!(format!(
             "data:{};base64,{}",
@@ -977,6 +998,9 @@ impl Repository {
         let (id, version) = identity(&m)?;
         let digest = pkg.report.digest.clone();
         let api2 = pkg.report.plugin.is_some();
+        if !api2 {
+            self.require_playback_tools()?;
+        }
         let index = self.state.packages.iter().position(|entry| entry.id == id);
         let installed = index.map(|i| &self.state.packages[i]);
         if let Some(candidate) = &pkg.report.plugin {
@@ -1033,7 +1057,10 @@ impl Repository {
                 if let Ok(value) = serde_json::from_str::<Value>(&body) {
                     let validation = match &pkg.report.plugin {
                         Some(plugin) => plugin.settings.validate_values(settings_version, &value),
-                        None => super::authority::validate_settings(&m, &value),
+                        #[cfg(any(debug_assertions, test))]
+                        None => super::playback_authority::validate_settings(&m, &value),
+                        #[cfg(not(any(debug_assertions, test)))]
+                        None => return Err(fault("INCOMPATIBLE", "format", "expected a plugin")),
                     };
                     if validation.is_ok() {
                         if let Some(object) = value.as_object() {
@@ -1229,6 +1256,8 @@ impl Repository {
             }
             return Ok(self.snapshot());
         }
+        self.require_playback_tools()?;
+        #[cfg(any(debug_assertions, test))]
         if enabled {
             let digest = p.current.as_deref().ok_or_else(|| {
                 fault("INVALID_REFERENCE", "version", "approve a playback version before enabling")
@@ -1288,6 +1317,7 @@ impl Repository {
             Vec::new()
         };
         if keep_settings && !api2 {
+            self.require_playback_tools()?;
             if let Some(digest) = p.current.as_ref().or(p.candidate.as_ref()) {
                 if self.playback_format(id, digest)? != 2 {
                     return Err(fault("INCOMPATIBLE", "settings", "cannot retain archived settings"));
@@ -1313,6 +1343,9 @@ impl Repository {
             next.recovery = Self::activity_for(self.instances.values().filter(|i| i.id != id));
         }
         let tx = self.db.transaction().map_err(storage)?;
+        if !api2 && self.archive_playback {
+            tx.execute("DELETE FROM playback_archive WHERE package=?1", [id]).map_err(storage)?;
+        }
         if let Some(v) = saved {
             let count: i64 = tx
                 .query_row(
@@ -1352,6 +1385,9 @@ impl Repository {
             return Err(fault("RESOURCE_LIMIT", "selection", "selection too large"));
         }
         super::coexistence::manual_selection(&self.state.desired, &desired)?;
+        if self.archive_playback {
+            self.check_archive_selection(&desired)?;
+        }
         if self.state.desired["skin"] != desired["skin"]
             || (self.state.desired["enabled"]["skin"] != true && desired["enabled"]["skin"] == true)
         {
@@ -1418,10 +1454,12 @@ impl Repository {
         self.save_selection(next, desired, Some(PlaybackChange::Package(id)))
     }
 
+    #[cfg(any(debug_assertions, test))]
     pub(super) fn open_playback(
         &mut self, revision: u64, id: &str, digest: &str, slot: PlaybackSlot,
     ) -> Result<Value> {
         self.check(revision)?;
+        self.require_playback_tools()?;
         if self.state.safe_mode {
             return Err(fault("SAFE_MODE", "activation", "resume explicitly from management"));
         }
@@ -1434,7 +1472,7 @@ impl Repository {
             .and_then(|p| p.versions.iter().find(|v| v.digest == digest))
             .ok_or_else(|| fault("PERMISSION_DENIED", "activation", "version not active"))?;
         let m = self.playback_manifest(id, digest)?;
-        super::authority::validate_grants(&m, &v.grants)?;
+        super::playback_authority::validate_grants(&m, &v.grants)?;
         super::coexistence::check_slot(&m, key, &self.state.desired[key]["id"], &v.grants)?;
         let instance = nonce()?;
         let record = Instance { id: id.into(), digest: digest.into(), slot };

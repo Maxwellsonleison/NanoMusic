@@ -230,7 +230,7 @@ fn inspection_reports_hashes_without_exposing_media_bytes() {
 
 #[test]
 fn configured_grants_can_revoke_but_never_duplicate_or_extend_access() {
-    use super::authority::{validate_configured_grants, validate_grants};
+    use super::playback_authority::{validate_configured_grants, validate_grants};
     let manifest = json!({"capabilities":{"required":["lyrics.current"], "optional":["artwork.current"]}});
     validate_configured_grants(&manifest, &[]).unwrap();
     assert!(validate_grants(&manifest, &[]).is_err());
@@ -273,7 +273,7 @@ fn archive_crc_and_unix_backslash_names_are_rejected() {
 }
 
 fn local_repo(temp: &Temp) -> super::repository::Repository {
-    super::repository::Repository::open(&temp.0.join("repo/state.sqlite")).unwrap()
+    super::repository::Repository::open_mode(&temp.0.join("repo/state.sqlite"), false).unwrap()
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -900,6 +900,9 @@ fn archived_playback_is_removable_without_a_readable_inventory() {
     assert!(repo.state.packages.is_empty());
 }
 
+#[path = "tests/playback_archive.rs"]
+mod playback_archive;
+
 #[test]
 fn interrupted_legacy_journal_still_enters_safe_mode_and_keeps_selection() {
     let temp = Temp::new();
@@ -1403,7 +1406,7 @@ fn static_plugin_install_select_disable_reopen_and_remove() {
     .unwrap();
     manifest["contributions"][0]["background"] = json!("icon.png");
     let path = harbor_archive(&temp, &manifest);
-    let mut repo = Repository::open(&state).unwrap();
+    let mut repo = Repository::open_mode(&state, false).unwrap();
     let id = manifest["id"].as_str().unwrap();
     let legacy_digest = install_local(&mut repo, &example("coexistence-minimal"));
     approve(&mut repo, &legacy_digest);
@@ -1452,7 +1455,7 @@ fn static_plugin_install_select_disable_reopen_and_remove() {
     repo.close(legacy["instance"].as_str().unwrap()).unwrap();
     drop(repo);
 
-    let mut repo = Repository::open(&state).unwrap();
+    let mut repo = Repository::open_mode(&state, false).unwrap();
     assert_eq!(repo.state.desired, selection);
     assert!(repo.interface_image(id, digest, Some("harbor")).is_ok());
     repo.toggle(repo.state.revision, id, false).unwrap();
@@ -1473,7 +1476,7 @@ fn static_plugin_install_select_disable_reopen_and_remove() {
         [digest],
     ).unwrap();
     drop(db);
-    let mut repo = Repository::open(&state).unwrap();
+    let mut repo = Repository::open_mode(&state, false).unwrap();
     let entry = repo.state.packages.iter().find(|p| p.id == id).unwrap();
     assert!(!entry.enabled);
     assert!(entry.quarantined);

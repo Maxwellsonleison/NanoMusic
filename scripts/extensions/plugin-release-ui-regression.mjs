@@ -14,12 +14,12 @@ const platform = option('--platform') ?? 'macos';
 assert.ok(['macos', 'windows'].includes(platform));
 const isWindows = platform === 'windows';
 const dist = path.join(root, 'dist');
-// Scan lazy chunks as well. ThemeMigrationV1 is the active settings document for format 2.
+// No retired parser, version editor or preset controls in production, including lazy chunks.
 const assets = path.join(dist, 'assets');
 for (const name of await readdir(assets)) {
   if (!name.endsWith('.js')) continue;
   const source = await readFile(path.join(assets, name), 'utf8');
-  assert.doesNotMatch(source, /Theme(?:Manifest|Skin|Visual|Lyrics)V1|lyrics-template|assetChunkBytes|sessionTtlMs/,
+  assert.doesNotMatch(source, /Theme(?:Manifest|Skin|Visual|Lyrics|Migration|ControlSkin|Effect)V[12]|Save permissions & parameters|Extension Presets|lyrics-template|assetChunkBytes|sessionTtlMs/,
     'Retired playback schema or resource session in ' + name);
 }
 const report = {
@@ -98,7 +98,7 @@ try {
     [false], ["updates-only"], [true], ["unknown"],
     [false, "failure"], ["updates-only", "failure"], [true, "audio-only-failure"], [true, "failure"],
     [false, "delay"], ["updates-only", "delay"], [true, "audio-only-delay"], [true, "delay"],
-    [true, "readiness"], [true, "availability"], [true, "bundled-update"],
+    [true, "archive"], [true, "readiness"], [true, "availability"], [true, "bundled-update"],
   ]) {
     const context = await browser.newContext({ viewport:{width:1280,height:820},
       userAgent: `Mozilla/5.0 (${isWindows ? 'Windows NT 10.0; Win64; x64' : 'Macintosh; Intel Mac OS X 10_15_7'}) ${engine === 'webkit'
@@ -132,6 +132,23 @@ try {
           },
           bundledPackages:[]},
       };
+      if (scenario === "archive") {
+        const versions = [1, 2].map(format => {
+          const digest = "archived-" + format;
+          snapshot.reports[digest] = {digest, files:[], archivedFormat:format};
+          return {digest,version:format + ".0.0",grants:[],settings:{},settingsVersion:1,prepared:true};
+        });
+        snapshot.state.packages.push({
+          id:"dev.old",enabled:false,current:"archived-1",previous:null,candidate:"archived-2",
+          versions,failures:0,quarantined:false,lastError:null,
+        }, entry(themeReport,true));
+        snapshot.reports[themeReport.digest] = themeReport;
+        snapshot.state.desired = {
+          schemaVersion:2,skin:{kind:"skin",packageId:themeReport.plugin.id,id:"harbor"},
+          effect:{kind:"effect",packageId:"dev.gone",id:"glow"},lyrics:null,
+          enabled:{skin:true,effect:false,lyrics:true},preset:null,
+        };
+      }
       if (scenario === "bundled-update") {
         const old = {...report,digest:"bundled-old",plugin:{...report.plugin,version:"1.0.0"}};
         snapshot.state.packages.push(entry(old,false));
@@ -367,6 +384,10 @@ try {
                   snapshotListener({payload:readSnapshot()});
                   throw {code:'TIMEOUT',message:'Fixture download still stopping'};
                 }
+                return publish();
+              case 'select':
+                if (scenario !== 'archive' || request.revision !== snapshot.state.revision) throw Error("Unexpected selection");
+                snapshot.state.desired = request.desired;
                 return publish();
               case 'remove':
                 snapshot.state.packages = snapshot.state.packages.filter(pkg => pkg.id !== request.id);
@@ -633,6 +654,29 @@ try {
         await page.locator('.downloader-resolve input').waitFor();
       }
       assert.equal(await page.evaluate(()=>window.__qaRequests.filter(x=>x.op==='snapshot').length),2);
+    } else if (scenario === "archive") {
+      await page.getByRole("button",{name:/^(插件管理|Plugin Manager)$/}).click();
+      await page.getByRole("combobox",{name:/按状态筛选|Filter by status/}).selectOption("archived");
+      const card = page.locator(".plugin-archive");
+      await card.waitFor({timeout:5000});
+      assert.match(await card.innerText(), /格式 1|Format 1/);
+      assert.match(await card.innerText(), /格式 2|Format 2/);
+      assert.equal(await card.locator("button").count(),1);
+      assert.equal(await page.locator(".plugin-slots,.plugin-presets,.theme-version,.plugin-row-update").count(),0);
+      const remove = card.getByRole("button",{name:/卸载扩展|Uninstall extension/});
+      assert.ok(await remove.isDisabled());
+      await page.getByRole("button",{name:/清除旧特效选择|Clear old effect/}).click();
+      await page.waitForFunction(()=>window.__qaRequests.some(x=>x.op==="select"));
+      await card.getByRole("checkbox").check();
+      await remove.click();
+      await card.waitFor({state:"detached"});
+      const requests = await page.evaluate(()=>window.__qaRequests);
+      const {desired} = requests.find(x=>x.op==="select");
+      assert.equal(desired.skin.id,"harbor");
+      assert.equal(desired.effect,null);
+      assert.equal(desired.enabled.effect,false);
+      assert.equal(requests.find(x=>x.op==="remove").id,"dev.old");
+      assert.ok(!requests.some(x=>["activate","configure","preset","toggle","openPlayback"].includes(x.op)));
     } else if (scenario === "bundled-update") {
       await page.getByRole('button',{name:/^(插件管理|Plugin Manager)$/}).click();
       const review = page.getByRole('button',{name:/审核随附更新|Review bundled update/});

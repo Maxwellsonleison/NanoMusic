@@ -34,7 +34,7 @@ export type InspectedThemePackage = Readonly<{
   digest: string;
   files: readonly ThemeFile[];
   plugin?: PluginManifest;
-  archivedFormat?: 1;
+  archivedFormat?: 1 | 2;
 }>;
 export type PackageMetadata = Readonly<{
   digest: string;
