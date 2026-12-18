@@ -117,7 +117,7 @@ let oldDigest = "",
   newDigest = "";
 const current = () =>
   manager.snapshot.state.packages.find((p) => p.id === packageId)!;
-const select = (roles: string[]) => manager.select(refs(roles));
+const select = (roles: string[]) => manager.playback.select(refs(roles));
 const install = async (version: string) => {
   const inspected = await manager.inspect(
     config.fixtureRoot + "/packages/" + version,
@@ -410,7 +410,7 @@ const runCase = async (name: string, lyricsAllowed: boolean) => {
       base,
       "disable-" + kind,
       () =>
-        manager.select({
+        manager.playback.select({
           ...manager.selection,
           enabled: { ...manager.selection.enabled, [kind]: false },
         }),
@@ -419,7 +419,7 @@ const runCase = async (name: string, lyricsAllowed: boolean) => {
       },
     );
     await operation(base, "enable-" + kind, () =>
-      manager.select({
+      manager.playback.select({
         ...manager.selection,
         enabled: { ...manager.selection.enabled, [kind]: true },
       }),
@@ -493,7 +493,7 @@ const runCase = async (name: string, lyricsAllowed: boolean) => {
     base,
     "single-effect-context-fault",
     async () => {
-      await manager.select({
+      await manager.playback.select({
         ...manager.selection,
         enabled: { ...manager.selection.enabled, effect: false },
       });
@@ -501,7 +501,7 @@ const runCase = async (name: string, lyricsAllowed: boolean) => {
       probe.injectEffectContextFailure(
         name === "song-video" ? "throw" : "null",
       );
-      await manager.select({
+      await manager.playback.select({
         ...manager.selection,
         enabled: { ...manager.selection.enabled, effect: true },
       });

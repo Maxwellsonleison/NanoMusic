@@ -1030,7 +1030,8 @@ fn playback_slots_survive_optional_lyrics_revocation_and_recovery() {
     assert_eq!(runtime["instances"], 1);
     assert_eq!(runtime["playbackEpochs"]["effect"], epochs["effect"]);
     assert_ne!(runtime["playbackEpochs"]["lyrics"], epochs["lyrics"]);
-    assert_eq!(repo.state.recovery.as_ref().unwrap()["instances"].as_array().unwrap().len(), 1);
+    assert_eq!(repo.state.recovery, Some(json!({"phase":"active"})));
+    assert_eq!(repo.snapshot()["runtime"]["instances"], 1);
     assert!(repo.open_playback(repo.state.revision, &id, &digest, PlaybackSlot::Lyrics).is_err());
     assert!(repo.playback_failed(repo.state.revision, lyrics["instance"].as_str().unwrap()).is_err());
     repo.healthy(repo.state.revision, effect["instance"].as_str().unwrap()).unwrap();
@@ -1121,7 +1122,8 @@ fn playback_remount_rejects_late_callbacks_and_keeps_sibling_after_failed_writes
     assert_eq!(r.playback_failed(revision, old).unwrap_err().code, "CANCELLED");
     assert_eq!(r.healthy(revision, old).unwrap_err().code, "CANCELLED");
     assert_eq!(r.state.packages[0].failures, 0);
-    assert_eq!(r.state.recovery.as_ref().unwrap()["instances"].as_array().unwrap().len(), 2);
+    assert_eq!(r.state.recovery, Some(json!({"phase":"active"})));
+    assert_eq!(r.snapshot()["runtime"]["instances"], 2);
     r.close(latest["instance"].as_str().unwrap()).unwrap();
     let lyrics = sibling["instance"].as_str().unwrap();
     r.healthy(r.state.revision, lyrics).unwrap();

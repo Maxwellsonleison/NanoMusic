@@ -196,19 +196,19 @@ test("queued slot edits compose with each other and stale switches cannot target
   };
   manager.accept(snapshot);
   await Promise.all([
-    manager.chooseSlot("skin", skin),
-    manager.chooseSlot("lyrics", lyrics),
-    manager.setSlotEnabled("effect", false),
+    manager.chooseInterfaceTheme(skin),
+    manager.playback.chooseSlot("lyrics", lyrics),
+    manager.playback.setSlotEnabled("effect", false),
   ]);
   assert.deepEqual(manager.selection, {
     ...emptyPluginSelection(), effect, lyrics, skin,
     enabled: { effect: false, lyrics: false, skin: true },
   });
   await Promise.all([
-    manager.chooseSlot("effect", null),
-    assert.rejects(manager.setSlotEnabled("effect", true), /selection changed/),
+    manager.playback.chooseSlot("effect", null),
+    assert.rejects(manager.playback.setSlotEnabled("effect", true), /selection changed/),
   ]);
-  await assert.rejects(manager.chooseSlot("skin", lyrics), /Invalid plugin selection/);
+  await assert.rejects(manager.chooseInterfaceTheme(lyrics), /Invalid plugin selection/);
   assert.equal(calls.length, 4);
   assert.equal(manager.selection.effect, null);
   assert.deepEqual(manager.selection.lyrics, lyrics);
@@ -224,7 +224,7 @@ test("queued configuration and replacement tolerate session writes but reject co
   const queued = manager.run(async () => { snapshot.state.revision++; });
   const grants = ["lyrics.current"] as const;
   const config = manager.playback.configure(ref.packageId, version.digest, [...grants], {});
-  const select = manager.select(emptyPluginSelection());
+  const select = manager.playback.select(emptyPluginSelection());
   await Promise.all([queued, config, select]);
   assert.deepEqual(requests, [
     { op: "configure", revision: 1, id: ref.packageId, digest: version.digest, grants, settings: {} },
@@ -237,7 +237,7 @@ test("queued configuration and replacement tolerate session writes but reject co
       snapshot.state.desired = emptyPluginSelection();
       version.grants = ["media.current"];
     }),
-    assert.rejects(manager.select(emptyPluginSelection()), /REVISION_CONFLICT/),
+    assert.rejects(manager.playback.select(emptyPluginSelection()), /REVISION_CONFLICT/),
     assert.rejects(manager.playback.configure(ref.packageId, version.digest, [], {}), /REVISION_CONFLICT/),
   ]);
   assert.equal(requests.length, 2);
@@ -537,10 +537,10 @@ test("unknown saved selection is retained and cannot be overwritten", async () =
   const future = { schemaVersion: 99, background: "keep" };
   m.snapshot.state.desired = future as any;
   await assert.rejects(
-    m.select(emptyPluginSelection()),
+    m.playback.select(emptyPluginSelection()),
     /unknown saved selection retained/,
   );
-  await assert.rejects(m.chooseSlot("skin", null), /unknown saved selection retained/);
+  await assert.rejects(m.playback.chooseSlot("skin", null), /unknown saved selection retained/);
   await assert.rejects(m.playback.applyPreset("dev.test", "digest", "demo"), /unknown saved selection retained/);
   assert.deepEqual(m.snapshot.state.desired, future);
   assert.deepEqual(calls, []);
@@ -555,7 +555,7 @@ test("selecting a plugin does not require or mirror background preferences", asy
     return result;
   });
   manager.snapshot.state.desired = legacy;
-  await manager.select(emptyPluginSelection());
+  await manager.playback.select(emptyPluginSelection());
   assert.deepEqual(calls, [{ op: "select", revision: 0, desired: emptyPluginSelection() }]);
   assert.deepEqual(manager.snapshot.state.desired, emptyPluginSelection());
 });
@@ -588,4 +588,29 @@ test("an archived snapshot evicts cached playback without mutating saved choices
   assert.equal(manager.available(ref), undefined);
   assert.equal(selectedSkin(manager), undefined);
   assert.deepEqual(manager.selection.skin, ref);
+});
+
+test("host edits keep disabled slots and reject stale cleanup of another orphan", async () => {
+  const manager = new ThemeManager(async request => {
+    const next = structuredClone(manager.snapshot);
+    assert.equal(request.op, "select");
+    assert.ok(isPluginSelection(request.desired));
+    next.state.desired = request.desired;
+    next.state.revision++;
+    next.runtime.sequence++;
+    return next;
+  });
+  const snapshot = testSnapshot();
+  const effect = { packageId: "dev.removed", kind: "effect", id: "fade" } as const;
+  const lyrics = { packageId: "dev.removed", kind: "lyrics", id: "words" } as const;
+  const skin = { packageId: "dev.new", kind: "skin", id: "harbor" } as const;
+  const enabled = { skin: true, effect: false, lyrics: false };
+  snapshot.state.desired = { ...emptyPluginSelection(), effect, lyrics, enabled, preset: "dev.removed/demo" };
+  manager.accept(snapshot);
+  await Promise.all([manager.chooseInterfaceTheme(skin), manager.clearRetiredChoice("lyrics", lyrics)]);
+  assert.deepEqual(manager.selection, { ...emptyPluginSelection(), skin, effect, enabled });
+  await assert.rejects(manager.clearRetiredChoice("effect", { ...effect, id: "other" }), /REVISION_CONFLICT/);
+  assert.deepEqual(manager.selection.effect, effect);
+  await manager.clearRetiredChoice("effect", effect);
+  assert.deepEqual(manager.selection, { ...emptyPluginSelection(), skin, enabled });
 });

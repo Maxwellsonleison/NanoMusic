@@ -265,7 +265,7 @@ export function PlaybackSettings({ rows, language, lyricsBlocked, perform }: {
             <select value={value} onChange={event => {
               const next = event.target.value;
               const [packageId, id] = next.split("/");
-              perform(() => manager.chooseSlot(kind, next ? { packageId, id, kind } : null));
+              perform(() => manager.playback.chooseSlot(kind, next ? { packageId, id, kind } : null));
             }}>
               <option value="">{kind === "lyrics" ? text("默认歌词", "Default lyrics") : text("无叠加特效", "No overlay")}</option>
               {retained && <option disabled value={value}>{value} · {text("暂不可用", "Unavailable")}</option>}
@@ -284,7 +284,7 @@ export function PlaybackSettings({ rows, language, lyricsBlocked, perform }: {
             <input type="checkbox" aria-label={kind === "effect" ? text("启用叠加特效", "Enable effect overlay") : text("启用歌词插件", "Enable lyrics plugin")}
               disabled={!ref} checked={Boolean(ref && selection.enabled[kind])} onChange={event => {
                 const checked = event.target.checked;
-                perform(() => manager.setSlotEnabled(kind, checked));
+                perform(() => manager.playback.setSlotEnabled(kind, checked));
               }} />
             {text("启用", "Enabled")}
           </label>

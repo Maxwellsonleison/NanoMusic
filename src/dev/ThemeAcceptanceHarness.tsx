@@ -297,7 +297,7 @@ export async function run(probe: AcceptanceProbe) {
     const lyric = { packageId: pkg.manifest.id, kind: "lyrics", id: "fade" } as const;
     async function select(reference: ThemeRef, reduced = false) {
       await core();
-      await manager.select({ ...emptyPluginSelection(), [reference.kind]: reference });
+      await manager.playback.select({ ...emptyPluginSelection(), [reference.kind]: reference });
       ready = false;
       configure({ mode: "package", reference, reduced });
       await wait(() => ready, "installed contribution prepared");

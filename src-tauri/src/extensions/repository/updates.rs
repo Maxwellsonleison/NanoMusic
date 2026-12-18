@@ -102,11 +102,6 @@ pub(crate) struct UpdateReview {
     pub removed_skin: Option<String>,
 }
 
-fn selected_skin<'a>(state: &'a StoreState, id: &str) -> Option<&'a str> {
-    let skin = &state.desired["skin"];
-    (skin["packageId"] == id).then(|| skin["id"].as_str()).flatten()
-}
-
 // A detached review is private to one command. It cannot be supplied by the UI.
 // A repository revision alone does not track audio ledger changes.
 struct ReviewedTasks {
@@ -206,7 +201,7 @@ impl Repository {
         let impact = candidate.impact_from(&current);
         // Check all installed files before revoking the active version.
         self.load(&old.digest)?;
-        let skin = selected_skin(&self.state, &before.id);
+        let skin = self.state.interface_theme_for(&before.id);
         let removed_skin = skin.filter(|id| !candidate.has_theme(id)).map(str::to_owned);
         // No repository revision, worker progress or other packages in this key.
         // Current version includes the actual grants and saved settings.
@@ -436,7 +431,7 @@ impl Repository {
             Some(&version.digest) == entry.current.as_ref()
                 || Some(&version.digest) == entry.previous.as_ref()
         });
-        if selected_skin(&next, &token.package).is_some_and(|id| !manifest.has_theme(id)) {
+        if next.interface_theme_for(&token.package).is_some_and(|id| !manifest.has_theme(id)) {
             next.desired["skin"] = Value::Null;
         }
         next.plugin_updates.get_mut(&token.package).unwrap().phase = Phase::Published;

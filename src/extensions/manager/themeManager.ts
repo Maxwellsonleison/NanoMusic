@@ -4,7 +4,6 @@ import { isTauriRuntime } from "../../lib/nativeDialog.ts";
 import type { InspectedThemePackage } from "../contracts/package.ts";
 import {
   checkSavedSelection,
-  type PlaybackKind,
   type ThemeRef,
   type PluginSelectionV2,
   emptyPluginSelection,
@@ -42,6 +41,7 @@ export class ThemeManager {
   readonly #playback = tools && new tools.PlaybackPackages(this, (op, prepare) =>
     this.run(() => this.sendMutation(op, prepare())),
     request => this.transport(request),
+    edit => this.editSelection(edit),
   );
   get playback() {
     if (!this.#playback) throw new Error("INCOMPATIBLE: playback tools unavailable");
@@ -255,17 +255,6 @@ export class ThemeManager {
   install(ticket: string) {
     return this.mutate("install", { ticket });
   }
-  // Full replacements are for diagnostics. A management action edits just
-  // its slot against the latest committed selection inside the shared queue.
-  select(desired: PluginSelectionV2) {
-    const previous = JSON.stringify(this.snapshot.state.desired);
-    return this.editSelection(() => {
-      // Opening/closing an instance advances revision but does not edit slots.
-      if (JSON.stringify(this.snapshot.state.desired) !== previous)
-        throw new Error("REVISION_CONFLICT: playback selection changed");
-      return desired;
-    });
-  }
   private editSelection(edit: (current: PluginSelectionV2) => PluginSelectionV2) {
     return this.run(async () => {
       checkSavedSelection(this.snapshot.state.desired);
@@ -274,19 +263,18 @@ export class ThemeManager {
       await this.sendMutation("select", { desired });
     });
   }
-  chooseSlot(kind: PlaybackKind, ref: ThemeRef | null) {
+  chooseInterfaceTheme(skin: ThemeRef | null) {
     return this.editSelection(current => ({
-      ...current, [kind]: ref, preset: null,
-      enabled: kind === "skin" ? { ...current.enabled, skin: true } : current.enabled,
+      ...current, skin, enabled: { ...current.enabled, skin: true }, preset: null,
     }));
   }
-  setSlotEnabled(kind: PlaybackKind, enabled: boolean) {
-    const selected = this.selection[kind];
+
+  clearRetiredChoice(kind: "effect" | "lyrics", expected: ThemeRef) {
     return this.editSelection(current => {
-      const ref = current[kind];
-      if (!ref || ref.packageId !== selected?.packageId || ref.id !== selected.id)
-        throw new Error("INVALID_REFERENCE: playback selection changed");
-      return { ...current, enabled: { ...current.enabled, [kind]: enabled }, preset: null };
+      const saved = current[kind];
+      if (saved?.packageId !== expected.packageId || saved.id !== expected.id)
+        throw new Error("REVISION_CONFLICT: retired selection changed");
+      return { ...current, [kind]: null, preset: null };
     });
   }
   available(ref: ThemeRef | null) {

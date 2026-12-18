@@ -223,3 +223,107 @@ fn playback_archive_never_rewrites_future_selections_or_loads_damaged_reports() 
     repo.remove(repo.state.revision, &id).unwrap();
     assert_eq!(repo.state.desired, future);
 }
+
+#[test]
+fn generic_interruption_markers_enter_safe_mode_once_without_reviving_sessions() {
+    for field in ["journal", "recovery"] {
+        let temp = Temp::new();
+        let path = temp.0.join("repo/state.sqlite");
+        drop(local_repo(&temp));
+        let db = Connection::open(&path).unwrap();
+        let mut state = read_state(&db);
+        state[field] = json!({"phase":"active","instances":[{"foreign":true}]});
+        db.execute("UPDATE state SET body=?1", [state.to_string()])
+            .unwrap();
+        let mut repo = Repository::open(&path).unwrap();
+        assert!(repo.state.safe_mode);
+        assert!(repo.state.recovery.is_none() && repo.state.journal.is_none());
+        assert_eq!(repo.snapshot()["runtime"]["instances"], 0);
+        assert_eq!(repo.snapshot()["runtime"]["playbackEpochs"], json!({}));
+        repo.safe(repo.state.revision, false).unwrap();
+        assert_eq!(repo.snapshot()["runtime"]["playbackEpochs"], json!({}));
+        drop(repo);
+        assert!(!Repository::open(&path).unwrap().state.safe_mode);
+    }
+}
+
+#[test]
+fn archive_reasserts_read_only_state_without_replacing_the_first_backup() {
+    let temp = Temp::new();
+    let path = temp.0.join("repo/state.sqlite");
+    let mut repo = local_repo(&temp);
+    let digest = install_local(&mut repo, &example("coexistence-minimal"));
+    approve(&mut repo, &digest);
+    let id = repo.state.packages[0].id.clone();
+    select_playback(&mut repo, &id);
+    let original = serde_json::to_value(&repo.state).unwrap();
+    drop(repo);
+    drop(Repository::open(&path).unwrap());
+    let db = Connection::open(&path).unwrap();
+    let backup = || -> String {
+        db.query_row("SELECT body FROM playback_archive", [], |row| row.get(0))
+            .unwrap()
+    };
+    let first = backup();
+    let mut stale = original.clone();
+    stale["packages"][0]["versions"][0]["settings"] = json!({"changed":true});
+    db.execute("UPDATE state SET body=?1", [stale.to_string()])
+        .unwrap();
+    let repo = Repository::open(&path).unwrap();
+    assert!(!repo.state.packages[0].enabled);
+    assert!(repo.state.packages[0].versions[0].grants.is_empty());
+    assert!(repo.state.desired["effect"].is_null());
+    assert!(repo.state.desired["lyrics"].is_null());
+    assert_eq!(backup(), first);
+    drop(repo);
+    let output = temp.0.join("copy.sqlite");
+    restore_playback_copy(&path, &output).unwrap();
+    let copy = read_state(&Connection::open(output).unwrap());
+    assert_eq!(copy["desired"], original["desired"]);
+    assert_eq!(
+        copy["packages"][0]["versions"][0]["settings"],
+        original["packages"][0]["versions"][0]["settings"]
+    );
+}
+
+#[test]
+fn cached_archive_labels_never_authorize_restore_or_block_removal() {
+    let temp = Temp::new();
+    let path = temp.0.join("repo/state.sqlite");
+    let mut repo = local_repo(&temp);
+    let digest = install_local(&mut repo, &example("coexistence-minimal"));
+    let id = repo.state.packages[0].id.clone();
+    drop(repo);
+    let repo = Repository::open(&path).unwrap();
+    let db = Connection::open(&path).unwrap();
+    db.execute("UPDATE files SET body=x'00' WHERE path='manifest.json'", [])
+        .unwrap();
+    assert_eq!(repo.snapshot()["reports"][&digest]["archivedFormat"], 2);
+    let output = temp.0.join("invalid.sqlite");
+    assert!(restore_playback_copy(&path, &output).is_err());
+    assert!(!output.exists());
+    drop(repo);
+    let mut repo = Repository::open(&path).unwrap();
+    assert!(repo.snapshot()["reports"][&digest].is_null());
+    repo.remove(repo.state.revision, &id).unwrap();
+    assert!(repo.state.packages.is_empty());
+}
+
+#[test]
+fn removing_interface_theme_preserves_unknown_or_damaged_choices() {
+    for schema in [1, 2, 99] {
+        let temp = Temp::new();
+        let manifest: Value = serde_json::from_str(include_str!(
+            "../../../../examples/plugins/harbor/manifest.json"
+        ))
+        .unwrap();
+        let mut repo = local_repo(&temp);
+        let id = manifest["id"].as_str().unwrap();
+        install_local_plugin(&mut repo, &harbor_archive(&temp, &manifest));
+        let choice =
+            json!({"schemaVersion":schema, "skin":{"packageId":id,"id":"harbor"}, "preserve":true});
+        repo.state.desired = choice.clone();
+        repo.remove(repo.state.revision, id).unwrap();
+        assert_eq!(repo.state.desired, choice);
+    }
+}

@@ -584,7 +584,7 @@ function RetiredChoices({ language, perform }: ArchiveActions) {
     const ref = manager.selection[kind];
     if (!ref) return null;
     return <p className="extension-notice" key={kind}>{ref.packageId} / {ref.id}{" "}
-      <button onClick={() => perform(() => manager.chooseSlot(kind, null))}>
+      <button onClick={() => perform(() => manager.clearRetiredChoice(kind, ref))}>
         {kind === "effect" ? text("清除旧特效选择", "Clear old effect") : text("清除旧歌词选择", "Clear old lyrics")}
       </button>
     </p>;

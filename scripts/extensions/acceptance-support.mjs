@@ -10,8 +10,8 @@ export class RepositoryClient {
   next = 0;
   state;
   closed = false;
-  constructor(database, env = {}) {
-    this.child = spawn(binary, ["playback-fixture", database], {
+  constructor(database, env = {}, repositoryTool) {
+    this.child = spawn(repositoryTool ?? binary, [repositoryTool ? "repository" : "playback-fixture", database], {
       env: { ...process.env, ...env },
       stdio: ["pipe", "pipe", "pipe"],
     });

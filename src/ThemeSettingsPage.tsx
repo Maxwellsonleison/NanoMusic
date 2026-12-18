@@ -42,7 +42,7 @@ export default function ThemeSettingsPage({ language, onManagePlugins }: {
     setBusy(true);
     setError("");
     try {
-      await manager.chooseSlot("skin", skin);
+      await manager.chooseInterfaceTheme(skin);
     } catch (error) {
       setError(String(error));
     } finally {

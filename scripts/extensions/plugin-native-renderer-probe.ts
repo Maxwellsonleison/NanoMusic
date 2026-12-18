@@ -1,7 +1,6 @@
 // Loaded only by plugin-native-renderer.mjs in an isolated acceptance build.
 import { invoke } from "@tauri-apps/api/core";
 import { themeManager } from "../../src/extensions/manager/themeManager";
-import { emptyPluginSelection } from "../../src/extensions/manager/selection";
 
 const artifacts: Record<string, unknown> = {};
 const write = (fileName: string, outcome: Record<string, unknown>) => invoke("write_acceptance_artifact", {
@@ -173,7 +172,7 @@ async function run() {
     await verify("installed", false);
     await themeManager.mutate("toggle", { id, enabled: true });
     await verify("enabled", false);
-    await themeManager.select({ ...emptyPluginSelection(), skin: { kind: "skin", packageId: id, id: "harbor" } });
+    await themeManager.chooseInterfaceTheme({ kind: "skin", packageId: id, id: "harbor" });
     await verify("selected", true);
     const digest = themeManager.snapshot.state.packages.find(entry => entry.id === id)?.current;
     require(digest, "Installed digest missing");

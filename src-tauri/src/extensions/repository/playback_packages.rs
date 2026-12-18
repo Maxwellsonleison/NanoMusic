@@ -8,12 +8,13 @@ use super::{
 impl Repository {
     pub(super) fn playback_manifest(&self, id: &str, digest: &str) -> Result<Value> {
         self.require_playback_tools()?;
-        if self.playback_format(id, digest)? != 2 {
-            return Err(fault(
-                "INCOMPATIBLE",
-                "format",
-                "archived playback version is read-only",
-            ));
+        let version = self.state.packages.iter()
+            .find(|entry| !entry.api2 && entry.id == id)
+            .and_then(|entry| entry.versions.iter().find(|v| v.digest == digest))
+            .ok_or_else(|| fault("INVALID_REFERENCE", "version", "playback version not installed"))?;
+        // Reject retired records before reading a potentially damaged inventory.
+        if self.read_format(id, version)? != Some(2) {
+            return Err(fault("INCOMPATIBLE", "format", "archived playback version is read-only"));
         }
         let m = manifest(&self.load(digest)?)?;
         coexistence::format(&m)?;

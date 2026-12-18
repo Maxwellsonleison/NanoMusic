@@ -10,7 +10,7 @@ import type { ThemeLyricsV2 } from "../../../scripts/extensions/format2/contract
 import type { PlayerLyrics } from "../../lib/playerLyrics.ts";
 import type { PlaybackContribution } from "../../extensions/manager/playbackSelection.ts";
 import type { Version, ManagerSnapshot } from "../../extensions/manager/pluginSnapshot.ts";
-import { checkSavedSelection, type ThemeRef } from "../../extensions/manager/selection.ts";
+import { checkSavedSelection, type ThemeRef, type PluginSelectionV2, type PlaybackKind } from "../../extensions/manager/selection.ts";
 
 export function playbackSessionKey(snapshot: ManagerSnapshot, ref: ThemeRef | null, version?: Pick<Version, "digest">) {
   if (!ref || !version || (ref.kind !== "effect" && ref.kind !== "lyrics")) return null;
@@ -35,7 +35,8 @@ export function lyricAppearance({ template, style }: ThemeLyricsV2, settings: Th
 
 // Only immutable validated documents are cached. Version state, settings and
 // grants are resolved on each lookup, including after revocation or rollback.
-type Host = { snapshot: ManagerSnapshot; readonly ready: boolean; notify(): void };
+type EditSelection = (edit: (current: PluginSelectionV2) => PluginSelectionV2) => Promise<void>;
+type Host = { readonly selection: PluginSelectionV2; snapshot: ManagerSnapshot; readonly ready: boolean; notify(): void };
 type Enqueue = (
   op: "configure" | "activate" | "preset",
   prepare: () => Record<string, unknown>,
@@ -45,15 +46,43 @@ export class PlaybackPackages {
   #host: Host;
   #enqueue: Enqueue;
   #transport: Transport;
+  #editSelection: EditSelection;
   #packages = new Map<string, PlaybackPackage>();
 
-  constructor(host: Host, enqueue: Enqueue, transport: Transport) {
+  constructor(host: Host, enqueue: Enqueue, transport: Transport, editSelection: EditSelection) {
+    this.#editSelection = editSelection;
     this.#transport = transport;
     this.#host = host;
     this.#enqueue = enqueue;
   }
   private get snapshot() {
     return this.#host.snapshot;
+  }
+  // Full replacements are for diagnostics. A management action edits just
+  // its slot against the latest committed selection inside the shared queue.
+  select(desired: PluginSelectionV2) {
+    const previous = JSON.stringify(this.snapshot.state.desired);
+    return this.#editSelection(() => {
+      // Opening/closing an instance advances revision but does not edit slots.
+      if (JSON.stringify(this.snapshot.state.desired) !== previous)
+        throw new Error("REVISION_CONFLICT: playback selection changed");
+      return desired;
+    });
+  }
+  chooseSlot(kind: PlaybackKind, ref: ThemeRef | null) {
+    return this.#editSelection(current => ({
+      ...current, [kind]: ref, preset: null,
+      enabled: kind === "skin" ? { ...current.enabled, skin: true } : current.enabled,
+    }));
+  }
+  setSlotEnabled(kind: PlaybackKind, enabled: boolean) {
+    const selected = this.#host.selection[kind];
+    return this.#editSelection(current => {
+      const ref = current[kind];
+      if (!ref || ref.packageId !== selected?.packageId || ref.id !== selected.id)
+        throw new Error("INVALID_REFERENCE: playback selection changed");
+      return { ...current, enabled: { ...current.enabled, [kind]: enabled }, preset: null };
+    });
   }
   async openPlayback(id: string, digest: string, slot: "effect" | "lyrics") {
     const opened = await this.#transport({

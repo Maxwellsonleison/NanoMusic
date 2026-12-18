@@ -12,6 +12,10 @@ mod checkpointing;
 mod playback_packages;
 #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
 mod playback_sessions;
+#[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
+pub use playback_sessions::PlaybackSlot;
+#[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
+use playback_sessions::PlaybackChange;
 mod playback_archive;
 #[cfg(any(test, feature = "theme-tools"))]
 pub use playback_archive::restore_playback_copy;
@@ -105,8 +109,32 @@ impl Default for StoreState {
     }
 }
 impl StoreState {
+    // Old stores can carry arbitrary instance lists or an interrupted trial.
+    // Only the presence of a marker matters. Never reconstruct a live session.
+    fn recover_interruption(&mut self) {
+        if self.recovery.is_some() || self.journal.is_some() {
+            self.safe_mode = true;
+            self.clear_activity();
+            self.revision += 1;
+        }
+    }
+
+    fn clear_activity(&mut self) {
+        self.recovery = None;
+        self.journal = None;
+    }
+
+    // Never edit the old background preference, damaged or future selections.
+    fn interface_theme_for(&self, id: &str) -> Option<&str> {
+        if self.desired["skin"]["packageId"] != id {
+            return None;
+        }
+        super::coexistence::selection(&self.desired, None).ok()?;
+        self.desired["skin"]["id"].as_str()
+    }
+
     fn clear_interface_theme_for(&mut self, id: &str) {
-        if self.desired["skin"]["packageId"] == id {
+        if self.interface_theme_for(id).is_some() {
             self.desired["skin"] = Value::Null;
         }
     }
@@ -146,59 +174,17 @@ impl StageExpiry {
         }
     }
 }
-#[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub enum PlaybackSlot {
-    Effect,
-    Lyrics,
-}
-
-impl PlaybackSlot {
-    const ALL: [Self; 2] = [Self::Effect, Self::Lyrics];
-
-    fn key(self) -> &'static str {
-        match self {
-            Self::Effect => "effect",
-            Self::Lyrics => "lyrics",
-        }
-    }
-}
-
-// A configuration edit can invalidate one capability or the entire package.
-enum PlaybackChange<'a> {
-    Package(&'a str),
-    #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-    Slot(&'a str, PlaybackSlot),
-}
-
-impl PlaybackChange<'_> {
-    fn affects(&self, id: &str, _slot: PlaybackSlot) -> bool {
-        match *self {
-            Self::Package(package) => package == id,
-            #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-            Self::Slot(package, target) => package == id && target == _slot,
-        }
-    }
-}
-
-// A playback instance is a revocable health/recovery record. It owns no
-// package bytes, media handles, capability tokens or mutable settings.
-struct Instance {
-    id: String,
-    digest: String,
-    slot: PlaybackSlot,
-}
 pub struct Repository {
     db: Connection,
     pub state: StoreState,
     snapshot_session: String,
     snapshot_sequence: std::cell::Cell<u64>,
     stages: HashMap<String, Stage>,
-    instances: HashMap<String, Instance>,
-    // Ephemeral, just like the instances. Keep the persisted v1 store readable by older hosts.
-    playback_epochs: BTreeMap<&'static str, u64>,
+    #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
+    playback: playback_sessions::Sessions,
     read_only: bool,
     archive_playback: bool,
+    archived_formats: HashMap<String, HashMap<String, u8>>,
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     sources: sources::SourceRuntime,
     #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -279,22 +265,18 @@ impl Repository {
         } else {
             StoreState::default()
         };
-        if state.recovery.is_some() || state.journal.is_some() {
-            state.safe_mode = true;
-            state.recovery = None;
-            state.journal = None;
-            state.revision += 1;
-        }
+        state.recover_interruption();
         let mut this = Self {
             snapshot_session: nonce()?,
             snapshot_sequence: std::cell::Cell::new(0),
             db,
             state,
             stages: HashMap::new(),
-            instances: HashMap::new(),
-            playback_epochs: BTreeMap::new(),
+            #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
+            playback: Default::default(),
             read_only,
             archive_playback,
+            archived_formats: HashMap::new(),
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             sources: sources::SourceRuntime::default(),
             #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -542,8 +524,6 @@ impl Repository {
                 entry.quarantined = true;
                 entry.last_error = Some(PACKAGE_INTEGRITY_MESSAGE.into());
                 entry.source_epoch = self.state.revision + 1;
-                if next.desired["skin"]["packageId"] == entry.id {
-                }
                 revoked.push(entry.id.clone());
             }
         }
@@ -611,38 +591,6 @@ impl Repository {
         }
         Ok(report)
     }
-    fn activity_for<'a>(instances: impl Iterator<Item = &'a Instance>) -> Option<Value> {
-        let active: Vec<_> = instances.map(|i| json!({"packageId":i.id,"digest":i.digest})).collect();
-        (!active.is_empty()).then(|| json!({"phase":"active","instances":active}))
-    }
-    // Only read the bounded header for retired records. Do not deserialize the
-    // old inventory or load its media just to display or uninstall a package.
-    fn playback_format(&self, id: &str, digest: &str) -> Result<u8> {
-        #[derive(Deserialize)]
-        #[serde(rename_all = "camelCase")]
-        struct Header {
-            id: String,
-            schema_version: u8,
-            theme_format_version: u8,
-        }
-        let bytes: Vec<u8> = self.db.query_row(
-            "SELECT body FROM files WHERE digest=?1 AND path='manifest.json'
-             AND typeof(body)='blob' AND length(body)<=?2",
-            params![digest, super::package::limits().json_bytes as i64],
-            |row| row.get(0),
-        ).optional().map_err(storage)?
-            .ok_or_else(|| fault("RESOURCE_MISSING", "manifest.json", "missing playback manifest"))?;
-        let header: Header = serde_json::from_slice(&bytes)
-            .map_err(|_| fault("INVALID_PACKAGE", "manifest.json", "invalid playback header"))?;
-        if header.id != id {
-            return Err(fault("PERMISSION_DENIED", "package", "identity mismatch"));
-        }
-        if header.schema_version != header.theme_format_version || !matches!(header.schema_version, 1 | 2) {
-            return Err(fault("INCOMPATIBLE", "format", "unsupported playback format"));
-        }
-        Ok(header.schema_version)
-    }
-
     fn snapshot_reports(&self) -> (serde_json::Map<String, Value>, Vec<(String, String)>) {
         let mut reports = serde_json::Map::new();
         let mut corrupt = Vec::new();
@@ -660,20 +608,8 @@ impl Repository {
                     }
                     continue;
                 }
-                match self.playback_format(&p.id, &v.digest) {
-                    Ok(format) if format == 1 || self.archive_playback => {
-                        reports.insert(v.digest.clone(), json!({
-                            "digest": v.digest, "archivedFormat": format, "files": []
-                        }));
-                    }
-                    Ok(2) => {
-                        if let Ok(report) = self.report(&v.digest) {
-                            if report.plugin.is_none() && Self::verify_file_index(&report, &v.digest).is_ok() {
-                                reports.insert(v.digest.clone(), json!(report));
-                            }
-                        }
-                    }
-                    _ => {} // Missing or unknown versions remain removable, never playable.
+                if let Some(report) = self.playback_report(&p.id, v) {
+                    reports.insert(v.digest.clone(), report);
                 }
             }
         }
@@ -723,13 +659,17 @@ impl Repository {
             .map(|entry| entry.id.as_str()).collect();
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let stopping: Vec<&str> = Vec::new();
+        #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
+        let (instances, epochs) = self.playback.diagnostics();
+        #[cfg(not(any(test, all(debug_assertions, feature = "theme-tools"))))]
+        let (instances, epochs) = (0, json!({}));
         let sequence = self.snapshot_sequence.get() + 1;
         self.snapshot_sequence.set(sequence);
         json!({"state":state,"reports":reports,"readOnly":self.read_only,"runtime":{
             "sessionId":self.snapshot_session,
             "sequence":sequence,
-            "instances":self.instances.len(),
-            "playbackEpochs":self.playback_epochs,
+            "instances":instances,
+            "playbackEpochs":epochs,
             "staging":self.stages.len(),
             "updating":updating,
             "deferredRecovery":deferred_recovery,
@@ -1186,47 +1126,6 @@ impl Repository {
         })?;
         Ok(self.snapshot())
     }
-    fn stop(&mut self, id: &str) {
-        self.instances.retain(|_, i| i.id != id);
-        for slot in PlaybackSlot::ALL {
-            if self.state.desired[slot.key()]["packageId"] == id {
-                self.playback_epochs.insert(slot.key(), self.state.revision + 1);
-            }
-        }
-    }
-
-    fn save_selection(
-        &mut self, mut next: StoreState, desired: Value, reconfigured: Option<PlaybackChange<'_>>,
-    ) -> Result<()> {
-        if reconfigured.is_none() && next.desired == desired {
-            return Ok(());
-        }
-        let reset = desired["schemaVersion"] != 2
-            || (!next.desired.is_null() && next.desired["schemaVersion"] != 2);
-        let affected = |id: &str, slot| reconfigured.as_ref().is_some_and(|change| change.affects(id, slot));
-        let changed: Vec<_> = PlaybackSlot::ALL.into_iter().filter(|slot| {
-            let key = slot.key();
-            reset || next.desired[key] != desired[key]
-                || (!desired[key].is_null() && next.desired["enabled"][key] != desired["enabled"][key])
-                || desired[key]["packageId"].as_str().is_some_and(|id| affected(id, *slot))
-        }).collect();
-        next.desired = desired;
-        if changed.is_empty() && reconfigured.is_none() {
-            return self.save(next);
-        }
-        let keep = |i: &Instance| {
-            !affected(&i.id, i.slot) && !changed.contains(&i.slot)
-        };
-        next.generation += 1;
-        next.recovery = Self::activity_for(self.instances.values().filter(|i| keep(i)));
-        // A failed SQLite commit must leave both existing sessions usable.
-        self.save(next)?;
-        self.instances.retain(|_, i| keep(i));
-        for slot in changed {
-            self.playback_epochs.insert(slot.key(), self.state.revision);
-        }
-        Ok(())
-    }
     pub fn toggle(&mut self, revision: u64, id: &str, enabled: bool) -> Result<Value> {
         self.check(revision)?;
         let mut next = self.state.clone();
@@ -1267,19 +1166,23 @@ impl Repository {
             }
             return Ok(self.snapshot());
         }
-        self.require_playback_tools()?;
         #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-        if enabled {
-            let digest = p.current.as_deref().ok_or_else(|| {
-                fault("INVALID_REFERENCE", "version", "approve a playback version before enabling")
-            })?;
-            self.playback_manifest(id, digest)?;
-            p.quarantined = false;
-            p.failures = 0;
+        {
+            self.require_playback_tools()?;
+            if enabled {
+                let digest = p.current.as_deref().ok_or_else(|| {
+                    fault("INVALID_REFERENCE", "version", "approve a playback version before enabling")
+                })?;
+                self.playback_manifest(id, digest)?;
+                p.quarantined = false;
+                p.failures = 0;
+            }
+            p.enabled = enabled;
+            self.save_reconfigured(next, id)?;
+            return Ok(self.snapshot());
         }
-        p.enabled = enabled;
-        self.save_reconfigured(next, id)?;
-        Ok(self.snapshot())
+        #[cfg(not(any(test, all(debug_assertions, feature = "theme-tools"))))]
+        Err(fault("INCOMPATIBLE", "format", "archived playback packages are read-only"))
     }
     pub fn remove(&mut self, revision: u64, id: &str) -> Result<Value> {
         self.remove_with_settings(revision, id, false)
@@ -1329,10 +1232,9 @@ impl Repository {
         };
         if keep_settings && !api2 {
             self.require_playback_tools()?;
+            #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
             if let Some(digest) = p.current.as_ref().or(p.candidate.as_ref()) {
-                if self.playback_format(id, digest)? != 2 {
-                    return Err(fault("INCOMPATIBLE", "settings", "cannot retain archived settings"));
-                }
+                self.playback_manifest(id, digest)?;
             }
         }
         let saved = if keep_settings {
@@ -1351,7 +1253,10 @@ impl Repository {
             next.clear_interface_theme_for(id);
         } else {
             next.generation += 1;
-            next.recovery = Self::activity_for(self.instances.values().filter(|i| i.id != id));
+            #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
+            if !self.archive_playback {
+                self.playback.prepare_removal(&mut next, id);
+            }
         }
         let tx = self.db.transaction().map_err(storage)?;
         if !api2 && self.archive_playback {
@@ -1383,8 +1288,12 @@ impl Repository {
         )
         .map_err(storage)?;
         tx.commit().map_err(storage)?;
+        #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
+        if !api2 && !self.archive_playback {
+            self.playback.removed(&self.state, id);
+        }
         if !api2 {
-            self.stop(id);
+            self.archived_formats.remove(id);
         }
         self.state = next;
         let _ = self.collect();
@@ -1423,7 +1332,16 @@ impl Repository {
                 }
             }
         }
-        self.save_selection(self.state.clone(), desired, None)?;
+        #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
+        if !self.archive_playback {
+            self.save_selection(self.state.clone(), desired, None)?;
+            return Ok(self.snapshot());
+        }
+        if desired != self.state.desired {
+            let mut next = self.state.clone();
+            next.desired = desired;
+            self.save(next)?;
+        }
         Ok(self.snapshot())
     }
     pub fn safe(&mut self, revision: u64, enabled: bool) -> Result<Value> {
@@ -1444,13 +1362,12 @@ impl Repository {
         for package in next.packages.iter_mut().filter(|package| package.api2) {
             package.source_epoch = self.state.revision + 1;
         }
-        next.recovery = None;
-        next.journal = None;
+        next.clear_activity();
         next.generation += 1;
         self.save(next)?;
-        self.instances.clear();
-        for slot in PlaybackSlot::ALL {
-            self.playback_epochs.insert(slot.key(), self.state.revision);
+        #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
+        if !self.archive_playback {
+            self.playback.reset(self.state.revision);
         }
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         if enabled {
@@ -1458,13 +1375,6 @@ impl Repository {
         }
         Ok(self.snapshot())
     }
-    // Revoke only after durable commit. A failed change must leave the live
-    // version, sibling slots and recovery record consistent with SQLite.
-    fn save_reconfigured(&mut self, next: StoreState, id: &str) -> Result<()> {
-        let desired = next.desired.clone();
-        self.save_selection(next, desired, Some(PlaybackChange::Package(id)))
-    }
-
     pub fn shutdown(&mut self) -> Result<()> {
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         {
@@ -1472,10 +1382,12 @@ impl Repository {
             let _ = self.audio_runs.stop_package(None);
         }
         let mut next = self.state.clone();
-        next.recovery = None;
-        next.journal = None;
+        next.clear_activity();
         self.save(next)?;
-        self.instances.clear();
+        #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
+        if !self.archive_playback {
+            self.playback.reset(self.state.revision);
+        }
         Ok(())
     }
 }

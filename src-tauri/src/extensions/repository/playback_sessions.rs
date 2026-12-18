@@ -1,11 +1,139 @@
 //! Instance lifecycle for playback acceptance. The archive reader keeps the
 //! startup recovery journal even in builds without this live session driver.
 use super::super::{coexistence, playback_authority};
-use super::{
-    checkpoint, fault, json, nonce, Instance, PlaybackSlot, Repository, Result, StoreState, Value,
-};
+use super::{checkpoint, fault, json, nonce, Deserialize, Repository, Result, StoreState, Value};
+
+use std::collections::{BTreeMap, HashMap};
+
+#[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum PlaybackSlot {
+    Effect,
+    Lyrics,
+}
+
+impl PlaybackSlot {
+    const ALL: [Self; 2] = [Self::Effect, Self::Lyrics];
+
+    fn key(self) -> &'static str {
+        match self {
+            Self::Effect => "effect",
+            Self::Lyrics => "lyrics",
+        }
+    }
+}
+
+// A configuration edit can invalidate one capability or the entire package.
+pub(super) enum PlaybackChange<'a> {
+    Package(&'a str),
+    Slot(&'a str, PlaybackSlot),
+}
+
+impl PlaybackChange<'_> {
+    fn affects(&self, id: &str, slot: PlaybackSlot) -> bool {
+        match *self {
+            Self::Package(package) => package == id,
+            Self::Slot(package, target) => package == id && target == slot,
+        }
+    }
+}
+
+// A playback instance is a revocable health/recovery record. It owns no
+// package bytes, media handles, capability tokens or mutable settings.
+struct Instance {
+    id: String,
+    slot: PlaybackSlot,
+}
+
+#[derive(Default)]
+pub(super) struct Sessions {
+    instances: HashMap<String, Instance>,
+    epochs: BTreeMap<&'static str, u64>,
+}
+
+// Persist only an interruption marker, never instance identities or slot data.
+fn activity(active: bool) -> Option<Value> {
+    active.then(|| json!({"phase":"active"}))
+}
+
+impl Sessions {
+    pub(super) fn diagnostics(&self) -> (usize, Value) {
+        (self.instances.len(), json!(self.epochs))
+    }
+
+    pub(super) fn prepare_removal(&self, next: &mut StoreState, id: &str) {
+        next.recovery = activity(self.instances.values().any(|i| i.id != id));
+    }
+
+    pub(super) fn removed(&mut self, previous: &StoreState, id: &str) {
+        self.instances.retain(|_, i| i.id != id);
+        for slot in PlaybackSlot::ALL {
+            if previous.desired[slot.key()]["packageId"] == id {
+                self.epochs.insert(slot.key(), previous.revision + 1);
+            }
+        }
+    }
+
+    pub(super) fn reset(&mut self, revision: u64) {
+        self.instances.clear();
+        for slot in PlaybackSlot::ALL {
+            self.epochs.insert(slot.key(), revision);
+        }
+    }
+}
 
 impl Repository {
+    pub(super) fn save_selection(
+        &mut self,
+        mut next: StoreState,
+        desired: Value,
+        reconfigured: Option<PlaybackChange<'_>>,
+    ) -> Result<()> {
+        if reconfigured.is_none() && next.desired == desired {
+            return Ok(());
+        }
+        let reset = desired["schemaVersion"] != 2
+            || (!next.desired.is_null() && next.desired["schemaVersion"] != 2);
+        let affected = |id: &str, slot| {
+            reconfigured
+                .as_ref()
+                .is_some_and(|change| change.affects(id, slot))
+        };
+        let changed: Vec<_> = PlaybackSlot::ALL
+            .into_iter()
+            .filter(|slot| {
+                let key = slot.key();
+                reset
+                    || next.desired[key] != desired[key]
+                    || (!desired[key].is_null()
+                        && next.desired["enabled"][key] != desired["enabled"][key])
+                    || desired[key]["packageId"]
+                        .as_str()
+                        .is_some_and(|id| affected(id, *slot))
+            })
+            .collect();
+        next.desired = desired;
+        if changed.is_empty() && reconfigured.is_none() {
+            return self.save(next);
+        }
+        let keep = |i: &Instance| !affected(&i.id, i.slot) && !changed.contains(&i.slot);
+        next.generation += 1;
+        next.recovery = activity(self.playback.instances.values().any(keep));
+        // A failed SQLite commit must leave both existing sessions usable.
+        self.save(next)?;
+        self.playback.instances.retain(|_, i| keep(i));
+        for slot in changed {
+            self.playback.epochs.insert(slot.key(), self.state.revision);
+        }
+        Ok(())
+    }
+    // Revoke only after durable commit. A failed change must leave the live
+    // version, sibling slots and recovery record consistent with SQLite.
+    pub(super) fn save_reconfigured(&mut self, next: StoreState, id: &str) -> Result<()> {
+        let desired = next.desired.clone();
+        self.save_selection(next, desired, Some(PlaybackChange::Package(id)))
+    }
+
     pub(in crate::extensions) fn open_playback(
         &mut self,
         revision: u64,
@@ -50,21 +178,15 @@ impl Repository {
         let instance = nonce()?;
         let record = Instance {
             id: id.into(),
-            digest: digest.into(),
             slot,
         };
         let mut next = self.state.clone();
         // A remount supersedes only this slot. Late callbacks still carry the old nonce.
-        next.recovery = Self::activity_for(
-            self.instances
-                .values()
-                .filter(|i| i.slot != slot)
-                .chain(std::iter::once(&record)),
-        );
+        next.recovery = activity(true);
         self.save(next)?;
         checkpoint("playback-open");
-        self.instances.retain(|_, i| i.slot != slot);
-        self.instances.insert(instance.clone(), record);
+        self.playback.instances.retain(|_, i| i.slot != slot);
+        self.playback.instances.insert(instance.clone(), record);
         Ok(json!({"instance":instance,"revision":self.state.revision}))
     }
 
@@ -76,6 +198,7 @@ impl Repository {
         self.require_playback_tools()?;
         self.check(revision)?;
         let id = self
+            .playback
             .instances
             .get(instance)
             .ok_or_else(|| fault("CANCELLED", "instance", "instance revoked"))?
@@ -102,6 +225,7 @@ impl Repository {
         self.require_playback_tools()?;
         self.check(revision)?;
         let i = self
+            .playback
             .instances
             .get(instance)
             .ok_or_else(|| fault("CANCELLED", "instance", "revoked"))?;
@@ -114,19 +238,15 @@ impl Repository {
         Ok(self.snapshot())
     }
     fn save_without_instance(&mut self, mut next: StoreState, instance: &str) -> Result<()> {
-        next.recovery = Self::activity_for(
-            self.instances
-                .iter()
-                .filter_map(|(key, value)| (key != instance).then_some(value)),
-        );
+        next.recovery = activity(self.playback.instances.keys().any(|key| key != instance));
         self.save(next)?;
-        self.instances.remove(instance);
+        self.playback.instances.remove(instance);
         Ok(())
     }
 
     pub fn close(&mut self, instance: &str) -> Result<()> {
         self.require_playback_tools()?;
-        if self.instances.contains_key(instance) {
+        if self.playback.instances.contains_key(instance) {
             self.save_without_instance(self.state.clone(), instance)?;
         }
         Ok(())

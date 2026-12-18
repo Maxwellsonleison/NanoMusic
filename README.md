@@ -65,7 +65,7 @@ Tauri 自动合并 `src-tauri/tauri.macos.conf.json`，提供原生窗口按钮�
 
 正式版仅接受 `.nmplugin` 新导入。Schema 3、Host API 2.0/2.1 支持界面主题、歌词来源和音频下载来源。格式 1、2 旧播放包仅供归档查看和卸载。升级时会备份配置和原选择，播放回到宿主默认组件。卸载会删除该包的本机备份，详见[归档与恢复](docs/Plugin_Playback_Adapter_Exit.md#第八步实施记录)。macOS 和 Windows 普通 release 构建可新装纯主题和纯歌词来源，默认保留原下载器。Cargo 特性 `plugin-updates` 单独开启 API 2 插件升级，`plugin-audio` 开启音频来源并切换下载入口。调试构建与 `plugin-release-candidate` 同时开启两项。含音频的混合包需要音频支持才能导入或升级。
 
-普通开发服务器和调试应用也按只读归档处理旧播放包。格式 2 预览和共存测试使用[专用验收入口](docs/Plugin_Playback_Adapter_Exit.md#第九步实施记录)。新插件的检查与打包使用 `npm run plugin:check`、`npm run plugin:pack` 或独立 `plugin_sdk`。
+普通开发服务器和调试应用也按只读归档处理旧播放包。播放器和界面主题使用[宿主播放验收](docs/Plugin_Playback_Adapter_Exit.md#第十步实施记录)。格式 2 预览和共存测试使用[专用验收入口](docs/Plugin_Playback_Adapter_Exit.md#第九步实施记录)。新插件的检查与打包使用 `npm run plugin:check`、`npm run plugin:pack` 或独立 `plugin_sdk`。
 
 [作者契约](docs/Plugin_API2_Development_Contract.md) · [示例与打包命令](examples/plugins/README.md) · [验收与实施计划](docs/Plugin_Implementation_Plan.md) · [插件系统收敛评审](docs/Plugin_Convergence_Review.md) · [上线前复审与实施记录](docs/Plugin_Prelaunch_Review.md) · [旧播放适配器退出方案](docs/Plugin_Playback_Adapter_Exit.md)
 

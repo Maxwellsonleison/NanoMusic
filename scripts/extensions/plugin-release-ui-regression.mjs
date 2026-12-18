@@ -1,5 +1,6 @@
 // Production frontend routing with stubbed IPC. Native bundle and Worker tests are separate.
 import assert from 'node:assert/strict';
+import { runnerImport } from 'vite';
 import { readFile, readdir } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
@@ -14,6 +15,9 @@ const platform = option('--platform') ?? 'macos';
 assert.ok(['macos', 'windows'].includes(platform));
 const isWindows = platform === 'windows';
 const dist = path.join(root, 'dist');
+const { module: { BUILT_IN_THEMES } } = await runnerImport(
+  path.join(root, 'src/extensions/registry/builtInThemes.ts'), { configFile: false },
+);
 // No retired parser, version editor or preset controls in production, including lazy chunks.
 const assets = path.join(dist, 'assets');
 for (const name of await readdir(assets)) {
@@ -94,12 +98,14 @@ const origin = 'http://127.0.0.1:' + server.address().port;
 let browser;
 try {
   browser = await playwright[engine].launch({ headless:true });
-  for (const [enabled, scenario = "normal"] of [
+  const repository = option('--host-repository');
+  const scenarios = repository ? [[true, "host"]] : [
     [false], ["updates-only"], [true], ["unknown"],
     [false, "failure"], ["updates-only", "failure"], [true, "audio-only-failure"], [true, "failure"],
     [false, "delay"], ["updates-only", "delay"], [true, "audio-only-delay"], [true, "delay"],
     [true, "archive"], [true, "readiness"], [true, "availability"], [true, "bundled-update"],
-  ]) {
+  ];
+  for (const [enabled, scenario = "normal"] of scenarios) {
     const context = await browser.newContext({ viewport:{width:1280,height:820},
       userAgent: `Mozilla/5.0 (${isWindows ? 'Windows NT 10.0; Win64; x64' : 'Macintosh; Intel Mac OS X 10_15_7'}) ${engine === 'webkit'
         ? 'AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15'
@@ -111,6 +117,7 @@ try {
       const requests=[];
       const callbacks = new Map();
       let snapshotListener;
+      if (scenario === "host") window.__qaPublishHost = payload => snapshotListener({payload});
       let expiryListener;
       let stageExpiryListener;
       let bundledPreview = 0;
@@ -319,6 +326,7 @@ try {
           if (cmd === 'theme_repository') {
             const request=args.request;
             requests.push(request);
+            if (scenario === "host") return window.__qaHostRead(request);
             switch(request.op) {
               case 'capabilities': return snapshot.runtime.pluginCapabilities;
               case 'sourceSnapshot': return readSnapshot();
@@ -608,6 +616,15 @@ try {
           tx.onerror = () => reject(tx.error);
         };
       }));
+    }
+    if (scenario === "host") {
+      const { verifyHostPlayback } = await import('./host-playback-regression.mjs');
+      await verifyHostPlayback(page, origin, repository, option('--sdk'), startHostPlayback, continuity);
+      assert.deepEqual(errors, []);
+      console.log(JSON.stringify({platform, engine, scenario, result:"pass", actualProductionFrontend:true,
+        nativeRepository:true, simulatedDesktopIPC:true}));
+      await context.close();
+      continue;
     }
     await page.goto(origin);
     await page.waitForFunction(()=>window.__qaRequests.some(x=>x.op==='snapshot'));
@@ -1249,7 +1266,7 @@ try {
   await new Promise(resolve=>server.close(resolve));
 }
 
-async function verifyThemePlaybackContinuity(page) {
+async function startHostPlayback(page) {
   await page.getByRole('button',{name:/^(主页|Home)$/}).click();
   await page.getByRole('button',{name:/QA renderer continuity/}).first().click();
   await page.locator('.mini-player').click();
@@ -1257,6 +1274,11 @@ async function verifyThemePlaybackContinuity(page) {
   await player.waitFor();
   const effectControl = player.locator('.effect-control');
   if (await effectControl.getAttribute('aria-expanded') === 'false') await effectControl.press('Enter');
+  await player.locator('#effect-picker:not(.is-closing)').waitFor();
+  const expected = BUILT_IN_THEMES.map(theme => theme.id);
+  const choices = player.locator('#effect-picker .effect-choice .effect-thumbnail');
+  assert.deepEqual(await choices.evaluateAll((items, ids) =>
+    items.map(item => ids.find(id => item.classList.contains(id))), expected), expected);
   await player.locator('#effect-picker:not(.is-closing) .effect-choice:has(.effect-thumbnail.spectrum)').click();
   await page.waitForFunction(() => {
     const {audio,draws} = window.__qaPlaybackProbe;
@@ -1287,6 +1309,27 @@ async function verifyThemePlaybackContinuity(page) {
     return { time:sample.media.currentTime, frames:draws.get(canvas) };
   });
   assert.ok(playback.frames > 5);
+  return playback;
+}
+
+async function continuity(page, stage) {
+  const previous = await page.evaluate(() => {
+    const {sample,canvas,layer,src,loads,setups,audioCount} = window.__qaContinuity;
+    const probe = window.__qaPlaybackProbe;
+    return {
+      time:sample.media.currentTime, frames:probe.draws.get(canvas),
+      sameRenderer:canvas === document.querySelector('.spectrum-ring-canvas')
+        && layer === document.querySelector('.visual-layer') && setups === probe.setups.get(canvas),
+      sameAudio:!sample.media.paused && sample.media.currentSrc === src
+        && sample.loads === loads && probe.audio.length === audioCount,
+    };
+  });
+  assert.ok(previous.sameRenderer && previous.sameAudio, `${stage}: ${JSON.stringify(previous)}`);
+  return previous;
+}
+
+async function verifyThemePlaybackContinuity(page) {
+  const playback = await startHostPlayback(page);
   let previous = playback;
   for (const stage of ['installed','selected','disabled','removed']) {
     await page.evaluate(stage => window.__qaThemeLifecycle(stage), stage);
@@ -1300,18 +1343,7 @@ async function verifyThemePlaybackContinuity(page) {
         && window.__qaPlaybackProbe.draws.get(canvas) > previous.frames
         && sample.media.currentTime > previous.time;
     }, {stage,previous}, {timeout:5000});
-    previous = await page.evaluate(() => {
-      const {sample,canvas,layer,src,loads,setups,audioCount} = window.__qaContinuity;
-      const probe = window.__qaPlaybackProbe;
-      return {
-        time:sample.media.currentTime, frames:probe.draws.get(canvas),
-        sameRenderer:canvas === document.querySelector('.spectrum-ring-canvas')
-          && layer === document.querySelector('.visual-layer') && setups === probe.setups.get(canvas),
-        sameAudio:!sample.media.paused && sample.media.currentSrc === src
-          && sample.loads === loads && probe.audio.length === audioCount,
-      };
-    });
-    assert.ok(previous.sameRenderer && previous.sameAudio, `${stage}: ${JSON.stringify(previous)}`);
+    previous = await continuity(page, stage);
     if (stage === 'selected') {
       assert.ok(await page.evaluate(async () => {
         const image = new Image();

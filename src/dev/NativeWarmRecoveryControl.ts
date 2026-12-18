@@ -133,7 +133,7 @@ async function checkpoint(name: string) {
 async function toggle(enabled: boolean) {
   await stage("transition-" + (enabled ? "on" : "off"));
   const started = performance.now();
-  if (config.arm === "B") await manager.select(selected(enabled));
+  if (config.arm === "B") await manager.playback.select(selected(enabled));
   slotsActive = config.arm === "B" && enabled;
   baseline.selection = JSON.stringify(manager.selection);
   await wait(() => manager.snapshot.runtime?.instances === (slotsActive ? 2 : 0) &&
@@ -159,7 +159,7 @@ async function run() {
     await manager.install(inspected.ticket);
     await manager.playback.configure(packageId, inspected.package.digest, ["lyrics.current", "media.current"], {});
     await manager.playback.activate(packageId, inspected.package.digest);
-    await manager.select(selected(false));
+    await manager.playback.select(selected(false));
     await wait(() => manager.snapshot.runtime?.instances === 0, "pre-timing package disabled");
     report.seed = { digest: inspected.package.digest, grants: ["lyrics.current", "media.current"], beforeTiming: true, selection: structuredClone(manager.selection) };
   }

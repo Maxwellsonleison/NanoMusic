@@ -1,6 +1,6 @@
 # 旧播放适配器退出方案
 
-2026-12-18 · 设计决策与删除条件。控件皮肤、附加特效和独立歌词已切换到宿主显示路径，组合预设由原生仓库按 ID 应用。桌面端已移除旧试运行和媒体读桥，原生故障隔离与安全恢复仍生效。独立工具的旧资源会话已删除，格式 1 的完整校验已移到离线工具。正式版与普通调试版将格式 1、2 的存量播放包转为只读归档。[第九步](#第九步实施记录)说明如何单独运行开发验收。升级与离线恢复见[第八步实施记录](#第八步实施记录)。参见 [ADR-0002](../architecture/ADR-0002-bounded-plugin-platform.md)、[首发契约](Plugin_API2_Development_Contract.md) 和 [共存验收范围](Plugin_Coexistence_Revision.md)。
+2026-12-18 · 设计决策与删除条件。控件皮肤、附加特效和独立歌词已切换到宿主显示路径，组合预设由原生仓库按 ID 应用。桌面端已移除旧试运行和媒体读桥，原生故障隔离与安全恢复仍生效。独立工具的旧资源会话已删除，格式 1 的完整校验已移到离线工具。正式版与普通调试版将格式 1、2 的存量播放包转为只读归档。[第九步](#第九步实施记录)说明旧包专用验收入口。[第十步](#第十步实施记录)说明宿主验收和中断恢复。升级与离线恢复见[第八步实施记录](#第八步实施记录)。参见 [ADR-0002](../architecture/ADR-0002-bounded-plugin-platform.md)、[首发契约](Plugin_API2_Development_Contract.md) 和 [共存验收范围](Plugin_Coexistence_Revision.md)。
 
 **建议终态**　播放器只消费宿主校验过的显示参数，宿主掌握播放、背景、歌词交接和资源生命周期。正式版沿用 Schema 3 的 `.nmplugin`，不再扩充格式 2。先用内置实现验证产品能力。确有第三方需求时，再单独评审新的声明式贡献类型、版本和资源预算。首发 SDK 不接受这些未来字段。
 
@@ -99,16 +99,44 @@
 
 [旧播放界面和会话](../src/dev/playback/)已从默认页面移出。[原生会话](../src-tauri/src/extensions/repository/playback_sessions.rs)的开启、健康回执、失败和关闭只在显式调试验收与测试中编译。普通应用保留未完成活动的识别、故障计数、隔离和安全恢复。验证范围见[复审记录](Plugin_Prelaunch_Review.md#格式-2-开发验收与独立工具隔离)。
 
+## 第十步实施记录
+
+基线 `1d5f9a6`。普通应用独立验收宿主播放能力。格式 2 测试继续覆盖旧包专属的授权撤销、实例替换、组合预设和恢复演练。
+
+### 宿主播放验收
+
+[宿主回归](../scripts/extensions/host-playback-regression.mjs)通过普通 `repository` 入口连接临时 SQLite 仓库，使用 `plugin_sdk` 打包 Harbor 并加载生产前端。浏览器播放本地 WAV，验证内置背景选择器、键盘暂停与继续、同一音频对象和频谱画布的连续性。安装、选择、进入和退出安全模式、损坏清单触发隔离、重新导入修复、重新启用、停用和卸载均经过真实原生命令。整个过程不创建旧播放实例。背景选择器按[宿主注册表](../src/extensions/registry/builtInThemes.ts)核对顺序和项目。共存验收从同一注册表读取歌词归属，新增内置主题无需再改两份列表。
+
+在已配置 Rust、Node 和 Playwright Chromium 的环境中运行以下命令。验收脚本用到 Node 内置的 `node:sqlite`，本轮使用 Node 22.13。
+
+```sh
+npm run build
+npm run test:plugin:sdk
+npm run test:plugin:host -- --platform windows
+npm run test:plugin:host -- --platform macos
+```
+
+测试独立归档构建时，运行 `node scripts/extensions/plugin-release-ui-regression.mjs --host-repository <theme_tool 路径> --sdk <plugin_sdk 路径> --platform windows`。切换平台参数可验证另一套前端配置。两种方式都通过浏览器模拟桌面通信和媒体库，真实 WebView、系统快捷键和音频设备仍需单独验收。
+
+### 状态边界
+
+- [验收实例](../src-tauri/src/extensions/repository/playback_sessions.rs)仅在测试或显式开启 `theme-tools` 的调试构建中编译。实例 ID、所属包和槽位只保存在进程内。最后一个实例关闭时清除持久化活动标记。写库失败不撤销现有实例，迟到回执不能关闭新实例。
+- [通用恢复](../src-tauri/src/extensions/repository.rs)读取到旧活动记录或未完成的试运行日志时，进入安全模式并清除标记。普通应用只返回空的实例诊断字段。来源进程、下载账本和插件升级日志独立恢复。
+- [归档](../src-tauri/src/extensions/repository/playback_archive.rs)在打开仓库时读取受大小限制的清单头，按包 ID 和版本摘要缓存格式标签。标签只供显示，恢复副本时仍重新校验备份、文件摘要及版本身份。旧授权或选择再次出现时会重新清理，保留第一份备份。无法识别的记录仍可卸载。
+- 管理页只修改界面主题或清除指定的残留特效、歌词选择。清理前核对当前选择，避免覆盖排队期间的新选择。完整替换和开关操作移到[开发夹具](../src/dev/playback/playbackPackages.ts)。界面主题升级、停用和卸载共用已保存选择的校验逻辑，保留旧背景偏好、损坏或未知版本的选择。
+
+详见[复审记录](Plugin_Prelaunch_Review.md#宿主播放验收与中断恢复分离)。
+
 ### 剩余依赖与删除条件
 
 | 依赖 | 当前用途 | 删除条件 |
 | --- | --- | --- |
 | 格式 1 离线检查和冻结夹具 | `theme:check` 仍可检查旧包，正式应用仅识别历史记录 | 停止提供历史包检查后可独立移除离线契约及夹具。存量记录仍需可卸载 |
 | 格式 2 校验、编辑与预设 | [历史契约](../scripts/extensions/format2/contracts/)供离线工具和专用共存验收使用 | 旧夹具及演练退出后移除开发入口。正式版保留只读识别、配置备份和卸载 |
-| [宿主播放选择](../src/extensions/manager/playbackSelection.ts)与原生实例 | API 2 界面主题共用皮肤槽位，开发验收仍使用原生实例 | 独立保留界面主题、默认播放、背景及历史记录清理。双平台原生恢复和长时切换验证完成后再评估移除健康与撤销路径 |
+| [宿主播放选择](../src/extensions/manager/playbackSelection.ts)与原生实例 | API 2 界面主题读取皮肤槽位。验收实例已独立编译，宿主只需保留异常中断标记 | 独立保留界面主题、默认播放、背景及历史记录清理。双平台原生恢复和长时切换验证完成后再评估移除健康与撤销路径 |
 | [迁移契约](../scripts/extensions/playback/contracts/schemas/migration.schema.json)和[偏好设置](../src/lib/preferences.ts) | 迁移文档版本 1 仍用于格式 2。旧选择版本 1 记录用户背景偏好 | 两者版本号独立于包格式，需分别确认最后一个消费者退出 |
 | [共享限制](../src/extensions/contracts/limits.json)与[旧播放限制](../scripts/extensions/playback-limits.json) | SDK 只导出 9 项文件、解码和配置限制及独立的 [API 2 来源限制](../src/extensions/contracts/plugin-api2-limits.json)。历史视频、图层及渲染预算归旧检查器 | 旧夹具和离线检查全部退出后可移除旧表与 MP4 检查。保留 SDK 读取配置文件使用的 `settingsBytes` |
-| [随机标识](../src-tauri/src/extensions/authority.rs)、[调试授权校验](../src-tauri/src/extensions/playback_authority.rs)、[槽位校验](../src-tauri/src/extensions/coexistence.rs)、故障与恢复记录 | 当前播放和仓库仍依赖这些逻辑。旧日志只读兼容中断恢复 | 等最后一个依赖槽位退出并验证异常退出恢复后，再单独评估回收。保留 API 2 界面主题及图片、来源授权、升级恢复、原下载器和下载账本 |
+| [随机标识](../src-tauri/src/extensions/authority.rs)、[调试授权校验](../src-tauri/src/extensions/playback_authority.rs)、[槽位校验](../src-tauri/src/extensions/coexistence.rs)、故障与恢复记录 | 调试夹具依赖旧授权和实例撤销。正式仓库仍需选择校验、随机标识和中断恢复 | 等最后一个依赖槽位退出并验证异常退出恢复后，再单独评估回收。保留 API 2 界面主题及图片、来源授权、升级恢复、原下载器和下载账本 |
 
 ## 逐项替换
 

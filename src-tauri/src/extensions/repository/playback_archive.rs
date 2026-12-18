@@ -1,11 +1,31 @@
 //! Retire installed playback packages without opening a package or executing it.
 //! Backup rows belong to the original installation, never to a new import.
 use super::{
-    fault, params, storage, Deserialize, Entry, Repository, Result, Serialize, Value,
+    fault, json, params, storage, Deserialize, Entry, OptionalExtension, Repository, Result,
+    Serialize, Value, Version,
 };
 use crate::extensions::coexistence;
 
 const SLOTS: [&str; 3] = ["skin", "effect", "lyrics"];
+
+// Display labels are not proof of integrity. Recovery rechecks every file.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Header {
+    id: String,
+    version: String,
+    schema_version: u8,
+    theme_format_version: u8,
+}
+
+fn format(bytes: &[u8], id: &str, version: &str) -> Option<u8> {
+    let header: Header = serde_json::from_slice(bytes).ok()?;
+    (header.id == id
+        && header.version == version
+        && matches!(header.schema_version, 1 | 2)
+        && header.schema_version == header.theme_format_version)
+        .then_some(header.schema_version)
+}
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -76,6 +96,38 @@ impl Backup {
 }
 
 impl Repository {
+    pub(super) fn read_format(&self, id: &str, v: &Version) -> Result<Option<u8>> {
+        let bytes: Option<Vec<u8>> = self
+            .db
+            .query_row(
+                "SELECT body FROM files WHERE digest=?1 AND path='manifest.json'
+             AND typeof(body)='blob' AND length(body)<=?2",
+                params![
+                    v.digest,
+                    crate::extensions::package::limits().json_bytes as i64
+                ],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(storage)?;
+        Ok(bytes.and_then(|b| format(&b, id, &v.version)))
+    }
+
+    pub(super) fn playback_report(&self, id: &str, v: &Version) -> Option<Value> {
+        #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
+        if !self.archive_playback {
+            let format = self.read_format(id, v).ok()??;
+            if format == 2 {
+                let report = self.report(&v.digest).ok()?;
+                Self::verify_file_index(&report, &v.digest).ok()?;
+                return report.plugin.is_none().then(|| json!(report));
+            }
+            return Some(json!({"digest":v.digest,"archivedFormat":format,"files":[]}));
+        }
+        let format = self.archived_formats.get(id)?.get(&v.digest)?;
+        Some(json!({"digest":v.digest,"archivedFormat":format,"files":[]}))
+    }
+
     pub(super) fn require_playback_tools(&self) -> Result<()> {
         if self.archive_playback {
             return Err(fault(
@@ -132,6 +184,19 @@ impl Repository {
             return Ok(());
         }
 
+        // Archived versions are immutable until removal. Read each bounded
+        // header once per open, never on download progress or snapshot refresh.
+        for entry in self.state.packages.iter().filter(|p| !p.api2) {
+            for v in &entry.versions {
+                if let Some(format) = self.read_format(&entry.id, v)? {
+                    self.archived_formats
+                        .entry(entry.id.clone())
+                        .or_default()
+                        .insert(v.digest.clone(), format);
+                }
+            }
+        }
+
         let mut next = self.state.clone();
         let valid = coexistence::selection(&next.desired, None).is_ok();
         let tx = self.db.transaction().map_err(storage)?;
@@ -150,10 +215,17 @@ impl Repository {
                     |row| row.get(0),
                 )
                 .map_err(storage)?;
-            if exists {
-                continue;
-            }
             let backup = Backup::capture(entry, &mut next.desired, valid);
+            changed |= entry.enabled || !backup.slots.is_empty() || backup.preset.is_some();
+            entry.enabled = false;
+            for version in &mut entry.versions {
+                changed |= !version.grants.is_empty() || !version.media_grants.is_empty();
+                version.grants.clear();
+                version.media_grants.clear();
+            }
+            if exists {
+                continue; // The first backup is immutable, even after interrupted upgrades.
+            }
             let body = serde_json::to_string(&backup).map_err(storage)?;
             tx.execute(
                 "INSERT INTO playback_archive(package,body,checksum) VALUES(?1,?2,?3)",
@@ -164,11 +236,6 @@ impl Repository {
                 ],
             )
             .map_err(storage)?;
-            entry.enabled = false;
-            for version in &mut entry.versions {
-                version.grants.clear();
-                version.media_grants.clear();
-            }
             changed = true;
         }
         if changed {
@@ -211,11 +278,7 @@ mod recovery {
         for file in &report.files {
             let bytes = Repository::indexed_file(db, &saved.digest, file)?;
             if file.path == "manifest.json" {
-                let header: Value = serde_json::from_slice(&bytes).map_err(|_| invalid())?;
-                matched = header["id"] == id
-                    && header["version"] == saved.version
-                    && matches!(header["schemaVersion"].as_u64(), Some(1 | 2))
-                    && header["schemaVersion"] == header["themeFormatVersion"];
+                matched = format(&bytes, id, &saved.version).is_some();
             }
         }
         if !matched {
