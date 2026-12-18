@@ -52,7 +52,7 @@ const updateReport = {
 };
 const iconUrl = 'data:image/png;base64,' + (await readFile(path.join(root, 'examples/plugins/harbor/icon.png'))).toString('base64');
 const sampleRate = 8000;
-const audioSamples = 25 * sampleRate;
+const audioSamples = (option('--host-repository') ? 120 : 25) * sampleRate;
 const fixtureAudio = Buffer.alloc(44 + 2 * audioSamples);
 fixtureAudio.write('RIFF', 0);
 fixtureAudio.writeUInt32LE(fixtureAudio.length - 8, 4);
@@ -321,8 +321,9 @@ try {
           callbacks.set(id,callback);
           return id;
         },
-        convertFileSrc:path=>path === playbackPath ? location.origin + playbackPath : '',
+        convertFileSrc:path=>path === playbackPath || (scenario === 'host' && path?.startsWith('/qa-visual/')) ? location.origin + path : '',
         invoke: async (cmd,args) => {
+          if (scenario === 'host' && Object.hasOwn(window.__qaVisualCommands, cmd)) return window.__qaVisualCommands[cmd](args);
           if (cmd === 'theme_repository') {
             const request=args.request;
             requests.push(request);
@@ -596,7 +597,7 @@ try {
           if (cmd === 'is_media_track_accessible') return args.path === playbackPath;
           if (cmd === 'list_library' && enabled === true) return [{
             path:playbackPath,title:'QA renderer continuity',artist:'QA',favorite:false,playCount:0,
-            progressMs:0,durationMs:25000,mediaKind:'audio',available:true,
+            progressMs:0,durationMs:scenario === 'host' ? 120000 : 25000,mediaKind:'audio',available:true,
           }];
           if (cmd.startsWith('list_') || cmd.includes('recommendation') || cmd==='macos_take_external_open_paths') return [];
           return null;
@@ -619,7 +620,7 @@ try {
     }
     if (scenario === "host") {
       const { verifyHostPlayback } = await import('./host-playback-regression.mjs');
-      await verifyHostPlayback(page, origin, repository, option('--sdk'), startHostPlayback, continuity);
+      await verifyHostPlayback(page, origin, repository, option('--sdk'), startHostPlayback, continuity, BUILT_IN_THEMES);
       assert.deepEqual(errors, []);
       console.log(JSON.stringify({platform, engine, scenario, result:"pass", actualProductionFrontend:true,
         nativeRepository:true, simulatedDesktopIPC:true}));
@@ -1276,7 +1277,7 @@ async function startHostPlayback(page) {
   if (await effectControl.getAttribute('aria-expanded') === 'false') await effectControl.press('Enter');
   await player.locator('#effect-picker:not(.is-closing)').waitFor();
   const expected = BUILT_IN_THEMES.map(theme => theme.id);
-  const choices = player.locator('#effect-picker .effect-choice .effect-thumbnail');
+  const choices = player.locator('#effect-picker .effect-choice .effect-thumbnail:not(.external)');
   assert.deepEqual(await choices.evaluateAll((items, ids) =>
     items.map(item => ids.find(id => item.classList.contains(id))), expected), expected);
   await player.locator('#effect-picker:not(.is-closing) .effect-choice:has(.effect-thumbnail.spectrum)').click();

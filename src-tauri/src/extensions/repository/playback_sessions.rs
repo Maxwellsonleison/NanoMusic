@@ -3,8 +3,6 @@
 use super::super::{coexistence, playback_authority};
 use super::{checkpoint, fault, json, nonce, Deserialize, Repository, Result, StoreState, Value};
 
-use std::collections::{BTreeMap, HashMap};
-
 #[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum PlaybackSlot {
@@ -38,51 +36,86 @@ impl PlaybackChange<'_> {
     }
 }
 
-// A playback instance is a revocable health/recovery record. It owns no
-// package bytes, media handles, capability tokens or mutable settings.
-struct Instance {
-    id: String,
-    slot: PlaybackSlot,
+// The selected package is already authoritative in StoreState. A fixture
+// needs only one callback token and one change counter per fixed slot.
+#[derive(Clone, Default)]
+struct Slot {
+    token: Option<String>,
+    epoch: u64,
 }
 
-#[derive(Default)]
-pub(super) struct Sessions {
-    instances: HashMap<String, Instance>,
-    epochs: BTreeMap<&'static str, u64>,
-}
-
-// Persist only an interruption marker, never instance identities or slot data.
-fn activity(active: bool) -> Option<Value> {
-    active.then(|| json!({"phase":"active"}))
-}
+#[derive(Clone, Default)]
+pub(super) struct Sessions([Slot; 2]);
 
 impl Sessions {
+    fn find(&self, token: &str) -> Option<PlaybackSlot> {
+        PlaybackSlot::ALL
+            .into_iter()
+            .find(|slot| self.0[*slot as usize].token.as_deref() == Some(token))
+    }
+
+    fn count(&self) -> usize {
+        self.0.iter().filter(|slot| slot.token.is_some()).count()
+    }
+
     pub(super) fn diagnostics(&self) -> (usize, Value) {
-        (self.instances.len(), json!(self.epochs))
-    }
-
-    pub(super) fn prepare_removal(&self, next: &mut StoreState, id: &str) {
-        next.recovery = activity(self.instances.values().any(|i| i.id != id));
-    }
-
-    pub(super) fn removed(&mut self, previous: &StoreState, id: &str) {
-        self.instances.retain(|_, i| i.id != id);
+        let mut epochs = json!({});
         for slot in PlaybackSlot::ALL {
-            if previous.desired[slot.key()]["packageId"] == id {
-                self.epochs.insert(slot.key(), previous.revision + 1);
+            let epoch = self.0[slot as usize].epoch;
+            if epoch != 0 {
+                epochs[slot.key()] = json!(epoch);
             }
         }
+        (self.count(), epochs)
+    }
+
+    fn invalidate(&mut self, slot: PlaybackSlot, revision: u64) {
+        self.0[slot as usize] = Slot {
+            token: None,
+            epoch: revision,
+        };
     }
 
     pub(super) fn reset(&mut self, revision: u64) {
-        self.instances.clear();
         for slot in PlaybackSlot::ALL {
-            self.epochs.insert(slot.key(), revision);
+            self.invalidate(slot, revision);
         }
+    }
+
+    fn mark(&self, next: &mut StoreState) {
+        next.recovery = (self.count() != 0).then(|| json!({"phase":"active"}));
+    }
+
+    pub(super) fn removing(&self, next: &mut StoreState, id: &str) -> Self {
+        let mut slots = self.clone();
+        for slot in PlaybackSlot::ALL {
+            if next.desired[slot.key()]["packageId"] == id {
+                slots.invalidate(slot, next.revision);
+            }
+        }
+        slots.mark(next);
+        slots
     }
 }
 
 impl Repository {
+    // Publish token changes only after SQLite accepts the corresponding state.
+    fn commit_slots(&mut self, mut next: StoreState, slots: Sessions) -> Result<()> {
+        slots.mark(&mut next);
+        self.save(next)?;
+        self.playback = slots;
+        Ok(())
+    }
+
+    fn callback(&self, token: &str) -> Result<(PlaybackSlot, &str)> {
+        let revoked = || fault("CANCELLED", "instance", "instance revoked");
+        let slot = self.playback.find(token).ok_or_else(revoked)?;
+        let id = self.state.desired[slot.key()]["packageId"]
+            .as_str()
+            .ok_or_else(revoked)?;
+        Ok((slot, id))
+    }
+
     pub(super) fn save_selection(
         &mut self,
         mut next: StoreState,
@@ -94,38 +127,29 @@ impl Repository {
         }
         let reset = desired["schemaVersion"] != 2
             || (!next.desired.is_null() && next.desired["schemaVersion"] != 2);
-        let affected = |id: &str, slot| {
-            reconfigured
-                .as_ref()
-                .is_some_and(|change| change.affects(id, slot))
-        };
-        let changed: Vec<_> = PlaybackSlot::ALL
-            .into_iter()
-            .filter(|slot| {
-                let key = slot.key();
-                reset
-                    || next.desired[key] != desired[key]
-                    || (!desired[key].is_null()
-                        && next.desired["enabled"][key] != desired["enabled"][key])
-                    || desired[key]["packageId"]
-                        .as_str()
-                        .is_some_and(|id| affected(id, *slot))
-            })
-            .collect();
+        let mut slots = self.playback.clone();
+        let mut changed = reconfigured.is_some();
+        for slot in PlaybackSlot::ALL {
+            let key = slot.key();
+            if reset
+                || next.desired[key] != desired[key]
+                || (!desired[key].is_null()
+                    && next.desired["enabled"][key] != desired["enabled"][key])
+                || desired[key]["packageId"].as_str().is_some_and(|id| {
+                    reconfigured
+                        .as_ref()
+                        .is_some_and(|change| change.affects(id, slot))
+                })
+            {
+                slots.invalidate(slot, self.state.revision + 1);
+                changed = true;
+            }
+        }
         next.desired = desired;
-        if changed.is_empty() && reconfigured.is_none() {
-            return self.save(next);
+        if changed {
+            next.generation += 1;
         }
-        let keep = |i: &Instance| !affected(&i.id, i.slot) && !changed.contains(&i.slot);
-        next.generation += 1;
-        next.recovery = activity(self.playback.instances.values().any(keep));
-        // A failed SQLite commit must leave both existing sessions usable.
-        self.save(next)?;
-        self.playback.instances.retain(|_, i| keep(i));
-        for slot in changed {
-            self.playback.epochs.insert(slot.key(), self.state.revision);
-        }
-        Ok(())
+        self.commit_slots(next, slots)
     }
     // Revoke only after durable commit. A failed change must leave the live
     // version, sibling slots and recovery record consistent with SQLite.
@@ -159,7 +183,8 @@ impl Repository {
                 "playback slot is no longer selected",
             ));
         }
-        let v = self
+        let denied = || fault("PERMISSION_DENIED", "activation", "version not active");
+        let entry = self
             .state
             .packages
             .iter()
@@ -170,23 +195,20 @@ impl Repository {
                     && !p.quarantined
                     && p.current.as_deref() == Some(digest)
             })
-            .and_then(|p| p.versions.iter().find(|v| v.digest == digest))
-            .ok_or_else(|| fault("PERMISSION_DENIED", "activation", "version not active"))?;
+            .ok_or_else(denied)?;
+        let v = entry
+            .versions
+            .iter()
+            .find(|v| v.digest == digest)
+            .ok_or_else(denied)?;
         let m = self.playback_manifest(id, digest)?;
         playback_authority::validate_grants(&m, &v.grants)?;
         coexistence::check_slot(&m, key, &self.state.desired[key]["id"], &v.grants)?;
         let instance = nonce()?;
-        let record = Instance {
-            id: id.into(),
-            slot,
-        };
-        let mut next = self.state.clone();
-        // A remount supersedes only this slot. Late callbacks still carry the old nonce.
-        next.recovery = activity(true);
-        self.save(next)?;
+        let mut slots = self.playback.clone();
+        slots.0[slot as usize].token = Some(instance.clone());
+        self.commit_slots(self.state.clone(), slots)?;
         checkpoint("playback-open");
-        self.playback.instances.retain(|_, i| i.slot != slot);
-        self.playback.instances.insert(instance.clone(), record);
         Ok(json!({"instance":instance,"revision":self.state.revision}))
     }
 
@@ -197,13 +219,8 @@ impl Repository {
     ) -> Result<Value> {
         self.require_playback_tools()?;
         self.check(revision)?;
-        let id = self
-            .playback
-            .instances
-            .get(instance)
-            .ok_or_else(|| fault("CANCELLED", "instance", "instance revoked"))?
-            .id
-            .clone();
+        let (slot, owner) = self.callback(instance)?;
+        let id = owner.to_owned();
         let mut next = self.state.clone();
         let p = next
             .packages
@@ -216,7 +233,7 @@ impl Repository {
         if p.quarantined {
             self.save_reconfigured(next, &id)?;
         } else {
-            self.save_without_instance(next, instance)?;
+            self.release_slot(next, slot)?;
         }
         Ok(self.snapshot())
     }
@@ -224,30 +241,31 @@ impl Repository {
     pub fn healthy(&mut self, revision: u64, instance: &str) -> Result<Value> {
         self.require_playback_tools()?;
         self.check(revision)?;
-        let i = self
-            .playback
-            .instances
-            .get(instance)
-            .ok_or_else(|| fault("CANCELLED", "instance", "revoked"))?;
+        let (_, id) = self.callback(instance)?;
         let mut next = self.state.clone();
-        if let Some(p) = next.packages.iter_mut().find(|p| p.id == i.id) {
+        let p = next
+            .packages
+            .iter_mut()
+            .find(|p| p.id == id)
+            .ok_or_else(|| fault("INVALID_REFERENCE", "package", "removed"))?;
+        if p.failures != 0 {
             p.failures = 0;
             p.last_error = None;
+            self.save(next)?;
         }
-        self.save(next)?;
         Ok(self.snapshot())
     }
-    fn save_without_instance(&mut self, mut next: StoreState, instance: &str) -> Result<()> {
-        next.recovery = activity(self.playback.instances.keys().any(|key| key != instance));
-        self.save(next)?;
-        self.playback.instances.remove(instance);
-        Ok(())
+
+    fn release_slot(&mut self, next: StoreState, slot: PlaybackSlot) -> Result<()> {
+        let mut slots = self.playback.clone();
+        slots.0[slot as usize].token = None;
+        self.commit_slots(next, slots)
     }
 
     pub fn close(&mut self, instance: &str) -> Result<()> {
         self.require_playback_tools()?;
-        if self.playback.instances.contains_key(instance) {
-            self.save_without_instance(self.state.clone(), instance)?;
+        if let Some(slot) = self.playback.find(instance) {
+            self.release_slot(self.state.clone(), slot)?;
         }
         Ok(())
     }

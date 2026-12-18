@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><body><script>
+  const nonce = location.pathname.split("/").pop();
+  const hello = () => parent.postMessage({
+    type: "nano-visual-ready", version: 1, nonce, rendersLyrics: true
+  }, "*");
+  // Keep the host in charge until the test observes its fallback line.
+  let timer;
+  window.startHandshake = () => { timer = setInterval(hello, 50); };
+  addEventListener("message", event => {
+    if (event.source !== parent || event.data?.type !== "nano-visual-connect"
+        || event.data?.nonce !== nonce || !event.ports[0]) return;
+    clearInterval(timer);
+    let lines = [];
+    let time = 0;
+    event.ports[0].onmessage = ({data}) => {
+      if (data.type === "lyrics") lines = data.lines;
+      if (data.type === "media") time = data.timeline.position;
+      document.body.textContent = lines.filter(line => line.time <= time).at(-1)?.text ?? "";
+    };
+  });
+</script></body>

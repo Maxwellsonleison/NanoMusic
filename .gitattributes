@@ -7,3 +7,7 @@ src/extensions/contracts/*.generated.ts text eol=lf
 src/extensions/contracts/schemas/*.schema.json text eol=lf
 scripts/extensions/format1/contracts/*.generated.ts text eol=lf
 scripts/extensions/format1/contracts/schemas/*.schema.json text eol=lf
+scripts/extensions/format2/contracts/*.generated.ts text eol=lf
+scripts/extensions/format2/contracts/schemas/*.schema.json text eol=lf
+scripts/extensions/playback/contracts/*.generated.ts text eol=lf
+scripts/extensions/playback/contracts/schemas/*.schema.json text eol=lf

@@ -93,7 +93,8 @@ export class PlaybackPackages {
       state: { ...this.snapshot.state, revision: Math.max(this.snapshot.state.revision, opened.revision) },
     };
     this.#host.notify();
-    return opened;
+    const entry = this.snapshot.state.packages.find(p => !p.api2 && p.id === id && p.current === digest);
+    return { ...opened, needsHealth: Boolean(entry?.failures) };
   }
   prune() {
     for (const digest of this.#packages.keys()) {

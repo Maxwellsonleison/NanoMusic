@@ -1253,11 +1253,9 @@ impl Repository {
             next.clear_interface_theme_for(id);
         } else {
             next.generation += 1;
-            #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-            if !self.archive_playback {
-                self.playback.prepare_removal(&mut next, id);
-            }
         }
+        #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
+        let slots = (!api2 && !self.archive_playback).then(|| self.playback.removing(&mut next, id));
         let tx = self.db.transaction().map_err(storage)?;
         if !api2 && self.archive_playback {
             tx.execute("DELETE FROM playback_archive WHERE package=?1", [id]).map_err(storage)?;
@@ -1289,8 +1287,8 @@ impl Repository {
         .map_err(storage)?;
         tx.commit().map_err(storage)?;
         #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-        if !api2 && !self.archive_playback {
-            self.playback.removed(&self.state, id);
+        if let Some(slots) = slots {
+            self.playback = slots;
         }
         if !api2 {
             self.archived_formats.remove(id);

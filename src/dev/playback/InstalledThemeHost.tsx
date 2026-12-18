@@ -18,7 +18,7 @@ function usePlaybackSlot(
 ) {
   const readyRef = useRef(onReady);
   readyRef.current = onReady;
-  const [active, setActive] = useState<{ key: string; instance: string; release: () => void }>();
+  const [active, setActive] = useState<{ key: string; instance: string; fail: () => void }>();
   const key = target?.key;
   const opened = active?.key === key ? active : undefined;
   useEffect(() => {
@@ -27,10 +27,17 @@ function usePlaybackSlot(
     if (!target) return;
     let cancelled = false;
     let current: string | undefined;
-    const close = () => {
-      if (!current) return;
-      void manager.mutate("close", { instance: current }).catch(() => undefined);
+    let healthy: ReturnType<typeof setTimeout> | undefined;
+    const release = (failed = false) => {
+      clearTimeout(healthy);
+      const instance = current;
+      if (!instance) return;
       current = undefined;
+      const close = () => manager.mutate("close", { instance });
+      // A committed failure already consumes this token. Only retry cleanup
+      // when the report itself failed (for example, a revision conflict).
+      const result = failed ? manager.mutate("playbackFailed", { instance }).catch(close) : close();
+      void result.catch(() => undefined);
     };
     void manager.run(async () => {
       if (cancelled) return;
@@ -41,10 +48,15 @@ function usePlaybackSlot(
         timeout = setTimeout(() => { cancelled = true; resolve(); }, 5000);
       });
       const opening = manager.playback.openPlayback(target.packageId, target.digest, slot)
-        .then(({ instance }) => {
+        .then(({ instance, needsHealth }) => {
           current = instance;
-          if (cancelled) return close();
-          setActive({ key: target.key, instance, release: close });
+          if (cancelled) return release();
+          if (needsHealth) {
+            healthy = setTimeout(() => {
+              void manager.mutate("healthy", { instance }).catch(() => undefined);
+            }, 30000);
+          }
+          setActive({ key: target.key, instance, fail: () => release(true) });
         });
       try {
         await Promise.race([opening, expired]);
@@ -55,22 +67,14 @@ function usePlaybackSlot(
     return () => {
       cancelled = true;
       readyRef.current?.(false);
-      close();
+      release();
     };
   }, [slot, key]);
-  useEffect(() => {
-    if (!opened) return;
-    const healthy = setTimeout(() => {
-      void manager.mutate("healthy", { instance: opened.instance }).catch(() => undefined);
-    }, 30000);
-    return () => clearTimeout(healthy);
-  }, [opened]);
   const failure = () => {
     if (!opened) return;
     readyRef.current?.(false);
     setActive(undefined);
-    void manager.mutate("playbackFailed", { instance: opened.instance }).catch(() => undefined);
-    opened.release();
+    opened.fail();
   };
   return { opened, readyRef, failure };
 }

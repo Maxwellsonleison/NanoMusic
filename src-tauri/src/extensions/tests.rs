@@ -1102,6 +1102,9 @@ fn playback_remount_rejects_late_callbacks_and_keeps_sibling_after_failed_writes
     select_playback(&mut r, &id);
     let first = r.open_playback(r.state.revision, &id, &d, Effect).unwrap();
     let old = first["instance"].as_str().unwrap();
+    let before = r.state.revision;
+    r.healthy(before, old).unwrap();
+    assert_eq!(r.state.revision, before);
     let sibling = r.open_playback(r.state.revision, &id, &d, Lyrics).unwrap();
     let revision = r.state.revision;
     let db = rusqlite::Connection::open(t.0.join("repo/state.sqlite")).unwrap();

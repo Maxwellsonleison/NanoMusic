@@ -1,6 +1,5 @@
+// Fixture for delayed native acknowledgements and format 2 overlay lifetimes.
 import { selectedSkin } from "../extensions/manager/playbackSelection";
-// Explicit Vite-only external adapter fixture. Native web/Scene calls are simulated;
-// package validation, repository transactions and plugin sessions use real Rust.
 import { useRef, useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
@@ -13,14 +12,13 @@ import { controlAppearance } from "../lib/playerControls";
 import { createVisualRegistry } from "../extensions/registry/visualRegistry";
 import { resolveVisualSelection } from "../extensions/registry/visualSelection";
 import { visualSchedulerDiagnostics } from "../lib/macVisualPolicy";
-import type { ExternalVisualResource } from "../lib/visualLibrary";
 import type { AnalysisFrame } from "../types";
 import "../styles.css";
 import "../extensionSettings.css";
-if (!import.meta.env.DEV) throw Error("External test entry disabled");
+if (!import.meta.env.DEV) throw Error("Playback fixture disabled");
 const testWindow = window as unknown as {
   __coexistenceTransport: (r: Record<string, unknown>) => Promise<unknown>;
-  __coexistenceExternal: unknown;
+  __coexistenceApp: unknown;
 };
 (
   manager as unknown as { transport: typeof testWindow.__coexistenceTransport }
@@ -28,8 +26,7 @@ const testWindow = window as unknown as {
 await manager.request("snapshot");
 manager.ready = true;
 function Fixture() {
-  const [kind, setKind] = useState<"video" | "web" | "scene" | "host">("video"),
-    [, revision] = useState(0);
+  const [, revision] = useState(0);
   useEffect(() => manager.subscribe(() => revision((v) => v + 1)), []);
   const analysisRef = useRef<AnalysisFrame>({
     source: "nanomusic-current-media",
@@ -45,16 +42,6 @@ function Fixture() {
   const [lyricIndex, setLyricIndex] = useState(1);
   const [effectReduced, setEffectReduced] = useState(false);
   const [panel, setPanel] = useState(false);
-  const resource: ExternalVisualResource = {
-    id: `fixture-${kind}`,
-    kind: kind === "host" ? "video" : kind,
-    libraryRoot: "/fixtures",
-    projectDirectory: `/fixtures/${kind}`,
-    entryPath: "/src/assets/rainwindow.mp4",
-    title: `Fixture ${kind}`,
-    supportsAudio: kind !== "video",
-    webUrl: "/tests/extensions/fixtures/visual-web.html",
-  };
   const frame = {
     analysisRef,
     lyrics: [
@@ -70,9 +57,8 @@ function Fixture() {
     sceneAudioIntensity: "balanced" as const,
     macVideoPlayback: false,
   };
-  const selection = resolveVisualSelection(createVisualRegistry([resource]), {
+  const selection = resolveVisualSelection(createVisualRegistry([]), {
     theme: "wave",
-    externalId: kind === "host" ? undefined : resource.id,
     reduceMotion: false,
     macReducedMotion: false,
     viewportVersion: 0,
@@ -81,15 +67,13 @@ function Fixture() {
   const allowed =
     !selection.staticLyrics && selection.visual.lyricMode !== "integrated";
   const lyrics = useInstalledLyrics(allowed, frame.lyrics, lyricIndex, effectReduced);
-  testWindow.__coexistenceExternal = {
+  testWindow.__coexistenceApp = {
     setLyricIndex: (index: number) => flushSync(() => setLyricIndex(index)),
     manager,
     emptyPluginSelection,
     visualSchedulerDiagnostics,
-    kind,
     setPanel,
     setEffectReduced: (value: boolean) => flushSync(() => setEffectReduced(value)),
-    setKind: (v: typeof kind) => flushSync(() => setKind(v)),
   };
   return (
     <main className="player-shell" style={{ width: "100vw", height: "100vh" }}>

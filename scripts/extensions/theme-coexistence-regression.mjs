@@ -54,16 +54,17 @@ createInterface({ input: native.stdout }).on("line", (line) => {
 });
 const rpc = (request) =>
   new Promise((resolve, reject) => {
-    if (request.op === "close" && playbackInstances.has(request.instance)) {
-      playbackCalls.push(`close:${playbackInstances.get(request.instance)}`);
-      playbackInstances.delete(request.instance);
-    }
     const id = ++sequence;
     const timer = setTimeout(() => {
       pending.delete(id);
       reject(Error("native RPC timeout"));
     }, 15000);
     pending.set(id, { resolve(result) {
+      if (["close", "playbackFailed"].includes(request.op)) {
+        if (!playbackInstances.has(request.instance)) errors.push("Duplicate slot release: " + request.op);
+        playbackCalls.push(`close:${playbackInstances.get(request.instance)}`);
+        playbackInstances.delete(request.instance);
+      }
       if (request.op === "openPlayback") {
         playbackInstances.set(result.instance, request.slot);
         playbackCalls.push(`open:${request.slot}`);
@@ -117,7 +118,7 @@ const errors = [],
 page.on("pageerror", (e) => errors.push(e.message));
 const summary = {
   scope:
-    "full App in Chromium + real Rust repository, loopback test entry; not native platform or full external corpus",
+    "format 2 slot compatibility in Chromium with a real Rust repository",
   thresholdsChanged: false,
   p5Started: false,
   windows: "pending",
@@ -256,9 +257,8 @@ try {
   const select = async (mode) =>
     page.evaluate(async (mode) => {
       const { manager: m, emptyPluginSelection } = window.__coexistenceApp;
-      const id = window.__packageId,
-        ref = (kind, id) => ({ packageId: window.__packageId, kind, id });
-      let s = {
+      const ref = (kind, id) => ({ packageId: window.__packageId, kind, id });
+      const s = {
         ...emptyPluginSelection(),
         skin: mode.includes("skin") ? ref("skin", "controls") : null,
         effect: mode.includes("effect") ? ref("effect", "glow") : null,
@@ -335,7 +335,10 @@ try {
     );
   };
   const { BUILT_IN_THEMES } = await vite.ssrLoadModule("/src/extensions/registry/builtInThemes.ts");
-  for (const { id: theme, lyricMode } of BUILT_IN_THEMES) {
+  // One representative of each lyric owner is sufficient for retired slots.
+  // The production host exercises the complete built-in catalog.
+  for (const theme of ["wave", "spectrum"]) {
+    const { lyricMode } = BUILT_IN_THEMES.find(item => item.id === theme);
     await select([]);
     await page.mouse.move(640, 760);
     await page.locator(".effect-control").click();
@@ -583,57 +586,11 @@ try {
       .count(),
     0,
   );
-  // Keyboard and built-in picker coverage runs on the production host.
-  // External adapter fixture: authentic video element, simulated native web/Scene preparation.
-  await page.addInitScript(() => {
-    window.__externalCalls = {};
-    window.__TAURI_INTERNALS__ = {
-      convertFileSrc: (v) => v,
-      invoke: async (command) => {
-        window.__externalCalls[command] =
-          (window.__externalCalls[command] ?? 0) + 1;
-        if (command === "open_web_visual_session")
-          return {
-            token: "fixture-token",
-            url: "/tests/extensions/fixtures/visual-web.html",
-          };
-        if (
-          command === "close_web_visual_session" ||
-          command === "renew_web_visual_session"
-        )
-          return;
-        if (command === "prepare_scene_wallpaper")
-          return {
-            cacheKey: "fixture-preview",
-            rootDir: "/fixtures",
-            previewPath: "/src/assets/effect-previews/rain.jpg",
-            manifestPath: "/fixtures/manifest.json",
-            compatibility: {
-              level: "preview-only",
-              supportedFeatures: [],
-              unsupportedFeatures: [],
-              warnings: [],
-            },
-            manifest: {
-              manifestVersion: 1,
-              decoderSchemaVersion: 1,
-              conversionProfile: "fixture",
-              assets: [],
-              dependencies: { materials: [], nodes: [] },
-            },
-          };
-        throw Error("Unexpected fixture command: " + command);
-      },
-    };
-  });
-  await page.goto(origin + "/scripts/extensions/coexistence-external.html");
-  await page.waitForFunction(() => window.__coexistenceExternal);
-  await page.evaluate(
-    () => (window.__coexistenceApp = window.__coexistenceExternal),
-  );
-  await action("external:install-authorize", () =>
+  await page.goto(origin + "/scripts/extensions/playback-slots.html");
+  await page.waitForFunction(() => window.__coexistenceApp?.manager.ready);
+  await action("slots:install-authorize", () =>
     page.evaluate(async (source) => {
-      const m = window.__coexistenceExternal.manager,
+      const m = window.__coexistenceApp.manager,
         s = await m.inspect(source);
       await m.install(s.ticket);
       await m.playback.configure(
@@ -647,11 +604,8 @@ try {
       window.__oldDigest = s.package.digest;
     }, pkg),
   );
-  await action("host-lyrics-baseline", async () => {
-    await select([]);
-    await page.evaluate(() => window.__coexistenceExternal.setKind("host"));
-  });
-  const subscribers = () => page.evaluate(() => window.__coexistenceExternal.visualSchedulerDiagnostics().subscribers);
+  await action("slots:clear-selection", () => select([]));
+  const subscribers = () => page.evaluate(() => window.__coexistenceApp.visualSchedulerDiagnostics().subscribers);
   const initialSubscribers = await subscribers();
   await select(["lyrics"]);
   await page.locator("[data-plugin-lyrics]").waitFor();
@@ -671,25 +625,25 @@ try {
   });
   const lyricCalls = playbackCalls.length;
   const current = page.locator('[data-plugin-lyrics] [data-current="true"]');
-  await page.evaluate(() => window.__coexistenceExternal.setLyricIndex(0));
+  await page.evaluate(() => window.__coexistenceApp.setLyricIndex(0));
   assert.equal(await current.textContent(), "宿主歌词");
-  await page.evaluate(() => window.__coexistenceExternal.setLyricIndex(-1));
+  await page.evaluate(() => window.__coexistenceApp.setLyricIndex(-1));
   assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
   assert.equal(await page.locator(".lyric-gather").count(), 1);
   await page.evaluate(() => {
-    window.__coexistenceExternal.setLyricIndex(1);
-    window.__coexistenceExternal.setEffectReduced(true);
+    window.__coexistenceApp.setLyricIndex(1);
+    window.__coexistenceApp.setEffectReduced(true);
   });
   assert.equal(await current.textContent(), "宿主偏移后的当前行");
   assert.equal(await current.evaluate(el => el.style.transition), "");
-  await page.evaluate(() => window.__coexistenceExternal.setEffectReduced(false));
+  await page.evaluate(() => window.__coexistenceApp.setEffectReduced(false));
   assert.deepEqual(playbackCalls.slice(lyricCalls), []);
   results.push({ name: "lyrics-seek-gap-reduced-motion-no-frame-subscription" });
 
   // Delay the native acknowledgement after a grant change. The built-in
   // presenter must remain visible until the new instance takes ownership.
   const delayLyrics = grants => page.evaluate(async (grants) => {
-    const m = window.__coexistenceExternal.manager;
+    const m = window.__coexistenceApp.manager;
     const openPlayback = m.playback.openPlayback;
     m.playback.openPlayback = async function (...args) {
       const opened = await openPlayback.apply(this, args);
@@ -714,7 +668,7 @@ try {
   await delayLyrics(["lyrics.current", "media.current"]);
   await page.waitForFunction(() => !!window.__resumeLyrics);
   await page.evaluate(() => {
-    void window.__coexistenceExternal.manager.run(() => { window.__queueAvailable = true; });
+    void window.__coexistenceApp.manager.run(() => { window.__queueAvailable = true; });
   });
   await page.waitForFunction(() => window.__queueAvailable, null, { timeout: 10000 });
   await action("expired-lyrics-release-late-instance", resumeLyrics);
@@ -726,15 +680,15 @@ try {
   await current.waitFor();
 
   await action("disable-effect-before-preset", () => page.evaluate(async () => {
-    const m = window.__coexistenceExternal.manager;
+    const m = window.__coexistenceApp.manager;
     await m.playback.select({ ...m.selection, enabled: { ...m.selection.enabled, effect: false } });
-    window.__coexistenceExternal.setPanel(true);
+    window.__coexistenceApp.setPanel(true);
   }));
   const preset = page.locator(".plugin-presets button").first();
   await page.locator(".plugin-presets summary").click();
   await preset.click();
-  await page.waitForFunction(() => !!window.__coexistenceExternal.manager.selection.preset);
-  const desired = await page.evaluate(() => window.__coexistenceExternal.manager.selection);
+  await page.waitForFunction(() => !!window.__coexistenceApp.manager.selection.preset);
+  const desired = await page.evaluate(() => window.__coexistenceApp.manager.selection);
   assert.equal(desired.enabled.effect, false);
   assert.equal(desired.effect.id, "glow");
   assert.equal(desired.skin.id, "controls");
@@ -743,7 +697,7 @@ try {
   assert.equal(await current.count(), 1);
   results.push({ name: "preset-ui-preserves-disabled-slots" });
   await page.evaluate(() =>
-    window.__coexistenceExternal.manager.mutate("safe", { enabled: true }),
+    window.__coexistenceApp.manager.mutate("safe", { enabled: true }),
   );
   await page.waitForFunction(() => document.querySelector(".plugin-presets button")?.disabled);
   assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
@@ -760,267 +714,91 @@ try {
   );
   await panel.getByRole("button", { name: /^(关闭|Close)$/ }).click();
   await page.evaluate(() =>
-    window.__coexistenceExternal.manager.mutate("safe", { enabled: false }),
+    window.__coexistenceApp.manager.mutate("safe", { enabled: false }),
   );
   results.push({ name: "unavailable-choice-remains-visible-in-panel" });
-  const externalUnchanged = async (label) => {
-    const value = await page.evaluate(() => {
-      const b = window.__externalBaseline,
-        v = b.video;
-      return {
-        sameRoot: b.root === document.querySelector(".visual-layer"),
-        connected: b.nodes.every((n) => n.isConnected),
-        noReprepare: JSON.stringify(window.__externalCalls) === b.calls,
-        videoContinuous:
-          !v ||
-          (!v.paused &&
-            v.currentTime >= b.time &&
-            v.currentSrc === b.src &&
-            v.__loadStarts === b.loads),
-      };
-    });
-    assert.ok(
-      Object.values(value).every(Boolean),
-      label + JSON.stringify(value),
-    );
-  };
-  for (const kind of ["video", "web", "scene"]) {
-    await select([]);
-    await page.evaluate(
-      (kind) => window.__coexistenceExternal.setKind(kind),
-      kind,
-    );
-    if (kind === "video")
-      await page.waitForFunction(
-        () => document.querySelector(".external-visual-media")?.readyState >= 2,
-      );
-    if (kind === "web") await page.locator("iframe").waitFor();
-    if (kind === "scene")
-      await page.waitForFunction(() =>
-        document
-          .querySelector(".external-visual-media")
-          ?.src.endsWith("rain.jpg"),
-      );
-    await page.waitForTimeout(100);
-    const baseline = await page.evaluate(() => {
-      const root = document.querySelector(".visual-layer"),
-        video = root.querySelector("video");
-      if (video && !video.__observed) {
-        video.__loadStarts = 0;
-        video.addEventListener("loadstart", () => video.__loadStarts++);
-        video.__observed = true;
-      }
-      window.__externalBaseline = {
-        root,
-        nodes: [root, ...root.querySelectorAll("canvas,iframe,video,img")],
-        calls: JSON.stringify(window.__externalCalls),
-        video,
-        time: video?.currentTime,
-        src: video?.currentSrc,
-        loads: video?.__loadStarts,
-      };
-      return window.__coexistenceExternal.visualSchedulerDiagnostics()
-        .subscribers;
-    });
-    for (const roles of [
-      ["skin"],
-      ["effect"],
-      ["lyrics"],
-      ["skin", "effect", "lyrics"],
-    ]) {
-      await action(`external-${kind}:select:${roles.join("+")}`, () =>
-        select(roles),
-      );
-      if (roles.includes("effect"))
-        await page.locator("[data-plugin-effect]").waitFor();
-      assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
-      await externalUnchanged(kind + roles);
-    }
-    const effectCalls = playbackCalls.length;
-    const motion = await page.evaluate(async () => {
-      const fixture = window.__coexistenceExternal;
-      const group = document.querySelector("[data-plugin-effect]");
-      const canvas = group.querySelector("canvas");
-      window.__lastEffectCanvas = canvas;
-      const subscribers = () => fixture.visualSchedulerDiagnostics().subscribers;
-      const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
-      const animated = subscribers();
-      fixture.setEffectReduced(true);
-      await frame();
-      await frame();
-      const still = subscribers();
-      const image = canvas.toDataURL();
-      await frame();
-      await frame();
-      const stable = canvas.toDataURL() === image;
-      fixture.setEffectReduced(false);
-      await frame();
-      return {
-        stable,
-        stopped: animated - still,
-        restored: subscribers() === animated,
-        sameCanvas: canvas.isConnected && group.querySelectorAll("canvas").length === 1,
-        bounded: canvas.width > 0 && canvas.height > 0 && canvas.width <= 1920 && canvas.height <= 1080,
-      };
-    });
-    assert.deepEqual(motion, { stable: true, stopped: 1, restored: true, sameCanvas: true, bounded: true });
-    assert.deepEqual(playbackCalls.slice(effectCalls), []);
-    results.push({ name: `external-${kind}:effect-motion`, motion });
-    const bounds = await page.evaluate(() => {
-      const group = document.querySelector("[data-plugin-effect]"),
-        style = getComputedStyle(group),
-        control = document.querySelector("#fixture-control"),
-        rect = control.getBoundingClientRect();
-      return {
-        opacity: style.opacity,
-        pointer: style.pointerEvents,
-        clipped: style.overflow,
-        hit:
-          document.elementFromPoint(
-            rect.x + rect.width / 2,
-            rect.y + rect.height / 2,
-          ) === control,
-      };
-    });
-    assert.deepEqual(bounds, {
-      opacity: "0.18",
-      pointer: "none",
-      clipped: "hidden",
-      hit: true,
-    });
-    results.push({ name: `external-${kind}:host-boundaries`, bounds });
-    await action(`external-${kind}:disable`, () =>
-      page.evaluate(async () => {
-        const m = window.__coexistenceExternal.manager;
-        await m.playback.select({
-          ...m.selection,
-          enabled: { ...m.selection.enabled, effect: false },
-        });
-      }),
-    );
-    await page.waitForFunction(() => {
-      const canvas = window.__lastEffectCanvas;
-      return !canvas.isConnected && canvas.width === 0 && canvas.height === 0;
-    });
-    await page.evaluate(() => { delete window.__lastEffectCanvas; });
-    results.push({ name: `external-${kind}:effect-canvas-released` });
-    await externalUnchanged(kind + ":disable");
-    assert.equal(await page.locator("[data-plugin-effect]").count(), 0);
-    await action(`external-${kind}:revoke`, () =>
-      page.evaluate(async () => {
-        const m = window.__coexistenceExternal.manager,
-          p = m.snapshot.state.packages.find(
-            (p) => p.id === window.__packageId,
-          );
-        await m.playback.configure(p.id, p.current, [], {});
-      }),
-    );
-    await externalUnchanged(kind + ":revoke");
-    await action(`external-${kind}:safe`, () =>
-      page.evaluate(() =>
-        window.__coexistenceExternal.manager.mutate("safe", { enabled: true }),
-      ),
-    );
-    await externalUnchanged(kind + ":safe");
-    assert.equal(
-      await page.locator("[data-plugin-effect],[data-theme-control]").count(),
-      0,
-    );
-    await action(`external-${kind}:restore`, () =>
-      page.evaluate(async () => {
-        const m = window.__coexistenceExternal.manager;
-        await m.mutate("safe", { enabled: false });
-        const p = m.snapshot.state.packages.find(
-          (p) => p.id === window.__packageId,
-        );
-        await m.playback.configure(
-          p.id,
-          p.current,
-          ["lyrics.current", "media.current"],
-          {},
-        );
-        await m.playback.select(window.__coexistenceExternal.emptyPluginSelection());
-      }),
-    );
-    await externalUnchanged(kind + ":restore");
-    await select(["skin", "effect", "lyrics"]);
-    await page.locator("[data-plugin-effect]").waitFor();
-    await action(`external-${kind}:upgrade`, () =>
-      page.evaluate(async (source) => {
-        const m = window.__coexistenceExternal.manager,
-          s = await m.inspect(source);
-        await m.install(s.ticket);
-        await m.playback.configure(
-          s.package.manifest.id,
-          s.package.digest,
-          ["lyrics.current", "media.current"],
-          {},
-        );
-        await m.playback.activate(s.package.manifest.id, s.package.digest);
-      }, nextPackage),
-    );
-    await externalUnchanged(kind + ":upgrade");
-    await action(`external-${kind}:rollback`, () =>
-      page.evaluate(() =>
-        window.__coexistenceExternal.manager.playback.activate(
-          window.__packageId,
-          window.__oldDigest,
-        ),
-      ),
-    );
-    await externalUnchanged(kind + ":rollback");
-    await action(`external-${kind}:fault`, () =>
-      page.evaluate(async () => {
-        const get = HTMLCanvasElement.prototype.getContext;
-        window.__faultContext = get;
-        HTMLCanvasElement.prototype.getContext = function (...args) {
-          return this.closest("[data-plugin-effect]")
-            ? null
-            : get.apply(this, args);
-        };
-        const m = window.__coexistenceExternal.manager;
-        await m.playback.select({
-          ...m.selection,
-          enabled: { ...m.selection.enabled, effect: false },
-        });
-        await m.playback.select({
-          ...m.selection,
-          enabled: { ...m.selection.enabled, effect: true },
-        });
-      }),
-    );
-    await page.waitForFunction(
-      () => !document.querySelector("[data-plugin-effect]"),
-    );
-    await externalUnchanged(kind + ":fault");
-    await page.evaluate(
-      () => (HTMLCanvasElement.prototype.getContext = window.__faultContext),
-    );
-    await select([]);
-    await page.evaluate(() =>
-      window.__coexistenceExternal.manager.mutate("snapshot"),
-    );
-    assert.equal(
-      await page.evaluate(
-        () => window.__coexistenceExternal.manager.snapshot.runtime.instances,
-      ),
-      0,
-    );
-    assert.equal(
-      await page.evaluate(
-        () =>
-          window.__coexistenceExternal.visualSchedulerDiagnostics().subscribers,
-      ),
-      baseline,
-    );
-    results.push({ name: `external-${kind}:release`, instances: 0 });
-  }
-  summary.externalScope =
-    "video actual HTMLMediaElement; native web session and Scene preview responses simulated; full native Scene pending";
+  await action("slots:reset", () => select([]));
+  assert.equal(await subscribers(), initialSubscribers);
+  await action("slots:enable", () => select(["skin", "effect", "lyrics"]));
+  await page.locator("[data-plugin-effect] canvas").waitFor();
+  const effectCalls = playbackCalls.length;
+  const motion = await page.evaluate(async () => {
+    const fixture = window.__coexistenceApp;
+    const group = document.querySelector("[data-plugin-effect]");
+    const canvas = group.querySelector("canvas");
+    window.__lastEffectCanvas = canvas;
+    const subscribers = () => fixture.visualSchedulerDiagnostics().subscribers;
+    const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+    const animated = subscribers();
+    fixture.setEffectReduced(true);
+    await frame();
+    await frame();
+    const still = subscribers();
+    const image = canvas.toDataURL();
+    await frame();
+    await frame();
+    const stable = canvas.toDataURL() === image;
+    fixture.setEffectReduced(false);
+    await frame();
+    return {
+      stable,
+      stopped: animated - still,
+      restored: subscribers() === animated,
+      sameCanvas: canvas.isConnected && group.querySelectorAll("canvas").length === 1,
+      bounded: canvas.width > 0 && canvas.height > 0 && canvas.width <= 1920 && canvas.height <= 1080,
+    };
+  });
+  assert.deepEqual(motion, { stable: true, stopped: 1, restored: true, sameCanvas: true, bounded: true });
+  assert.deepEqual(playbackCalls.slice(effectCalls), []);
+  results.push({ name: `slots:effect-motion`, motion });
+  const bounds = await page.evaluate(() => {
+    const group = document.querySelector("[data-plugin-effect]"),
+      style = getComputedStyle(group),
+      control = document.querySelector("#fixture-control"),
+      rect = control.getBoundingClientRect();
+    return {
+      opacity: style.opacity,
+      pointer: style.pointerEvents,
+      clipped: style.overflow,
+      hit:
+        document.elementFromPoint(
+          rect.x + rect.width / 2,
+          rect.y + rect.height / 2,
+        ) === control,
+    };
+  });
+  assert.deepEqual(bounds, {
+    opacity: "0.18",
+    pointer: "none",
+    clipped: "hidden",
+    hit: true,
+  });
+  results.push({ name: `slots:host-boundaries`, bounds });
+  await action(`slots:disable`, () =>
+    page.evaluate(async () => {
+      const m = window.__coexistenceApp.manager;
+      await m.playback.select({
+        ...m.selection,
+        enabled: { ...m.selection.enabled, effect: false },
+      });
+    }),
+  );
+  await page.waitForFunction(() => {
+    const canvas = window.__lastEffectCanvas;
+    return !canvas.isConnected && canvas.width === 0 && canvas.height === 0;
+  });
+  await page.evaluate(() => { delete window.__lastEffectCanvas; });
+  results.push({ name: `slots:effect-canvas-released` });
+  await action("slots:release", () => select([]));
+  await page.evaluate(() => window.__coexistenceApp.manager.mutate("snapshot"));
+  assert.equal(await page.evaluate(() => window.__coexistenceApp.manager.snapshot.runtime.instances), 0);
+  assert.equal(await subscribers(), initialSubscribers);
+  assert.equal(playbackInstances.size, 0);
   assert.deepEqual(errors, []);
   summary.status = "passed within stated browser/repository scope";
 } catch (error) {
   summary.status = "failed";
+  console.error(error.stack);
   summary.error = String(error);
   process.exitCode = 1;
   await page

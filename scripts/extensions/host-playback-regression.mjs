@@ -6,9 +6,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
+import { prepareVisuals, verifyVisuals } from "./host-visual-regression.mjs";
 import { RepositoryClient } from "./acceptance-support.mjs";
 
-export async function verifyHostPlayback(page, origin, tool, sdk, start, continuity) {
+export async function verifyHostPlayback(page, origin, tool, sdk, start, continuity, themes) {
   assert.ok(sdk, "Pass --sdk <plugin_sdk>");
   const root = await mkdtemp(path.join(os.tmpdir(), "nano-host-"));
   const archive = path.join(root, "harbor.nmplugin");
@@ -25,6 +26,7 @@ export async function verifyHostPlayback(page, origin, tool, sdk, start, continu
       }
       return client.request(request);
     });
+    await prepareVisuals(page);
     await page.goto(origin);
     await page.waitForFunction(() => window.__qaRequests.some(r => r.op === "snapshot"));
     let previous = await start(page);
@@ -34,19 +36,7 @@ export async function verifyHostPlayback(page, origin, tool, sdk, start, continu
       schemaVersion: 2, skin: { kind: "skin", packageId: id, id: "harbor" },
       effect: null, lyrics: null, enabled: { skin: true, effect: true, lyrics: true }, preset: null,
     };
-    for (const [op, args, themed] of [
-      ["install", { ticket: stage.ticket }, false],
-      ["toggle", { id, enabled: true }, false],
-      ["select", { desired }, true],
-      ["safe", { enabled: true }, false],
-      ["safe", { enabled: false }, true],
-      ["quarantine", {}, false],
-      ["repair", {}, false],
-      ["toggle", { id, enabled: true }, false],
-      ["select", { desired }, true],
-      ["toggle", { id, enabled: false }, false],
-      ["remove", { id, keepSettings: false }, false],
-    ]) {
+    const publish = async (op, args = {}) => {
       let snapshot;
       if (op === "quarantine") {
         // Corrupt only this throwaway database, then let the native snapshot
@@ -75,6 +65,21 @@ export async function verifyHostPlayback(page, origin, tool, sdk, start, continu
       assert.deepEqual(snapshot.runtime.playbackEpochs, {});
       if (op === "safe") assert.deepEqual(snapshot.state.desired, desired);
       await page.evaluate(snapshot => window.__qaPublishHost(snapshot), snapshot);
+    };
+    for (const [op, args, themed] of [
+      ["install", { ticket: stage.ticket }, false],
+      ["toggle", { id, enabled: true }, false],
+      ["select", { desired }, true],
+      ["safe", { enabled: true }, false],
+      ["safe", { enabled: false }, true],
+      ["quarantine", {}, false],
+      ["repair", {}, false],
+      ["toggle", { id, enabled: true }, false],
+      ["select", { desired }, true],
+      ["toggle", { id, enabled: false }, false],
+      ["remove", { id, keepSettings: false }, false],
+    ]) {
+      await publish(op, args);
       await page.waitForFunction(({ previous, themed }) => {
         const { sample, canvas } = window.__qaContinuity;
         const shell = document.querySelector(".player-page-layer")?.parentElement;
@@ -93,6 +98,16 @@ export async function verifyHostPlayback(page, origin, tool, sdk, start, continu
       await page.waitForFunction(paused => window.__qaContinuity.sample.media.paused === paused, paused);
     }
     await continuity(page, "keyboard");
+    const reinstall = await client.request({ op: "inspect", path: archive });
+    await publish("install", { ticket: reinstall.ticket });
+    await publish("toggle", { id, enabled: true });
+    await publish("select", { desired });
+    await page.locator("[data-interface-theme]").waitFor();
+    await verifyVisuals(page, publish, desired, themes);
+    await publish("toggle", { id, enabled: false });
+    await page.locator("[data-interface-theme]").waitFor({ state: "detached" });
+    await publish("remove", { id, keepSettings: false });
+    assert.equal(client.state.desired.skin, null);
     assert.deepEqual(unexpected, []);
   } finally {
     await client.close();
