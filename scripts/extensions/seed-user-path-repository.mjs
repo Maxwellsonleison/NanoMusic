@@ -10,7 +10,7 @@ if(![store,fixtures,output].every(p=>path.isAbsolute(p??""))||!store.includes("/
 try{await access(store);throw Error("Existing store must not be overwritten");}catch(e){if(e.code!=="ENOENT")throw e;}
 await mkdir(path.dirname(store),{recursive:true});await mkdir(output);
 const binary=path.resolve("src-tauri/target/debug/theme_tool");
-let child=spawn(binary,["repository",store],{stdio:["pipe","pipe","inherit"]});
+let child=spawn(binary,["playback-fixture",store],{stdio:["pipe","pipe","inherit"]});
 const pending=new Map();let next=0,revision=0;
 const attach=()=>createInterface({input:child.stdout}).on("line",line=>{const m=JSON.parse(line),p=pending.get(m.id);if(!p)return;pending.delete(m.id);clearTimeout(p.timer);m.error?p.reject(m.error):p.resolve(m.result);});
 attach();
@@ -49,7 +49,7 @@ db=sqlite3.connect(sys.argv[1]);state=json.loads(db.execute('SELECT body FROM st
 entry.update(current=sys.argv[3],candidate=None,enabled=True);next(v for v in entry['versions'] if v['digest']==sys.argv[3])['prepared']=True
 db.execute('UPDATE state SET body=? WHERE id=1',(json.dumps(state),));db.commit();db.execute('PRAGMA wal_checkpoint(TRUNCATE)');db.close()
 `,store,legacy.id,legacy.digest],{timeout:10000});
- child=spawn(binary,["repository",store],{stdio:["pipe","pipe","inherit"]});attach();await request("snapshot");
+ child=spawn(binary,["playback-fixture",store],{stdio:["pipe","pipe","inherit"]});attach();await request("snapshot");
  const legacyUpgrade=await importPackage(upgradePath,null,{},false);
  await writeFile(path.join(output,"seed-before-historical-state.json"),JSON.stringify(await request("snapshot"),null,2));
  await stop();

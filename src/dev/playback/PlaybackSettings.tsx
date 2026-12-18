@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { themeManager as manager, type PackageEntry, type Version } from "./themeManager";
-import { THEME_CAPABILITIES, type PlaybackPackage, type ThemeCapability } from "../contracts/theme";
-import { SettingsFields, themeText } from "./SettingsFields";
+import { themeManager as manager, type PackageEntry, type Version } from "../../extensions/manager/themeManager";
+import { THEME_CAPABILITIES, type PlaybackPackage, type ThemeCapability } from "../../../scripts/extensions/playback/theme";
+import { SettingsFields, themeText } from "../../extensions/manager/SettingsFields";
 
 export function capabilityLabel(capability: ThemeCapability, en: boolean) {
   const labels: Record<ThemeCapability, [string, string]> = {

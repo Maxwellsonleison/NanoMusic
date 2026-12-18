@@ -23,7 +23,7 @@ async function start() {
             reactVersion: version,
             initialMeasureCount: performance.getEntriesByType("measure").length,
             transport:
-              "static production bundle via loopback; optimized native host",
+              "production frontend fixture via loopback with debug theme-tools host",
           },
           null,
           2,

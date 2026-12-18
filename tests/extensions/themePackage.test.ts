@@ -7,9 +7,9 @@ import {
   validateThemeSettings,
   migrateThemeSettings,
 } from "../../scripts/extensions/format1/inspect.ts";
-import { safeThemePath } from "../../src/extensions/package/documents.ts";
-import { validateThemePackage as validatePlayback, migrateThemeSettings as migratePlayback } from "../../src/extensions/package/validate.ts";
-import type { InspectedThemePackage } from "../../src/extensions/contracts/theme.ts";
+import { safeThemePath } from "../../scripts/extensions/playback/documents.ts";
+import { validateThemePackage as validatePlayback, migrateThemeSettings as migratePlayback } from "../../scripts/extensions/format2/validate.ts";
+import type { InspectedThemePackage } from "../../scripts/extensions/playback/theme.ts";
 function fixture(name = "integrated-lyrics"): InspectedThemePackage {
   const root = path.resolve("examples/themes", name);
   const files = [] as any[];

@@ -11,7 +11,7 @@ export class RepositoryClient {
   state;
   closed = false;
   constructor(database, env = {}) {
-    this.child = spawn(binary, ["repository", database], {
+    this.child = spawn(binary, ["playback-fixture", database], {
       env: { ...process.env, ...env },
       stdio: ["pipe", "pipe", "pipe"],
     });

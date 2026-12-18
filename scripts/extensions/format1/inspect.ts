@@ -4,12 +4,12 @@ import * as validators from "./contracts/validators.generated.ts";
 import type { ThemeManifestV1, ThemeSkinV1, ThemeVisualV1, ThemeLyricsV1 } from "./contracts/theme.generated.ts";
 import {
   THEME_LIMITS as L, type InspectedThemePackage, type PackageMetadata, type ThemeSettings,
-} from "../../../src/extensions/contracts/theme.ts";
-import { rejectTheme } from "../../../src/extensions/contracts/errors.ts";
+} from "../playback/theme.ts";
+import { rejectTheme } from "../playback/errors.ts";
 import {
   checkLayers, checkReference, colorChannels, contrastRatio, freezeTree, inspectDocuments,
   packageValidation, readonlyMap, resolveThemeValue, safeThemePath,
-} from "../../../src/extensions/package/documents.ts";
+} from "../playback/documents.ts";
 
 type InspectedLegacyTheme = PackageMetadata & Readonly<{
   manifest: ThemeManifestV1;

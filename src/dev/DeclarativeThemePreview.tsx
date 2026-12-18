@@ -1,10 +1,10 @@
 import { createRoot } from "react-dom/client";
 import { CoexistencePreview } from "./CoexistencePreview";
-import { validateThemePackage } from "../extensions/package/validate.ts";
+import { validateThemePackage } from "../../scripts/extensions/format2/validate.ts";
 import type {
   InspectedThemePackage,
   ThemeCapability,
-} from "../extensions/contracts/theme.ts";
+} from "../../scripts/extensions/playback/theme.ts";
 
 if (!import.meta.env.DEV)
   throw Error("Developer preview is disabled in production");

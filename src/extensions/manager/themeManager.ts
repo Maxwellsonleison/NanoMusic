@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { isTauriRuntime } from "../../lib/nativeDialog.ts";
-import type { InspectedThemePackage } from "../contracts/theme.ts";
+import type { InspectedThemePackage } from "../contracts/package.ts";
 import {
   checkSavedSelection,
   type PlaybackKind,
@@ -14,11 +14,10 @@ import { emptySnapshot, newerSnapshot, type ManagerSnapshot, type PluginCapabili
 import { PluginClient, type PackageChanges, type UpdateApproval, type Transport } from "./pluginClient.ts";
 export * from "./pluginSnapshot.ts";
 
-// Only the dev server and the unbundled test runner load format 2.
-declare const __NANOMUSIC_PLAYBACK_TOOLS__: boolean;
+// Explicit playback fixtures and the unbundled test runner opt into format 2.
 export const playbackToolsEnabled = typeof __NANOMUSIC_PLAYBACK_TOOLS__ === "undefined"
-  ? !import.meta.env?.PROD : __NANOMUSIC_PLAYBACK_TOOLS__;
-const tools = playbackToolsEnabled ? await import("./playbackPackages.ts") : undefined;
+  ? import.meta.env === undefined : __NANOMUSIC_PLAYBACK_TOOLS__;
+const tools = playbackToolsEnabled ? await import("../../dev/playback/playbackPackages.ts") : undefined;
 
 function isRevisionConflict(error: unknown) {
   return typeof error === "object" && error !== null && "code" in error && error.code === "REVISION_CONFLICT";
@@ -42,6 +41,7 @@ export class ThemeManager {
   #chain: Promise<unknown> = Promise.resolve();
   readonly #playback = tools && new tools.PlaybackPackages(this, (op, prepare) =>
     this.run(() => this.sendMutation(op, prepare())),
+    request => this.transport(request),
   );
   get playback() {
     if (!this.#playback) throw new Error("INCOMPATIBLE: playback tools unavailable");
@@ -92,15 +92,11 @@ export class ThemeManager {
           "sourceEnable",
           "pluginDiscardUpdate",
           "pluginSettings",
-          "configure",
           "toggle",
           "remove",
           "select",
           "safe",
-          "activate",
-          "playbackFailed",
-          "preset",
-          "healthy",
+          ...(playbackToolsEnabled ? ["configure", "activate", "playbackFailed", "preset", "healthy"] : []),
         ].includes(op)
           ? { revision: this.snapshot.state.revision }
           : {}),
@@ -295,20 +291,6 @@ export class ThemeManager {
   }
   available(ref: ThemeRef | null) {
     return this.#playback?.resolve(ref);
-  }
-  async openPlayback(id: string, digest: string, slot: "effect" | "lyrics") {
-    const opened = await this.transport({
-      op: "openPlayback", revision: this.snapshot.state.revision, id, digest, slot,
-    }) as { instance: string; revision: number };
-    this.snapshot = {
-      ...this.snapshot,
-      state: { ...this.snapshot.state, revision: Math.max(this.snapshot.state.revision, opened.revision) },
-    };
-    this.notify();
-    return opened;
-  }
-  failure(instance: string) {
-    return this.mutate("playbackFailed", { instance });
   }
 }
 export const themeManager = new ThemeManager();

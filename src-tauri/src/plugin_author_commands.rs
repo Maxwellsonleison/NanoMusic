@@ -1,4 +1,4 @@
-//! Public author commands shared by the standalone SDK and the developer inspector.
+//! Public author commands for the standalone Schema 3 SDK.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use nanomusic_lib::extensions::package::limits;
 use nanomusic_lib::extensions::package::{

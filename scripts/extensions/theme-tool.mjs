@@ -53,6 +53,7 @@ try {
     const payload = JSON.stringify({ report, grants });
     let origin;
     const server = await createServer({
+      mode: "playback-fixtures",
       root,
       configFile: root + "/vite.config.ts",
       server: {

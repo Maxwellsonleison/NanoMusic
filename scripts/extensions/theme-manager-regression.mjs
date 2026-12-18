@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
+import { createServer as createViteServer } from "vite";
 import { createInterface } from "node:readline";
 import { mkdtemp, mkdir, writeFile, readFile, rm, cp } from "node:fs/promises";
 import path from "node:path";
@@ -24,7 +25,7 @@ let next = 0,
   native,
   pending = new Map();
 function start() {
-  native = spawn(binary, ["repository", path.join(root, "state.sqlite")], {
+  native = spawn(binary, ["playback-fixture", path.join(root, "state.sqlite")], {
     stdio: ["pipe", "pipe", "inherit"],
   });
   createInterface({ input: native.stdout }).on("line", (line) => {
@@ -76,6 +77,7 @@ const vite = spawn(
   process.execPath,
   [
     "node_modules/vite/bin/vite.js",
+    "--mode", "playback-fixtures",
     "--host",
     "127.0.0.1",
     "--port",
@@ -91,6 +93,31 @@ const browser = await chromium.launch({ headless: true });
 const results = [];
 let page;
 try {
+  const ordinary = await createViteServer({
+    cacheDir: path.join(root, "ordinary-vite"),
+    server: { host: "127.0.0.1", port: 1462, strictPort: true },
+  });
+  const normalPage = await browser.newPage();
+  try {
+    await ordinary.listen();
+    const legacy = [];
+    normalPage.on("request", request => {
+      const url = new URL(request.url());
+      if (/\/(?:src\/dev\/playback|scripts\/extensions\/(?:format[12]|playback))\//.test(url.pathname))
+        legacy.push(url.pathname);
+    });
+    await normalPage.goto("http://127.0.0.1:1462/");
+    const enabled = await normalPage.evaluate(async () => {
+      await import("/src/App.tsx");
+      return (await import("/src/extensions/manager/themeManager.ts")).playbackToolsEnabled;
+    });
+    assert.equal(enabled, false);
+    assert.deepEqual(legacy, []);
+    results.push("ordinary app startup excludes playback fixtures and legacy schemas");
+  } finally {
+    await normalPage.close();
+    await ordinary.close();
+  }
   for (let i = 0; i < 100; i++) {
     try {
       await fetch(

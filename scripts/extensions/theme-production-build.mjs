@@ -7,14 +7,15 @@ export async function productionFixture(temp, output) {
   const outDir = path.join(temp, "production-dist");
   const audit = {
     mode: "production",
-    nativeProfile: "release",
+    nativeProfile: "debug with theme-tools",
     transport:
-      "Tauri dev launcher with --release and static loopback preview; not an embedded/signed product app",
+      "Tauri dev launcher with --features theme-tools and static loopback preview; not an embedded/signed product app",
     environmentOverrides: "No import.meta.env.DEV/PROD or NODE_ENV overrides",
     reactModules: [],
     files: {},
   };
   await build({
+    define: { __NANOMUSIC_PLAYBACK_TOOLS__: "true" },
     mode: "production",
     plugins: [
       {

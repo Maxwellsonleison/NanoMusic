@@ -73,7 +73,7 @@ fn examples_inspect_and_archive_digest_is_content_based() {
         entries.reverse();
         let reordered = zip_result(entries).unwrap();
         assert_eq!(packed.report.digest, reordered.report.digest);
-        if cfg!(any(debug_assertions, feature = "theme-tools")) {
+        if cfg!(any(debug_assertions, feature = "theme-tools", feature = "plugin-sdk")) {
             let inspected = inspect_package(&directory).unwrap();
             assert_eq!(packed.report.digest, inspected.report.digest);
         } else {

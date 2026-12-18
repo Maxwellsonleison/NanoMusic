@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { themeManager as manager } from "../extensions/manager/themeManager";
 import ThemeManagerPanel from "../extensions/manager/ThemeManagerPanel";
-import { InstalledEffect, useInstalledLyrics } from "../extensions/host/InstalledThemeHost";
+import { InstalledEffect, useInstalledLyrics } from "./playback/InstalledThemeHost";
 import { selectedSkin } from "../extensions/manager/playbackSelection";
 import "../styles.css";
 import "../extensionSettings.css";

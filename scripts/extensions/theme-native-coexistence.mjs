@@ -1,5 +1,4 @@
-// Packaged native full-App functional matrix. Uses the normal release renderer
-// and backend plus an explicit test entry/probe; no HTTP frontend or API mocks.
+// Explicit playback fixture with a bundled frontend and a debug theme-tools host.
 import assert from "node:assert/strict";
 import { evaluateNativeCoexistence } from "./native-coexistence-evaluate.mjs";
 import { spawn, execFile } from "node:child_process";
@@ -106,6 +105,7 @@ await build({
     ],
   },
   define: {
+    __NANOMUSIC_PLAYBACK_TOOLS__: "true",
     __NATIVE_FRAME_OWNER_DIAGNOSTICS__: JSON.stringify(frameOwners),
     __NATIVE_COEXISTENCE_CONFIG__: JSON.stringify({
       identifier,
@@ -163,19 +163,19 @@ const config = {
 const configFile = path.join(root, "tauri.matrix.conf.json");
 await writeFile(configFile, JSON.stringify(config, null, 2) + "\n");
 await cp(configFile, path.join(output, "tauri.matrix.conf.json"));
-console.log("Building complete production QA .app: " + identifier);
+console.log("Building complete debug playback QA .app: " + identifier);
 let buildLog = "";
 const builder = spawn(
   process.execPath,
   [
     "node_modules/.bin/tauri",
-    "build",
+    "build", "--debug",
     "--config",
     configFile,
     "--",
     "--locked",
     "--no-default-features",
-    ...(soak || userPaths ? ["--features", "tauri/devtools"] : []),
+    "--features", soak || userPaths ? "theme-tools,tauri/devtools" : "theme-tools",
   ],
   { stdio: ["ignore", "pipe", "pipe"] },
 );
@@ -185,7 +185,7 @@ const code = await new Promise((r) => builder.on("exit", r));
 await writeFile(path.join(output, "native-build.txt"), buildLog);
 if (code !== 0) throw Error("Packaged build failed: " + buildLog.slice(-2000));
 const app = path.resolve(
-    "src-tauri/target/release/bundle/macos/" + productName + ".app",
+    "src-tauri/target/debug/bundle/macos/" + productName + ".app",
   ),
   binary = path.join(app, "Contents/MacOS/nanomusic");
 const signature = await exec("codesign", [
@@ -208,12 +208,12 @@ await writeFile(
       binarySha256: sha(await readFile(binary)),
       frontend,
       root,
-      productionBuild: true,
+      productionBuild: false,
       embeddedAssets: true,
       backendFeatures: userPaths
-        ? "--no-default-features --features tauri/devtools; isolated manual UI diagnostics"
-        : soak ? "--no-default-features --features tauri/devtools; Inspector closed during natural run"
-        : "--no-default-features",
+        ? "--no-default-features --features theme-tools,tauri/devtools; isolated manual UI diagnostics"
+        : soak ? "--no-default-features --features theme-tools,tauri/devtools; Inspector closed during natural run"
+        : "--no-default-features --features theme-tools",
       probeScope:
         "explicit bundled full-App QA entry, no API response/state mocks",
       temporaryWindowAlwaysOnTop: !userPaths,

@@ -17,6 +17,8 @@ default = ["dev-tools"]
 dev-tools = []
 # Theme inspection and preview IPC are never enabled by default.
 theme-tools = []
+# Schema 3 author tools must not enable playback inspection or test hooks.
+plugin-sdk = []
 # Keep ordinary desktop builds on their existing download path. Package
 # maintenance can be validated and shipped independently of audio migration.
 plugin-updates = []
@@ -41,7 +43,7 @@ required-features = ["theme-tools"]
 [[bin]]
 name = "plugin_sdk"
 path = "src/bin/plugin_sdk.rs"
-required-features = ["theme-tools"]
+required-features = ["plugin-sdk"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

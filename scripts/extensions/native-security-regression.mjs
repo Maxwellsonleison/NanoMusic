@@ -60,6 +60,7 @@ process.env.VITE_THEME_TEST_PACKAGE = await themeFixture("native-theme", "poster
 process.env.VITE_THEME_TEST_STATIC_PACKAGE = path.resolve("examples/plugins/harbor");
 process.env.VITE_THEME_TEST_FIXTURES = await realpath(fixtures);
 const server = await createServer({
+  mode: "playback-fixtures",
   server: { host: "127.0.0.1", port: 1435, strictPort: true, hmr: false },
 });
 await server.listen();
@@ -82,6 +83,7 @@ const child = spawn(
   [
     "node_modules/.bin/tauri",
     "dev",
+    "--features", "theme-tools",
     "--no-watch",
     "--no-dev-server",
     "--config",

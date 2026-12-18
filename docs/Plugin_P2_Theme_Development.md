@@ -1,6 +1,6 @@
 # 主题包开发规范：格式 2 共存模型
 
-2026-12-18 更新。格式 1 仅可离线检查，格式 2 仍可进行开发预览和调试验收。正式端已将存量播放包转为只读归档，参见[退出方案](Plugin_Playback_Adapter_Exit.md#第八步实施记录)。正式版新导入只接受 Schema 3 的 `.nmplugin`。新插件请使用[作者上手指南](Plugin_SDK_Quickstart.md)。
+2026-12-18 更新。格式 1 仅可离线检查，格式 2 仅在[显式开发验收](Plugin_Playback_Adapter_Exit.md#第九步实施记录)中可预览和运行。正式端已将存量播放包转为只读归档，参见[退出方案](Plugin_Playback_Adapter_Exit.md#第八步实施记录)。正式版新导入只接受 Schema 3 的 `.nmplugin`。新插件请使用[作者上手指南](Plugin_SDK_Quickstart.md)。
 
 2026-11-06 设计修订 1.1：API 2.0 首发仅开放整体主题、歌词来源和音频下载来源；通用页面、侧栏及其他新贡献后置。新执行、存储与顺序升级契约见 [ADR-0002](../architecture/ADR-0002-bounded-plugin-platform.md) 与 [API 2.0 开发契约](Plugin_API2_Development_Contract.md)。本文后续正文为格式 2 原协议/历史记录，不是 API 2.0 新要求，原有功能与未完成验收保留。
 
@@ -8,7 +8,7 @@
 
 ## 包结构和版本
 
-沿用 `.nmtheme` ZIP 或本地目录导入、相对便携路径、不可变仓库内容和逐文件校验。拒绝链接、路径穿越、重复／大小写冲突、脚本、HTML、可执行文件、任意 URL 和未知属性。所有安装、解码、资源、消息和频率限额仍来自 `src/extensions/contracts/limits.json`，本次不放宽。
+沿用 `.nmtheme` ZIP 或本地目录导入、相对便携路径、不可变仓库内容和逐文件校验。拒绝链接、路径穿越、重复／大小写冲突、脚本、HTML、可执行文件、任意 URL 和未知属性。通用文件和解码限制见 `src/extensions/contracts/limits.json`。历史播放包校验限制见 `scripts/extensions/playback-limits.json`。
 
 Manifest 使用 `schemaVersion:2`、`themeFormatVersion:2`、`hostApi:{major:1,minMinor:0}`。包版本和参数版本独立；媒体／歌词／频谱 DTO 沿用 API 1.0。新字段由版本化 Schema 封闭列举，不能透传到 DOM/CSS。
 
@@ -98,10 +98,10 @@ Manifest 使用 `schemaVersion:2`、`themeFormatVersion:2`、`hostApi:{major:1,m
 
 | 内容 | 权威 Schema |
 | --- | --- |
-| Manifest | [`manifest2.schema.json`](../src/extensions/contracts/schemas/manifest2.schema.json) |
-| 控件皮肤 | [`skin2.schema.json`](../src/extensions/contracts/schemas/skin2.schema.json) |
-| 附加效果 | [`effect2.schema.json`](../src/extensions/contracts/schemas/effect2.schema.json) |
-| 歌词 | [`lyrics2.schema.json`](../src/extensions/contracts/schemas/lyrics2.schema.json) |
+| Manifest | [`manifest2.schema.json`](../scripts/extensions/format2/contracts/schemas/manifest2.schema.json) |
+| 控件皮肤 | [`skin2.schema.json`](../scripts/extensions/format2/contracts/schemas/skin2.schema.json) |
+| 附加效果 | [`effect2.schema.json`](../scripts/extensions/format2/contracts/schemas/effect2.schema.json) |
+| 歌词 | [`lyrics2.schema.json`](../scripts/extensions/format2/contracts/schemas/lyrics2.schema.json) |
 
 [最小共存示例](../examples/themes/coexistence-minimal/manifest.json)包含三个独立贡献项和显式插件预设，全部为自有声明文件，无脚本或外部素材。控件与无数据装饰不要求歌曲权限；歌词需要 `lyrics.current`，`media.current` 为单独授权的只读元数据。各类设置／资源沿用既有能力，不隐式授予。
 

@@ -1,5 +1,5 @@
 pub mod authority;
-#[cfg(any(debug_assertions, test))]
+#[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
 mod playback_authority;
 pub mod package;
 #[cfg(test)]
@@ -12,7 +12,7 @@ pub mod coexistence;
 #[cfg(feature = "theme-tools")]
 pub mod test_hooks;
 
-#[cfg(all(feature = "theme-tools", any(target_os = "macos", target_os = "windows")))]
+#[cfg(all(feature = "plugin-sdk", any(target_os = "macos", target_os = "windows")))]
 pub mod sdk;
 
 mod plugin;

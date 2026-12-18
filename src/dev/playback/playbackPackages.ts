@@ -1,15 +1,23 @@
-import { migrateThemeSettings, resolveThemeValue, validateThemePackage, validateThemeSettings } from "../package/validate.ts";
+import type { Transport } from "../../extensions/manager/pluginClient.ts";
+import { migrateThemeSettings, resolveThemeValue, validateThemePackage, validateThemeSettings } from "../../../scripts/extensions/format2/validate.ts";
 import type {
   InspectedThemePackage,
   PlaybackPackage,
   ThemeSettings,
   ThemeCapability,
-} from "../contracts/theme.ts";
-import type { ThemeLyricsV2 } from "../contracts/theme.generated.ts";
+} from "../../../scripts/extensions/playback/theme.ts";
+import type { ThemeLyricsV2 } from "../../../scripts/extensions/format2/contracts/theme.generated.ts";
 import type { PlayerLyrics } from "../../lib/playerLyrics.ts";
-import type { PlaybackContribution } from "./playbackSelection.ts";
-import { playbackSessionKey, type ManagerSnapshot } from "./pluginSnapshot.ts";
-import { checkSavedSelection, type ThemeRef } from "./selection.ts";
+import type { PlaybackContribution } from "../../extensions/manager/playbackSelection.ts";
+import type { Version, ManagerSnapshot } from "../../extensions/manager/pluginSnapshot.ts";
+import { checkSavedSelection, type ThemeRef } from "../../extensions/manager/selection.ts";
+
+export function playbackSessionKey(snapshot: ManagerSnapshot, ref: ThemeRef | null, version?: Pick<Version, "digest">) {
+  if (!ref || !version || (ref.kind !== "effect" && ref.kind !== "lyrics")) return null;
+  const epoch = snapshot.runtime.playbackEpochs[ref.kind] ?? 0;
+  // The repository rotates affected slots only after committing a change.
+  return JSON.stringify([snapshot.runtime.sessionId, ref.packageId, ref.kind, ref.id, version.digest, epoch]);
+}
 
 export function lyricAppearance({ template, style }: ThemeLyricsV2, settings: ThemeSettings): PlayerLyrics {
   return Object.freeze({
@@ -27,7 +35,7 @@ export function lyricAppearance({ template, style }: ThemeLyricsV2, settings: Th
 
 // Only immutable validated documents are cached. Version state, settings and
 // grants are resolved on each lookup, including after revocation or rollback.
-type Host = { readonly snapshot: ManagerSnapshot; readonly ready: boolean };
+type Host = { snapshot: ManagerSnapshot; readonly ready: boolean; notify(): void };
 type Enqueue = (
   op: "configure" | "activate" | "preset",
   prepare: () => Record<string, unknown>,
@@ -36,14 +44,27 @@ type Enqueue = (
 export class PlaybackPackages {
   #host: Host;
   #enqueue: Enqueue;
+  #transport: Transport;
   #packages = new Map<string, PlaybackPackage>();
 
-  constructor(host: Host, enqueue: Enqueue) {
+  constructor(host: Host, enqueue: Enqueue, transport: Transport) {
+    this.#transport = transport;
     this.#host = host;
     this.#enqueue = enqueue;
   }
   private get snapshot() {
     return this.#host.snapshot;
+  }
+  async openPlayback(id: string, digest: string, slot: "effect" | "lyrics") {
+    const opened = await this.#transport({
+      op: "openPlayback", revision: this.snapshot.state.revision, id, digest, slot,
+    }) as { instance: string; revision: number };
+    this.#host.snapshot = {
+      ...this.snapshot,
+      state: { ...this.snapshot.state, revision: Math.max(this.snapshot.state.revision, opened.revision) },
+    };
+    this.#host.notify();
+    return opened;
   }
   prune() {
     for (const digest of this.#packages.keys()) {

@@ -35,7 +35,7 @@ await writeFile(
 );
 const native = spawn(
   path.resolve("src-tauri/target/debug/theme_tool"),
-  ["repository", path.join(root, "state.sqlite")],
+  ["playback-fixture", path.join(root, "state.sqlite")],
   { stdio: ["pipe", "pipe", "pipe"] },
 );
 let sequence = 0;
@@ -100,6 +100,7 @@ const server = createHttpServer(async (req, res) => {
 });
 await new Promise((resolve) => server.listen(1491, "127.0.0.1", resolve));
 const vite = await createServer({
+  mode: "playback-fixtures",
   server: { host: "127.0.0.1", port, strictPort: true },
 });
 await vite.listen();
@@ -705,11 +706,11 @@ try {
   // presenter must remain visible until the new instance takes ownership.
   const delayLyrics = grants => page.evaluate(async (grants) => {
     const m = window.__coexistenceExternal.manager;
-    const openPlayback = m.openPlayback;
-    m.openPlayback = async function (...args) {
+    const openPlayback = m.playback.openPlayback;
+    m.playback.openPlayback = async function (...args) {
       const opened = await openPlayback.apply(this, args);
       if (args[2] === "lyrics") {
-        m.openPlayback = openPlayback;
+        m.playback.openPlayback = openPlayback;
         await new Promise(resolve => { window.__resumeLyrics = resolve; });
       }
       return opened;

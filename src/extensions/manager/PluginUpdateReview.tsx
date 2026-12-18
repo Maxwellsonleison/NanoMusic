@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { PluginManifest } from "../contracts/plugin";
-import type { ThemeSettings } from "../contracts/theme";
+import type { ThemeSettings } from "../contracts/package";
 import { SettingsFields, themeText } from "./SettingsFields";
 import type { ContributionContract, UpdateReview } from "./pluginClient";
 import { themeManager as manager } from "./themeManager";

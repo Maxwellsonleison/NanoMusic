@@ -24,7 +24,7 @@ function validate(validator, value) {
 }
 
 function command(...args) {
-  return runTool(tool, root, args);
+  return runTool(authorTool, root, args);
 }
 
 function runTool(executable, cwd, args, env = process.env) {
@@ -127,12 +127,15 @@ test("the exported SDK checks a customized source without the host checkout", ()
     const contracts = path.join(directory, "src/extensions/contracts");
     const limits = readJson(path.join(contracts, "limits.json"));
     const worker = readJson(path.join(contracts, "plugin-api2-limits.json"));
-    for (const key of ["lyricsBytes", "messageBytes", "inflightRequests", "prepareMs",
-      "audioFps", "mediaFps", "assetChunkBytes", "sessionTtlMs"])
-      assert.equal(Object.hasOwn(limits, key), false);
+    assert.deepEqual(Object.keys(limits).sort(), [
+      "archiveBytes", "expandedBytes", "fileBytes", "fileCount", "imageSide",
+      "inspectionDecodedBytes", "jsonBytes", "jsonDepth", "settingsBytes",
+    ]);
+    assert.equal(limits.settingsBytes, 65536);
     assert.equal(worker.lyricsBytes, 524288);
     assert.equal(worker.controlBytes, 65536);
-    assert.ok(!existsSync(path.join(contracts, "schemas/visual.schema.json")));
+    for (const old of ["visual", "manifest2", "skin2", "effect2", "lyrics2", "migration"])
+      assert.ok(!existsSync(path.join(contracts, "schemas", old + ".schema.json")));
     const authorTypes = path.join(directory, "author-types.ts");
     writeFileSync(authorTypes, `
 import type { SourceHandlers } from "./src/extensions/contracts/plugin.ts";

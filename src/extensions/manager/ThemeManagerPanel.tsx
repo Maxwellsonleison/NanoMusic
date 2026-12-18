@@ -4,17 +4,16 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { listen } from "@tauri-apps/api/event";
 import PlayerIcon from "../../PlayerIcon";
 import { requireDesktopFileAccess, runtimePlatform } from "../../lib/platform.ts";
-import { capabilityLabel, PlaybackSettings, VersionEditor } from "./PlaybackSettings";
 import { playbackToolsEnabled, updateScope, pluginCapabilities, themeManager as manager } from "./themeManager";
 import type { ManagerSnapshot, PackageEntry, Version } from "./themeManager";
-import type {
-  ThemeSettings,
-  PlaybackPackage,
-} from "../contracts/theme";
+import type { ThemeSettings } from "../contracts/package";
+import type { PlaybackPackage } from "../../../scripts/extensions/playback/theme";
 import type { PluginManifest, PluginSettingField } from "../contracts/plugin";
 import { SettingsFields, themeText } from "./SettingsFields";
 import { PluginUpdateReview } from "./PluginUpdateReview";
 export { themeText };
+
+const playbackUI = __NANOMUSIC_PLAYBACK_TOOLS__ ? await import("../../dev/playback/PlaybackSettings") : undefined;
 
 // All import paths share one native staging ticket. Keep revocation controls available.
 const importScope = Symbol("import");
@@ -205,7 +204,7 @@ export default function ThemeManagerPanel({
         multiple: false,
         filters: directory
           ? undefined
-          : [{ name: "NanoMusic extension", extensions: import.meta.env.DEV ? ["nmplugin", "nmtheme"] : ["nmplugin"] }],
+          : [{ name: "NanoMusic extension", extensions: playbackToolsEnabled ? ["nmplugin", "nmtheme"] : ["nmplugin"] }],
       });
       if (typeof path === "string") {
         setStaged(undefined);
@@ -281,8 +280,8 @@ export default function ThemeManagerPanel({
           <h3>{themeText(staged.package.name, language)} · v{staged.package.version}</h3>
           <p>{staged.package.id} · {staged.package.author.name}</p>
           <p>{themeText(staged.package.description, language)}</p>
-          {playbackToolsEnabled && "capabilities" in staged.package && <p>{[...staged.package.capabilities.required, ...staged.package.capabilities.optional]
-            .map(capability => capabilityLabel(capability, en)).join(" · ")}</p>}
+          {playbackUI && "capabilities" in staged.package && <p>{[...staged.package.capabilities.required, ...staged.package.capabilities.optional]
+            .map(capability => playbackUI.capabilityLabel(capability, en)).join(" · ")}</p>}
           {Boolean(staged.report.plugin?.networkDomains?.length) && <p>
             {text("联网域名", "Network domains")} · {staged.report.plugin?.networkDomains?.join(", ")}
           </p>}
@@ -379,8 +378,8 @@ export default function ThemeManagerPanel({
             </div>
           </div>}
         </section>
-        {playbackToolsEnabled
-          ? <PlaybackSettings rows={rows} language={language} lyricsBlocked={lyricsBlocked} perform={perform} />
+        {playbackUI
+          ? <playbackUI.PlaybackSettings rows={rows} language={language} lyricsBlocked={lyricsBlocked} perform={perform} />
           : <RetiredChoices language={language} perform={perform} />}
       </fieldset>
     </section>
@@ -617,7 +616,7 @@ function PackageCard({ item, language, perform, keepSettings, onKeepSettings }: 
         {entry.candidate && !manager.snapshot.reports[entry.candidate]?.archivedFormat && <span className="extension-badge" data-state="pending">{text("待审核版本", "Version to review")}</span>}
       </summary>
       <p className="plugin-package-id">{entry.id}{entry.failures > 0 && ` · ${text("失败次数", "Failures")} ${entry.failures}`}</p>
-      {entry.versions.map(version => <VersionEditor key={version.digest} entry={entry} version={version} language={language} perform={perform} />)}
+      {playbackUI && entry.versions.map(version => <playbackUI.VersionEditor key={version.digest} entry={entry} version={version} language={language} perform={perform} />)}
       <div className="plugin-uninstall">
         {item.playback && <label><input type="checkbox" checked={keepSettings} onChange={event => onKeepSettings(event.target.checked)} />
           {text("卸载时仅保留参数", "Keep only settings on uninstall")}

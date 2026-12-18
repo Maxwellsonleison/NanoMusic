@@ -132,7 +132,7 @@ impl Settings {
         !self.fields.is_empty()
     }
 
-    #[cfg(all(feature = "theme-tools", any(target_os = "macos", target_os = "windows")))]
+    #[cfg(all(feature = "plugin-sdk", any(target_os = "macos", target_os = "windows")))]
     pub(crate) fn defaults(&self) -> Value {
         Value::Object(
             self.fields

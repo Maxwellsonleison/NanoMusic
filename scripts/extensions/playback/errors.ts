@@ -3,13 +3,7 @@ export type ThemeErrorCode =
   | "INVALID_REFERENCE"
   | "INCOMPATIBLE"
   | "CAPABILITY_UNAVAILABLE"
-  | "PERMISSION_DENIED"
-  | "RESOURCE_MISSING"
-  | "RESOURCE_LIMIT"
-  | "PREPARE_TIMEOUT"
-  | "RUNTIME_FAILED"
-  | "STALE_REVISION"
-  | "CANCELLED";
+  | "RESOURCE_LIMIT";
 export class ThemeError extends Error {
   readonly code: ThemeErrorCode;
   readonly field: string;

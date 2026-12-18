@@ -1,7 +1,7 @@
 //! Closed production selection boundary. No background or playback commands.
 use super::package::{fault, Result};
 use serde::Deserialize;
-#[cfg(any(debug_assertions, test))]
+#[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
 use serde_json::json;
 use serde_json::Value;
 
@@ -110,7 +110,7 @@ pub(super) fn manual_selection(previous: &Value, desired: &Value) -> Result<()> 
     Ok(())
 }
 
-#[cfg(any(debug_assertions, test))]
+#[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
 pub fn format(manifest: &Value) -> Result<()> {
     if manifest["schemaVersion"] != 2
         || manifest["themeFormatVersion"] != 2
@@ -127,7 +127,7 @@ pub fn format(manifest: &Value) -> Result<()> {
     Ok(())
 }
 
-#[cfg(any(debug_assertions, test))]
+#[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
 pub(super) fn check_slot(
     manifest: &Value,
     slot: &str,
@@ -166,7 +166,7 @@ pub(super) fn check_slot(
 
 // Resolve only declared contributions of the pinned package. The UI never
 // supplies slot references, switches or setting values for a preset.
-#[cfg(any(debug_assertions, test))]
+#[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
 pub(super) fn preset(
     manifest: &Value,
     name: &str,

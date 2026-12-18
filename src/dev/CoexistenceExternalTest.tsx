@@ -8,7 +8,7 @@ import { themeManager as manager } from "../extensions/manager/themeManager";
 import { emptyPluginSelection } from "../extensions/manager/selection";
 import ThemeManagerPanel from "../extensions/manager/ThemeManagerPanel";
 import VisualThemeHost from "../extensions/host/VisualThemeHost";
-import { InstalledEffect, useInstalledLyrics } from "../extensions/host/InstalledThemeHost";
+import { InstalledEffect, useInstalledLyrics } from "./playback/InstalledThemeHost";
 import { controlAppearance } from "../lib/playerControls";
 import { createVisualRegistry } from "../extensions/registry/visualRegistry";
 import { resolveVisualSelection } from "../extensions/registry/visualSelection";

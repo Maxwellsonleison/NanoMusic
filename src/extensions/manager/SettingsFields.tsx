@@ -1,5 +1,11 @@
-import type { ThemeSettings, SettingField, SettingValue } from "../contracts/theme";
+import type { ThemeSettings, SettingValue } from "../contracts/package";
 import type { PluginSettingField } from "../contracts/plugin";
+
+type SettingField = PluginSettingField | {
+  id: string;
+  type: "color";
+  label: Readonly<Record<string, string>>;
+};
 
 export const themeText = (
   value: Readonly<Record<string, string>> | undefined,
@@ -7,7 +13,7 @@ export const themeText = (
 ) => value?.[language] ?? value?.en ?? Object.values(value ?? {})[0] ?? "";
 
 export function SettingsFields({ fields, values, onChange, language }: {
-  fields: readonly (SettingField | PluginSettingField)[];
+  fields: readonly SettingField[];
   values: ThemeSettings;
   onChange: (values: ThemeSettings) => void;
   language: string;
@@ -44,7 +50,7 @@ export function SettingsFields({ fields, values, onChange, language }: {
               value={values[field.id] as string | number}
               min={field.type === "number" ? field.min : undefined}
               max={field.type === "number" ? field.max : undefined}
-              step={field.type === "number" ? ("step" in field ? field.step : "any") : undefined}
+              step={field.type === "number" ? ("step" in field && typeof field.step === "number" ? field.step : "any") : undefined}
               required={field.type === "number"}
               onChange={(e) =>
                 onChange({

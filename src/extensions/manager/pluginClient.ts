@@ -1,5 +1,5 @@
 import type { PluginManifest, PluginSettingsPreview } from "../contracts/plugin.ts";
-import type { ThemeSettings } from "../contracts/theme.ts";
+import type { ThemeSettings } from "../contracts/package.ts";
 import type { ManagerSnapshot } from "./pluginSnapshot.ts";
 
 export type Transport = (request: Record<string, unknown>) => Promise<unknown>;

@@ -2,7 +2,7 @@ import { testSnapshot } from "./managerSnapshot.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { validateThemePackage } from "../../src/extensions/package/validate.ts";
+import { validateThemePackage } from "../../scripts/extensions/format2/validate.ts";
 import {
   ThemeManager,
 } from "../../src/extensions/manager/themeManager.ts";
@@ -12,7 +12,7 @@ import {
   migrateLegacyThemeSelection,
 } from "../../src/extensions/manager/selection.ts";
 import { lyricWindow } from "../../src/lib/playerLyrics.ts";
-import { lyricAppearance } from "../../src/extensions/manager/playbackPackages.ts";
+import { lyricAppearance } from "../../src/dev/playback/playbackPackages.ts";
 import { resolveSkin, selectedEffect, selectedLyrics, selectedSkin } from "../../src/extensions/manager/playbackSelection.ts";
 import { controlAppearance, playerControls } from "../../src/lib/playerControls.ts";
 

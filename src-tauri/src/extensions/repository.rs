@@ -8,8 +8,10 @@ pub(crate) mod audio;
 pub(crate) mod updates;
 
 mod checkpointing;
-#[cfg(any(debug_assertions, test))]
+#[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
 mod playback_packages;
+#[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
+mod playback_sessions;
 mod playback_archive;
 #[cfg(any(test, feature = "theme-tools"))]
 pub use playback_archive::restore_playback_copy;
@@ -165,7 +167,7 @@ impl PlaybackSlot {
 // A configuration edit can invalidate one capability or the entire package.
 enum PlaybackChange<'a> {
     Package(&'a str),
-    #[cfg(any(debug_assertions, test))]
+    #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
     Slot(&'a str, PlaybackSlot),
 }
 
@@ -173,7 +175,7 @@ impl PlaybackChange<'_> {
     fn affects(&self, id: &str, _slot: PlaybackSlot) -> bool {
         match *self {
             Self::Package(package) => package == id,
-            #[cfg(any(debug_assertions, test))]
+            #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
             Self::Slot(package, target) => package == id && target == _slot,
         }
     }
@@ -222,7 +224,7 @@ fn manifest(p: &InspectedPackage) -> Result<Value> {
 impl Repository {
     pub fn open(path: &Path) -> Result<Self> {
         #[allow(unused_mut)]
-        let mut repository = Self::open_for_app(path)?;
+        let mut repository = Self::open_mode(path, true)?;
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         if !repository.read_only {
             audio::ledger::recover_publications(&repository.db)?;
@@ -232,7 +234,12 @@ impl Repository {
     }
 
     pub(super) fn open_for_app(path: &Path) -> Result<Self> {
-        Self::open_mode(path, !cfg!(debug_assertions))
+        Self::open_mode(path, !cfg!(all(debug_assertions, feature = "theme-tools")))
+    }
+
+    #[cfg(all(debug_assertions, feature = "theme-tools"))]
+    pub fn open_playback_fixture(path: &Path) -> Result<Self> {
+        Self::open_mode(path, false)
     }
 
     pub(super) fn open_mode(path: &Path, archive_playback: bool) -> Result<Self> {
@@ -814,7 +821,10 @@ impl Repository {
         {
             let package = super::package::inspect_package(path)?;
             if package.report.plugin.is_none() {
+                #[cfg(feature = "theme-tools")]
                 super::coexistence::format(&manifest(&package)?)?;
+                #[cfg(not(feature = "theme-tools"))]
+                return Err(fault("INCOMPATIBLE", "format", "expected a Schema 3 plugin"));
             }
             return Ok(package);
         }
@@ -935,6 +945,7 @@ impl Repository {
             self.check_plugin_import(candidate, digest, entry)?;
             entry
         } else {
+            self.require_playback_tools()?;
             identity(&manifest(&package)?)?;
             None
         };
@@ -1057,9 +1068,9 @@ impl Repository {
                 if let Ok(value) = serde_json::from_str::<Value>(&body) {
                     let validation = match &pkg.report.plugin {
                         Some(plugin) => plugin.settings.validate_values(settings_version, &value),
-                        #[cfg(any(debug_assertions, test))]
+                        #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
                         None => super::playback_authority::validate_settings(&m, &value),
-                        #[cfg(not(any(debug_assertions, test)))]
+                        #[cfg(not(any(test, all(debug_assertions, feature = "theme-tools"))))]
                         None => return Err(fault("INCOMPATIBLE", "format", "expected a plugin")),
                     };
                     if validation.is_ok() {
@@ -1257,7 +1268,7 @@ impl Repository {
             return Ok(self.snapshot());
         }
         self.require_playback_tools()?;
-        #[cfg(any(debug_assertions, test))]
+        #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
         if enabled {
             let digest = p.current.as_deref().ok_or_else(|| {
                 fault("INVALID_REFERENCE", "version", "approve a playback version before enabling")
@@ -1454,85 +1465,6 @@ impl Repository {
         self.save_selection(next, desired, Some(PlaybackChange::Package(id)))
     }
 
-    #[cfg(any(debug_assertions, test))]
-    pub(super) fn open_playback(
-        &mut self, revision: u64, id: &str, digest: &str, slot: PlaybackSlot,
-    ) -> Result<Value> {
-        self.check(revision)?;
-        self.require_playback_tools()?;
-        if self.state.safe_mode {
-            return Err(fault("SAFE_MODE", "activation", "resume explicitly from management"));
-        }
-        let key = slot.key();
-        if self.state.desired[key]["packageId"] != id || self.state.desired["enabled"][key] != true {
-            return Err(fault("CANCELLED", key, "playback slot is no longer selected"));
-        }
-        let v = self.state.packages.iter()
-            .find(|p| p.id == id && !p.api2 && p.enabled && !p.quarantined && p.current.as_deref() == Some(digest))
-            .and_then(|p| p.versions.iter().find(|v| v.digest == digest))
-            .ok_or_else(|| fault("PERMISSION_DENIED", "activation", "version not active"))?;
-        let m = self.playback_manifest(id, digest)?;
-        super::playback_authority::validate_grants(&m, &v.grants)?;
-        super::coexistence::check_slot(&m, key, &self.state.desired[key]["id"], &v.grants)?;
-        let instance = nonce()?;
-        let record = Instance { id: id.into(), digest: digest.into(), slot };
-        let mut next = self.state.clone();
-        // A remount supersedes only this slot. Late callbacks still carry the old nonce.
-        next.recovery = Self::activity_for(self.instances.values()
-            .filter(|i| i.slot != slot).chain(std::iter::once(&record)));
-        self.save(next)?;
-        checkpoint("playback-open");
-        self.instances.retain(|_, i| i.slot != slot);
-        self.instances.insert(instance.clone(), record);
-        Ok(json!({"instance":instance,"revision":self.state.revision}))
-    }
-
-    pub(super) fn playback_failed(&mut self, revision: u64, instance: &str) -> Result<Value> {
-        self.check(revision)?;
-        let id = self.instances.get(instance)
-            .ok_or_else(|| fault("CANCELLED", "instance", "instance revoked"))?.id.clone();
-        let mut next = self.state.clone();
-        let p = next.packages.iter_mut().find(|p| p.id == id)
-            .ok_or_else(|| fault("INVALID_REFERENCE", "package", "removed"))?;
-        p.failures = p.failures.saturating_add(1);
-        p.quarantined = p.failures >= 3;
-        p.last_error = Some("RUNTIME_FAILED".into());
-        if p.quarantined {
-            self.save_reconfigured(next, &id)?;
-        } else {
-            self.save_without_instance(next, instance)?;
-        }
-        Ok(self.snapshot())
-    }
-
-    pub fn healthy(&mut self, revision: u64, instance: &str) -> Result<Value> {
-        self.check(revision)?;
-        let i = self
-            .instances
-            .get(instance)
-            .ok_or_else(|| fault("CANCELLED", "instance", "revoked"))?;
-        let mut next = self.state.clone();
-        if let Some(p) = next.packages.iter_mut().find(|p| p.id == i.id) {
-            p.failures = 0;
-            p.last_error = None;
-        }
-        self.save(next)?;
-        Ok(self.snapshot())
-    }
-    fn save_without_instance(&mut self, mut next: StoreState, instance: &str) -> Result<()> {
-        next.recovery = Self::activity_for(self.instances.iter()
-            .filter_map(|(key, value)| (key != instance).then_some(value)));
-        self.save(next)?;
-        self.instances.remove(instance);
-        Ok(())
-    }
-
-    pub fn close(&mut self, instance: &str) -> Result<()> {
-        if self.instances.contains_key(instance) {
-            self.save_without_instance(self.state.clone(), instance)?;
-        }
-        Ok(())
-    }
     pub fn shutdown(&mut self) -> Result<()> {
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         {

@@ -1,11 +1,12 @@
 // Both inspectors share inventory, settings and migration rules. Each supplies its own schemas.
-import { migration as migrationSchema } from "../contracts/validators.generated.ts";
+import { migration as migrationSchema } from "./contracts/validators.generated.ts";
 import {
   THEME_LIMITS as L, THEME_CAPABILITIES, type InspectedThemePackage, type PackageMetadata,
   type ThemeCapability, type SettingField, type SettingValue, type ThemeSettings,
-} from "../contracts/theme.ts";
-import type { ThemeMigrationV1, ThemeManifestV2, ThemeLyricsV2 } from "../contracts/theme.generated.ts";
-import { rejectTheme } from "../contracts/errors.ts";
+} from "./theme.ts";
+import type { ThemeMigrationV1 } from "./contracts/theme.generated.ts";
+import type { ThemeManifestV2, ThemeLyricsV2 } from "../format2/contracts/theme.generated.ts";
+import { rejectTheme } from "./errors.ts";
 
 type Validator = ((value: unknown) => boolean) & {
   errors?: { instancePath?: string; message?: string }[] | null;

@@ -1,4 +1,4 @@
-// Prepare full signed embedded release apps before either timed arm. No launch.
+// Prepare full embedded debug playback fixtures before either timed arm. No launch.
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -37,17 +37,17 @@ await writeFile(path.join(output,'pair-manifest.json'),JSON.stringify(pair,null,
 for(const arm of smoke?['B']:['A','B']){
  const root=await mkdtemp(path.join(os.tmpdir(),'nanomusic-warm-recovery-')),frontend=path.join(root,'frontend');
  const identifier='com.nanomusic.p4warm.'+arm.toLowerCase()+'r'+Date.now(),productName='NanoMusic P4 Warm '+identifier.split('.').at(-1);
- await build({resolve:{alias:[{find:'@tauri-apps/api/core',replacement:path.resolve('src/dev/nativeWarmObservedCore.ts')}]},define:{__NATIVE_WARM_RECOVERY_CONFIG__:JSON.stringify({identifier,fixtureRoot,arm,plan})},build:{outDir:frontend,emptyOutDir:true,rollupOptions:{input:path.resolve('scripts/extensions/warm-recovery-native.html')}}});
+ await build({resolve:{alias:[{find:'@tauri-apps/api/core',replacement:path.resolve('src/dev/nativeWarmObservedCore.ts')}]},define:{__NANOMUSIC_PLAYBACK_TOOLS__:"true",__NATIVE_WARM_RECOVERY_CONFIG__:JSON.stringify({identifier,fixtureRoot,arm,plan})},build:{outDir:frontend,emptyOutDir:true,rollupOptions:{input:path.resolve('scripts/extensions/warm-recovery-native.html')}}});
  const mac=JSON.parse(await readFile('src-tauri/tauri.macos.conf.json','utf8'));
  const config={productName,identifier,build:{beforeBuildCommand:'',frontendDist:frontend},app:{windows:[{...mac.app.windows[0],title:productName,devtools:true,url:'scripts/extensions/warm-recovery-native.html'}],security:{capabilities:['default','macos','macos-settings-commands',{identifier:'native-matrix-window',windows:['main'],permissions:['core:window:allow-show','core:window:allow-set-focus','core:window:allow-set-always-on-top']}]}},bundle:{active:true,targets:['app'],fileAssociations:[]}};
  const configFile=path.join(root,'tauri.warm.conf.json');await writeFile(configFile,JSON.stringify(config,null,2)+'\n');
  const armOutput=path.join(output,arm);await mkdir(armOutput);await cp(configFile,path.join(armOutput,'tauri.warm.conf.json'));
  console.log('BUILD',arm,identifier);
- const builder=spawn(process.execPath,['node_modules/.bin/tauri','build','--config',configFile,'--','--locked','--no-default-features','--features','tauri/devtools'],{stdio:['ignore','pipe','pipe']});let log='';for(const s of [builder.stdout,builder.stderr])s.on('data',d=>log+=d);
+ const builder=spawn(process.execPath,['node_modules/.bin/tauri','build','--debug','--config',configFile,'--','--locked','--no-default-features','--features','theme-tools,tauri/devtools'],{stdio:['ignore','pipe','pipe']});let log='';for(const s of [builder.stdout,builder.stderr])s.on('data',d=>log+=d);
  const code=await new Promise(r=>builder.on('exit',r));await writeFile(path.join(armOutput,'native-build.txt'),log);assert.equal(code,0,log.slice(-3000));
- const app=path.resolve('src-tauri/target/release/bundle/macos/'+productName+'.app'),binary=path.join(app,'Contents/MacOS/nanomusic');
+ const app=path.resolve('src-tauri/target/debug/bundle/macos/'+productName+'.app'),binary=path.join(app,'Contents/MacOS/nanomusic');
  const signed=await exec('codesign',['--verify','--deep','--strict','--verbose=2',app]);await writeFile(path.join(armOutput,'codesign.txt'),signed.stdout+signed.stderr);
- const manifest={arm,identifier,productName,app,binary,binarySha256:sha(await readFile(binary)),frontend,configFile,sourceCommit,productionBuild:true,embeddedAssets:true,backendFeatures:'--no-default-features --features tauri/devtools; '+(posthoc?'Inspector only after natural result; separate diagnostic':'Inspector never opened'),posthocDiagnosticHold:posthoc,allocationStackLogging:false,policySha256:sha(policy)};
+ const manifest={arm,identifier,productName,app,binary,binarySha256:sha(await readFile(binary)),frontend,configFile,sourceCommit,productionBuild:false,embeddedAssets:true,backendFeatures:'--no-default-features --features theme-tools,tauri/devtools; '+(posthoc?'Inspector only after natural result; separate diagnostic':'Inspector never opened'),posthocDiagnosticHold:posthoc,allocationStackLogging:false,policySha256:sha(policy)};
  await writeFile(path.join(armOutput,'runtime-manifest.json'),JSON.stringify(manifest,null,2)+'\n');pair.arms.push(manifest);await writeFile(path.join(output,'pair-manifest.json'),JSON.stringify(pair,null,2)+'\n');
 }
 console.log('READY pair prepared; neither arm launched',output);

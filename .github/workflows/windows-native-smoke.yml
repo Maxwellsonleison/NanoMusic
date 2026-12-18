@@ -69,7 +69,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           bun install --frozen-lockfile
-          cargo build --manifest-path src-tauri/Cargo.toml --release --locked --no-default-features --features theme-tools,plugin-release-candidate --bin theme_tool --bin plugin_sdk
+          cargo build --manifest-path src-tauri/Cargo.toml --release --locked --no-default-features --features plugin-sdk,plugin-release-candidate --bin plugin_sdk
           $config = Join-Path $env:RUNNER_TEMP 'nanomusic.plugin-qa.json'
           $windows = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).app.windows
           $windows[0].title = 'NanoMusic Plugin QA'
@@ -92,13 +92,13 @@ jobs:
           $env:NANOMUSIC_ORDINARY_UPDATE_TEST_EXE = $ordinary[0]
           cargo test --manifest-path src-tauri/Cargo.toml --release --locked --no-default-features --features plugin-release-candidate --lib extensions:: -- --include-ignored
           $packages = New-Item -ItemType Directory -Force tests/.windows-regression/plugin-candidate/packages
-          npm run theme:contracts:check
+          npm run plugin:contracts:check
           $sdkArchive = 'tests/.windows-regression/plugin-candidate/NanoMusic-Plugin-SDK-Windows.zip'
           $sdkOutput = @(node scripts/extensions/export-plugin-sdk.mjs $sdkArchive)
           $sdkOutput | Write-Host
           if ($sdkOutput[-1] -notmatch '^[a-f0-9]{64}  NanoMusic-Plugin-SDK-Windows\.zip$') { throw 'Missing SDK SHA-256 receipt' }
           $sdkOutput[-1] | Set-Content -Encoding ascii "$sdkArchive.sha256"
-          $tool = (Resolve-Path src-tauri/target/release/theme_tool.exe).Path
+          $tool = (Resolve-Path src-tauri/target/release/plugin_sdk.exe).Path
           foreach ($name in @('harbor', 'lrclib', 'bilibili-audio')) {
             $archive = Join-Path $packages.FullName "$name.nmplugin"
             & $tool plugin-pack "examples/plugins/$name" $archive

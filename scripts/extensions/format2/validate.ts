@@ -1,16 +1,16 @@
-import { EFFECT_CANVAS_BYTES, type Glow, type ParticleLayer, type PlayerEffect } from "../../lib/playerEffects.ts";
-import { playerControls, type PlayerControls } from "../../lib/playerControls.ts";
-import * as validators from "../contracts/validators.generated.ts";
-import type { InspectedThemePackage, PlaybackPackage } from "../contracts/theme.ts";
+import { EFFECT_CANVAS_BYTES, type Glow, type ParticleLayer, type PlayerEffect } from "../../../src/lib/playerEffects.ts";
+import { playerControls, type PlayerControls } from "../../../src/lib/playerControls.ts";
+import * as validators from "./contracts/validators.generated.ts";
+import type { InspectedThemePackage, PlaybackPackage } from "../playback/theme.ts";
 import type {
   ThemeManifestV2, ThemeControlSkinV2, ThemeEffectV2, ThemeLyricsV2,
-} from "../contracts/theme.generated.ts";
-import { rejectTheme } from "../contracts/errors.ts";
+} from "./contracts/theme.generated.ts";
+import { rejectTheme } from "../playback/errors.ts";
 import {
   checkLayers, checkReference, contrastRatio, freezeTree, inspectDocuments, packageValidation, readonlyMap,
-} from "./documents.ts";
+} from "../playback/documents.ts";
 
-export { resolveThemeValue } from "./documents.ts";
+export { resolveThemeValue } from "../playback/documents.ts";
 const { finish, validateThemeSettings, migrateThemeSettings } = packageValidation<PlaybackPackage>();
 export { validateThemeSettings, migrateThemeSettings };
 

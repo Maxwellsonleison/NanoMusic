@@ -87,12 +87,12 @@ try {
     $flags = @('--locked', '--no-default-features', '--features', 'plugin-release-candidate')
     $cargoFlags = @('--manifest-path', 'src-tauri/Cargo.toml', '--release') + $flags
     Invoke-Step 'Install pinned frontend dependencies' 'bun.exe' @('install', '--frozen-lockfile')
-    Invoke-Step 'Check plugin contracts' 'node.exe' @('scripts/extensions/generate-contracts.mjs', '--check')
+    Invoke-Step 'Check plugin contracts' 'node.exe' @('scripts/extensions/generate-contracts.mjs', '--plugins-only', '--check')
     Invoke-Step 'Check the Scene release gate' 'node.exe' @('--experimental-strip-types', '--test', 'tests/extensions/sceneBuildPolicy.test.ts')
     Invoke-Step 'Test process attribution fixtures' 'node.exe' @('--test', 'scripts/extensions/webview2-process-observation.test.mjs')
-    Invoke-Step 'Build the archive and SDK tools' 'cargo.exe' @(
+    Invoke-Step 'Build the plugin SDK' 'cargo.exe' @(
         'build', '--manifest-path', 'src-tauri/Cargo.toml', '--release', '--locked',
-        '--no-default-features', '--features', 'theme-tools,plugin-release-candidate', '--bin', 'theme_tool', '--bin', 'plugin_sdk'
+        '--no-default-features', '--features', 'plugin-sdk,plugin-release-candidate', '--bin', 'plugin_sdk'
     )
 
     $config = Join-Path $evidence 'tauri.qa.conf.json'
@@ -110,7 +110,6 @@ try {
     $env:NANOMUSIC_WORKER_TEST_EXE = $env:NANOMUSIC_WINDOWS_QA_EXE
     $receipt.productionHostSha256 = (Get-FileHash -LiteralPath $env:NANOMUSIC_WINDOWS_QA_EXE -Algorithm SHA256).Hash.ToLowerInvariant()
     $sdk = (Resolve-Path 'src-tauri/target/release/plugin_sdk.exe').Path
-    $packer = (Resolve-Path 'src-tauri/target/release/theme_tool.exe').Path
 
     Invoke-Acceptance 'Worker and native repository' {
         Invoke-Step 'Run the isolated worker integration suite' 'cargo.exe' (
@@ -136,8 +135,8 @@ try {
         "$sdkDigest  NanoMusic-Plugin-SDK-Windows.zip" | Set-Content -Encoding Ascii "$sdkArchive.sha256"
         foreach ($name in 'harbor', 'lrclib', 'bilibili-audio') {
             $archive = Join-Path "$evidence/packages" "$name.nmplugin"
-            Invoke-Step "Pack $name" $packer @('plugin-pack', "examples/plugins/$name", $archive)
-            Invoke-Step "Check $name" $packer @('plugin-check', $archive, '--ready')
+            Invoke-Step "Pack $name" $sdk @('plugin-pack', "examples/plugins/$name", $archive)
+            Invoke-Step "Check $name" $sdk @('plugin-check', $archive, '--ready')
         }
         $candidate = Join-Path $evidence 'bilibili-next-source'
         Copy-Item -Recurse -LiteralPath 'examples/plugins/bilibili-audio' -Destination $candidate
@@ -147,8 +146,8 @@ try {
         $manifest.version = "$($version.Major).$($version.Minor).$($version.Build + 1)"
         [IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 32), $utf8)
         $next = Join-Path "$evidence/packages" 'bilibili-next.nmplugin'
-        Invoke-Step 'Pack candidate update' $packer @('plugin-pack', $candidate, $next)
-        Invoke-Step 'Check candidate update' $packer @('plugin-check', $next, '--ready')
+        Invoke-Step 'Pack candidate update' $sdk @('plugin-pack', $candidate, $next)
+        Invoke-Step 'Check candidate update' $sdk @('plugin-check', $next, '--ready')
     }
 
     Invoke-Acceptance 'Native WebView2 plugin window' {

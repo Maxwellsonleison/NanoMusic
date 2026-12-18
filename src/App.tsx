@@ -17,7 +17,6 @@ import SceneProjectSettings from "./themes/SceneProjectSettings";
 import { controlAppearance, type ControlSlot } from "./lib/playerControls";
 import { interfaceThemeStyle } from "./extensions/adapters/interfaceThemeStyle";
 import { selectedSkin } from "./extensions/manager/playbackSelection";
-import { InstalledEffect, useInstalledLyrics } from "./extensions/host/InstalledThemeHost";
 import { openMacExternalFiles, takeMacExternalOpens, relocateMacExternalFile, MAC_AUDIO_EXTENSIONS, type MacExternalOpenResult } from "./lib/macExternalFiles";
 import { useMacVideoCompatibility } from "./lib/useMacVideoCompatibility";
 import type { MacSettingsCommand, MacSettingsSnapshot } from "./lib/macSettingsProtocol";
@@ -57,6 +56,9 @@ import type { DesktopLibraryFolder, DesktopLibraryTrack, DesktopPlaylist } from 
 import { ALL_EXTERNAL_VISUAL_KINDS, chooseAndScanVisualDirectory, listExternalVisualResources, listVisualLibraries, normalizeExternalVisualKinds, removeVisualLibrary, syncVisualLibraries, visualFileUrl } from "./lib/visualLibrary";
 import type { ExternalVisualKind, ExternalVisualResource, VisualLibraryFolder } from "./lib/visualLibrary";
 import type { AnalysisFrame, LyricLine, SceneAudioIntensity, ThemeId } from "./types";
+
+const playbackHost = __NANOMUSIC_PLAYBACK_TOOLS__ ? await import("./dev/playback/InstalledThemeHost") : undefined;
+const usePlaybackLyrics = playbackHost?.useInstalledLyrics ?? (() => null);
 
 const createFrame = (): AnalysisFrame => ({
   source: "none",
@@ -1829,7 +1831,7 @@ export default function App() {
   const control = (slot: ControlSlot) => controlAppearance(controlSkin, slot, themeReducedMotion);
   const pluginLyricsAllowed = !visualSelection.staticLyrics && visualSelection.visual.lyricMode !== "integrated";
   const playerVisible = page === "player" || playerTransition === "minimizing";
-  const installedLyrics = useInstalledLyrics(playerVisible && pluginLyricsAllowed, lyrics, lyricIndex, themeReducedMotion);
+  const installedLyrics = usePlaybackLyrics(playerVisible && pluginLyricsAllowed, lyrics, lyricIndex, themeReducedMotion);
   const switchTheme = (nextTheme: ThemeId) => {
     const item = findVisual(visualRegistry, nextTheme);
     setActiveExternalVisualId(undefined);
@@ -2166,7 +2168,7 @@ export default function App() {
       {playerVisible && <section className={`player-page-layer ${playerTransition === "idle" ? "" : `is-${playerTransition}`}`}>
         {isMac && !fullscreenActive && <div className="player-drag-region" aria-hidden="true" />}
         {!activeIsVideo && <><div className="ambient ambient-one" /><div className="ambient ambient-two" /><VisualThemeHost selection={{...visualSelection,standaloneLyrics:visualSelection.standaloneLyrics && !installedLyrics}} frame={themeFrame}/></>}
-        <InstalledEffect reducedMotion={themeReducedMotion}/>
+        {playbackHost && <playbackHost.InstalledEffect reducedMotion={themeReducedMotion}/>}
         {installedLyrics}
 
 

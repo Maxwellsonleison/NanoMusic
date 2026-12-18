@@ -1,8 +1,8 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
-import { PlayerEffectLayer } from "./PlayerEffectLayer";
-import { PlayerLyricsLayer } from "./PlayerLyricsLayer";
-import { selectedEffect, selectedLyrics } from "../manager/playbackSelection";
-import { themeManager as manager } from "../manager/themeManager";
+import { PlayerEffectLayer } from "../../extensions/host/PlayerEffectLayer";
+import { PlayerLyricsLayer } from "../../extensions/host/PlayerLyricsLayer";
+import { selectedEffect, selectedLyrics } from "../../extensions/manager/playbackSelection";
+import { themeManager as manager } from "../../extensions/manager/themeManager";
 import { lyricWindow } from "../../lib/playerLyrics";
 import type { LyricLine } from "../../types";
 
@@ -40,7 +40,7 @@ function usePlaybackSlot(
       const expired = new Promise<void>(resolve => {
         timeout = setTimeout(() => { cancelled = true; resolve(); }, 5000);
       });
-      const opening = manager.openPlayback(target.packageId, target.digest, slot)
+      const opening = manager.playback.openPlayback(target.packageId, target.digest, slot)
         .then(({ instance }) => {
           current = instance;
           if (cancelled) return close();
@@ -69,7 +69,7 @@ function usePlaybackSlot(
     if (!opened) return;
     readyRef.current?.(false);
     setActive(undefined);
-    void manager.failure(opened.instance).catch(() => undefined);
+    void manager.mutate("playbackFailed", { instance: opened.instance }).catch(() => undefined);
     opened.release();
   };
   return { opened, readyRef, failure };

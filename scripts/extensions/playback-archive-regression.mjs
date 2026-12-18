@@ -1,11 +1,11 @@
 // Build the fixture with the development tool. Drive the actual release
 // request decoder in a separate binary compiled without debug assertions.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { approve, install, RepositoryClient } from "./acceptance-support.mjs";
+import { approve, binary, install, RepositoryClient } from "./acceptance-support.mjs";
 
 const release = process.argv[2];
 if (!release) throw Error("Pass a theme_tool executable built without debug assertions");
@@ -36,6 +36,7 @@ try {
     { op: "preset", ...target, preset: "default" },
     { op: "activate", ...target, settings: {} },
     { op: "openPlayback", ...target, slot: "effect" },
+    ...["healthy", "playbackFailed", "close"].map(op => ({ op, instance: "invalid", revision: 0 })),
     { op: "restorePlayback", ...target },
   );
   assert.ok(denied.every(message => message.error?.code === "INVALID_PACKAGE"));
@@ -46,6 +47,18 @@ try {
   assert.deepEqual(state.packages[0].versions[0].grants, []);
   assert.deepEqual(reports[digest], { digest, files: [], archivedFormat: 2 });
   for (const key of ["skin", "effect", "lyrics", "preset"]) assert.equal(state.desired[key], null);
+  const fixture = spawnSync(release, ["playback-fixture", store], { input: "", encoding: "utf8" });
+  assert.equal(fixture.status, 1);
+  assert.equal(JSON.parse(fixture.stderr).field, "args");
+  const standard = execFileSync(binary, ["repository", store], {
+    input: [snapshot, { op: "inspect", path: path.resolve("examples/themes/coexistence-minimal") },
+      { op: "close", instance: "invalid" }].map((request, id) => JSON.stringify({ id, request })).join("\n") + "\n",
+    encoding: "utf8",
+  });
+  const [ordinary, oldImport, close] = standard.trim().split("\n").map(line => JSON.parse(line));
+  assert.deepEqual(ordinary.result.reports[digest], reports[digest]);
+  assert.equal(oldImport.error?.code, "INCOMPATIBLE");
+  assert.equal(close.error?.code, "INCOMPATIBLE");
   const [reopened] = run(snapshot);
   assert.deepEqual(reopened.result.state.desired, state.desired);
   const restored = JSON.parse(execFileSync(release, ["restore-playback", store, copy], { encoding: "utf8" }));

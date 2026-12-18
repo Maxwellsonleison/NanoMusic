@@ -1,7 +1,7 @@
 //! Retire installed playback packages without opening a package or executing it.
 //! Backup rows belong to the original installation, never to a new import.
 use super::{
-    fault, json, params, storage, Deserialize, Entry, Repository, Result, Serialize, Value,
+    fault, params, storage, Deserialize, Entry, Repository, Result, Serialize, Value,
 };
 use crate::extensions::coexistence;
 
@@ -279,7 +279,7 @@ mod recovery {
                         return Err(invalid());
                     }
                     state.desired[&key] = reference;
-                    state.desired["enabled"][&key] = json!(enabled);
+                    state.desired["enabled"][&key] = serde_json::json!(enabled);
                 }
                 if let Some(preset) = backup.preset {
                     if !state.desired["preset"].is_null()
@@ -287,7 +287,7 @@ mod recovery {
                     {
                         return Err(invalid());
                     }
-                    state.desired["preset"] = json!(preset);
+                    state.desired["preset"] = serde_json::json!(preset);
                 }
                 coexistence::selection(&state.desired, None)?;
             }
@@ -307,7 +307,7 @@ mod recovery {
         tx.execute_batch("DROP TABLE playback_archive")
             .map_err(storage)?;
         tx.commit().map_err(storage)?;
-        Ok(json!({"packages": restored, "safeMode": true}))
+        Ok(serde_json::json!({"packages": restored, "safeMode": true}))
     }
 
     // Offline rollback rehearsal only. SQLite includes committed WAL pages.

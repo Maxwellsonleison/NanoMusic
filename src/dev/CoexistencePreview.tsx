@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { PlayerEffectLayer } from "../extensions/host/PlayerEffectLayer";
 import { PlayerLyricsLayer } from "../extensions/host/PlayerLyricsLayer";
-import { lyricAppearance } from "../extensions/manager/playbackPackages";
+import { lyricAppearance } from "./playback/playbackPackages";
 import { controlAppearance } from "../lib/playerControls";
-import type { ThemeSettings, PlaybackPackage } from "../extensions/contracts/theme";
+import type { ThemeSettings, PlaybackPackage } from "../../scripts/extensions/playback/theme";
 import "../styles.css";
 // Explicit developer preview. The checker/renderer is shared; this fixed preview
 // backdrop is not evidence of the complete product's background compatibility.

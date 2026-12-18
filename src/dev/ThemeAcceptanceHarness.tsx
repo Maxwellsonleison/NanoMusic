@@ -7,7 +7,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { themeManager as manager } from "../extensions/manager/themeManager";
-import { InstalledEffect, useInstalledLyrics } from "../extensions/host/InstalledThemeHost";
+import { InstalledEffect, useInstalledLyrics } from "./playback/InstalledThemeHost";
 import VisualThemeHost from "../extensions/host/VisualThemeHost";
 import LegacyVisualBaseline from "./LegacyVisualBaseline";
 import { createVisualRegistry } from "../extensions/registry/visualRegistry";
@@ -177,8 +177,8 @@ export async function run(probe: AcceptanceProbe) {
     (results.checks as unknown[]).push({ name, passed: true, detail });
   };
   let playbackOpens = 0;
-  const openPlayback = manager.openPlayback.bind(manager);
-  manager.openPlayback = async (...args) => {
+  const openPlayback = manager.playback.openPlayback.bind(manager.playback);
+  manager.playback.openPlayback = async (...args) => {
     const result = await openPlayback(...args);
     playbackOpens++;
     return result;
@@ -554,7 +554,7 @@ export async function run(probe: AcceptanceProbe) {
     probe.stop();
     try {
       await core();
-      manager.openPlayback = openPlayback;
+      manager.playback.openPlayback = openPlayback;
       for (const p of [...manager.snapshot.state.packages])
         await manager.mutate("remove", { id: p.id });
     } catch (error) {

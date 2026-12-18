@@ -1,7 +1,7 @@
-import type { InspectedThemePackage, ThemeCapability, ThemeSettings } from "../contracts/theme.ts";
+import type { InspectedThemePackage, ThemeSettings } from "../contracts/package.ts";
 import type { Task } from "./pluginClient.ts";
 import type { PluginManifest } from "../contracts/plugin.ts";
-import type { ThemeRef, PluginSelectionV2, ThemeSelectionV1 } from "./selection.ts";
+import type { PluginSelectionV2, ThemeSelectionV1 } from "./selection.ts";
 
 export type Version = {
   digest: string;
@@ -12,8 +12,7 @@ export type Version = {
   settingsVersion: number;
   prepared: boolean;
 };
-type PlaybackVersion = Omit<Version, "grants" | "mediaGrants"> & {
-  grants: ThemeCapability[];
+type PlaybackVersion = Omit<Version, "mediaGrants"> & {
   mediaGrants?: never;
 };
 
@@ -74,12 +73,6 @@ export function pluginCapabilities(snapshot: ManagerSnapshot): PluginCapabilitie
   return snapshot.runtime.pluginCapabilities;
 }
 
-export function playbackSessionKey(snapshot: ManagerSnapshot, ref: ThemeRef | null, version?: Pick<Version, "digest">) {
-  if (!ref || !version || (ref.kind !== "effect" && ref.kind !== "lyrics")) return null;
-  const epoch = snapshot.runtime.playbackEpochs[ref.kind] ?? 0;
-  // The repository rotates affected slots only after committing a change.
-  return JSON.stringify([snapshot.runtime.sessionId, ref.packageId, ref.kind, ref.id, version.digest, epoch]);
-}
 export const emptySnapshot = (): ManagerSnapshot => ({
   state: {
     schemaVersion: 1,

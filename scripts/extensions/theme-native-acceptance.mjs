@@ -151,6 +151,7 @@ if (process.platform !== "darwin") {
         await import("./theme-production-build.mjs")
       ).productionFixture(temp, output)
     : await createServer({
+      mode: "playback-fixtures",
         server: { host: "127.0.0.1", port: 1472, strictPort: true, hmr: false },
       });
   if (!production) await server.listen();
@@ -195,7 +196,7 @@ if (process.platform !== "darwin") {
     [
       "node_modules/.bin/tauri",
       "dev",
-      ...(production ? ["--release"] : []),
+      "--features", "theme-tools",
       "--no-watch",
       "--no-dev-server",
       "--config",
@@ -350,8 +351,8 @@ if (process.platform !== "darwin") {
       assert.equal(runtime.initialMeasureCount, 0);
       assert.ok(samples.some((s) => s.host && s.host.pid));
       assert.ok(
-        log.includes("release") && log.includes("optimized"),
-        "Release profile missing from native build log",
+        /`dev` profile/.test(log),
+        "Debug fixture profile missing from native build log",
       );
     }
     await writeFile(

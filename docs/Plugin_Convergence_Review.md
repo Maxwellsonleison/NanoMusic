@@ -93,7 +93,7 @@ Windows 本机验证通过，以下套件有重叠，分别计数。
 
 ### 2. 旧格式包的局部变化会让其他播放扩展重开
 
-**代码路径确认，未实测画面。** [仓库配置](../src-tauri/src/extensions/repository.rs#L1006)、[启停](../src-tauri/src/extensions/repository.rs#L1103) 和移除旧包会递增全局 `generation`。[App 的就绪判断](../src/App.tsx#L1834) 和 [InstalledThemeHost 的会话键](../src/extensions/host/InstalledThemeHost.tsx#L33) 都包含它。即使只停用未选中的旧包 A，仍在显示的 B 也会重新打开会话。[选择逻辑](../src-tauri/src/extensions/repository.rs#L1236) 在歌词或特效变化时还会清空所有实例。这里涉及格式 2 播放扩展，没有证据表明主音频引擎也重启。
+**代码路径确认，未实测画面。** [仓库配置](../src-tauri/src/extensions/repository.rs#L1006)、[启停](../src-tauri/src/extensions/repository.rs#L1103) 和移除旧包会递增全局 `generation`。[App 的就绪判断](../src/App.tsx#L1834) 和 [InstalledThemeHost 的会话键](../src/dev/playback/InstalledThemeHost.tsx#L33) 都包含它。即使只停用未选中的旧包 A，仍在显示的 B 也会重新打开会话。[选择逻辑](../src-tauri/src/extensions/repository.rs#L1236) 在歌词或特效变化时还会清空所有实例。这里涉及格式 2 播放扩展，没有证据表明主音频引擎也重启。
 
 **改法**。让 App 与扩展宿主共用一个会话键生成函数，按包 ID、贡献类型和 ID、版本摘要、包内运行代次识别会话。配置、授权和版本改变只更新相关包。选择变化只关闭被替换的槽位。原生 `begin` 目前只传包和摘要，需要同时登记实例所属槽位，区分试运行。全局失效只留给安全模式、宿主关闭等全局事件。前后端必须一起改，避免前端仍显示已被原生撤销的会话。
 

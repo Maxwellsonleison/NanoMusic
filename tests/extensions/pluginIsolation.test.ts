@@ -1,9 +1,10 @@
+import { playbackSessionKey } from "../../src/dev/playback/playbackPackages.ts";
 import { testSnapshot } from "./managerSnapshot.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 import {
-  ThemeManager, taskAvailability, pluginCapabilities, playbackSessionKey, pluginSourceScope, updateScope, sourceCatalog,
+  ThemeManager, taskAvailability, pluginCapabilities, pluginSourceScope, updateScope, sourceCatalog,
 } from "../../src/extensions/manager/themeManager.ts";
 
 const approval = { id: "pkg.a", revision: 0, digest: "a2", reviewId: "review-a", domains: [], mediaDelivery: [], settingsOverrides: {} };

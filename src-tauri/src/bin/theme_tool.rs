@@ -1,16 +1,11 @@
 //! Feature-gated developer inspector and repository test driver.
 //! This CLI is never registered as a product Tauri command.
-use nanomusic_lib::extensions::{
-    package::{fault, inspect_package},
-};
+use nanomusic_lib::extensions::package::{fault, inspect_package};
 use serde_json::{json, Value};
 use std::{
     io::{self, BufRead, Read, Write},
     path::Path,
 };
-#[path = "../plugin_author_commands.rs"]
-mod plugin_author_commands;
-
 fn main() {
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     if let Some(status) = nanomusic_lib::extensions::worker::run_from_args() {
@@ -23,12 +18,6 @@ fn main() {
 }
 fn run() -> std::result::Result<(), nanomusic_lib::extensions::package::ThemeFault> {
     let args: Vec<_> = std::env::args().collect();
-    if matches!(
-        args.get(1).map(String::as_str),
-        Some("plugin-check" | "plugin-pack")
-    ) {
-        return plugin_author_commands::run(&args);
-    }
     if args.len() == 4 && args[1] == "restore-playback" {
         let result = nanomusic_lib::extensions::repository::restore_playback_copy(
             Path::new(&args[2]), Path::new(&args[3]),
@@ -36,16 +25,22 @@ fn run() -> std::result::Result<(), nanomusic_lib::extensions::package::ThemeFau
         println!("{result}");
         return Ok(());
     }
-    if args.len() != 3 || !matches!(args[1].as_str(), "inspect" | "repository") {
+    let fixture = cfg!(debug_assertions) && args.get(1).is_some_and(|arg| arg == "playback-fixture");
+    if args.len() != 3 || (!fixture && !matches!(args[1].as_str(), "inspect" | "repository")) {
         return Err(fault(
             "INVALID_PACKAGE",
             "args",
-            "theme_tool inspect <package> | repository <state.sqlite> | restore-playback <state.sqlite> <new-copy.sqlite> | plugin-check <package> [--ready | --from <previous.nmplugin>] [--settings <file.json>] | plugin-pack <directory> <output.nmplugin>",
+            "theme_tool inspect <package> | repository <state.sqlite> | restore-playback <state.sqlite> <new-copy.sqlite>",
         ));
     }
-    if args[1] == "repository" {
-        let mut repository =
-            nanomusic_lib::extensions::repository::Repository::open(Path::new(&args[2]))?;
+    if args[1] == "repository" || fixture {
+        use nanomusic_lib::extensions::repository::Repository;
+        let path = Path::new(&args[2]);
+        let mut repository = match args[1].as_str() {
+            #[cfg(debug_assertions)]
+            "playback-fixture" => Repository::open_playback_fixture(path)?,
+            _ => Repository::open(path)?,
+        };
         nanomusic_lib::extensions::test_hooks::register(|phase| {
             if std::env::var("NANOMUSIC_THEME_TEST_CRASH_AT").as_deref() == Ok(phase) {
                 if let Ok(path) = std::env::var("NANOMUSIC_THEME_TEST_CHECKPOINT") {

@@ -55,6 +55,7 @@ def main():
     repository = pathlib.Path(__file__).resolve().parents[2]
     template = json.loads((repository / "examples/themes/integrated-lyrics/manifest.json").read_text(encoding="utf-8"))
     limits = json.loads((repository / "src/extensions/contracts/limits.json").read_text(encoding="utf-8"))
+    limits.update(json.loads((repository / "scripts/extensions/playback-limits.json").read_text(encoding="utf-8")))
     reports = []
     cases = [("unique64", 64, 1024, 64, 1),
              ("layers32", 128, 1024, 4, 32),
