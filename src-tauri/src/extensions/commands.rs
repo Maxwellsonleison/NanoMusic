@@ -22,11 +22,6 @@ pub enum Request {
         digest: String,
         preset: String,
     },
-    #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-    Healthy {
-        revision: u64,
-        instance: String,
-    },
     Discard {
         ticket: String,
     },
@@ -217,13 +212,9 @@ pub enum Request {
         slot: super::repository::PlaybackSlot,
     },
     #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-    PlaybackFailed {
-        revision: u64,
+    PlaybackResult {
         instance: String,
-    },
-    #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-    Close {
-        instance: String,
+        outcome: super::repository::PlaybackOutcome,
     },
 }
 #[derive(Clone)]
@@ -815,8 +806,6 @@ impl Request {
             Request::Preset { revision, id, digest, preset } => {
                 r.preset(revision, &id, &digest, &preset)
             }
-            #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-            Request::Healthy { revision, instance } => r.healthy(revision, &instance),
             Request::Discard { ticket } => {
                 r.discard(&ticket);
                 Ok(Value::Null)
@@ -904,12 +893,7 @@ impl Request {
                 r.open_playback(revision, &id, &digest, slot)
             }
             #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-            Request::PlaybackFailed { revision, instance } => r.playback_failed(revision, &instance),
-            #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-            Request::Close { instance } => {
-                r.close(&instance)?;
-                Ok(r.snapshot())
-            }
+            Request::PlaybackResult { instance, outcome } => r.playback_result(&instance, outcome),
         }
     }
 }

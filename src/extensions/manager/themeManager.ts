@@ -96,7 +96,7 @@ export class ThemeManager {
           "remove",
           "select",
           "safe",
-          ...(playbackToolsEnabled ? ["configure", "activate", "playbackFailed", "preset", "healthy"] : []),
+          ...(playbackToolsEnabled ? ["configure", "activate", "preset"] : []),
         ].includes(op)
           ? { revision: this.snapshot.state.revision }
           : {}),

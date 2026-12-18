@@ -1,3 +1,4 @@
+import { observePlayback } from "./observePlayback";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { PlayerEffectLayer } from "../../extensions/host/PlayerEffectLayer";
 import { PlayerLyricsLayer } from "../../extensions/host/PlayerLyricsLayer";
@@ -25,49 +26,14 @@ function usePlaybackSlot(
     readyRef.current?.(false);
     setActive(undefined);
     if (!target) return;
-    let cancelled = false;
-    let current: string | undefined;
-    let healthy: ReturnType<typeof setTimeout> | undefined;
-    const release = (failed = false) => {
-      clearTimeout(healthy);
-      const instance = current;
-      if (!instance) return;
-      current = undefined;
-      const close = () => manager.mutate("close", { instance });
-      // A committed failure already consumes this token. Only retry cleanup
-      // when the report itself failed (for example, a revision conflict).
-      const result = failed ? manager.mutate("playbackFailed", { instance }).catch(close) : close();
-      void result.catch(() => undefined);
-    };
-    void manager.run(async () => {
-      if (cancelled) return;
-      // Bound the time this opening can occupy the management queue. Keep
-      // observing the request after timeout to release a late native instance.
-      let timeout: ReturnType<typeof setTimeout> | undefined;
-      const expired = new Promise<void>(resolve => {
-        timeout = setTimeout(() => { cancelled = true; resolve(); }, 5000);
-      });
-      const opening = manager.playback.openPlayback(target.packageId, target.digest, slot)
-        .then(({ instance, needsHealth }) => {
-          current = instance;
-          if (cancelled) return release();
-          if (needsHealth) {
-            healthy = setTimeout(() => {
-              void manager.mutate("healthy", { instance }).catch(() => undefined);
-            }, 30000);
-          }
-          setActive({ key: target.key, instance, fail: () => release(true) });
-        });
-      try {
-        await Promise.race([opening, expired]);
-      } finally {
-        clearTimeout(timeout);
-      }
-    }).catch(() => undefined);
+    const stop = observePlayback(
+      manager,
+      () => manager.playback.openPlayback(target.packageId, target.digest, slot),
+      (instance, fail) => setActive({ key: target.key, instance, fail }),
+    );
     return () => {
-      cancelled = true;
       readyRef.current?.(false);
-      release();
+      stop();
     };
   }, [slot, key]);
   const failure = () => {

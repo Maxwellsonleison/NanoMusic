@@ -1,4 +1,5 @@
 use super::package::*;
+use super::repository::PlaybackOutcome::{Closed, Failed, Healthy};
 use serde_json::json;
 use std::{
     fs,
@@ -548,9 +549,9 @@ fn local_recovery_only_marks_unfinished_activation_and_preserves_desired() {
     assert!(r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Effect).is_err());
     r.safe(r.state.revision, false).unwrap();
     let next = r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Effect).unwrap();
-    r.close(next["instance"].as_str().unwrap()).unwrap();
+    r.playback_result(next["instance"].as_str().unwrap(), Closed).unwrap();
     assert!(r
-        .healthy(r.state.revision, opened["instance"].as_str().unwrap())
+        .playback_result(opened["instance"].as_str().unwrap(), Healthy)
         .is_err());
     drop(r);
     assert!(!local_repo(&t).state.safe_mode);
@@ -565,7 +566,7 @@ fn local_three_failures_quarantine_until_explicit_retry() {
     select_playback(&mut r, &id);
     for n in 1..=3 {
         let trial = r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Effect).unwrap();
-        r.playback_failed(r.state.revision, trial["instance"].as_str().unwrap())
+        r.playback_result(trial["instance"].as_str().unwrap(), Failed)
         .unwrap();
         assert_eq!(r.state.packages[0].failures, n);
     }
@@ -584,11 +585,11 @@ fn local_revocation_invalidates_native_instances_before_next_access() {
     select_playback(&mut r, &id);
     let opened = r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Effect).unwrap();
     let instance = opened["instance"].as_str().unwrap();
-    r.healthy(r.state.revision, instance).unwrap();
+    r.playback_result(instance, Healthy).unwrap();
     let settings = r.state.packages[0].versions[0].settings.clone();
     r.configure(r.state.revision, &id, &d, vec![], settings)
         .unwrap();
-    assert!(r.healthy(r.state.revision, instance).is_err());
+    assert!(r.playback_result(instance, Healthy).is_err());
     assert_eq!(
         r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Effect).unwrap_err().code,
         "PERMISSION_DENIED"
@@ -678,7 +679,7 @@ fn activation_commit_failure_preserves_live_instance_and_old_version() {
     assert_eq!(r.snapshot()["runtime"]["instances"], 1);
     assert_eq!(r.state.packages[0].current.as_deref(), Some(old.as_str()));
     db.execute_batch("DROP TRIGGER inject_commit;").unwrap();
-    r.healthy(r.state.revision, opened["instance"].as_str().unwrap()).unwrap();
+    r.playback_result(opened["instance"].as_str().unwrap(), Healthy).unwrap();
     drop(r);
     let r = local_repo(&t);
     assert!(r.state.safe_mode);
@@ -771,7 +772,7 @@ fn local_candidate_grants_preserve_current_authority_until_version_commit() {
     assert_eq!(r.state.generation, generation);
     assert_eq!(r.snapshot()["runtime"]["instances"], 1);
     activate_saved(&mut r, &id, &new).unwrap();
-    assert!(r.healthy(r.state.revision, instance).is_err());
+    assert!(r.playback_result(instance, Healthy).is_err());
     assert!(r.state.generation > generation);
     assert!(r.state.packages[0].versions.iter().all(|v| v.prepared));
 }
@@ -784,12 +785,20 @@ fn local_stable_activation_resets_failures_without_replacing_instance() {
     let id = r.state.packages[0].id.clone();
     select_playback(&mut r, &id);
     let opened = r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Effect).unwrap();
-    r.playback_failed(r.state.revision, opened["instance"].as_str().unwrap())
+    r.playback_result(opened["instance"].as_str().unwrap(), Failed)
     .unwrap();
     let opened = r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Effect).unwrap();
     let generation = r.state.generation;
-    r.healthy(r.state.revision, opened["instance"].as_str().unwrap())
-        .unwrap();
+    let token = opened["instance"].as_str().unwrap();
+    let now = std::time::Instant::now();
+    let revision = r.state.revision;
+    assert_eq!(r.playback_result_at(token, Healthy, now).unwrap_err().code, "CANCELLED");
+    assert_eq!(r.state.revision, revision);
+    assert_eq!(r.state.packages[0].failures, 1);
+    let stable = now + std::time::Duration::from_secs(30);
+    r.playback_result_at(token, Healthy, stable).unwrap();
+    r.playback_result_at(token, Healthy, stable).unwrap();
+    assert_eq!(r.state.revision, revision + 1);
     assert_eq!(r.state.packages[0].failures, 0);
     assert_eq!(r.state.generation, generation);
     assert_eq!(r.snapshot()["runtime"]["instances"], 1);
@@ -994,7 +1003,7 @@ fn playback_slots_survive_other_packages_and_sibling_selection_changes() {
     assert_eq!(snapshot["runtime"]["playbackEpochs"]["effect"], epochs["effect"]);
     assert_ne!(snapshot["runtime"]["playbackEpochs"]["lyrics"], epochs["lyrics"]);
     assert!(open(&mut repo, "lyrics").is_err());
-    assert!(repo.healthy(repo.state.revision, lyrics["instance"].as_str().unwrap()).is_err());
+    assert!(repo.playback_result(lyrics["instance"].as_str().unwrap(), Healthy).is_err());
     repo.preset(repo.state.revision, &id, &digest, "default").unwrap();
     assert_eq!(repo.state.desired["enabled"], desired["enabled"]);
     assert_eq!(repo.state.desired["skin"]["id"], "controls");
@@ -1005,7 +1014,7 @@ fn playback_slots_survive_other_packages_and_sibling_selection_changes() {
     let mut forged = repo.state.desired.clone();
     forged["effect"] = json!(null);
     assert_eq!(repo.select(revision, forged).unwrap_err().code, "INVALID_REFERENCE");
-    repo.healthy(repo.state.revision, effect["instance"].as_str().unwrap()).unwrap();
+    repo.playback_result(effect["instance"].as_str().unwrap(), Healthy).unwrap();
     assert!(repo.state.recovery.is_some());
     repo.safe(repo.state.revision, true).unwrap();
     assert_eq!(repo.snapshot()["runtime"]["instances"], 0);
@@ -1033,8 +1042,8 @@ fn playback_slots_survive_optional_lyrics_revocation_and_recovery() {
     assert_eq!(repo.state.recovery, Some(json!({"phase":"active"})));
     assert_eq!(repo.snapshot()["runtime"]["instances"], 1);
     assert!(repo.open_playback(repo.state.revision, &id, &digest, PlaybackSlot::Lyrics).is_err());
-    assert!(repo.playback_failed(repo.state.revision, lyrics["instance"].as_str().unwrap()).is_err());
-    repo.healthy(repo.state.revision, effect["instance"].as_str().unwrap()).unwrap();
+    assert!(repo.playback_result(lyrics["instance"].as_str().unwrap(), Failed).is_err());
+    repo.playback_result(effect["instance"].as_str().unwrap(), Healthy).unwrap();
     drop(repo);
     let repo = local_repo(&temp);
     assert!(repo.state.safe_mode);
@@ -1103,7 +1112,7 @@ fn playback_remount_rejects_late_callbacks_and_keeps_sibling_after_failed_writes
     let first = r.open_playback(r.state.revision, &id, &d, Effect).unwrap();
     let old = first["instance"].as_str().unwrap();
     let before = r.state.revision;
-    r.healthy(before, old).unwrap();
+    r.playback_result(old, Healthy).unwrap();
     assert_eq!(r.state.revision, before);
     let sibling = r.open_playback(r.state.revision, &id, &d, Lyrics).unwrap();
     let revision = r.state.revision;
@@ -1114,35 +1123,77 @@ fn playback_remount_rejects_late_callbacks_and_keeps_sibling_after_failed_writes
     assert!(r.toggle(revision, &id, false).is_err());
     assert!(r.safe(revision, true).is_err());
     assert!(r.remove(revision, &id).is_err());
-    assert!(r.close(old).is_err());
+    assert!(r.playback_result(old, Closed).is_err());
+    assert!(r.playback_result(old, Failed).is_err());
+    assert!(r.shutdown().is_err());
+    assert_eq!(r.state.packages[0].failures, 0);
+    assert_eq!(r.snapshot()["runtime"]["instances"], 2);
+    assert!(r.state.recovery.is_some());
     assert_eq!(r.state.revision, revision);
     db.execute_batch("DROP TRIGGER reject_write").unwrap();
-    r.healthy(revision, old).unwrap();
+    r.playback_result(old, Healthy).unwrap();
 
     let latest = r.open_playback(r.state.revision, &id, &d, Effect).unwrap();
     let revision = r.state.revision;
-    r.close(old).unwrap();
-    assert_eq!(r.playback_failed(revision, old).unwrap_err().code, "CANCELLED");
-    assert_eq!(r.healthy(revision, old).unwrap_err().code, "CANCELLED");
+    r.playback_result(old, Closed).unwrap();
+    assert_eq!(r.state.revision, revision);
+    assert_eq!(r.playback_result(old, Failed).unwrap_err().code, "CANCELLED");
+    assert_eq!(r.playback_result(old, Healthy).unwrap_err().code, "CANCELLED");
     assert_eq!(r.state.packages[0].failures, 0);
     assert_eq!(r.state.recovery, Some(json!({"phase":"active"})));
     assert_eq!(r.snapshot()["runtime"]["instances"], 2);
-    r.close(latest["instance"].as_str().unwrap()).unwrap();
+    r.playback_result(latest["instance"].as_str().unwrap(), Closed).unwrap();
     let lyrics = sibling["instance"].as_str().unwrap();
-    r.healthy(r.state.revision, lyrics).unwrap();
-    r.close(lyrics).unwrap();
+    r.playback_result(lyrics, Healthy).unwrap();
+    r.playback_result(lyrics, Closed).unwrap();
     assert!(r.state.recovery.is_none());
 }
 
 #[test]
-fn coexistence_runtime_fault_releases_only_failed_instance_until_quarantine() {
- let t=Temp::new();let mut r=local_repo(&t);let d=install_local(&mut r,&example("coexistence-minimal"));approve(&mut r,&d);let id=r.state.packages[0].id.clone();
- select_playback(&mut r, &id);
- let a = r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Effect).unwrap();
- let _b = r.open_playback(r.state.revision, &id, &d, super::repository::PlaybackSlot::Lyrics).unwrap();
- let generation = r.state.generation;
- r.playback_failed(r.state.revision, a["instance"].as_str().unwrap()).unwrap();
- assert_eq!(r.snapshot()["runtime"]["instances"],1);assert_eq!(r.state.generation,generation);assert_eq!(r.state.packages[0].failures,1);assert!(!r.state.packages[0].quarantined);
+fn sibling_health_cannot_hide_new_faults_or_undo_quarantine_on_restart() {
+    use super::repository::PlaybackSlot::{Effect, Lyrics};
+    let temp = Temp::new();
+    let mut repo = local_repo(&temp);
+    let digest = install_local(&mut repo, &example("coexistence-minimal"));
+    approve(&mut repo, &digest);
+    let id = repo.state.packages[0].id.clone();
+    select_playback(&mut repo, &id);
+    let generation = repo.state.generation;
+    let open = |r: &mut super::repository::Repository, slot| {
+        r.open_playback(r.state.revision, &id, &digest, slot).unwrap()
+            ["instance"].as_str().unwrap().to_owned()
+    };
+    let first = open(&mut repo, Effect);
+    repo.playback_result(&first, Failed).unwrap();
+    let lyrics = open(&mut repo, Lyrics);
+    let effect = open(&mut repo, Effect);
+    repo.playback_result(&effect, Failed).unwrap();
+    let revision = repo.state.revision;
+    let later = std::time::Instant::now() + std::time::Duration::from_secs(31);
+    repo.playback_result_at(&lyrics, Healthy, later).unwrap();
+    assert_eq!(repo.state.revision, revision);
+    assert_eq!(repo.state.generation, generation);
+    assert_eq!(repo.state.packages[0].failures, 2);
+    assert_eq!(repo.snapshot()["runtime"]["instances"], 1);
+
+    let third = open(&mut repo, Effect);
+    repo.playback_result(&third, Failed).unwrap();
+    assert_eq!(repo.snapshot()["runtime"]["instances"], 0);
+    assert_eq!(repo.playback_result(&lyrics, Healthy).unwrap_err().code, "CANCELLED");
+    assert_eq!(repo.playback_result(&third, Failed).unwrap_err().code, "CANCELLED");
+    assert!(repo.state.recovery.is_none());
+    drop(repo);
+
+    let mut repo = local_repo(&temp);
+    assert!(!repo.state.safe_mode);
+    assert!(repo.state.packages[0].quarantined);
+    assert_eq!(repo.state.packages[0].failures, 3);
+    assert!(repo.open_playback(repo.state.revision, &id, &digest, Effect).is_err());
+    repo.toggle(repo.state.revision, &id, true).unwrap();
+    assert_eq!(repo.state.packages[0].failures, 0);
+    assert!(repo.state.packages[0].last_error.is_none());
+    let retry = open(&mut repo, Effect);
+    repo.playback_result(&retry, Closed).unwrap();
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -1457,7 +1508,7 @@ fn static_plugin_install_select_disable_reopen_and_remove() {
     assert!(repo.remove(repo.state.revision, id).is_err());
     assert_eq!(repo.state.generation, generation);
     assert_eq!(repo.snapshot()["runtime"]["instances"], 1);
-    repo.close(legacy["instance"].as_str().unwrap()).unwrap();
+    repo.playback_result(legacy["instance"].as_str().unwrap(), Closed).unwrap();
     drop(repo);
 
     let mut repo = Repository::open_mode(&state, false).unwrap();

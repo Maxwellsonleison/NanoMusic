@@ -168,7 +168,7 @@ try {
         digest: expected,
         slot: "effect",
       });
-      await client.request({ op: "close", instance: live.instance });
+      await client.request({ op: "playbackResult", outcome: "closed", instance: live.instance });
       results.push({
         phase,
         passed: true,

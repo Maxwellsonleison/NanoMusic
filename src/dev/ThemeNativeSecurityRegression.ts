@@ -73,7 +73,7 @@ try {
   ])).every(Boolean);
   await themeManager.mutate("toggle", { id: entry.id, enabled: false });
   results.revokedInstanceRejected = themeManager.snapshot.runtime.instances === 0 &&
-    await denied({ op: "healthy", revision: themeManager.snapshot.state.revision, instance });
+    await denied({ op: "playbackResult", instance, outcome: "failed" });
   await themeManager.mutate("remove", { id: entry.id });
   const extension = await themeManager.inspectExtension({ path: import.meta.env.VITE_THEME_TEST_STATIC_PACKAGE });
   await themeManager.install(extension.ticket);

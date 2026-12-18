@@ -13,7 +13,7 @@ mod playback_packages;
 #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
 mod playback_sessions;
 #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-pub use playback_sessions::PlaybackSlot;
+pub use playback_sessions::{PlaybackOutcome, PlaybackSlot};
 #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
 use playback_sessions::PlaybackChange;
 mod playback_archive;
@@ -1176,6 +1176,7 @@ impl Repository {
                 self.playback_manifest(id, digest)?;
                 p.quarantined = false;
                 p.failures = 0;
+                p.last_error = None;
             }
             p.enabled = enabled;
             self.save_reconfigured(next, id)?;

@@ -2,6 +2,7 @@
 //! startup recovery journal even in builds without this live session driver.
 use super::super::{coexistence, playback_authority};
 use super::{checkpoint, fault, json, nonce, Deserialize, Repository, Result, StoreState, Value};
+use std::time::{Duration, Instant};
 
 #[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -19,6 +20,14 @@ impl PlaybackSlot {
             Self::Lyrics => "lyrics",
         }
     }
+}
+
+#[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum PlaybackOutcome {
+    Closed,
+    Failed,
+    Healthy,
 }
 
 // A configuration edit can invalidate one capability or the entire package.
@@ -41,6 +50,7 @@ impl PlaybackChange<'_> {
 #[derive(Clone, Default)]
 struct Slot {
     token: Option<String>,
+    healthy_after: Option<Instant>,
     epoch: u64,
 }
 
@@ -71,8 +81,8 @@ impl Sessions {
 
     fn invalidate(&mut self, slot: PlaybackSlot, revision: u64) {
         self.0[slot as usize] = Slot {
-            token: None,
             epoch: revision,
+            ..Slot::default()
         };
     }
 
@@ -105,15 +115,6 @@ impl Repository {
         self.save(next)?;
         self.playback = slots;
         Ok(())
-    }
-
-    fn callback(&self, token: &str) -> Result<(PlaybackSlot, &str)> {
-        let revoked = || fault("CANCELLED", "instance", "instance revoked");
-        let slot = self.playback.find(token).ok_or_else(revoked)?;
-        let id = self.state.desired[slot.key()]["packageId"]
-            .as_str()
-            .ok_or_else(revoked)?;
-        Ok((slot, id))
     }
 
     pub(super) fn save_selection(
@@ -206,67 +207,88 @@ impl Repository {
         coexistence::check_slot(&m, key, &self.state.desired[key]["id"], &v.grants)?;
         let instance = nonce()?;
         let mut slots = self.playback.clone();
-        slots.0[slot as usize].token = Some(instance.clone());
+        let active = &mut slots.0[slot as usize];
+        active.token = Some(instance.clone());
+        active.healthy_after =
+            (entry.failures > 0).then(|| Instant::now() + Duration::from_secs(30));
         self.commit_slots(self.state.clone(), slots)?;
         checkpoint("playback-open");
         Ok(json!({"instance":instance,"revision":self.state.revision}))
     }
 
-    pub(in crate::extensions) fn playback_failed(
+    // The random token, not the global revision, identifies a specific mount.
+    // Unrelated edits cannot discard a real fault. Reconfiguration revokes
+    // affected tokens atomically with the selection or permission change.
+    pub(in crate::extensions) fn playback_result(
         &mut self,
-        revision: u64,
         instance: &str,
+        outcome: PlaybackOutcome,
     ) -> Result<Value> {
-        self.require_playback_tools()?;
-        self.check(revision)?;
-        let (slot, owner) = self.callback(instance)?;
-        let id = owner.to_owned();
-        let mut next = self.state.clone();
-        let p = next
-            .packages
-            .iter_mut()
-            .find(|p| p.id == id)
-            .ok_or_else(|| fault("INVALID_REFERENCE", "package", "removed"))?;
-        p.failures = p.failures.saturating_add(1);
-        p.quarantined = p.failures >= 3;
-        p.last_error = Some("RUNTIME_FAILED".into());
-        if p.quarantined {
-            self.save_reconfigured(next, &id)?;
-        } else {
-            self.release_slot(next, slot)?;
-        }
-        Ok(self.snapshot())
+        self.playback_result_at(instance, outcome, Instant::now())
     }
 
-    pub fn healthy(&mut self, revision: u64, instance: &str) -> Result<Value> {
+    pub(in crate::extensions) fn playback_result_at(
+        &mut self,
+        instance: &str,
+        outcome: PlaybackOutcome,
+        now: Instant,
+    ) -> Result<Value> {
+        use PlaybackOutcome::*;
         self.require_playback_tools()?;
-        self.check(revision)?;
-        let (_, id) = self.callback(instance)?;
-        let mut next = self.state.clone();
-        let p = next
-            .packages
-            .iter_mut()
-            .find(|p| p.id == id)
-            .ok_or_else(|| fault("INVALID_REFERENCE", "package", "removed"))?;
-        if p.failures != 0 {
-            p.failures = 0;
-            p.last_error = None;
-            self.save(next)?;
+        self.check(self.state.revision)?;
+        let Some(slot) = self.playback.find(instance) else {
+            return if outcome == Closed {
+                Ok(self.snapshot())
+            } else {
+                Err(fault("CANCELLED", "instance", "instance revoked"))
+            };
+        };
+        if outcome == Healthy {
+            let Some(due) = self.playback.0[slot as usize].healthy_after else {
+                return Ok(self.snapshot());
+            };
+            if now < due {
+                return Err(fault("CANCELLED", "instance", "health check too early"));
+            }
         }
-        Ok(self.snapshot())
-    }
 
-    fn release_slot(&mut self, next: StoreState, slot: PlaybackSlot) -> Result<()> {
+        let mut next = self.state.clone();
         let mut slots = self.playback.clone();
-        slots.0[slot as usize].token = None;
-        self.commit_slots(next, slots)
-    }
-
-    pub fn close(&mut self, instance: &str) -> Result<()> {
-        self.require_playback_tools()?;
-        if let Some(slot) = self.playback.find(instance) {
-            self.release_slot(self.state.clone(), slot)?;
+        if outcome != Healthy {
+            let active = &mut slots.0[slot as usize];
+            active.token = None;
+            active.healthy_after = None;
         }
-        Ok(())
+        if outcome != Closed {
+            let id = self.state.desired[slot.key()]["packageId"]
+                .as_str()
+                .ok_or_else(|| fault("CANCELLED", "instance", "instance revoked"))?;
+            let package = next
+                .packages
+                .iter_mut()
+                .find(|p| p.id == id && !p.api2)
+                .ok_or_else(|| fault("INVALID_REFERENCE", "package", "removed"))?;
+            if outcome == Failed {
+                package.failures = package.failures.saturating_add(1);
+                package.last_error = Some("RUNTIME_FAILED".into());
+                if package.failures >= 3 {
+                    package.quarantined = true;
+                    self.save_reconfigured(next, &id.to_owned())?;
+                    return Ok(self.snapshot());
+                }
+            } else {
+                package.failures = 0;
+                package.last_error = None;
+            }
+            // A sibling opened before this fault cannot certify recovery.
+            // After a successful check no other timer may clear a later fault.
+            for sibling in PlaybackSlot::ALL {
+                if next.desired[sibling.key()]["packageId"] == id {
+                    slots.0[sibling as usize].healthy_after = None;
+                }
+            }
+        }
+        self.commit_slots(next, slots)?;
+        Ok(self.snapshot())
     }
 }

@@ -126,6 +126,9 @@ try {
     const y = await client.command("openPlayback", { id: other, digest: b, slot: "lyrics" });
     assert.deepEqual(Object.keys(x).sort(), ["instance", "revision"]);
     for (const request of [
+      { op: "healthy", instance: x.instance, revision: client.state.revision },
+      { op: "playbackFailed", instance: x.instance, revision: client.state.revision },
+      { op: "close", instance: x.instance },
       { op: "asset", instance: x.instance, path: "assets/poster.png" },
       { op: "read", instance: y.instance, handle: "foreign", offset: 0, length: 1 },
       { op: "releaseAsset", instance: x.instance, handle: "foreign" },
@@ -137,12 +140,27 @@ try {
     }
     await assert.rejects(client.command("openPlayback", { id, digest: a, slot: "lyrics" }),
       e => e.code === "CANCELLED");
-    await client.command("playbackFailed", { instance: x.instance });
-    await assert.rejects(client.command("healthy", {instance: x.instance}), e => e.code === "CANCELLED");
-    await client.command("healthy", { instance: y.instance });
-    const final = await client.request({ op: "close", instance: y.instance });
+    const report = (instance, outcome) => client.request({ op: "playbackResult", instance, outcome });
+    await report(x.instance, "failed");
+    await assert.rejects(report(x.instance, "healthy"), e => e.code === "CANCELLED");
+    // Fail twice more with a different package still presenting lyrics.
+    for (let count = 2; count <= 3; count++) {
+      const retry = await client.command("openPlayback", { id, digest: a, slot: "effect" });
+      await assert.rejects(report(retry.instance, "healthy"), e => e.code === "CANCELLED");
+      const snapshot = await report(retry.instance, "failed");
+      const entry = snapshot.state.packages.find(p => p.id === id);
+      assert.equal(entry.failures, count);
+      assert.equal(entry.quarantined, count === 3);
+      assert.equal(snapshot.runtime.instances, 1);
+      assert.ok(snapshot.state.recovery);
+    }
+    await assert.rejects(client.command("openPlayback", { id, digest: a, slot: "effect" }),
+      e => e.code === "PERMISSION_DENIED");
+    results.push({ name: "early-health-rejected-quarantine-preserves-foreign-slot", passed: true });
+    await report(y.instance, "healthy");
+    const final = await report(y.instance, "closed");
     assert.equal(final.runtime.instances, 0);
-    assert.equal(final.state.packages.find(p => p.id === id).failures, 1);
+    assert.equal(final.state.packages.find(p => p.id === id).failures, 3);
     assert.equal(final.state.packages.find(p => p.id === other).failures, 0);
     results.push({ name: "revoked-instance-and-sibling-isolation", passed: true });
   } finally {

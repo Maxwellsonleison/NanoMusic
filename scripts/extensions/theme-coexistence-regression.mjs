@@ -60,7 +60,7 @@ const rpc = (request) =>
       reject(Error("native RPC timeout"));
     }, 15000);
     pending.set(id, { resolve(result) {
-      if (["close", "playbackFailed"].includes(request.op)) {
+      if (request.op === "playbackResult" && request.outcome !== "healthy") {
         if (!playbackInstances.has(request.instance)) errors.push("Duplicate slot release: " + request.op);
         playbackCalls.push(`close:${playbackInstances.get(request.instance)}`);
         playbackInstances.delete(request.instance);
@@ -160,6 +160,10 @@ try {
           body: JSON.stringify(request),
         }).then((r) => r.json());
         if (v.error) throw Object.assign(new Error(request.op + " " + v.error.code + " " + v.error.message), v.error);
+        if (window.__holdLyrics && request.op === "openPlayback" && request.slot === "lyrics") {
+          window.__holdLyrics = false;
+          await new Promise(resolve => { window.__resumeLyrics = resolve; });
+        }
         return v.result;
       };
       window.__audioRecords = [];
@@ -640,44 +644,28 @@ try {
   assert.deepEqual(playbackCalls.slice(lyricCalls), []);
   results.push({ name: "lyrics-seek-gap-reduced-motion-no-frame-subscription" });
 
-  // Delay the native acknowledgement after a grant change. The built-in
-  // presenter must remain visible until the new instance takes ownership.
-  const delayLyrics = grants => page.evaluate(async (grants) => {
-    const m = window.__coexistenceApp.manager;
-    const openPlayback = m.playback.openPlayback;
-    m.playback.openPlayback = async function (...args) {
-      const opened = await openPlayback.apply(this, args);
-      if (args[2] === "lyrics") {
-        m.playback.openPlayback = openPlayback;
-        await new Promise(resolve => { window.__resumeLyrics = resolve; });
-      }
-      return opened;
-    };
-    await m.playback.configure(window.__packageId, window.__oldDigest, grants, {});
-  }, grants);
-  const resumeLyrics = () => page.evaluate(() => { window.__resumeLyrics(); delete window.__resumeLyrics; });
-  await delayLyrics(["lyrics.current"]);
-  await page.waitForFunction(() => !!window.__resumeLyrics);
-  assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
-  assert.equal(await page.locator(".lyric-gather").count(), 1);
-  await resumeLyrics();
-  await current.waitFor();
-  assert.equal(await page.locator(".lyric-gather").count(), 0);
-  results.push({ name: "replacement-lyrics-wait-for-native-instance" });
-
-  await delayLyrics(["lyrics.current", "media.current"]);
-  await page.waitForFunction(() => !!window.__resumeLyrics);
-  await page.evaluate(() => {
-    void window.__coexistenceApp.manager.run(() => { window.__queueAvailable = true; });
-  });
-  await page.waitForFunction(() => window.__queueAvailable, null, { timeout: 10000 });
-  await action("expired-lyrics-release-late-instance", resumeLyrics);
+  // Drive one revoke/restore cycle through the real repository. Hold only the
+  // transport response to check ownership while the grant is being restored.
+  const setLyricsGrant = enabled => page.evaluate(enabled => {
+    const grants = enabled ? ["media.current", "lyrics.current"] : ["media.current"];
+    window.__holdLyrics = enabled;
+    return window.__coexistenceApp.manager.playback.configure(window.__packageId, window.__oldDigest, grants, {});
+  }, enabled);
+  await action("slots:revoke-lyrics", () => setLyricsGrant(false));
   assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
   assert.equal(await page.locator(".lyric-gather").count(), 1);
   assert.equal([...playbackInstances.values()].includes("lyrics"), false);
-  await select([]);
-  await select(["lyrics"]);
+  await setLyricsGrant(true);
+  await page.waitForFunction(() => !!window.__resumeLyrics, null, { timeout: 4000 });
+  assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
+  assert.equal(await page.locator(".lyric-gather").count(), 1);
+  await action("slots:restore-lyrics", () => page.evaluate(() => {
+    window.__resumeLyrics();
+    delete window.__resumeLyrics;
+  }));
   await current.waitFor();
+  assert.equal(await page.locator(".lyric-gather").count(), 0);
+  assert.deepEqual(playbackCalls.slice(lyricCalls), ["close:lyrics", "open:lyrics"]);
 
   await action("disable-effect-before-preset", () => page.evaluate(async () => {
     const m = window.__coexistenceApp.manager;

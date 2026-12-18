@@ -27,7 +27,7 @@ export async function invoke<T>(
 ): Promise<T> {
   if (command === "theme_repository") {
     const op = (args as { request?: { op?: string } } | undefined)?.request?.op;
-    if (op && ["openPlayback", "playbackFailed", "close", "healthy"].includes(op)) {
+    if (op && ["openPlayback", "playbackResult"].includes(op)) {
       playbackRequests.pending++;
       try {
         return await nativeInvoke<T>(command, args, options);

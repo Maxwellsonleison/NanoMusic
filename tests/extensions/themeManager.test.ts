@@ -76,17 +76,17 @@ test("main management mutations serialize and use the latest committed revision"
   );
   assert.equal(manager.snapshot.state.revision, 3);
 });
-test("read and revocation requests do not smuggle revision into native closed variants", async () => {
+test("playback callbacks use their own token independently of management revisions", async () => {
   const requests: any[] = [];
   const manager = new ThemeManager(async (request) => {
     requests.push(request);
     return testSnapshot();
   });
   await manager.mutate("snapshot");
-  await manager.mutate("close", { instance: "owned" });
+  await manager.mutate("playbackResult", { instance: "owned", outcome: "failed" });
   assert.deepEqual(requests, [
     { op: "snapshot" },
-    { op: "close", instance: "owned" },
+    { op: "playbackResult", instance: "owned", outcome: "failed" },
   ]);
 });
 test("a failed transaction does not advance the local pointer or block later management", async () => {

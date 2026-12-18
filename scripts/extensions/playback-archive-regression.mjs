@@ -27,7 +27,7 @@ try {
   await approve(client, id, digest);
   await client.command("preset", { id, digest, preset: "default" });
   const desired = client.state.desired;
-  await client.command("openPlayback", { id, digest, slot: "effect" });
+  const { instance } = await client.command("openPlayback", { id, digest, slot: "effect" });
   await client.kill();
   const snapshot = { op: "snapshot" };
   const target = { id, digest, revision: 0 };
@@ -36,7 +36,9 @@ try {
     { op: "preset", ...target, preset: "default" },
     { op: "activate", ...target, settings: {} },
     { op: "openPlayback", ...target, slot: "effect" },
-    ...["healthy", "playbackFailed", "close"].map(op => ({ op, instance: "invalid", revision: 0 })),
+    { op: "close", instance },
+    ...["healthy", "playbackFailed"].map(op => ({ op, instance, revision: 0 })),
+    ...["closed", "failed", "healthy"].map(outcome => ({ op: "playbackResult", instance, outcome })),
     { op: "restorePlayback", ...target },
   );
   assert.ok(denied.every(message => message.error?.code === "INVALID_PACKAGE"));
@@ -52,7 +54,7 @@ try {
   assert.equal(JSON.parse(fixture.stderr).field, "args");
   const standard = execFileSync(binary, ["repository", store], {
     input: [snapshot, { op: "inspect", path: path.resolve("examples/themes/coexistence-minimal") },
-      { op: "close", instance: "invalid" }].map((request, id) => JSON.stringify({ id, request })).join("\n") + "\n",
+      { op: "playbackResult", instance, outcome: "closed" }].map((request, id) => JSON.stringify({ id, request })).join("\n") + "\n",
     encoding: "utf8",
   });
   const [ordinary, oldImport, close] = standard.trim().split("\n").map(line => JSON.parse(line));

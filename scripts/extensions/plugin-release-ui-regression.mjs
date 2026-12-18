@@ -23,7 +23,7 @@ const assets = path.join(dist, 'assets');
 for (const name of await readdir(assets)) {
   if (!name.endsWith('.js')) continue;
   const source = await readFile(path.join(assets, name), 'utf8');
-  assert.doesNotMatch(source, /Theme(?:Manifest|Skin|Visual|Lyrics|Migration|ControlSkin|Effect)V[12]|Save permissions & parameters|Extension Presets|lyrics-template|assetChunkBytes|sessionTtlMs|openPlayback|playbackFailed|data-plugin-effect|data-plugin-lyrics/,
+  assert.doesNotMatch(source, /Theme(?:Manifest|Skin|Visual|Lyrics|Migration|ControlSkin|Effect)V[12]|Save permissions & parameters|Extension Presets|lyrics-template|assetChunkBytes|sessionTtlMs|openPlayback|playbackFailed|playbackResult|data-plugin-effect|data-plugin-lyrics/,
     'Retired playback schema or resource session in ' + name);
 }
 const report = {

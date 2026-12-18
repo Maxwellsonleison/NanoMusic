@@ -174,11 +174,24 @@ fn playback_archive_preserves_interface_theme_and_interrupted_recovery() {
     let mut selection = repo.state.desired.clone();
     selection["skin"] = json!({"kind":"skin","packageId":id,"id":"harbor"});
     repo.select(repo.state.revision, selection.clone()).unwrap();
-    repo.open_playback(repo.state.revision, &old, &digest, PlaybackSlot::Effect)
+    let opened = repo.open_playback(repo.state.revision, &old, &digest, PlaybackSlot::Effect)
         .unwrap();
+    let token = opened["instance"].as_str().unwrap();
+    let db = Connection::open(&path).unwrap();
+    db.execute_batch("CREATE TRIGGER reject_shutdown BEFORE UPDATE ON state
+        BEGIN SELECT RAISE(ABORT, 'disk full'); END;").unwrap();
+    assert!(repo.shutdown().is_err());
+    assert!(read_state(&db)["recovery"].is_object());
     drop(repo);
+    assert!(Repository::open_mode(&path, true).is_err());
+    assert!(read_state(&db)["recovery"].is_object());
+    assert_eq!(read_state(&db)["desired"], selection);
+    db.execute_batch("DROP TRIGGER reject_shutdown").unwrap();
+    drop(db);
     let mut repo = Repository::open_mode(&path, true).unwrap();
     assert!(repo.state.safe_mode);
+    assert!(repo.state.recovery.is_none());
+    assert!(repo.playback_result(token, crate::extensions::repository::PlaybackOutcome::Failed).is_err());
     assert_eq!(repo.state.desired["skin"], selection["skin"]);
     assert!(repo.state.desired["lyrics"].is_null());
     assert!(repo.state.desired["effect"].is_null());
