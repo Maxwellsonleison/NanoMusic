@@ -57,15 +57,16 @@ try {
     themeManager.snapshot.state.packages.find(p => p.id === entry.id)?.current === pkg.digest &&
     themeManager.snapshot.runtime.instances === 0;
   await themeManager.playback.applyPreset(entry.id, pkg.digest, "default");
-  const { instance } = await themeManager.playback.openPlayback(entry.id, pkg.digest, "effect");
+  const finish = await themeManager.playback.openPlayback(entry.id, pkg.digest, "effect");
   const denied = async (request: object) => {
     try {
       await invoke("theme_repository", { request });
       return false;
-    } catch {
-      return true;
+    } catch (error) {
+      return typeof error === "string" && error.includes("unknown variant");
     }
   };
+  const instance = "removed-bridge";
   results.removedBridgeRejected = (await Promise.all([
     denied({ op: "asset", instance, path: "assets/poster.png" }),
     denied({ op: "read", instance, handle: "foreign", offset: 0, length: 1 }),
@@ -73,7 +74,7 @@ try {
   ])).every(Boolean);
   await themeManager.mutate("toggle", { id: entry.id, enabled: false });
   results.revokedInstanceRejected = themeManager.snapshot.runtime.instances === 0 &&
-    await denied({ op: "playbackResult", instance, outcome: "failed" });
+    await finish("failed").then(() => false, error => error?.code === "CANCELLED");
   await themeManager.mutate("remove", { id: entry.id });
   const extension = await themeManager.inspectExtension({ path: import.meta.env.VITE_THEME_TEST_STATIC_PACKAGE });
   await themeManager.install(extension.ticket);

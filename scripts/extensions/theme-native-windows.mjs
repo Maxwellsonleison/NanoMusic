@@ -5,6 +5,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { readFile, writeFile } from "node:fs/promises";
 import { buildHost, launch, newOutput, receipt } from "./native-host-launch.mjs";
+import { verifyDesktop } from "./native-host-evidence.mjs";
 import { productionHostEvidence } from "./production-host-evidence.mjs";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -83,7 +84,9 @@ const samples = monitor.samples.map(({ at, processes }) => ({
   at, host: processes.find(process => process.kind === "host"),
 }));
 const evaluation = evaluateAcceptance(report, policy, samples);
-evaluation.productionHost = productionHostEvidence(report, await artifact("production-runtime"), soak);
+const runtime = await artifact("production-runtime");
+evaluation.engine = verifyDesktop(runtime, config.identifier, process.platform);
+evaluation.productionHost = productionHostEvidence(report, runtime, soak);
 const followup = soak ? evaluateFollowup(report.followup, policy, samples) : null;
 await save("native-evaluation.json", evaluation);
 if (soak) await save("followup-evaluation.json", followup);

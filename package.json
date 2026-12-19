@@ -56,6 +56,7 @@
     "test:theme:host-switches": "node scripts/extensions/host-switch-regression.mjs",
     "test:theme:acceptance:windows": "node scripts/extensions/theme-native-windows.mjs",
     "test:theme:acceptance:recovery": "node scripts/extensions/theme-native-recovery.mjs",
+    "test:theme:acceptance:mac:full": "node scripts/extensions/theme-native-acceptance.mjs --production --soak --with-recovery",
     "test:theme:acceptance:mac": "node scripts/extensions/theme-native-acceptance.mjs",
     "test:plugin:host": "node scripts/extensions/plugin-release-ui-regression.mjs --host-repository src-tauri/target/debug/theme_tool --sdk src-tauri/target/debug/plugin_sdk",
     "test:theme:coexistence": "node scripts/extensions/theme-coexistence-regression.mjs",

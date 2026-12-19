@@ -38,7 +38,7 @@ export function lyricAppearance({ template, style }: ThemeLyricsV2, settings: Th
 type EditSelection = (edit: (current: PluginSelectionV2) => PluginSelectionV2) => Promise<void>;
 type Host = { readonly selection: PluginSelectionV2; snapshot: ManagerSnapshot; readonly ready: boolean; notify(): void };
 type Enqueue = (
-  op: "configure" | "activate" | "preset",
+  op: "configure" | "activate" | "preset" | "playbackResult",
   prepare: () => Record<string, unknown>,
 ) => Promise<ManagerSnapshot>;
 
@@ -87,13 +87,34 @@ export class PlaybackPackages {
   async openPlayback(id: string, digest: string, slot: "effect" | "lyrics") {
     const opened = await this.#transport({
       op: "openPlayback", revision: this.snapshot.state.revision, id, digest, slot,
-    }) as { instance: string; revision: number };
+    }) as { instance: string; revision: number; stabilityMs?: number };
     this.#host.snapshot = {
       ...this.snapshot,
       state: { ...this.snapshot.state, revision: Math.max(this.snapshot.state.revision, opened.revision) },
     };
     this.#host.notify();
-    return opened;
+    // Keep the raw receipt at the transport boundary. Only a retry after
+    // a failure has a native stability deadline. Freeze the result before
+    // queueing so a slow edit cannot turn a short mount into a stable one.
+    const due = opened.stabilityMs ? performance.now() + opened.stabilityMs : undefined;
+    let receipt: string | undefined = opened.instance;
+    return async (end: "closed" | "failed" | "cancelled") => {
+      const instance = receipt;
+      if (!instance) return;
+      receipt = undefined;
+      const stable = end !== "cancelled" && due !== undefined && performance.now() >= due;
+      const report = (outcome: "failed" | "closed", recovered = false) =>
+        this.#enqueue("playbackResult", () => ({
+          instance, outcome, ...(recovered && { stable: true }),
+        }));
+      try {
+        await report(end === "failed" ? "failed" : "closed", stable);
+      } catch (error) {
+        // A rejected fault transaction may still own the recovery marker.
+        if (end === "failed") await report("closed").catch(() => undefined);
+        throw error;
+      }
+    };
   }
   prune() {
     for (const digest of this.#packages.keys()) {

@@ -1,8 +1,9 @@
 // macOS read-only process attribution. No privileges, private WebKit APIs or process mutation.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { macProcesses, macCoalition } from "./native-host-evidence.mjs";
 const exec = promisify(execFile),
   arg = (name) =>
     process.argv.includes(name)
@@ -37,7 +38,12 @@ const result = {
   samples: [],
   errors: [],
 };
-await writeFile(output, JSON.stringify(result, null, 2));
+async function save() {
+  // The runner reads this file while monitoring is still active.
+  await writeFile(output + ".tmp", JSON.stringify(result, null, 2));
+  await rename(output + ".tmp", output);
+}
+await save();
 async function identity(pid) {
   const result = await exec("/usr/bin/lsappinfo", [
     "info",
@@ -45,59 +51,37 @@ async function identity(pid) {
     "-app",
     String(pid),
   ], { timeout: 2000 }).catch(() => null);
-  if (!result) return null;
-  const { stdout } = result;
-  const coal = stdout.match(/^"LSApplicationMemberCoalitionIDKey"=(\d+)$/m),
-    actual = stdout.match(/^"pid"=(\d+)$/m);
-  return coal && actual && +actual[1] === pid
-    ? { pid, coalitionId: +coal[1] }
-    : null;
+  return result && macCoalition(result.stdout, pid);
 }
 const bindings = new Map();
-let lastVerify = 0;
+let lastVerify = 0, hostBirth;
 try {
   while (Date.now() - result.startedAt < duration) {
-    const { stdout } = await exec("ps", [
-      "-axo",
-      "pid=,ppid=,rss=,time=,comm=",
-    ]);
-    const processes = stdout.split("\n").flatMap((line) => {
-      const m = line.match(/^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(.+)$/);
-      return m
-        ? [
-            {
-              pid: +m[1],
-              ppid: +m[2],
-              rssKiB: +m[3],
-              cpuTime: m[4],
-              command: m[5],
-            },
-          ]
-        : [];
-    });
+    const processes = await macProcesses();
     const host = processes.find(
-      (p) => p.pid === hostPid && p.command.endsWith("/nanomusic"),
+      (p) => p.pid === hostPid && path.basename(p.command) === "nanomusic",
     );
-    if (!host) {
-      result.stopReason = "host exited";
+    if (!host || hostBirth && host.birth !== hostBirth) {
+      result.stopReason = "host exited or changed identity";
       break;
     }
+    hostBirth = host.birth;
     const now = Date.now();
     if (now - lastVerify >= result.plan.verifyEveryMs) {
       const owner = await identity(hostPid);
-      if (!owner || owner.coalitionId === 0) {
+      if (!owner) {
         if (now - result.startedAt > 30000)
           throw Error("No verified host coalition");
         await new Promise((resolve) => setTimeout(resolve, 2000));
         continue;
       }
+      bindings.clear();
       const members = [];
       for (const p of processes.filter(
         (p) => p.pid === hostPid || /WebKit\.(WebContent|GPU)/.test(p.command),
       )) {
         const id = await identity(p.pid);
         if (!id || id.coalitionId !== owner.coalitionId) {
-          bindings.delete(p.pid);
           continue;
         }
         const kind =
@@ -106,8 +90,9 @@ try {
             : /WebKit\.GPU/.test(p.command)
               ? "gpu"
               : "renderer";
-        bindings.set(p.pid, { ...id, kind, verifiedAt: now });
-        members.push({ ...id, kind });
+        const member = { ...id, kind, birth: p.birth };
+        bindings.set(p.pid, { ...member, verifiedAt: now });
+        members.push(member);
       }
       result.verifications.push({ at: now, host: owner, members });
       lastVerify = now;
@@ -115,7 +100,7 @@ try {
     result.samples.push({
       at: now,
       processes: processes
-        .filter((p) => bindings.has(p.pid))
+        .filter((p) => bindings.get(p.pid)?.birth === p.birth)
         .map((p) => ({
           pid: p.pid,
           rssKiB: p.rssKiB,
@@ -123,13 +108,13 @@ try {
           ...bindings.get(p.pid),
         })),
     });
-    await writeFile(output, JSON.stringify(result, null, 2));
-    await new Promise((resolve) => setTimeout(resolve, result.plan.intervalMs));
+    await save();
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, result.plan.intervalMs - (Date.now() - now))));
   }
 } catch (error) {
   result.errors.push(String(error));
   process.exitCode = 1;
 } finally {
   result.endedAt = Date.now();
-  await writeFile(output, JSON.stringify(result, null, 2));
+  await save();
 }

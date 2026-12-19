@@ -1,33 +1,24 @@
 import type { ThemeManager } from "../../extensions/manager/themeManager.ts";
 
-type Opening = { instance: string };
+type Finish = Awaited<ReturnType<ThemeManager["playback"]["openPlayback"]>>;
 
 // Only the format 2 fixture waits for a native acknowledgement. Release the
 // edit queue on unmount or timeout, but still dispose a late token by identity.
 export function observePlayback(
-  manager: Pick<ThemeManager, "run" | "mutate">,
-  open: () => Promise<Opening>,
+  manager: Pick<ThemeManager, "run">,
+  open: () => Promise<Finish>,
   ready: (fail: () => void) => void,
 ) {
   let stopped = false;
-  let live: { instance: string; started: number } | undefined;
+  let live: Finish | undefined;
   let unblock: (() => void) | undefined;
 
-  const close = (instance: string, observedMs = 0) =>
-    manager.mutate("playbackResult", { instance, outcome: "closed", observedMs }).catch(() => undefined);
   function stop(failed = false) {
     if (stopped) return;
     stopped = true;
     unblock?.();
-    if (!live) return;
-    const { instance, started } = live;
+    void live?.(failed ? "failed" : "closed").catch(() => undefined);
     live = undefined;
-    // Freeze duration before the mutation queue. No background health IPC.
-    const observedMs = Math.max(0, Math.floor(performance.now() - started));
-    if (failed) {
-      void manager.mutate("playbackResult", { instance, outcome: "failed", observedMs })
-        .catch(() => close(instance));
-    } else void close(instance, observedMs);
   }
 
   void manager.run(async () => {
@@ -35,12 +26,12 @@ export function observePlayback(
     const cancelled = new Promise<void>(resolve => { unblock = resolve; });
     const timeout = setTimeout(stop, 5000);
     try {
-      const opening = open().then(({ instance }) => {
+      const opening = open().then(finish => {
         if (stopped) {
-          void close(instance);
+          void finish("cancelled").catch(() => undefined);
           return;
         }
-        live = { instance, started: performance.now() };
+        live = finish;
         ready(() => stop(true));
       });
       await Promise.race([opening, cancelled]);

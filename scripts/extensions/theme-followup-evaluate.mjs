@@ -227,7 +227,9 @@ export function evaluateFollowup(data, policy, processSamples = []) {
 
 // App-level process observations are diagnostics. No retroactive GPU/RSS threshold
 // is invented, and GPU-service CPU/RSS must never be called GPU utilization/VRAM.
-export function evaluateProcessObservations(data, monitor) {
+export function evaluateProcessObservations(data, monitor, expectedHost = { pid: monitor?.hostPid }) {
+  if (monitor?.errors?.length || !expectedHost?.pid || monitor?.hostPid !== expectedHost.pid)
+    return { status: "pending", reason: "Process monitor failed or belongs to another desktop host" };
   if (!data?.longRun?.startedAt || !monitor?.samples?.length)
     return {
       status: "pending",
@@ -236,9 +238,10 @@ export function evaluateProcessObservations(data, monitor) {
   const targets = data.plan.longRun.hostRssTailAtMs.map(
     (t) => data.longRun.startedAt + t,
   );
+  const recovery = data.productionRecovery?.samples ?? [];
   const roles = {};
   for (const kind of ["host", "renderer", "gpu"]) {
-    const tails = targets.map((at) => {
+    const points = [...targets, ...recovery.map(s => s.at)].map((at) => {
       const candidates = monitor.samples
         .flatMap((s) =>
           s.processes
@@ -265,21 +268,29 @@ export function evaluateProcessObservations(data, monitor) {
       );
       const sameCoalition =
         verification?.host.pid === monitor.hostPid &&
-        verification.host.coalitionId === nearest.coalitionId;
+        verification.host.coalitionId > 0 &&
+        verification.host.coalitionId === nearest.coalitionId &&
+        (kind !== "host" || nearest.pid === monitor.hostPid &&
+          (!expectedHost.birth || nearest.birth === expectedHost.birth)) &&
+        verification.members?.some(member => member.pid === nearest.pid &&
+          member.kind === kind && member.birth === nearest.birth &&
+          member.coalitionId === nearest.coalitionId);
       return {
         ...nearest,
         attributionVerified: !!sameCoalition && !nearest.ambiguous,
       };
     });
-    const complete =
-      tails.length === 5 &&
-      tails.every((p) => p.attributionVerified) &&
-      new Set(tails.map((p) => p.pid)).size === 1;
+    const tails = points.slice(0, targets.length);
+    const afterCore = points.slice(targets.length);
+    const complete = tails.length === 5 &&
+      points.every(p => p.attributionVerified && p.birth && Number.isFinite(p.rssKiB) && p.rssKiB > 0) &&
+      points.every(p => p.pid === points[0].pid && p.birth === points[0].birth &&
+        p.coalitionId === points[0].coalitionId);
     if (!complete) {
       roles[kind] = {
         status: "pending",
         reason: "Missing, changed, ambiguous or unverified PID/checkpoint",
-        tails,
+        tails, afterCore,
       };
       continue;
     }
@@ -302,7 +313,7 @@ export function evaluateProcessObservations(data, monitor) {
       growthMiB: Math.max(...y.slice(1)) - y[0],
       slopeMiBPerCheckpoint: slope,
       averageCpuPercent,
-      tails,
+      tails, afterCore,
     };
   }
   return {

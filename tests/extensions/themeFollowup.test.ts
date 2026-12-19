@@ -92,6 +92,7 @@ test("process diagnostics require current OS coalition attribution and a stable 
     processes: ["host", "renderer", "gpu"].map((kind, i) => ({
       kind,
       pid: 10 + i,
+      birth: "Sat Dec 19 08:00:00 2026",
       coalitionId: 5,
       verifiedAt: t + 1000,
       rssKiB: 100 * 1024,
@@ -105,12 +106,35 @@ test("process diagnostics require current OS coalition attribution and a stable 
     verifications: samples.map((s) => ({
       at: s.at,
       host: { pid: 10, coalitionId: 5 },
+      members: structuredClone(s.processes),
     })),
   };
   let result = evaluateProcessObservations(data, monitor);
   assert.equal(result.thresholdsAdded, false);
   assert.equal(result.roles.renderer.growthMiB, 0);
   assert.match(result.gpuMemoryMeaning, /not total VRAM/);
+  assert.equal(evaluateProcessObservations(data, monitor, { pid: 99 }).status, "pending");
+  assert.equal(evaluateProcessObservations(data, monitor, { pid: 10, birth: "stale" }).status, "pending");
+  assert.equal(evaluateProcessObservations(data, { ...monitor, errors: ["failure"] }).status, "pending");
+  const replaced = structuredClone(monitor);
+  replaced.samples[1].processes[1].birth = "Sat Dec 19 08:01:00 2026";
+  replaced.verifications[1].members[1].birth = replaced.samples[1].processes[1].birth;
+  assert.equal(evaluateProcessObservations(data, replaced).roles.renderer.status, "pending");
+  const foreign = structuredClone(monitor);
+  foreign.verifications[1].members.pop();
+  assert.equal(evaluateProcessObservations(data, foreign).roles.gpu.status, "pending");
+  const recovered = structuredClone(monitor);
+  const checkpoints = [60_000, 120_000].map(t => ({ at: samples.at(-1)!.at + t }));
+  const soak = { ...data, productionRecovery: { samples: checkpoints } };
+  assert.equal(evaluateProcessObservations(soak, monitor).status, "pending");
+  for (const { at } of checkpoints) {
+    const processes = samples[0].processes.map(p => ({ ...p, verifiedAt: at }));
+    recovered.samples.push({ at, processes });
+    recovered.verifications.push({ at, host: { pid: 10, coalitionId: 5 }, members: structuredClone(processes) });
+  }
+  result = evaluateProcessObservations(soak, recovered);
+  assert.equal(result.roles.renderer.afterCore.length, 2);
+  assert.equal(result.roles.renderer.growthMiB, 0);
   samples[2].processes[1].coalitionId = 6;
   assert.equal(
     evaluateProcessObservations(data, monitor).roles.renderer.status,

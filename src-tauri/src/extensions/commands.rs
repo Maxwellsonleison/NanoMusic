@@ -215,8 +215,8 @@ pub enum Request {
     PlaybackResult {
         instance: String,
         outcome: super::repository::PlaybackOutcome,
-        #[serde(default, rename = "observedMs")]
-        observed_ms: u64,
+        #[serde(default)]
+        stable: bool,
     },
 }
 #[derive(Clone)]
@@ -895,8 +895,8 @@ impl Request {
                 r.open_playback(revision, &id, &digest, slot)
             }
             #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-            Request::PlaybackResult { instance, outcome, observed_ms } => {
-                r.playback_result(&instance, outcome, observed_ms)
+            Request::PlaybackResult { instance, outcome, stable } => {
+                r.playback_result(&instance, outcome, stable)
             }
         }
     }

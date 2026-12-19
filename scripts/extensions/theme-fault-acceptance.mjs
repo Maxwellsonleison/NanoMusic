@@ -141,15 +141,19 @@ try {
     await assert.rejects(client.command("openPlayback", { id, digest: a, slot: "lyrics" }),
       e => e.code === "CANCELLED");
     const report = (instance, outcome) => client.request({ op: "playbackResult", instance, outcome });
+    await assert.rejects(client.request({
+      op: "playbackResult", instance: x.instance, outcome: "closed", observedMs: 60000,
+    }), e => e.code === "INVALID_PACKAGE");
     await report(x.instance, "failed");
     await assert.rejects(report(x.instance, "healthy"), e => e.code === "INVALID_PACKAGE");
     // Fail twice more with a different package still presenting lyrics.
     for (let count = 2; count <= 3; count++) {
       const retry = await client.command("openPlayback", { id, digest: a, slot: "effect" });
       await assert.rejects(report(retry.instance, "healthy"), e => e.code === "INVALID_PACKAGE");
-      // A fabricated long duration cannot override the native clock.
+      assert.equal(retry.stabilityMs, 30000);
+      // The renderer cannot certify recovery before the native deadline.
       const snapshot = await client.request({
-        op: "playbackResult", instance: retry.instance, outcome: "failed", observedMs: 60000,
+        op: "playbackResult", instance: retry.instance, outcome: "failed", stable: true,
       });
       const entry = snapshot.state.packages.find(p => p.id === id);
       assert.equal(entry.failures, count);

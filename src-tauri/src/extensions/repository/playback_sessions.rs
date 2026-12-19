@@ -46,12 +46,23 @@ impl PlaybackChange<'_> {
     }
 }
 
-// The selected package is already authoritative in StoreState. A fixture
-// needs only one callback token and one change counter per fixed slot.
+// A receipt and its optional recovery eligibility live and die together.
+// No clock is read for an ordinary mount, a revoked slot or a late close.
+#[derive(Clone)]
+struct Mount {
+    receipt: String,
+    stable_after: Option<Instant>,
+}
+
+impl Mount {
+    fn stable(&self, observed: bool, now: impl FnOnce() -> Instant) -> bool {
+        observed && self.stable_after.is_some_and(|due| now() >= due)
+    }
+}
+
 #[derive(Clone, Default)]
 struct Slot {
-    token: Option<String>,
-    stable_after: Option<Instant>,
+    active: Option<Mount>,
     epoch: u64,
 }
 
@@ -59,14 +70,15 @@ struct Slot {
 pub(super) struct Sessions([Slot; 2]);
 
 impl Sessions {
-    fn find(&self, token: &str) -> Option<PlaybackSlot> {
-        PlaybackSlot::ALL
-            .into_iter()
-            .find(|slot| self.0[*slot as usize].token.as_deref() == Some(token))
+    fn find(&self, receipt: &str) -> Option<(PlaybackSlot, &Mount)> {
+        PlaybackSlot::ALL.into_iter().find_map(|slot| {
+            let mount = self.0[slot as usize].active.as_ref()?;
+            (mount.receipt == receipt).then_some((slot, mount))
+        })
     }
 
     fn count(&self) -> usize {
-        self.0.iter().filter(|slot| slot.token.is_some()).count()
+        self.0.iter().filter(|slot| slot.active.is_some()).count()
     }
 
     pub(super) fn diagnostics(&self) -> (usize, Value) {
@@ -93,8 +105,12 @@ impl Sessions {
         }
     }
 
+    fn marker() -> Value {
+        json!({"phase":"active"})
+    }
+
     fn mark(&self, next: &mut StoreState) {
-        next.recovery = (self.count() != 0).then(|| json!({"phase":"active"}));
+        next.recovery = (self.count() != 0).then(Self::marker);
     }
 
     pub(super) fn removing(&self, next: &mut StoreState, id: &str) -> Self {
@@ -206,15 +222,23 @@ impl Repository {
         let m = self.playback_manifest(id, digest)?;
         playback_authority::validate_grants(&m, &v.grants)?;
         coexistence::check_slot(&m, key, &self.state.desired[key]["id"], &v.grants)?;
+        let recovering = entry.failures > 0;
         let instance = nonce()?;
-        let mut slots = self.playback.clone();
-        let active = &mut slots.0[slot as usize];
-        active.token = Some(instance.clone());
-        active.stable_after =
-            (entry.failures > 0).then(|| Instant::now() + STABILITY);
-        self.commit_slots(self.state.clone(), slots)?;
+        // Persist only the interruption marker. A failed write leaves the
+        // previous mount intact and storage wait never counts as playback.
+        let mut next = self.state.clone();
+        next.recovery = Some(Sessions::marker());
+        self.save(next)?;
         checkpoint("playback-open");
-        Ok(json!({"instance":instance,"revision":self.state.revision}))
+        let mut opened = json!({"instance":instance,"revision":self.state.revision});
+        if recovering {
+            opened["stabilityMs"] = json!(STABILITY.as_millis());
+        }
+        self.playback.0[slot as usize].active = Some(Mount {
+            receipt: instance,
+            stable_after: recovering.then(|| Instant::now() + STABILITY),
+        });
+        Ok(opened)
     }
 
     #[cfg(test)]
@@ -229,22 +253,22 @@ impl Repository {
         &mut self,
         instance: &str,
         outcome: PlaybackOutcome,
-        observed_ms: u64,
+        stable: bool,
     ) -> Result<Value> {
-        self.playback_result_at(instance, outcome, observed_ms, Instant::now())
+        self.playback_result_at(instance, outcome, stable, Instant::now)
     }
 
     pub(in crate::extensions) fn playback_result_at(
         &mut self,
         instance: &str,
         outcome: PlaybackOutcome,
-        observed_ms: u64,
-        now: Instant,
+        stable: bool,
+        now: impl FnOnce() -> Instant,
     ) -> Result<Value> {
         use PlaybackOutcome::*;
         self.require_playback_tools()?;
         self.check(self.state.revision)?;
-        let Some(slot) = self.playback.find(instance) else {
+        let Some((slot, mount)) = self.playback.find(instance) else {
             return if outcome != Failed {
                 Ok(self.snapshot())
             } else {
@@ -256,10 +280,8 @@ impl Repository {
         // the renderer never observed. Native elapsed time is also required.
         let mut next = self.state.clone();
         let mut slots = self.playback.clone();
-        let active = &mut slots.0[slot as usize];
-        active.token = None;
-        let stable = active.stable_after.take().is_some_and(|due| now >= due)
-            && Duration::from_millis(observed_ms) >= STABILITY;
+        slots.0[slot as usize].active = None;
+        let stable = mount.stable(stable, now);
         if outcome == Failed || stable {
             let id = self.state.desired[slot.key()]["packageId"]
                 .as_str()
@@ -285,7 +307,9 @@ impl Repository {
             // A sibling opened before this transition cannot clear a newer fault.
             for sibling in PlaybackSlot::ALL {
                 if next.desired[sibling.key()]["packageId"] == id {
-                    slots.0[sibling as usize].stable_after = None;
+                    if let Some(active) = &mut slots.0[sibling as usize].active {
+                        active.stable_after = None;
+                    }
                 }
             }
         }

@@ -32,6 +32,7 @@ try {
           return;
         }
         switch (command) {
+          case "plugin:app|identifier": return "simulated-browser";
           case "plugin:window|set_size": return window.__resizeHost(args.value.size.width, args.value.size.height);
           case "plugin:window|set_fullscreen": fullscreen = args.value; return;
           case "plugin:window|is_fullscreen": return fullscreen;

@@ -3,20 +3,19 @@
 import assert from "node:assert/strict";
 import { spawn, execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { readFile, writeFile, mkdir, mkdtemp, cp, rm } from "node:fs/promises";
+import { readFile, writeFile, mkdtemp, cp, rm } from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import { createServer } from "vite";
+import { macProcesses, verifyDesktop } from "./native-host-evidence.mjs";
+import { newOutput } from "./native-host-launch.mjs";
 import { productionHostEvidence } from "./production-host-evidence.mjs";
 import { evaluateAcceptance } from "./theme-acceptance-evaluate.mjs";
 import {
   evaluateFollowup,
   evaluateProcessObservations,
 } from "./theme-followup-evaluate.mjs";
-const option = (name) => process.argv[process.argv.indexOf(name) + 1],
-  output = option("--output");
-if (!process.argv.includes("--output") || !path.isAbsolute(output))
-  throw Error("--output absolute directory required");
+const withRecovery = process.argv.includes("--with-recovery");
 const memoryControl = process.argv.includes("--memory-control");
 const productionBaseline = process.argv.includes("--production-baseline");
 const production = process.argv.includes("--production") || productionBaseline;
@@ -31,6 +30,9 @@ if (production) {
   process.env.VITE_THEME_P4_PRODUCTION = "1";
 }
 const soak = process.argv.includes("--soak");
+if (withRecovery && (!soak || !production || productionBaseline))
+  throw Error("--with-recovery requires the production soak");
+const output = await newOutput();
 const longOnly =
   process.argv.includes("--long-only") ||
   soak ||
@@ -47,7 +49,7 @@ if (followup)
         : longOnly
           ? "long-only"
           : "1";
-await mkdir(output, { recursive: true });
+delete process.env.VITE_HOST_WEBVIEW2;
 if (process.platform !== "darwin") {
   await writeFile(
     path.join(output, "native-unavailable.json"),
@@ -57,7 +59,7 @@ if (process.platform !== "darwin") {
         requestedPlatform: "macos WKWebView",
         actualPlatform: process.platform,
         reason:
-          "This native runner requires macOS; it cannot prove Windows WebView2 acceptance",
+          "WKWebView and native macOS recovery require a macOS desktop",
       },
       null,
       2,
@@ -91,6 +93,17 @@ if (process.platform !== "darwin") {
     );
     process.exit(2);
   }
+  if (withRecovery) {
+    // Run separately so the fixture tools cannot leak into the desktop app.
+    const dir = path.join(output, "recovery");
+    await promisify(execFile)(process.execPath, [
+      "scripts/extensions/theme-native-recovery.mjs", "--output", dir,
+    ], { maxBuffer: 8 * 1024 * 1024 });
+    const recovery = JSON.parse(await readFile(path.join(dir, "recovery-evaluation.json"), "utf8"));
+    assert.equal(recovery.status, "passed");
+    assert.deepEqual(recovery.boots.map(b => b.engine), ["WKWebView", "WKWebView", "WKWebView"]);
+  }
+  const identifier = "com.nanomusic.hosttest.m" + Date.now();
   const temp = await mkdtemp(path.join(os.tmpdir(), "nanomusic-p4-native-"));
   const policy = JSON.parse(
     await readFile("scripts/extensions/acceptance-policy.v1.json", "utf8"),
@@ -121,27 +134,7 @@ if (process.platform !== "darwin") {
         : "scripts/extensions/acceptance-production.v1.json",
       path.join(output, "production-plan-before-run.json"),
     );
-  const ps = async () => {
-    const { stdout } = await promisify(execFile)("ps", [
-      "-axo",
-      "pid=,ppid=,rss=,time=,comm=",
-    ]);
-    return stdout.split("\n").flatMap((line) => {
-      const m = line.match(/^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(.+)$/);
-      return m
-        ? [
-            {
-              pid: +m[1],
-              ppid: +m[2],
-              rssKiB: +m[3],
-              cpuTime: m[4],
-              command: m[5],
-            },
-          ]
-        : [];
-    });
-  };
-  const existing = new Set((await ps()).map((p) => p.pid));
+  const existing = new Set((await macProcesses()).map((p) => p.pid));
   const server = production
     ? await (
         await import("./theme-production-build.mjs")
@@ -151,12 +144,15 @@ if (process.platform !== "darwin") {
       });
   if (!production) await server.listen();
   const config = path.join(temp, "tauri.p4.conf.json");
+  const mac = JSON.parse(await readFile("src-tauri/tauri.macos.conf.json", "utf8"));
   await writeFile(
     config,
     JSON.stringify({
-      identifier: "com.nanomusic.p4acceptance",
+      identifier,
       productName: "NanoMusic P4 Acceptance",
       app: {
+        windows: [{ ...mac.app.windows[0],
+          url: "scripts/extensions/theme-acceptance.html" }],
         security: {
           capabilities: [
             "default",
@@ -177,24 +173,22 @@ if (process.platform !== "darwin") {
       },
       build: {
         beforeDevCommand: "",
-        devUrl:
-          "http://127.0.0.1:1472/scripts/extensions/theme-acceptance.html",
+        devUrl: "http://127.0.0.1:1472/",
       },
     }),
   );
   const artifact = path.join(output, "theme-p4/native-acceptance.json"),
     phaseFile = path.join(output, "theme-p4/phase.json");
-  await rm(artifact, { force: true });
-  await rm(phaseFile, { force: true });
   const child = spawn(
     process.execPath,
     [
-      "node_modules/.bin/tauri",
+      "node_modules/@tauri-apps/cli/tauri.js",
       "dev",
       "--no-watch",
       "--no-dev-server",
       "--config",
       config,
+      "--", "--locked", "--no-default-features",
     ],
     {
       detached: true,
@@ -247,13 +241,13 @@ if (process.platform !== "darwin") {
           lastPhase = phase.name;
         }
       } catch {}
-      const processes = await ps(),
+      const processes = await macProcesses(),
         descendants = new Set([child.pid]);
       for (let i = 0; i < 5; i++)
         for (const p of processes)
           if (descendants.has(p.ppid)) descendants.add(p.pid);
       const host = processes.find(
-        (p) => descendants.has(p.pid) && p.command.endsWith("/nanomusic"),
+        (p) => descendants.has(p.pid) && path.basename(p.command) === "nanomusic",
       );
       if (followup && host && !monitor) {
         monitor = spawn(
@@ -279,7 +273,7 @@ if (process.platform !== "darwin") {
         at: Date.now(),
         phase: phase?.name ?? "startup",
         host: host
-          ? { pid: host.pid, rssKiB: host.rssKiB, cpuTime: host.cpuTime }
+          ? { pid: host.pid, birth: host.birth, rssKiB: host.rssKiB, cpuTime: host.cpuTime }
           : null,
         webContentCandidates: processes
           .filter(
@@ -340,6 +334,8 @@ if (process.platform !== "darwin") {
           "utf8",
         ),
       );
+      evaluation.engine = verifyDesktop(runtime, identifier, process.platform);
+      evaluation.identifier = identifier;
       if (!productionBaseline)
         evaluation.productionHost = productionHostEvidence(native, runtime, soak);
       assert.equal(runtime.production, true);
@@ -417,8 +413,11 @@ if (process.platform !== "darwin") {
               "utf8",
             ),
           ),
+          samples.find(sample => sample.host)?.host ?? null,
         );
-      } catch {}
+      } catch (error) {
+        processEvaluation.reason = String(error);
+      }
       await writeFile(
         path.join(output, "process-evaluation.json"),
         JSON.stringify(processEvaluation, null, 2),
@@ -428,6 +427,13 @@ if (process.platform !== "darwin") {
         "passed",
         JSON.stringify(followupEvaluation.longRun),
       );
+      if (production) {
+        assert.equal(followupEvaluation.longRun.hostRssTrend.status, "passed",
+          JSON.stringify(followupEvaluation.longRun.hostRssTrend));
+        if (withRecovery)
+          assert.equal(processEvaluation.status, "measured, release gates pending",
+            "Missing attributed WKWebView process samples. See process-evaluation.json");
+      }
       if (!longOnly)
         assert.equal(
           followupEvaluation.earth.failedAbBatches,
@@ -436,6 +442,10 @@ if (process.platform !== "darwin") {
         );
     }
     if (production && !productionBaseline) {
+      assert.equal(native.followup?.complete, true, "Missing production soak");
+      const hostIds = new Set(samples.filter(s => s.host).map(s => [s.host.pid, s.host.birth].join("/")));
+      assert.equal(hostIds.size, 1, "Missing or replaced native host");
+
       assert.equal(evaluation.productionHost.status, "passed", JSON.stringify(evaluation.productionHost));
     }
     assert.equal(native.complete, true, native.failure);
@@ -454,10 +464,16 @@ if (process.platform !== "darwin") {
         JSON.stringify(evaluation.hostRssTrend),
       );
     }
+    if (withRecovery)
+      await writeFile(path.join(output, "mac-acceptance.json"), JSON.stringify({
+        status: "passed", identifier, engine: evaluation.engine, recovery: "recovery/recovery-evaluation.json",
+        soak: "followup-evaluation.json", switches: "native-evaluation.json", processes: "process-evaluation.json",
+        releaseAcceptance: "pending",
+      }, null, 2));
     console.log(
       productionBaseline
         ? "Production core baseline completed; 30min and performance gates not run"
-        : "Native acceptance passed within recorded scope; WebContent/GPU and Windows release gates remain pending",
+        : "WKWebView acceptance passed within the recorded scope. Product release remains pending.",
     );
   } finally {
     await writeFile(

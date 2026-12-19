@@ -7,6 +7,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { build, preview } from "vite";
+import { verifyDesktop, verifyRecoveryBoot } from "./native-host-evidence.mjs";
 import { buildBinary, buildHost, launch, newOutput, receipt } from "./native-host-launch.mjs";
 
 const windows = process.platform === "win32";
@@ -86,23 +87,23 @@ function backup(id) {
   }
 }
 
-async function boot(exe, fixture, interrupted) {
-  const folder = path.join(output, interrupted ? "first" : "restart");
+const outDir = path.join(output, "dist");
+const boots = [];
+async function boot(exe, fixture, stage, previous) {
+  const folder = path.join(output, stage);
+  await writeFile(path.join(outDir, "boot.json"), JSON.stringify({ id: identifier, stage }));
   await mkdir(folder);
   const child = launch(exe, folder);
   await once(child, "spawn");
   const exited = once(child, "exit");
   try {
     for (let attempt = 0; attempt < 180; attempt++) {
-      assert.equal(child.exitCode, null, "Early desktop exit");
+      assert.ok(child.exitCode === null && !child.signalCode, "Early desktop exit");
       const result = await receipt(folder, "host-recovery", "receipt");
       if (!result) { await sleep(250); continue; }
       assert.ok(!result.failure, result.failure);
-      assert.equal(result.id, identifier);
-      assert.equal(result.before.state.safeMode, interrupted);
-      assert.equal(result.after.state.safeMode, false);
-      assert.equal(result.rejected, "INCOMPATIBLE");
-      assert.deepEqual(result.retired, ["openPlayback", "playbackResult"]);
+      const engine = verifyDesktop(result, identifier, process.platform);
+      verifyRecoveryBoot(result, stage, previous);
       for (const { state, reports } of [result.before, result.after]) {
         assert.ok(!state.recovery && !state.journal);
         const control = state.packages.find(p => p.id === fixture.control);
@@ -115,12 +116,17 @@ async function boot(exe, fixture, interrupted) {
         assert.ok(bad.quarantined && !bad.enabled);
         for (const slot of ["skin", "effect", "lyrics", "preset"]) assert.equal(state.desired[slot], null);
       }
-      return;
+      boots.push({ stage, engine, pid: child.pid, safeMode: result.after.state.safeMode,
+        revision: result.after.state.revision });
+      return result.after;
     }
-    throw Error("Native recovery receipt timeout");
+    throw Error("Native recovery receipt timeout at " + stage);
   } finally {
-    if (child.pid && child.exitCode === null) child.kill();
-    await exited;
+    // Terminate only this isolated process. The first interruption must
+    // happen while safe mode is still set, before any acknowledgement.
+    if (child.exitCode === null && !child.signalCode) child.kill("SIGKILL");
+    const [, signal] = await exited;
+    assert.equal(signal, "SIGKILL");
   }
 }
 
@@ -152,17 +158,21 @@ try {
     build: { devUrl: "http://127.0.0.1:" + port + "/" },
     app: { windows: [{ label: "main", title: "Recovery test", url, visible: false }] },
   });
-  const outDir = path.join(output, "dist");
   await build({ configFile: false, publicDir: false,
     define: { "import.meta.env.VITE_RECOVERY_ID": JSON.stringify(identifier) },
     build: { outDir, rollupOptions: { input: path.resolve(url) } } });
   server = await preview({ configFile: false, build: { outDir },
     preview: { host: "127.0.0.1", port, strictPort: true } });
-  await boot(exe, fixture, true);
+  const first = await boot(exe, fixture, "first");
   const original = backup(fixture.id);
   await verifyCopy(fixture);
-  await boot(exe, fixture, false);
   assert.deepEqual(backup(fixture.id), original);
+  const resumed = await boot(exe, fixture, "resume", first);
+  assert.deepEqual(backup(fixture.id), original);
+  await boot(exe, fixture, "restart", resumed);
+  assert.deepEqual(backup(fixture.id), original);
+  await writeFile(path.join(output, "recovery-evaluation.json"),
+    JSON.stringify({ identifier, boots, immutableBackup: true, safeCopy: true, status: "passed" }, null, 2));
   console.log("PASS", process.platform, "native interruption, quarantine, archive, safe copy and restart");
 } finally {
   if (server) await server.close();

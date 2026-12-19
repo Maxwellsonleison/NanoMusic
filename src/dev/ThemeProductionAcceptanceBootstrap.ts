@@ -6,9 +6,10 @@ async function start() {
     throw Error(
       "Production acceptance requires unchanged Vite production flags",
     );
-  const [{ version }, { invoke }] = await Promise.all([
+  const [{ version }, { invoke }, { getIdentifier }] = await Promise.all([
     import("react"),
     import("@tauri-apps/api/core"),
+    import("@tauri-apps/api/app"),
   ]);
   await invoke("write_acceptance_artifact", {
     sceneId: "theme-p4",
@@ -18,6 +19,9 @@ async function start() {
         JSON.stringify(
           {
             at: Date.now(),
+            id: await getIdentifier(),
+            platform: navigator.platform,
+            userAgent: navigator.userAgent,
             production: import.meta.env.PROD,
             development: import.meta.env.DEV,
             reactVersion: version,

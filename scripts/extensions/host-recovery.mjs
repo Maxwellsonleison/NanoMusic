@@ -6,6 +6,9 @@ async function probe() {
   const id = await getIdentifier();
   if (!id.startsWith("com.nanomusic.recovery.") || id !== import.meta.env.VITE_RECOVERY_ID)
     throw Error("Unexpected desktop identifier");
+  const plan = await fetch("/boot.json", { cache: "no-store" }).then(response => response.json());
+  if (plan.id !== id || !["first", "resume", "restart"].includes(plan.stage))
+    throw Error("Recovery launch plan mismatch");
   const before = await request({ op: "snapshot" });
   const { revision, safeMode, packages } = before.state;
   const archived = packages.find(p => before.reports[p.current]?.archivedFormat === 2);
@@ -14,7 +17,7 @@ async function probe() {
   const retired = [];
   for (const command of [
     { op: "openPlayback", id: archived.id, digest: archived.current, revision, slot: "effect" },
-    { op: "playbackResult", instance: "expired", outcome: "failed", observedMs: 0 },
+    { op: "playbackResult", instance: "expired", outcome: "failed", stable: false },
   ]) {
     try {
       await request(command);
@@ -31,10 +34,11 @@ async function probe() {
     rejected = error.code;
   }
   if (!rejected) throw Error("Archived playback toggle accepted");
-  const after = safeMode
+  const after = safeMode && plan.stage === "resume"
     ? await request({ op: "safe", revision, enabled: false })
     : await request({ op: "snapshot" });
-  return { id, before, after, rejected, retired };
+  return { id, stage: plan.stage, before, after, rejected, retired,
+    platform: navigator.platform, userAgent: navigator.userAgent };
 }
 
 probe().catch(error => ({ failure: error?.message ?? String(error) })).then(value =>
