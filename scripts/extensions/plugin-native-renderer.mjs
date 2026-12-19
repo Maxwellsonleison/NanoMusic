@@ -22,6 +22,9 @@ const runOnly = process.argv.includes('--run-only');
 const isWindows = process.platform === 'win32';
 const cycles = process.argv.includes('--cycles') ? Number(option('--cycles')) : 1;
 const control = process.argv.includes('--control');
+const idleMs = process.argv.includes('--idle') ? 600000 : 0;
+assert.ok(!idleMs || isWindows && cycles === 60 && !runOnly,
+  'Use --idle when building a 60-cycle Windows candidate.');
 const authorArchive = option('--author-archive');
 const hostLayers = process.argv.includes('--host-layers');
 assert.ok(!hostLayers || !runOnly && !authorArchive && !control && cycles === 1,
@@ -121,7 +124,7 @@ async function prepare() {
     build: { outDir: frontend, emptyOutDir: true },
   });
   if (author) assert.ok(pickerInjected, 'Author fixture package picker was not injected');
-  await writeFile(path.join(frontend, 'renderer-fixtures.json'), JSON.stringify({ identifier, music, package: archive, isWindows, cycles, control, author, hostLayers }));
+  await writeFile(path.join(frontend, 'renderer-fixtures.json'), JSON.stringify({ identifier, music, package: archive, isWindows, cycles, control, idleMs, author, hostLayers }));
   const configPath = path.join(output, 'tauri.qa.conf.json');
   const sourceConfig = isWindows ? 'tauri.conf.json' : 'tauri.macos.conf.json';
   const tauriRoot = path.join(root, 'src-tauri');
@@ -160,13 +163,14 @@ async function prepare() {
   else await exec('codesign', ['--verify', '--deep', '--strict', app]);
   const binary = isWindows ? app : path.join(app, 'Contents/MacOS/nanomusic');
   const binarySha256 = sha256(await readFile(binary));
-  const metadata = { identifier, app, binarySha256, musicSha256: sha256(fixture), lyricsSha256: hostLayers ? sha256(lyrics) : undefined, cycles, control, author };
+  const metadata = { identifier, app, binarySha256, musicSha256: sha256(fixture), lyricsSha256: hostLayers ? sha256(lyrics) : undefined, cycles, control, idleMs, author };
   await writeFile(path.join(output, 'build.json'), JSON.stringify(metadata, null, 2));
   return metadata;
 }
 
 async function run(metadata) {
-  const { identifier, app, binarySha256, musicSha256, lyricsSha256, cycles = 1, control = false, author } = metadata;
+  const { identifier, app, binarySha256, musicSha256, lyricsSha256, cycles = 1, control = false, idleMs = 0, author } = metadata;
+  assert.ok(idleMs === 0 || isWindows && cycles === 60 && idleMs === 600000);
   assert.match(identifier, /^com\.nanomusic\.pluginrenderer\.r[0-9]+$/);
   assert.ok(Number.isSafeInteger(cycles) && cycles >= 1 && cycles <= 240);
   const binary = isWindows ? app : path.join(app, 'Contents/MacOS/nanomusic');
@@ -183,11 +187,11 @@ async function run(metadata) {
   const resultPath = path.join(output, 'plugin-renderer/result.json');
   await assert.rejects(readFile(resultPath), { code: 'ENOENT' }, 'Use a fresh candidate for a complete run.');
   const consoleAtStart = await consoleState();
-  const receipt = { identifier, binarySha256, lyricsSha256, cycles, control, author, consoleAtStart, status: 'failed' };
+  const receipt = { identifier, binarySha256, lyricsSha256, cycles, control, idleMs, author, consoleAtStart, status: 'failed' };
   const macAuthor = Boolean(author && !isWindows);
   const nativeLog = path.join(output, 'native.log');
   const launchEnv = { ...env, NANOMUSIC_SCENE_ACCEPTANCE_OUTPUT: output };
-  const timeoutMs = author || lyricsSha256 ? 90000 : 35000 + (cycles - 1) * 5000;
+  const timeoutMs = author || lyricsSha256 ? 90000 : 35000 + (cycles - 1) * 5000 + idleMs;
   const memoryPath = path.join(output, 'memory.json');
   let child;
   let closed;
@@ -257,6 +261,10 @@ async function run(metadata) {
       await checkLyrics();
     }
     if (cycles > 1) verifyRendererCycles(result, cycles, control);
+    if (idleMs) {
+      assert.equal(result.idle.length, 11);
+      assert.ok(result.idle.at(-1).elapsedMs >= idleMs);
+    }
     assert.equal(sha256(await readFile(musicPath)), musicSha256);
     receipt.status = 'passed';
   } catch (error) {

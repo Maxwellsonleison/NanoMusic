@@ -51,7 +51,7 @@ Windows PowerShell 使用 `plugin_sdk.exe`。
 
 只需解压后的 SDK、一份支持 API 2.x 的 NanoMusic 候选构建和一首允许写入歌词的本地测试曲目。若测试曲目没有对应的公开歌词，可在匹配窗口填入艺术家 `Jonathan Coulton`、歌名 `Still Alive`，专辑留空。搜索服务的结果可能变化。
 
-如果批准 `lrclib.net` 后查询仍提示目标未获批准，可检查当前网络的 DNS 是否将该域名映射为保留地址。宿主会拒绝这些连接。可以切换到能解析公网地址的网络后重新授权，也可以用离线来源验证安装流程。离线改包使用另一个 ID，清空 `networkDomains` 并移除 `permissions.required` 中的 `network.request`。按照公开契约，让 `lyrics.search` 返回测试曲目的候选，`lyrics.fetch` 返回候选对应的自制 LRC，再依次预检、打包和导入。[处理器契约](Plugin_API2_Development_Contract.md#3-调用约定)
+如果批准 `lrclib.net` 后仍提示来源暂不可用，请检查当前网络的 DNS 是否只返回基准测试保留地址。宿主会拒绝连接并保留授权。恢复公网解析后可直接重试。若插件此前已经被隔离，需先在插件管理中检查原因并手动处理。也可以用离线来源验证安装流程。离线改包使用另一个 ID，清空 `networkDomains` 并移除 `permissions.required` 中的 `network.request`。按照公开契约，让 `lyrics.search` 返回测试曲目的候选，`lyrics.fetch` 返回候选对应的自制 LRC，再依次预检、打包和导入。[处理器契约](Plugin_API2_Development_Contract.md#3-调用约定)
 
 请记录 NanoMusic 的构建版本和平台、修改后的包 ID、两次预检及打包的内容摘要，以及是否通过插件管理完成导入、授权、搜索、预览、应用和卸载。可附不含个人曲库路径的界面截图。若某一步需要仓库源码、未公开的指令或额外说明，请保留对应步骤与提示。也请记录卸载后本次应用的歌词是否仍可在播放器中查看。
 

@@ -63,7 +63,7 @@ window.Audio = new Proxy(window.Audio, {
 
 async function run() {
   const inputs = await fetch("/renderer-fixtures.json").then(response => response.json()) as {
-    identifier: string; music: string; package: string; isWindows?: boolean; cycles: number; control: boolean; hostLayers: boolean;
+    identifier: string; music: string; package: string; isWindows?: boolean; cycles: number; control: boolean; hostLayers: boolean; idleMs?: number;
   };
   require(inputs.hostLayers === __RENDERER_HOST_LAYERS__, "Wrong renderer workload");
   const idFromHost = await invoke("plugin:app|identifier");
@@ -227,13 +227,59 @@ async function run() {
     }
     artifacts.completedCycles = cycle;
   }
-  artifacts.end = { time: previousTime, draws: previousDraws, elapsedMs: Math.round(performance.now() - started) };
+  artifacts.end = { at: Date.now(), time: previousTime, draws: previousDraws, elapsedMs: Math.round(performance.now() - started) };
   const expectedImages = inputs.control ? 0 : inputs.cycles;
   require(imageUrlsReleased === expectedImages, "Unexpected number of released theme images");
   artifacts.themeImages = { live: liveImageUrls.size, released: imageUrlsReleased };
   require((await invoke<{ path: string }[]>("list_library"))[0]?.path === tracks[0].path, "Track removed from library");
-  return true;
+  return { idleMs: inputs.idleMs };
 }
-void run().then(async passed => { if (passed) await write("result.json", { passed }); }).catch(async error => {
+
+// Run after the playback probe returns so it cannot hold the detached canvas
+// or its drawing context alive. Leave the visible application naturally idle.
+async function observeIdle(duration: number) {
+  await click(".top-actions > button:first-child");
+  await waitFor("Player minimized", () => !document.querySelector(".player-page-layer"));
+  const active = audio.find(entry => !entry.media.paused);
+  require(active, "Playback stopped before the pause action");
+  await click(".mini-play-toggle");
+  await waitFor("Playback paused", () => audio.every(entry => entry.media.paused));
+  // Count trusted input inside this isolated page only. Never record keys,
+  // pointer coordinates or the contents of any other window.
+  let inputs = 0, resumes = 0;
+  const input = (event: Event) => { if (event.isTrusted) inputs++; };
+  window.addEventListener("pointerdown", input, true);
+  window.addEventListener("keydown", input, true);
+  active.media.addEventListener("play", () => { resumes++; });
+  const position = active.media.currentTime;
+  const loads = active.loads;
+  const start = performance.now();
+  const points: Record<string, unknown>[] = [];
+  artifacts.idle = points;
+  for (let target = 0; target <= duration; target += 60000) {
+    while (performance.now() - start < target) {
+      await new Promise(resolve => setTimeout(resolve, target - (performance.now() - start)));
+    }
+    const snapshot = themeManager.snapshot;
+    const point = {
+      at: Date.now(), elapsedMs: Math.floor(performance.now() - start),
+      paused: audio.every(entry => entry.media.paused), time: active.media.currentTime,
+      loads: active.loads, hidden: document.hidden, images: liveImageUrls.size, inputs, resumes,
+      layers: document.querySelectorAll(".player-page-layer,.visual-layer canvas,.spectrum-ring-canvas").length,
+      packages: snapshot.state.packages.length, staging: snapshot.runtime?.staging, skin: snapshot.state.desired?.skin ?? null,
+    };
+    points.push(point);
+    require(inputs === 0, "Test window received input during idle");
+    require(!resumes && point.paused && point.time === position && point.loads === loads && !point.hidden &&
+      !point.images && !point.layers && !point.packages && point.staging === 0 && point.skin === null,
+      "Playback or plugin resource returned during idle");
+    await write("checkpoint.json", { stage: "paused", elapsedMs: point.elapsedMs });
+  }
+}
+void run().then(async completed => {
+  if (!completed) return;
+  if (completed.idleMs) await observeIdle(completed.idleMs);
+  await write("result.json", { passed: true });
+}).catch(async error => {
   await write("result.json", { passed: false, error: error instanceof Error ? error.message : JSON.stringify(error) });
 });

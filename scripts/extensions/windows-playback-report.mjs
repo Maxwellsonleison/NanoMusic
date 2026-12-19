@@ -1,9 +1,10 @@
 // Re-evaluate the independent Windows receipts. No inferred cross-platform release verdict.
 import assert from "node:assert/strict";
-import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import limits from "../../src/extensions/contracts/plugin-api2-limits.json" with { type: "json" };
 import policy from "./acceptance-policy.v1.json" with { type: "json" };
 import { verifyRendererCoverage } from "./webview2-process-observation.mjs";
 import { evaluateAcceptance } from "./theme-acceptance-evaluate.mjs";
@@ -57,6 +58,77 @@ export function workingSets(m) {
     return [kind, { pid: samples[0].pid, startedAt: samples[0].startedAt, samples: samples.length,
       warm, tail, delta: tail - warm, peak: Math.max(...values), additional }];
   }));
+}
+
+// A separate, longer observation. Do not mix these endpoints with the
+// six playback-only measurements or infer a leak from process totals.
+export function idleMetrics(monitor, result) {
+  const roles = workingSets(monitor);
+  const { idle, end } = result;
+  assert.equal(idle.length, 11);
+  assert.ok(end.elapsedMs >= 180000 && end.at - monitor.startedAt >= end.elapsedMs &&
+    idle[0].at >= end.at && idle.at(-1).at <= monitor.endedAt);
+  for (const [i, p] of idle.entries()) {
+    assert.ok(p.elapsedMs >= i * 60000 && p.elapsedMs < i * 60000 + 5000 &&
+      Math.abs(p.at - idle[0].at - p.elapsedMs) < 2000, "Invalid idle time");
+    assert.ok(p.inputs === 0 && p.resumes === 0 && p.paused === true && p.hidden === false && p.time >= end.time &&
+      p.time === idle[0].time && p.loads === idle[0].loads && p.loads > 0 &&
+      p.layers === 0 && p.images === 0 && p.packages === 0 && p.staging === 0 && p.skin === null,
+      "Playback or plugin state changed during idle");
+  }
+  // Median of ten two-second samples, always before the given boundary.
+  return Object.fromEntries(Object.entries(roles).map(([kind, role]) => {
+    const rows = monitor.samples.flatMap(({ at, processes }) => {
+      const p = processes.find(p => p.kind === kind && p.pid === role.pid && p.startedAt === role.startedAt);
+      return p ? [{ at, ...p }] : [];
+    });
+    const before = at => rows.filter(p => p.at <= at && p.at >= at - 23000).slice(-10);
+    const measure = key => {
+      const point = samples => {
+        assert.ok(samples.length === 10 && samples.every(p => Number.isFinite(p[key]) && p[key] > 0),
+          "Incomplete " + kind + " " + key + " observation");
+        return median(samples.map(p => p[key] / 1024));
+      };
+      const warm = point(rows.slice(10, 20)), active = point(before(end.at));
+      const paused = idle.slice(1).map(p => point(before(p.at)));
+      return { warm, active, paused, activeGrowth: active - warm, idleChange: paused.at(-1) - active,
+        residual: paused.at(-1) - warm };
+    };
+    return [kind, { pid: role.pid, startedAt: role.startedAt, workingSet: measure("rssKiB"),
+      privateCommit: measure("privateKiB") }];
+  }));
+}
+
+export function idleReport(root) {
+  const arms = ["cycles", "control"].map(arm => {
+    const folder = path.join(root, arm);
+    const read = name => JSON.parse(readFileSync(path.join(folder, name + ".json"), "utf8"));
+    const hash = name => createHash("sha256").update(readFileSync(path.join(folder, name))).digest("hex");
+    const l = read("launcher"), b = read("build"), r = read("plugin-renderer/result"), m = read("memory");
+    assert.equal(l.status, "passed");
+    assert.equal(l.memoryExitCode, 0);
+    assert.equal(l.identifier, b.identifier);
+    assert.equal(l.control, arm === "control");
+    assert.equal(l.control, b.control);
+    assert.equal(l.cycles, 60);
+    assert.equal(b.cycles, 60);
+    assert.equal(l.idleMs, 600000);
+    assert.equal(b.idleMs, l.idleMs);
+    assert.equal(l.binarySha256, b.binarySha256);
+    assert.equal(b.binarySha256, hash("nanomusic-renderer-qa.exe"));
+    assert.equal(b.musicSha256, hash("music/Renderer Continuity.wav"));
+    assert.equal(r.passed, true);
+    verifyDesktop(r.desktop, b.identifier, "win32");
+    verifyRendererCycles(r, 60, l.control);
+    verifyReleasedRepository(l.repository, l.control);
+    return { arm, id: b.identifier, musicSha256: b.musicSha256, start: m.startedAt, end: m.endedAt,
+      samples: m.rendererSamples, released: r.themeImages.released, idleMs: r.idle.at(-1).elapsedMs,
+      repository: l.repository, MiB: idleMetrics(m, r) };
+  });
+  const [a, b] = arms;
+  assert.equal(a.musicSha256, b.musicSha256);
+  assert.ok(a.id !== b.id && a.end <= b.start);
+  return { diagnosticOnly: true, arms };
 }
 
 export function compareTrials(trials) {
@@ -143,7 +215,7 @@ function matrix(read) {
     faults: raw.injectedEffectContextFailures, switches: raw.resourceSelections.length };
 }
 
-function candidate(read, stock, stage) {
+function verifiedCandidate(read, stock, stage) {
   const r = read(stage + "/report");
   if (r.passed === false) throw Error(r.failure?.split("\n")[0] ?? "Native candidate failed");
   assert.equal(r.passed, true);
@@ -154,6 +226,28 @@ function candidate(read, stock, stage) {
   verifyDesktop({ ...r.engine, id: r.identifier }, stock.identifier, "win32");
   assert.equal(r.desktop.isWindows, true);
   assert.ok(r.checks.every(c => c.passed === true));
+  return r;
+}
+
+// This negative case cannot supply a passing download or lyric-save receipt.
+function blockedNetwork(read, stock) {
+  const first = verifiedCandidate(read, stock, "blocked");
+  const next = verifiedCandidate(read, stock, "blocked/restart");
+  assert.equal(first.mode, "blocked");
+  assert.equal(next.mode, "blocked-restart");
+  assert.equal(first.checks.length, 6);
+  assert.equal(next.checks.length, 2);
+  const p = first.playback;
+  assert.ok(p.task && Number.isInteger(p.revision));
+  assert.equal(p.reason, "MEDIA_TEMPORARY");
+  assert.equal(p.retries, limits.downloadRetries);
+  assert.equal(p.attempt, 1);
+  assert.deepEqual(next.playback, { ...p, attempt: 2 });
+  return { revision: p.revision, reason: p.reason, retriesPerAttempt: p.retries, attempts: next.playback.attempt };
+}
+
+function candidate(read, stock, stage) {
+  const r = verifiedCandidate(read, stock, stage);
   const online = ["downloads", "lyrics"].includes(stage);
   assert.equal(r.mode, online ? stage : "playback");
   assert.equal(r.checks.length, online ? 6 : 8);
@@ -207,7 +301,7 @@ export function summarize(checks) {
   return { status: failed.length ? "failed" : pending.length ? "pending" : "passed", failed, pending, sections };
 }
 
-export function windowsReport(root) {
+export function windowsReport(root, networkOnly = false) {
   const json = file => JSON.parse(readFileSync(file, "utf8"));
   const baseline = json(path.join(root, "baseline.json"));
   assert.match(baseline.commit, /^[a-f0-9]{40}$/);
@@ -227,13 +321,19 @@ export function windowsReport(root) {
     verified = b;
     return b;
   };
+  const network = {
+    downloads: () => candidate(read, stock(), "downloads"),
+    lyrics: () => candidate(read, stock(), "lyrics"),
+    ...(networkOnly || existsSync(path.join(root, "blocked")) ? { blocked: () => blockedNetwork(read, stock()) } : {}),
+  };
+  if (networkOnly) return { scope: "Windows WebView2 network", commit: baseline.commit, ...summarize(network) };
   return { scope: "Windows WebView2", commit: baseline.commit, macOS: "separate",
     hasBattery: baseline.hasBattery,
     ...summarize({
       soak: () => soak(read), matrix: () => matrix(read),
+      ...(existsSync(path.join(root, "idle")) ? { idle: () => idleReport(path.join(root, "idle")) } : {}),
       candidate: () => candidate(read, stock(), "candidate"),
-      downloads: () => candidate(read, stock(), "downloads"),
-      lyrics: () => candidate(read, stock(), "lyrics"),
+      ...network,
       energy: () => candidate(read, stock(), "energy"),
       recovery: () => recovery(read, stock()),
       memory: () => compareTrials([1, 2, 3].flatMap(round =>
@@ -243,8 +343,12 @@ export function windowsReport(root) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = path.resolve(process.argv[2]);
-  const report = windowsReport(root);
-  writeFileSync(path.join(root, "windows-summary.json"), JSON.stringify(report, null, 2) + "\n");
+  const idleOnly = process.argv.includes("--idle");
+  const networkOnly = process.argv.includes("--network");
+  assert.ok(!(idleOnly && networkOnly), "Choose one report scope");
+  const report = idleOnly ? summarize({ idle: () => idleReport(root) }) : windowsReport(root, networkOnly);
+  const output = idleOnly ? "idle-summary.json" : networkOnly ? "network-summary.json" : "windows-summary.json";
+  writeFileSync(path.join(root, output), JSON.stringify(report, null, 2) + "\n");
   console.log(JSON.stringify({ status: report.status, failed: report.failed, pending: report.pending }));
   if (report.status !== "passed") process.exitCode = 1;
 }

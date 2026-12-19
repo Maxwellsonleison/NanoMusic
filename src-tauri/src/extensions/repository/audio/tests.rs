@@ -357,6 +357,49 @@ fn discard_preserves_changed_files_and_can_remove_only_the_record() {
 }
 
 #[test]
+fn temporary_media_failure_can_resume_after_restart_and_publish_once() {
+    let fixture = Fixture::new();
+    let mut db = fixture.database();
+    let proof = propose(&db, &fixture.plan(1)).unwrap();
+    let id = confirm(&mut db, "temporary", &proof, |_| true).unwrap().remove(0);
+    let first = claim(&db, &id).unwrap();
+    let (part, output) = first.spec.paths().unwrap();
+    for _ in 0..limits().download_retries {
+        consume_retry(&db, &first).unwrap();
+        clear_retry_wait(&db, &first).unwrap();
+    }
+    assert!(consume_retry(&db, &first).is_err());
+    fail(&db, &id, first.attempt, "MEDIA_TEMPORARY").unwrap();
+    drop(db);
+
+    let db = fixture.database();
+    let paused = task(&db, &id).unwrap();
+    assert_eq!(paused.state, State::Paused);
+    assert_eq!(paused.reason.as_deref(), Some("MEDIA_TEMPORARY"));
+    assert_eq!(paused.downloaded, 0);
+    assert!(!part.exists() && !output.exists());
+    continue_task(&db, &id).unwrap();
+    let data = b"verified media bytes";
+    let resumed = journal_verified_audio(&db, &id, data);
+    assert_eq!(resumed.attempt, first.attempt + 1);
+    assert_eq!(resumed.retries, 0);
+    assert!(fail(&db, &id, first.attempt, "MEDIA_TEMPORARY").is_err());
+    drop(db);
+
+    // Restart before publication must not create a file without confirmation.
+    let db = fixture.database();
+    let pending = task(&db, &id).unwrap();
+    assert_eq!(pending.state, State::Paused);
+    assert_eq!(pending.reason.as_deref(), Some("PUBLICATION_PENDING"));
+    assert!(!output.exists());
+    resume_publication(&db, &id).unwrap();
+    assert_eq!(task(&db, &id).unwrap().state, State::Completed);
+    assert_eq!(fs::read(output).unwrap(), data);
+    assert!(resume_publication(&db, &id).is_err());
+    assert!(continue_task(&db, &id).is_err());
+}
+
+#[test]
 fn transfer_retry_wait_is_scoped_to_the_current_attempt() {
     let fixture = Fixture::new();
     let mut db = fixture.database();

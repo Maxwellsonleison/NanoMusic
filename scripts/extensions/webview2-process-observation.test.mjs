@@ -7,7 +7,7 @@ const profile = "C:\\QA 用户\\profile";
 const browserCommand = `msedgewebview2.exe --user-data-dir="${profile}"`;
 const host = { pid: 40, parentPid: 1, startedAt: 100, executable, name: "nanomusic-renderer-qa.exe", workingSetBytes: 4096 };
 const webview = (pid, parentPid, startedAt, commandLine) => ({
-  pid, parentPid, startedAt, commandLine, name: "msedgewebview2.exe", workingSetBytes: 2048,
+  pid, parentPid, startedAt, commandLine, name: "msedgewebview2.exe", workingSetBytes: 2048, privateBytes: 3072,
 });
 
 test("attributes only the isolated WebView2 profile and its children", () => {
@@ -31,7 +31,7 @@ test("attributes only the isolated WebView2 profile and its children", () => {
   assert.deepEqual(sample.map(({ pid, kind }) => [pid, kind]), [
     [40, "host"], [41, "browser"], [42, "renderer"], [43, "gpu"], [44, "utility"], [45, "renderer"],
   ]);
-  assert.deepEqual(sample[2], { pid: 42, parentPid: 41, startedAt: 120, kind: "renderer", rssKiB: 2 });
+  assert.deepEqual(sample[2], { pid: 42, parentPid: 41, startedAt: 120, kind: "renderer", rssKiB: 2, privateKiB: 3 });
 });
 
 test("requires the exact host executable and one browser per profile", () => {

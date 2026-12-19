@@ -344,11 +344,28 @@ fn pinned_addresses(
     addresses: impl IntoIterator<Item = SocketAddr>,
 ) -> Result<Vec<SocketAddr>, Fault> {
     let mut pinned = BTreeSet::new();
+    // Some DNS providers synthesize benchmarking addresses for approved
+    // hosts. Reject the entire answer. Only a pure placeholder answer is
+    // temporary, never a mixed set or an unauthorized destination.
+    let mut placeholder = false;
     for address in addresses {
-        if address.port() != 443 || !public_ip(address.ip()) {
+        if address.port() != 443 {
             return Err(Fault::PermissionDenied);
         }
-        pinned.insert(address);
+        let synthetic = match address.ip() {
+            IpAddr::V4(ip) => matches!(ip.octets(), [198, 18 | 19, ..]),
+            IpAddr::V6(ip) => matches!(ip.segments(), [0x2001, 2, 0, ..]),
+        };
+        if synthetic {
+            placeholder = true;
+        } else if public_ip(address.ip()) {
+            pinned.insert(address);
+        } else {
+            return Err(Fault::PermissionDenied);
+        }
+        if placeholder && !pinned.is_empty() {
+            return Err(Fault::PermissionDenied);
+        }
         if pinned.len() > limits().network_dns_answers {
             return Err(Fault::ResourceLimit);
         }
@@ -475,6 +492,34 @@ mod tests {
                 referer_origin: origin.into(),
                 ..rule.clone()
             }]));
+        }
+    }
+
+    #[test]
+    fn synthetic_dns_never_connects_and_only_pure_placeholders_are_temporary() {
+        let v4: SocketAddr = "198.18.0.91:443".parse().unwrap();
+        let v6: SocketAddr = "[2001:2::58]:443".parse().unwrap();
+        for answers in [
+            vec![v4],
+            vec![v6],
+            vec![v4, v6],
+            vec!["198.19.255.255:443".parse().unwrap()],
+        ] {
+            assert_eq!(pinned_addresses(answers), Err(Fault::SourceUnavailable));
+        }
+        for address in [
+            "1.1.1.1:443",
+            "127.0.0.1:443",
+            "10.0.0.1:443",
+            "169.254.169.254:443",
+            "[2001:2:1::1]:443",
+            "[::1]:443",
+            "198.18.0.1:80",
+        ] {
+            let other: SocketAddr = address.parse().unwrap();
+            for answers in [[v4, other], [other, v6]] {
+                assert_eq!(pinned_addresses(answers), Err(Fault::PermissionDenied));
+            }
         }
     }
 

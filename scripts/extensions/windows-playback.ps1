@@ -2,7 +2,7 @@
 # Run from the checkout root. Each stage keeps its own evidence, even on failure.
 param(
     [Parameter(Mandatory)][string]$Root,
-    [Parameter(Mandatory)][ValidateSet('prepare','soak','matrix','candidate','downloads','lyrics','recovery','energy','pairs','report')][string]$Stage,
+    [Parameter(Mandatory)][ValidateSet('prepare','soak','matrix','candidate','downloads','lyrics','blocked','recovery','energy','pairs','idle','report')][string]$Stage,
     [string]$Driver, [string]$FFmpeg
 )
 $ErrorActionPreference = 'Stop'
@@ -57,6 +57,20 @@ if ($Stage -eq 'matrix') {
     node scripts/extensions/theme-coexistence-windows.mjs --output "$Root/matrix" @extra
     return
 }
+if ($Stage -eq 'idle') {
+    $idle = Join-Path $Root 'idle'
+    New-Item -ItemType Directory -Path $idle | Out-Null
+    foreach ($arm in 'cycles','control') {
+        $extra = @()
+        if ($arm -eq 'control') { $extra = @('--control') }
+        node scripts/extensions/plugin-native-renderer.mjs --sdk "$stock/plugin_sdk.exe" --cycles 60 --idle @extra --build-only --output "$idle/$arm"
+    }
+    foreach ($arm in 'cycles','control') {
+        node scripts/extensions/plugin-native-renderer.mjs --run-only --output "$idle/$arm"
+    }
+    node scripts/extensions/windows-playback-report.mjs $idle --idle
+    return
+}
 if ($Stage -eq 'pairs') {
     # Counterbalance order. Prebuilding all six is optional. Never recycle a profile.
     foreach ($round in 1..3) {
@@ -100,9 +114,14 @@ if (Test-Path -LiteralPath $data) { throw "Candidate profile must start empty: $
 if (Test-Path -LiteralPath "$Root/$Stage") { throw 'Use a fresh output directory for each stage.' }
 function Invoke-NanoCandidate {
     $flags = @('--plugins')
-    if ($Stage -in 'downloads','lyrics') { $env:NANOMUSIC_VERIFY_SOURCE = $Stage }
+    if ($Stage -in 'downloads','lyrics','blocked') { $env:NANOMUSIC_VERIFY_SOURCE = $Stage }
     else { $flags += '--playback' }
     node scripts/windows-native-regression.mjs @flags
+    if ($Stage -eq 'blocked') {
+        $env:NANOMUSIC_VERIFY_SOURCE = 'blocked-restart'
+        $env:NANOMUSIC_WINDOWS_QA_OUTPUT = "$Root/blocked/restart"
+        node scripts/windows-native-regression.mjs @flags
+    }
 }
 try {
     if ($Stage -eq 'recovery') {

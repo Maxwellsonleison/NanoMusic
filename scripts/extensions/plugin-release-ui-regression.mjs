@@ -480,10 +480,17 @@ try {
                 installed.candidate = null;
                 return publish();
               }
-              case 'audioTasks': return tasks.map(task=>({
-                packageId:report.plugin.id,sourceId:'bilibili',sourceDigest:report.digest,
-                compatibility:task.reason === 'INCOMPATIBLE' ? 'reparse' : 'continue',...task,
-              }));
+              case 'audioTasks': {
+                const rows = tasks.map(task=>({
+                  packageId:report.plugin.id,sourceId:'bilibili',sourceDigest:report.digest,
+                  compatibility:task.reason === 'INCOMPATIBLE' ? 'reparse' : 'continue',...task,
+                }));
+                if (window.__qaHoldTaskPoll) {
+                  window.__qaHoldTaskPoll = false;
+                  return new Promise(resolve => { window.__qaReleasePoll = () => resolve(rows); });
+                }
+                return rows;
+              }
               case 'audioPause':
                 tasks = tasks.map(task => task.id === request.id ? {...task,state:'paused',reason:'USER_PAUSED'} : task);
                 return null;
@@ -805,8 +812,17 @@ try {
       await view.waitFor({timeout:8000});
       const retrying = view.locator('.plugin-audio-row').filter({hasText:'Retrying audio'});
       await retrying.getByText(/等待自动重试|Waiting to retry/).waitFor();
+      // A stale list read must neither block the pause receipt nor undo it.
+      await page.evaluate(() => { window.__qaHoldTaskPoll = true; });
+      await page.waitForFunction(() => typeof window.__qaReleasePoll === 'function');
       await retrying.getByRole('button',{name:/^暂停$|^Pause$/}).click();
-      await retrying.getByText(/手动暂停|Paused by user/).waitFor();
+      await retrying.getByText(/手动暂停|Paused by user/).waitFor({ timeout: 4000 });
+      await page.evaluate(async () => {
+        window.__qaReleasePoll();
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
+      assert.equal(await retrying.getByRole('button',{name:/^暂停$|^Pause$/}).count(), 0);
+      assert.match(await retrying.innerText(), /手动暂停|Paused by user/);
       await retrying.getByText(/来源已卸载|Source uninstalled/).waitFor();
       assert.equal(await retrying.getByRole('button',{name:/^继续$|^Continue$/}).count(),0);
       assert.match(await retrying.innerText(),/42%/);

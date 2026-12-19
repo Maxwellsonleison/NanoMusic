@@ -1153,6 +1153,39 @@ mod tests {
 
     #[tokio::test]
     #[ignore = "requires NANOMUSIC_WORKER_TEST_EXE pointing to the built desktop binary"]
+    async fn temporary_unavailability_preserves_grants_and_allows_lyric_retry() {
+        let fixture = Fixture::new();
+        let mut repo = open_source(&fixture, false).await;
+        let (path, database) = fixture.track();
+        let db = || rusqlite::Connection::open(&database).unwrap();
+        let lyrics = || {
+            db().query_row("SELECT plugin_lyric FROM library_tracks", [], |row| {
+                row.get::<_, Option<String>>(0)
+            }).unwrap()
+        };
+        let revision = repo.state.revision;
+        for query in [QUERY_ONE, QUERY_TWO] {
+            let target = Target::capture(&db(), path.clone()).unwrap();
+            let (call, commit, _) = repo.prepare_lyric_search(
+                query.into(), PACKAGE.into(), "lrclib".into(), target,
+                [String::new(), "offline".into(), String::new()],
+            ).unwrap().split();
+            let error = repo.finish_lyric_search(commit, call.wait().await).unwrap_err();
+            assert_eq!(error.code, "SOURCE_UNAVAILABLE");
+            assert_eq!(repo.state.revision, revision);
+            let entry = &repo.state.packages[0];
+            assert!(entry.enabled && !entry.quarantined && !entry.source_retry);
+            assert_eq!(lyrics(), None);
+        }
+        let result = preview(&mut repo, &database, &path, QUERY_THREE, ["", "fixture", ""]).await;
+        assert_eq!(lyrics(), None);
+        let token = result["previewId"].as_str().unwrap();
+        repo.apply_lyric_preview(QUERY_THREE, token, db()).unwrap();
+        assert_eq!(lyrics().as_deref(), Some("[00:00.00]fixture line"));
+    }
+
+    #[tokio::test]
+    #[ignore = "requires NANOMUSIC_WORKER_TEST_EXE pointing to the built desktop binary"]
     async fn isolated_source_keeps_locator_and_checks_target_and_epoch_before_apply() {
         let fixture = Fixture::new();
         let mut repo = open_source(&fixture, false).await;

@@ -26,6 +26,7 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [review, setReview] = useState<(Review & { operationId: string })>();
   const [tasks, setTasks] = useState<Task[]>([]);
+  const refreshTasks = useRef<(() => Promise<void>) | undefined>(undefined);
   const [checkedTasks, setCheckedTasks] = useState<Set<string>>(new Set());
   const [continueResults, setContinueResults] = useState<ContinueResult[]>([]);
   const [discardChoice, setDiscardChoice] = useState<{ task: Task; keepFiles: boolean }>();
@@ -65,20 +66,29 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
     });
   }, [taskRows]);
   useEffect(() => {
-    let closed = false;
+    // An action can finish while the previous page snapshot is in flight.
+    // Only the latest read may publish rows or schedule the next poll.
+    let generation = 0;
     let timer: number | undefined;
     const poll = async () => {
+      window.clearTimeout(timer);
+      const read = ++generation;
       try {
         const next = await request("audioTasks", { offset });
-        if (!closed) setTasks(next);
+        if (read === generation) setTasks(next);
       } catch (error) {
-        if (!closed) setNotice(messageOf(error));
+        if (read === generation) setNotice(messageOf(error));
       } finally {
-        if (!closed) timer = window.setTimeout(poll, 900);
+        if (read === generation) timer = window.setTimeout(poll, 900);
       }
     };
+    refreshTasks.current = poll;
     void poll();
-    return () => { closed = true; window.clearTimeout(timer); };
+    return () => {
+      generation++;
+      refreshTasks.current = undefined;
+      window.clearTimeout(timer);
+    };
   }, [offset]);
 
   function clear() {
@@ -103,6 +113,13 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
     } finally {
       if (latest()) setBusy(false);
     }
+  }
+
+  function performTask(work: (current: () => boolean) => Promise<void>) {
+    return perform(async current => {
+      await work(current);
+      if (current()) await refreshTasks.current?.();
+    });
   }
 
   function resolve(more: boolean) {
@@ -176,6 +193,7 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
       if (current()) {
         clear();
         setRecovery(undefined);
+        if (offset === 0) void refreshTasks.current?.();
         setOffset(0);
         setNotice(t(`已创建 ${ids.length} 项下载任务`, `Queued ${ids.length} download tasks`));
       }
@@ -200,7 +218,7 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
   }
 
   function continueSelected() {
-    return perform(async current => {
+    return performTask(async current => {
       const results = await request("audioContinueBatch", { ids: selectedTasks.map(({ task }) => task.id) });
       if (current()) {
         setContinueResults(results);
@@ -219,7 +237,7 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
   function discardTask() {
     if (!discardChoice) return;
     const { task, keepFiles } = discardChoice;
-    return perform(async current => {
+    return performTask(async current => {
       try {
         await request("audioDiscard", { id: task.id, keepFiles });
         if (current()) {
@@ -394,9 +412,9 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
         {blocked && blocked !== "checking" && blocked !== "removed" &&
           <button className="secondary-button" onClick={onOpenPlugins}>{t("管理来源", "Manage source")}</button>}
         {["queued", "preparing", "transferring"].includes(task.state) && <button className="secondary-button" disabled={busy}
-          onClick={() => void perform(() => request("audioPause", { id: task.id }))}>{t("暂停", "Pause")}</button>}
+          onClick={() => void performTask(() => request("audioPause", { id: task.id }))}>{t("暂停", "Pause")}</button>}
         {(resumable || action === "retrySave") && <button className="secondary-button" disabled={busy}
-          onClick={() => void perform(() => request("audioContinue", { id: task.id }))}>
+          onClick={() => void performTask(() => request("audioContinue", { id: task.id }))}>
           {action === "retrySave" ? t("重试保存", "Retry saving")
             : action === "save" ? t("继续保存", "Resume saving") : t("继续", "Continue")}
         </button>}

@@ -32,6 +32,7 @@ export function webView2Sample(processes, hostPid, executable, profile) {
     startedAt: row.startedAt,
     kind,
     rssKiB: row.workingSetBytes / 1024,
+    privateKiB: row.privateBytes / 1024,
   });
   const members = [sample(host, "host")];
   if (roots.length !== 1) return members;

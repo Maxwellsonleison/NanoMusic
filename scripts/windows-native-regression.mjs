@@ -12,7 +12,7 @@ if (process.platform !== 'win32') throw Error('This regression must run on Windo
 const pluginOnly = process.argv.includes('--plugins');
 const playback = process.argv.includes('--playback');
 const onlineSource = process.env.NANOMUSIC_VERIFY_SOURCE;
-if (onlineSource) assert.ok(pluginOnly && !playback && ['lyrics', 'downloads'].includes(onlineSource));
+if (onlineSource) assert.ok(pluginOnly && !playback && ['lyrics', 'downloads', 'blocked', 'blocked-restart'].includes(onlineSource));
 const recovery = process.env.NANOMUSIC_RECOVERY_STAGE;
 if (playback || recovery) assert.ok(pluginOnly && process.env.NANOMUSIC_WINDOWS_QA_EXE,
   'Use an isolated Windows plugin candidate');
@@ -40,7 +40,7 @@ function wav(seconds) {
   for (let i = 0; i < bytes / 2; i++) buffer.writeInt16LE(Math.round(Math.sin(i * Math.PI * 2 * 220 / rate) * 1000), 44 + i * 2);
   return buffer;
 }
-if (!recovery) for (let i = 0; i < (pluginOnly ? 1 : 80); i++) {
+if (!recovery && onlineSource !== 'blocked-restart') for (let i = 0; i < (pluginOnly ? 1 : 80); i++) {
   const name = `回归艺术家 ${i % 3} - ${String(i).padStart(3, '0')} 回归歌曲`;
   await writeFile(path.join(library, `${name}.wav`), wav(i === 0 ? 600 : 10));
   if (!pluginOnly || playback) await writeFile(path.join(library, `${name}.lrc`), '[00:00.00]Windows 歌词验证\n[00:02.00]中文路径与同步\n[00:04.00]播放继续\n');

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { mkdir, open, realpath, stat } from 'node:fs/promises';
+import { mkdir, readFile, open, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
+import limits from '../../src/extensions/contracts/plugin-api2-limits.json' with { type: 'json' };
 import { verifyWebview2PluginBoundary } from './webview2-plugin-boundary.mjs';
 
 // The caller has already attached WebDriver to the release candidate's real WebView2.
@@ -15,11 +16,12 @@ export async function verifyPluginCandidate({
   const checkSource = (id, transfer = false) => async () => {
     const entry = (await snapshot()).state.packages.find(p => p.id === id);
     const task = transfer ? (await repo('audioTasks'))[0] : undefined;
-    if (entry?.enabled && !entry.quarantined && !entry.sourceRetry &&
-        !['paused', 'failed'].includes(task?.state)) return;
+    const unavailable = id === 'com.example.nanomusic.lrclib' && await execute(`return Boolean(${offline});`);
+    if (!unavailable && entry?.enabled && !entry.quarantined && !entry.sourceRetry &&
+        !['paused', 'attention'].includes(task?.state)) return;
     const sourceState = { id, enabled: entry?.enabled, quarantined: entry?.quarantined,
-      retry: entry?.sourceRetry, transfer: task?.state, reason: task?.reason };
-    const error = new Error('Source stopped during native acceptance: ' + JSON.stringify(sourceState));
+      retry: entry?.sourceRetry, transfer: task?.state, reason: unavailable ? 'SOURCE_UNAVAILABLE' : task?.reason };
+    const error = new Error('Native source operation stopped: ' + JSON.stringify(sourceState));
     throw Object.assign(error, { sourceState });
   };
   async function install(name) {
@@ -42,6 +44,66 @@ export async function verifyPluginCandidate({
   }
   const playing = `document.querySelector('.mini-controls button[aria-label="Pause"]')`;
   const progress = `Number(document.querySelector('.progress-wrap')?.getAttribute('aria-valuenow'))`;
+
+  const blocked = onlineSource === 'blocked';
+  const offline = `document.querySelector('.lyric-match-toolbar [role="status"]')?.textContent.includes('temporarily unavailable')`;
+  const canContinue = `[...document.querySelectorAll('.plugin-audio-row button')].some(button => button.textContent === 'Continue' && !button.disabled)`;
+  async function availableSources() {
+    const { state } = await snapshot();
+    assert.deepEqual(state.packages.map(p => p.id).sort(),
+      ['com.example.nanomusic.bilibili-audio', 'com.example.nanomusic.lrclib']);
+    for (const entry of state.packages) {
+      assert.ok(entry.enabled && !entry.quarantined && !entry.sourceRetry && !entry.failures);
+      const current = entry.versions.find(v => v.digest === entry.current);
+      assert.ok(current.grants.length);
+      if (entry.id.endsWith('bilibili-audio')) assert.ok(current.mediaGrants.length);
+    }
+    return state.revision;
+  }
+  async function pausedTask(attempt) {
+    await waitFor(canContinue, 'manual resume after bounded retries', 45000);
+    const tasks = await repo('audioTasks');
+    assert.equal(tasks.length, 1);
+    const [task] = tasks;
+    assert.equal(task.state, 'paused');
+    assert.equal(task.reason, 'MEDIA_TEMPORARY');
+    assert.equal(task.downloaded, 0);
+    assert.ok(!task.savedPath);
+    const revision = await availableSources();
+    const identifier = await invoke('plugin:app|identifier');
+    assert.match(identifier, /^com\.nanomusic\.pluginqa\.closeout[0-9]+$/);
+    const { DatabaseSync } = await import('node:sqlite');
+    const db = new DatabaseSync(path.join(process.env.APPDATA, identifier, 'extensions/state.sqlite'), { readOnly: true });
+    try {
+      const row = db.prepare('SELECT attempt, retries, partial, publication FROM audio_tasks WHERE id=?').get(task.id);
+      assert.equal(row.attempt, attempt);
+      assert.equal(row.retries, limits.downloadRetries);
+      assert.equal(row.partial, null);
+      assert.equal(row.publication, null);
+      return { task: task.id, reason: task.reason, revision, attempt, retries: row.retries };
+    } finally {
+      db.close();
+    }
+  }
+  if (onlineSource === 'blocked-restart') {
+    const previous = JSON.parse(await readFile(path.join(evidence, '..', 'report.json'), 'utf8'));
+    assert.ok(previous.passed && previous.mode === 'blocked');
+    await check('Restart retains grants, paused download and unchanged track', async () => {
+      await nav('Downloads');
+      assert.deepEqual(await pausedTask(1), previous.playback);
+      const tracks = await invoke('list_library');
+      assert.equal(tracks.length, 1);
+      assert.equal(await invoke('load_track_lyrics', { path: tracks[0].path }), null);
+    });
+    await check('Explicit continue retries the same task without quarantining the source', async () => {
+      await clickText('Continue');
+      // A temporarily disabled Continue button is not evidence of a new attempt.
+      await waitFor(`[...document.querySelectorAll('.plugin-audio-row button')].some(button => button.textContent === 'Pause')`,
+        'resumed transfer started');
+      assert.deepEqual(await pausedTask(2), { ...previous.playback, attempt: 2 });
+    });
+    return { ...previous.playback, attempt: 2 };
+  }
 
   await check('Windows plugin candidate uses an empty isolated repository', async () => {
     assert.match(await invoke('plugin:app|identifier'), /^com\.nanomusic\.pluginqa\./);
@@ -128,6 +190,7 @@ export async function verifyPluginCandidate({
   });
 
   const evidencePlayback = {};
+  const beforeFailure = blocked && await availableSources();
   if (playback) {
     await check('Prism displays synchronized local lyrics during real playback', async () => {
       assert.match(await invoke('load_track_lyrics', { path: track.path }), /Windows 歌词验证/);
@@ -153,7 +216,7 @@ export async function verifyPluginCandidate({
       evidencePlayback.source = source;
     });
   } else {
-    if (onlineSource !== 'downloads') await check('LRCLIB search, preview and save work from the English player dialog', async () => {
+    if (onlineSource !== 'downloads') await check(blocked ? 'Denied lyric lookup remains retryable and leaves local lyrics unchanged' : 'LRCLIB search, preview and save work from the English player dialog', async () => {
       assert.equal(await invoke('load_track_lyrics', { path: track.path }), null);
       await click('.mini-player');
       await waitFor(`document.querySelector('.player-page-layer:not(.is-restoring) .lyric-match-button')`, 'lyrics action in the player');
@@ -169,6 +232,21 @@ export async function verifyPluginCandidate({
       await keys('.lyric-match-fields input[name="artist"]', '\uE009a\uE000Jonathan Coulton');
       await keys('.lyric-match-fields input[name="title"]', '\uE009a\uE000Still Alive');
       await click('.lyric-match-toolbar .primary-button');
+      if (blocked) {
+        await waitFor(offline, 'temporary lyrics failure');
+        // Reset the dialog message so the previous error cannot satisfy the retry.
+        await execute(`document.querySelector('.lyric-source-choice select').dispatchEvent(new Event('change', { bubbles: true }));`);
+        await waitFor(`!(${offline})`, 'cleared lyric error');
+        await click('.lyric-match-toolbar .primary-button');
+        await waitFor(offline, 'retried lyric lookup');
+        assert.equal(await availableSources(), beforeFailure);
+        assert.equal(await invoke('load_track_lyrics', { path: track.path }), null);
+        await click('.lyric-match-dialog header button');
+        await waitFor(`!document.querySelector('.lyric-match-dialog')`, 'lyrics closed');
+        await click('.top-actions button[aria-label="Home"]');
+        await waitFor(`!document.querySelector('.player-page-layer')`, 'return to browse pages');
+        return;
+      }
       await waitFor(`document.querySelector('.lyric-match-results article button')?.textContent.trim() === 'Preview lyrics'`, 'LRCLIB candidates', 30000, checkSource(lyrics.plugin.id));
       await click('.lyric-match-results article button');
       await waitFor(`document.querySelector('.lyric-source-preview p')`, 'native lyrics preview', 30000, checkSource(lyrics.plugin.id));
@@ -186,7 +264,7 @@ export async function verifyPluginCandidate({
       await waitFor(`!document.querySelector('.player-page-layer')`, 'return to browse pages');
     });
 
-    if (onlineSource !== 'lyrics') await check('Bilibili audio resolves, saves through the native chooser and is explicitly imported', async () => {
+    if (onlineSource !== 'lyrics') await check(blocked ? 'Denied media stays paused without revoking either grant' : 'Bilibili audio resolves, saves through the native chooser and is explicitly imported', async () => {
       const directory = path.join(evidence, 'downloads');
       await mkdir(directory, { recursive: true });
       await nav('Downloads');
@@ -204,6 +282,12 @@ export async function verifyPluginCandidate({
       await Promise.all([chooseFolder(directory, 'Choose Audio Download Folder'), clickText('Choose folder and review')]);
       await waitFor(`document.querySelector('.plugin-audio-review')`, 'native folder approved');
       await clickText('Confirm and start');
+      if (blocked) {
+        Object.assign(evidencePlayback, await pausedTask(1));
+        assert.equal(evidencePlayback.revision, beforeFailure);
+        assert.equal(await execute(`return Boolean(${playing});`), true);
+        return;
+      }
       await waitFor(`[...document.querySelectorAll('.plugin-audio-row button')].some(button => button.textContent === 'Add to library')`, 'native audio publication', 90000, checkSource(audio.plugin.id, true));
       const [task] = await repo('audioTasks');
       assert.equal(task.state, 'completed');
@@ -227,6 +311,7 @@ export async function verifyPluginCandidate({
 
   }
 
+  if (blocked) return evidencePlayback;
   await check('A staged update keeps the existing track running and leaves other sources enabled', async () => {
     // Read actual playback progress on the full player before and after the update.
     await click('.mini-player');

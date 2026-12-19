@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-const { windowsReport, compareTrials, workingSets, summarize } =
+const { windowsReport, compareTrials, workingSets, idleMetrics, summarize } =
   await import("../../scripts/extensions/windows-playback-report.mjs");
 
 function observations() {
@@ -120,6 +120,19 @@ test("candidate receipts must match the build and verify power saver throughout 
       put("energy/report", { ...receipt, ...change });
       assert.equal(windowsReport(root).sections.energy.status, "failed");
     }
+    mkdirSync(path.join(root, "blocked", "restart"), { recursive: true });
+    const playback = { task: "same", reason: "MEDIA_TEMPORARY", revision: 9, retries: 2, attempt: 1 };
+    put("blocked/report", { ...receipt, mode: "blocked", checks: receipt.checks.slice(0, 6), playback });
+    const restart = { ...receipt, mode: "blocked-restart", checks: receipt.checks.slice(0, 2) };
+    put("blocked/restart/report", { ...restart, playback: { ...playback, attempt: 2 } });
+    const network = windowsReport(root, true);
+    assert.equal(network.sections.blocked.status, "passed");
+    assert.equal(network.status, "pending");
+    assert.deepEqual(network.pending, ["downloads", "lyrics"]);
+    for (const change of [{ task: "another" }, { revision: 10 }, { retries: 0 }, { attempt: 1 }]) {
+      put("blocked/restart/report", { ...restart, playback: { ...playback, attempt: 2, ...change } });
+      assert.equal(windowsReport(root, true).sections.blocked.status, "failed");
+    }
     receipt.checks[2].scheme = "normal";
     put("energy/report", receipt);
     assert.equal(windowsReport(root).sections.energy.status, "failed");
@@ -138,4 +151,33 @@ test("only the expected identity survives the post-exit repository check", async
     assert.throws(() => verifyReleasedRepository({ ...base, ...change }, false));
   }
   assert.throws(() => verifyReleasedRepository(base, true));
+});
+
+test("ten minute idle observation separates private commit and RSS and rejects incomplete release", () => {
+  const first = observations();
+  const samples = Array.from({ length: 410 }, (_, i) => ({
+    at: 1000 + i * 2000, processes: first.samples[0].processes.map(p => ({
+      ...p, privateKiB: (i < 40 ? 8 : i <= 100 ? 16 : 10) * 1024,
+    })),
+  }));
+  const monitor = { ...first, endedAt: 821000, rendererSamples: samples.length, samples };
+  const idle = Array.from({ length: 11 }, (_, i) => ({
+    at: 203000 + i * 60000, elapsedMs: i * 60000, paused: true, time: 199, hidden: false,
+    loads: 1, inputs: 0, resumes: 0, images: 0, packages: 0, staging: 0, layers: 0, skin: null,
+  }));
+  const result = { end: { at: 201000, elapsedMs: 198000, time: 198 }, idle };
+  const { renderer } = idleMetrics(monitor, result);
+  assert.equal(renderer.workingSet.idleChange, 0);
+  assert.equal(renderer.privateCommit.activeGrowth, 8);
+  assert.equal(renderer.privateCommit.idleChange, -6);
+  assert.equal(renderer.privateCommit.residual, 2);
+  for (const change of [{ inputs: 1 }, { resumes: 1 }, { paused: false }, { hidden: true }, { time: 201 }, { packages: 1 },
+    { images: 1 }, { staging: 1 }, { layers: 1 }, { loads: 2 }, { elapsedMs: 599999 }]) {
+    const copy = structuredClone(result);
+    Object.assign(copy.idle[10], change);
+    assert.throws(() => idleMetrics(monitor, copy));
+  }
+  assert.throws(() => idleMetrics(monitor, { ...result, idle: idle.slice(0, 10) }));
+  samples[400].processes[1].privateKiB = 0;
+  assert.throws(() => idleMetrics(monitor, result));
 });

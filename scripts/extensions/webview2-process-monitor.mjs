@@ -31,6 +31,7 @@ const query = `
         executable = $_.ExecutablePath
         commandLine = $_.CommandLine
         workingSetBytes = [long]$_.WorkingSetSize
+        privateBytes = [long]$_.PrivatePageCount
       }
     }
   })

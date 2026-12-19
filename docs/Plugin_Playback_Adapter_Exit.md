@@ -276,6 +276,8 @@ npm run test:plugin:windows:report -- "$dest"
 - **联网**　分别要求真实媒体发布后导入、真实歌词检索预览后保存。记录被隔离的来源和任务暂停原因。DNS 返回保留地址时维持现有拒绝策略，待网络条件可用后复测。离线回归不能替代这两项。
 - **长测**　生产前端在普通调试宿主中自然播放 30 分钟，回到核心后再观察 60 秒和 120 秒。长测和 4 轮各 25 次切换分别检查宿主工作集。两份趋势均须通过，缺失采样或超限均不能通过。保留 `native-evaluation.json`、`followup-evaluation.json` 与原始进程采样。
 - **装卸**　完整应用使用优化的候选构建。每轮核对音源、绘制上下文、停用后拒绝读图、卸载后仓库状态和背景释放。检查 `launcher.json`、`plugin-renderer/result.json` 和 `memory.json`。要求 60 轮完成、60 轮释放、释放 60 个背景 URL、存活 0 个，且 WebView2 进程采样成功。
+- **拒绝与恢复专项**　在当前网络只给 LRCLIB 和测试媒体域名返回基准测试保留地址、Bilibili API 可用的 Windows 环境下，单独运行 `-Stage blocked`。运行前执行 `prepare`，参数与其他候选版阶段相同。首轮要求歌词连续检索两次均为暂不可用，下载按预算重试后暂停，两个插件仍启用。重启后核对同一任务、授权、仓库修订号及本地歌曲，手动继续并复查重试预算。使用 `npm run test:plugin:windows:report -- "$dest" --network` 单独重算联网结果。拒绝专项通过不能代替下载入库和歌词保存成功。
+- **长时间空闲专项**　执行 `-Stage idle`，分别构建装卸与纯播放验收程序。每组 60 轮后通过界面返回首页并暂停，保持窗口可见，连续观察 10 分钟，每分钟核对暂停位置、加载次数、图层、背景 URL、插件包、暂存及选择状态。独立重算使用 `npm run test:plugin:windows:report -- "$dest/idle" --idle`。在第 11–20 个样本、播放结束前及每分钟末取 10 个样本的中位数，分别报告进程工作集与私有提交量。运行中不主动触发垃圾回收或清空工作集。
 - **内存对照**　按装卸与纯播放、纯播放与装卸、装卸与纯播放的顺序独立运行。六次使用相同 WAV、频谱和 60 轮静置。退出后只读检查 SQLite 完整性、包、版本、文件、设置、选择和身份记录。每 2 秒采样，分别计算宿主、WebView2 渲染器、GPU 进程最后 10 个样本的工作集中位数减第 11–20 个样本的中位数，再计算每组装卸减纯播放的差值。同一时刻出现额外 GPU 进程时单独记录，只选每次观测都在场的唯一主进程。身份不明确、进程被替换或采样不足时拒绝比较。差值用于诊断，没有新增内存阈值。
 - 用 [Windows 原生共存](../scripts/extensions/theme-coexistence-windows.mjs) 验证背景不变、歌词交接、特效故障和资源释放。用 [归档回归](../scripts/extensions/playback-archive-regression.mjs) 和 [进程中断回归](../scripts/extensions/theme-transaction-acceptance.mjs) 验证只读状态、配置备份和恢复。
 - 用 [桌面发布流程回归](../scripts/extensions/plugin-release-ui-regression.mjs) 与四种构建的原生测试验证播放期间检索歌词、取消、下载、批量暂停、升级失败与恢复。原下载器、既有文件和任务历史可继续使用。
