@@ -1,33 +1,33 @@
 import type { ThemeManager } from "../../extensions/manager/themeManager.ts";
 
-type Opening = { instance: string; needsHealth: boolean };
-type Outcome = "closed" | "failed" | "healthy";
+type Opening = { instance: string };
 
 // Only the format 2 fixture waits for a native acknowledgement. Release the
 // edit queue on unmount or timeout, but still dispose a late token by identity.
 export function observePlayback(
   manager: Pick<ThemeManager, "run" | "mutate">,
   open: () => Promise<Opening>,
-  ready: (instance: string, fail: () => void) => void,
+  ready: (fail: () => void) => void,
 ) {
   let stopped = false;
-  let live: string | undefined;
+  let live: { instance: string; started: number } | undefined;
   let unblock: (() => void) | undefined;
-  let health: ReturnType<typeof setTimeout> | undefined;
 
-  const report = (instance: string, outcome: Outcome) =>
-    manager.mutate("playbackResult", { instance, outcome });
-  const close = (instance: string) => report(instance, "closed").catch(() => undefined);
+  const close = (instance: string, observedMs = 0) =>
+    manager.mutate("playbackResult", { instance, outcome: "closed", observedMs }).catch(() => undefined);
   function stop(failed = false) {
     if (stopped) return;
     stopped = true;
     unblock?.();
-    clearTimeout(health);
-    const token = live;
-    if (!token) return;
-    // The native fault transaction consumes the token on success.
-    if (failed) void report(token, "failed").catch(() => close(token));
-    else void close(token);
+    if (!live) return;
+    const { instance, started } = live;
+    live = undefined;
+    // Freeze duration before the mutation queue. No background health IPC.
+    const observedMs = Math.max(0, Math.floor(performance.now() - started));
+    if (failed) {
+      void manager.mutate("playbackResult", { instance, outcome: "failed", observedMs })
+        .catch(() => close(instance));
+    } else void close(instance, observedMs);
   }
 
   void manager.run(async () => {
@@ -35,18 +35,13 @@ export function observePlayback(
     const cancelled = new Promise<void>(resolve => { unblock = resolve; });
     const timeout = setTimeout(stop, 5000);
     try {
-      const opening = open().then(({ instance, needsHealth }) => {
+      const opening = open().then(({ instance }) => {
         if (stopped) {
           void close(instance);
           return;
         }
-        live = instance;
-        if (needsHealth) {
-          health = setTimeout(() => {
-            void report(instance, "healthy").catch(() => undefined);
-          }, 30000);
-        }
-        ready(instance, () => stop(true));
+        live = { instance, started: performance.now() };
+        ready(() => stop(true));
       });
       await Promise.race([opening, cancelled]);
     } finally {

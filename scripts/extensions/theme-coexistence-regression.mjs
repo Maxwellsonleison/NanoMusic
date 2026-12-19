@@ -60,7 +60,7 @@ const rpc = (request) =>
       reject(Error("native RPC timeout"));
     }, 15000);
     pending.set(id, { resolve(result) {
-      if (request.op === "playbackResult" && request.outcome !== "healthy") {
+      if (request.op === "playbackResult") {
         if (!playbackInstances.has(request.instance)) errors.push("Duplicate slot release: " + request.op);
         playbackCalls.push(`close:${playbackInstances.get(request.instance)}`);
         playbackInstances.delete(request.instance);

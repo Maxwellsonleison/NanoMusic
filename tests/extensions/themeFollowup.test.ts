@@ -212,3 +212,55 @@ test("host effect evidence requires continuous playback and complete layer teard
   longRun.afterCore.effectCanvas = true;
   assert.equal(status(), "failed");
 });
+
+test("native production soak requires real checkpoints, audio progress, recovery and final teardown", async () => {
+  const { productionHostEvidence } =
+    await import("../../scripts/extensions/production-host-evidence.mjs");
+  const load = (name: string) => JSON.parse(readFileSync(`scripts/extensions/acceptance-${name}.v1.json`, "utf8"));
+  const soak = load("soak"), recovery = load("production");
+  const { durationMs, sampleEveryMs } = soak.longRun;
+  const runtime = { production: true, development: false, initialMeasureCount: 0 };
+  const final = { objectUrls: 0, timers: 0, raf: 0, canvases: 0, iframes: 0,
+    videosWithSource: 0, detachedPlayingVideos: 0, playingVideos: 0 };
+  const core = { ...final, ...layers(), subscriptions: 0, objectUrls: 1,
+    documentHidden: false, performanceMeasureCount: 0 };
+  const startedAt = 1000;
+  const returned = startedAt + durationMs + 1000;
+  const samples = Array.from({ length: 1 + durationMs / sampleEveryMs }, (_, i) => ({
+    documentHidden: false, performanceMeasureCount: 0, position: i * 60 % 180,
+    elapsedMs: i * sampleEveryMs, at: startedAt + i * sampleEveryMs,
+  }));
+  const report = {
+    complete: true, audio: { sameSource: true, paused: false }, final,
+    checks: Array.from({ length: 10 }, () => ({ passed: true })),
+    followup: {
+      complete: true, plan: soak, longRun: { workload: "host-effect", samples, startedAt,
+        afterCore: { ...core, at: returned } },
+      productionRecovery: { plan: recovery, startedAt: returned,
+        samples: recovery.afterCoreCheckpointsMs.map((ms: number) =>
+          ({ ...core, label: `production-core-${ms / 1000}s`, at: returned + ms })) },
+    },
+  };
+  const status = (input: unknown) => productionHostEvidence(input, runtime, true).status;
+  assert.equal(status(report), "passed");
+  assert.equal(status({ ...report, followup: undefined }), "failed");
+  assert.equal(productionHostEvidence(report, { ...runtime, development: true }, false).status, "failed");
+  const mutations: ((copy: typeof report) => void)[] = [
+    copy => { copy.followup.longRun.samples[1].position = 0; },
+    copy => { copy.followup.longRun.samples[1].at = startedAt; },
+    copy => { copy.followup.longRun.samples[1].performanceMeasureCount = 1; },
+    copy => { copy.followup.plan.longRun.durationMs = 60000; },
+    copy => { copy.followup.productionRecovery.samples.pop(); },
+    copy => { copy.followup.productionRecovery.samples[1].at--; },
+    copy => { copy.followup.productionRecovery.samples[0].effectLayers = 1; },
+    copy => { copy.followup.productionRecovery.samples[0].documentHidden = true; },
+    copy => { copy.followup.productionRecovery.samples[0].timers = 1; },
+    copy => { copy.final.objectUrls = 1; },
+    copy => { copy.audio.sameSource = false; },
+  ];
+  for (const mutate of mutations) {
+    const copy = structuredClone(report);
+    mutate(copy);
+    assert.equal(status(copy), "failed", mutate.toString());
+  }
+});

@@ -191,7 +191,7 @@ fn playback_archive_preserves_interface_theme_and_interrupted_recovery() {
     let mut repo = Repository::open_mode(&path, true).unwrap();
     assert!(repo.state.safe_mode);
     assert!(repo.state.recovery.is_none());
-    assert!(repo.playback_result(token, crate::extensions::repository::PlaybackOutcome::Failed).is_err());
+    assert!(repo.playback_result(token, crate::extensions::repository::PlaybackOutcome::Failed, 0).is_err());
     assert_eq!(repo.state.desired["skin"], selection["skin"]);
     assert!(repo.state.desired["lyrics"].is_null());
     assert!(repo.state.desired["effect"].is_null());

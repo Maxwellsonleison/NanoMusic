@@ -214,7 +214,7 @@ export async function run(probe: AcceptanceProbe) {
   };
   try {
     const visibleWindow = getCurrentWindow();
-    if (import.meta.env.VITE_THEME_P4_FOLLOWUP)
+    if (import.meta.env.VITE_THEME_P4_FOLLOWUP && import.meta.env.VITE_HOST_WEBVIEW2 !== "1")
       await visibleWindow.setAlwaysOnTop(true);
     await visibleWindow.show();
     await visibleWindow.setFocus();
@@ -378,7 +378,7 @@ export async function run(probe: AcceptanceProbe) {
     await core();
     check("oversize lyric snapshot denied without losing host controls");
     if (Boolean(import.meta.env.VITE_THEME_P4_FOLLOWUP)) {
-      await window.setAlwaysOnTop(true);
+      if (import.meta.env.VITE_HOST_WEBVIEW2 !== "1") await window.setAlwaysOnTop(true);
       await window.show();
       await window.setFocus();
       await wait(() => !document.hidden, "visible performance window");

@@ -27,8 +27,9 @@ impl PlaybackSlot {
 pub enum PlaybackOutcome {
     Closed,
     Failed,
-    Healthy,
 }
+
+const STABILITY: Duration = Duration::from_secs(30);
 
 // A configuration edit can invalidate one capability or the entire package.
 pub(super) enum PlaybackChange<'a> {
@@ -50,7 +51,7 @@ impl PlaybackChange<'_> {
 #[derive(Clone, Default)]
 struct Slot {
     token: Option<String>,
-    healthy_after: Option<Instant>,
+    stable_after: Option<Instant>,
     epoch: u64,
 }
 
@@ -209,11 +210,16 @@ impl Repository {
         let mut slots = self.playback.clone();
         let active = &mut slots.0[slot as usize];
         active.token = Some(instance.clone());
-        active.healthy_after =
-            (entry.failures > 0).then(|| Instant::now() + Duration::from_secs(30));
+        active.stable_after =
+            (entry.failures > 0).then(|| Instant::now() + STABILITY);
         self.commit_slots(self.state.clone(), slots)?;
         checkpoint("playback-open");
         Ok(json!({"instance":instance,"revision":self.state.revision}))
+    }
+
+    #[cfg(test)]
+    pub(in crate::extensions) fn playback_active(&self, instance: &str) -> bool {
+        self.playback.find(instance).is_some()
     }
 
     // The random token, not the global revision, identifies a specific mount.
@@ -223,43 +229,38 @@ impl Repository {
         &mut self,
         instance: &str,
         outcome: PlaybackOutcome,
+        observed_ms: u64,
     ) -> Result<Value> {
-        self.playback_result_at(instance, outcome, Instant::now())
+        self.playback_result_at(instance, outcome, observed_ms, Instant::now())
     }
 
     pub(in crate::extensions) fn playback_result_at(
         &mut self,
         instance: &str,
         outcome: PlaybackOutcome,
+        observed_ms: u64,
         now: Instant,
     ) -> Result<Value> {
         use PlaybackOutcome::*;
         self.require_playback_tools()?;
         self.check(self.state.revision)?;
         let Some(slot) = self.playback.find(instance) else {
-            return if outcome == Closed {
+            return if outcome != Failed {
                 Ok(self.snapshot())
             } else {
                 Err(fault("CANCELLED", "instance", "instance revoked"))
             };
         };
-        if outcome == Healthy {
-            let Some(due) = self.playback.0[slot as usize].healthy_after else {
-                return Ok(self.snapshot());
-            };
-            if now < due {
-                return Err(fault("CANCELLED", "instance", "health check too early"));
-            }
-        }
-
+        // Settle a streak once, in the same transaction as the terminal
+        // result. A queued report or a late open must not count time that
+        // the renderer never observed. Native elapsed time is also required.
         let mut next = self.state.clone();
         let mut slots = self.playback.clone();
-        if outcome != Healthy {
-            let active = &mut slots.0[slot as usize];
-            active.token = None;
-            active.healthy_after = None;
-        }
-        if outcome != Closed {
+        let active = &mut slots.0[slot as usize];
+        active.token = None;
+        let stable = active.stable_after.take().is_some_and(|due| now >= due)
+            && Duration::from_millis(observed_ms) >= STABILITY;
+        if outcome == Failed || stable {
             let id = self.state.desired[slot.key()]["packageId"]
                 .as_str()
                 .ok_or_else(|| fault("CANCELLED", "instance", "instance revoked"))?;
@@ -268,6 +269,10 @@ impl Repository {
                 .iter_mut()
                 .find(|p| p.id == id && !p.api2)
                 .ok_or_else(|| fault("INVALID_REFERENCE", "package", "removed"))?;
+            if stable {
+                package.failures = 0;
+                package.last_error = None;
+            }
             if outcome == Failed {
                 package.failures = package.failures.saturating_add(1);
                 package.last_error = Some("RUNTIME_FAILED".into());
@@ -276,15 +281,11 @@ impl Repository {
                     self.save_reconfigured(next, &id.to_owned())?;
                     return Ok(self.snapshot());
                 }
-            } else {
-                package.failures = 0;
-                package.last_error = None;
             }
-            // A sibling opened before this fault cannot certify recovery.
-            // After a successful check no other timer may clear a later fault.
+            // A sibling opened before this transition cannot clear a newer fault.
             for sibling in PlaybackSlot::ALL {
                 if next.desired[sibling.key()]["packageId"] == id {
-                    slots.0[sibling as usize].healthy_after = None;
+                    slots.0[sibling as usize].stable_after = None;
                 }
             }
         }

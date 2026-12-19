@@ -7,6 +7,7 @@ import { readFile, writeFile, mkdir, mkdtemp, cp, rm } from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import { createServer } from "vite";
+import { productionHostEvidence } from "./production-host-evidence.mjs";
 import { evaluateAcceptance } from "./theme-acceptance-evaluate.mjs";
 import {
   evaluateFollowup,
@@ -339,6 +340,8 @@ if (process.platform !== "darwin") {
           "utf8",
         ),
       );
+      if (!productionBaseline)
+        evaluation.productionHost = productionHostEvidence(native, runtime, soak);
       assert.equal(runtime.production, true);
       assert.equal(runtime.development, false);
       assert.equal(runtime.initialMeasureCount, 0);
@@ -431,6 +434,9 @@ if (process.platform !== "darwin") {
           0,
           JSON.stringify(followupEvaluation.earth),
         );
+    }
+    if (production && !productionBaseline) {
+      assert.equal(evaluation.productionHost.status, "passed", JSON.stringify(evaluation.productionHost));
     }
     assert.equal(native.complete, true, native.failure);
     assert.equal(native.cleanupFailure, undefined);

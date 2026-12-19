@@ -61,8 +61,8 @@ export async function verifyHostPlayback(page, origin, tool, sdk, start, continu
       } else {
         snapshot = await client.command(op, args);
       }
-      assert.equal(snapshot.runtime.instances, 0);
-      assert.deepEqual(snapshot.runtime.playbackEpochs, {});
+      assert.equal(snapshot.runtime.staging, 0);
+      assert.ok(!snapshot.state.recovery, "Interface themes must not arm playback recovery");
       if (op === "safe") assert.deepEqual(snapshot.state.desired, desired);
       await page.evaluate(snapshot => window.__qaPublishHost(snapshot), snapshot);
     };

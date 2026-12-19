@@ -144,6 +144,10 @@ async function run() {
         && contexts.get(canvas) === context, stage + " replaced the renderer");
       require(!sample.media.paused && sample.media.currentSrc === source
         && sample.loads === loads && audio.length === audioCount, stage + " replaced or restarted audio");
+      require(document.querySelectorAll(canvasSelector).length === 1 && canvas.width && canvas.height,
+        stage + " duplicated or lost the host canvas");
+      require(!document.querySelector("[data-plugin-effect],[data-plugin-lyrics],[data-theme-control]"),
+        stage + " mounted a playback layer for an interface theme");
       const appearance = readTheme();
       return appearance.active === themed && appearance.hasBackground === themed
         && liveImageUrls.size === (themed ? 1 : 0)
@@ -189,7 +193,11 @@ async function run() {
     await verify("removed", false);
     const snapshot = themeManager.snapshot;
     require(snapshot.state.packages.length === 0 && !snapshot.reports[digest], "Removed package remains cached by the repository");
-    require(snapshot.runtime?.instances === 0 && snapshot.runtime?.staging === 0, "Runtime still owns package resources");
+    require(snapshot.runtime?.staging === 0 && !snapshot.state.desired?.skin,
+      "Removed package still staged or selected");
+    require(imageUrlsReleased === cycle && liveImageUrls.size === 0,
+      "Removed theme did not release its background");
+    artifacts.releasedCycles = cycle;
     if (inputs.cycles > 1) {
       await new Promise(resolve => setTimeout(resolve, 3000));
       await verify("idle", false);

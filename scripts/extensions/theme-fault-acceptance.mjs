@@ -142,12 +142,15 @@ try {
       e => e.code === "CANCELLED");
     const report = (instance, outcome) => client.request({ op: "playbackResult", instance, outcome });
     await report(x.instance, "failed");
-    await assert.rejects(report(x.instance, "healthy"), e => e.code === "CANCELLED");
+    await assert.rejects(report(x.instance, "healthy"), e => e.code === "INVALID_PACKAGE");
     // Fail twice more with a different package still presenting lyrics.
     for (let count = 2; count <= 3; count++) {
       const retry = await client.command("openPlayback", { id, digest: a, slot: "effect" });
-      await assert.rejects(report(retry.instance, "healthy"), e => e.code === "CANCELLED");
-      const snapshot = await report(retry.instance, "failed");
+      await assert.rejects(report(retry.instance, "healthy"), e => e.code === "INVALID_PACKAGE");
+      // A fabricated long duration cannot override the native clock.
+      const snapshot = await client.request({
+        op: "playbackResult", instance: retry.instance, outcome: "failed", observedMs: 60000,
+      });
       const entry = snapshot.state.packages.find(p => p.id === id);
       assert.equal(entry.failures, count);
       assert.equal(entry.quarantined, count === 3);
@@ -156,8 +159,8 @@ try {
     }
     await assert.rejects(client.command("openPlayback", { id, digest: a, slot: "effect" }),
       e => e.code === "PERMISSION_DENIED");
-    results.push({ name: "early-health-rejected-quarantine-preserves-foreign-slot", passed: true });
-    await report(y.instance, "healthy");
+    results.push({ name: "retired-health-rejected-quarantine-preserves-foreign-slot", passed: true });
+    await assert.rejects(report(x.instance, "failed"), e => e.code === "CANCELLED");
     const final = await report(y.instance, "closed");
     assert.equal(final.runtime.instances, 0);
     assert.equal(final.state.packages.find(p => p.id === id).failures, 3);

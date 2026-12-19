@@ -19,7 +19,7 @@ function usePlaybackSlot(
 ) {
   const readyRef = useRef(onReady);
   readyRef.current = onReady;
-  const [active, setActive] = useState<{ key: string; instance: string; fail: () => void }>();
+  const [active, setActive] = useState<{ key: string; fail: () => void }>();
   const key = target?.key;
   const opened = active?.key === key ? active : undefined;
   useEffect(() => {
@@ -29,7 +29,7 @@ function usePlaybackSlot(
     const stop = observePlayback(
       manager,
       () => manager.playback.openPlayback(target.packageId, target.digest, slot),
-      (instance, fail) => setActive({ key: target.key, instance, fail }),
+      fail => setActive({ key: target.key, fail }),
     );
     return () => {
       readyRef.current?.(false);
@@ -50,7 +50,7 @@ export function InstalledEffect({ reducedMotion, onReady }: SlotProps) {
   const { opened, readyRef, failure } = usePlaybackSlot("effect", effect, onReady);
   if (!effect || !opened) return null;
   return (
-    <PluginBoundary key={opened.instance} onFailure={failure}>
+    <PluginBoundary key={opened.key} onFailure={failure}>
       <PlayerEffectLayer definition={effect.definition} reducedMotion={reducedMotion}
         onReady={() => readyRef.current?.(true)} onFailure={failure} />
     </PluginBoundary>
@@ -68,7 +68,7 @@ export function useInstalledLyrics(
   const visible = lyricWindow(lines, active, lyrics.definition.contextLines);
   if (!visible) return null;
   return (
-    <PluginBoundary key={opened.instance} onFailure={failure}>
+    <PluginBoundary key={opened.key} onFailure={failure}>
       <PlayerLyricsLayer definition={lyrics.definition} lines={visible} reducedMotion={reducedMotion} />
     </PluginBoundary>
   );
