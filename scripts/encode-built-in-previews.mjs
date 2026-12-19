@@ -7,8 +7,8 @@ if (!raw || !path.isAbsolute(raw)) throw Error('Usage: node scripts/encode-built
 const root = path.resolve(import.meta.dirname, '..');
 const output = path.join(root, 'src/assets/effect-previews');
 mkdirSync(output, {recursive:true});
-const ids = ['spatial','ocean','wave','particles','spectrum','tunnel','earth','rain'];
-const themeFiles = ['SpatialLyricsTheme','OceanGridTheme','WaveTheme','ParticlesTheme','SpectrumRingTheme','TunnelGridTheme','MatrixEarthTheme','RainWindowTheme'];
+const ids = ['spatial','ocean','wave','particles','spectrum','tunnel','earth','rain','prism'];
+const themeFiles = ['SpatialLyricsTheme','OceanGridTheme','WaveTheme','ParticlesTheme','SpectrumRingTheme','TunnelGridTheme','MatrixEarthTheme','RainWindowTheme','PrismLyricsTheme'];
 const hash = file => createHash('sha256').update(readFileSync(file)).digest('hex');
 const manifest = {width:224,height:224,fps:12,durationSeconds:4,codec:'H.264 Baseline / yuv420p',audio:false,maxSimultaneousPreviews:2,source:'Actual built-in renderers; synthetic audio analysis input; rain uses the bundled source video',effects:[]};
 for (const [index,id] of ids.entries()) {

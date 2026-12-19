@@ -15,6 +15,8 @@ import earthVideo from "../assets/effect-previews/earth.mp4";
 import earthPoster from "../assets/effect-previews/earth.jpg";
 import rainVideo from "../assets/effect-previews/rain.mp4";
 import rainPoster from "../assets/effect-previews/rain.jpg";
+import prismVideo from "../assets/effect-previews/prism.mp4";
+import prismPoster from "../assets/effect-previews/prism.jpg";
 
 export const builtInEffectPreviews: Record<ThemeId, { video: string; poster: string }> = {
   spatial: { video: spatialVideo, poster: spatialPoster },
@@ -25,4 +27,5 @@ export const builtInEffectPreviews: Record<ThemeId, { video: string; poster: str
   tunnel: { video: tunnelVideo, poster: tunnelPoster },
   earth: { video: earthVideo, poster: earthPoster },
   rain: { video: rainVideo, poster: rainPoster },
+  prism: { video: prismVideo, poster: prismPoster },
 };

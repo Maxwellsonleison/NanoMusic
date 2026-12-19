@@ -13,8 +13,8 @@ const external: ExternalVisualResource[] = ["video", "web", "scene"].map(kind =>
 const registry = createVisualRegistry(external, { fileUrl: path => `asset:${path}` });
 const defaults = { theme: "spatial" as const, reduceMotion: false, macReducedMotion: false, viewportVersion: 0 };
 
-test("legacy IDs, order, labels and lyric ownership remain the P0 catalog", () => {
-  assert.deepEqual(registry.map(item => item.legacyId), ["spatial", "ocean", "wave", "particles", "spectrum", "tunnel", "earth", "rain", "external:we-video", "external:we-web", "external:we-scene"]);
+test("Prism follows the original builtins and owns its lyrics", () => {
+  assert.deepEqual(registry.map(item => item.legacyId), ["spatial", "ocean", "wave", "particles", "spectrum", "tunnel", "earth", "rain", "prism", "external:we-video", "external:we-web", "external:we-scene"]);
   assert.deepEqual(registry.filter(item => item.lyricMode === "host").map(item => item.legacyId), ["ocean", "wave", "particles", "tunnel"]);
   assert.deepEqual(visualChoices(registry, key => key).slice(-3).map(item => [item.label, item.detail, item.preview?.poster]), [
     ["Existing video", "Wallpaper Video", "asset:/visuals/video/preview.jpg"],
@@ -44,8 +44,8 @@ test("opaque external IDs cannot collide with package separators or builtin alia
 });
 
 test("empty folders and duplicate indexes retain builtins and one external record", () => {
-  assert.equal(createVisualRegistry([]).length, 8);
-  assert.equal(createVisualRegistry([external[0], external[0]]).length, 9);
+  assert.equal(createVisualRegistry([]).length, 9);
+  assert.equal(createVisualRegistry([external[0], external[0]]).length, 10);
   assert.equal(resolveVisualSelection(registry, { ...defaults, externalId: "missing" }).visual.legacyId, "spatial");
 });
 
@@ -55,7 +55,7 @@ test("fixed, reduced-motion and external lyric rules match the frozen P0 conditi
     for (const reduceMotion of [false, true]) for (const macReducedMotion of [false, true]) for (const resource of [undefined, ...external]) {
       const result = resolveVisualSelection(registry, { ...defaults, theme: item.builtinId, externalId: resource?.id, reduceMotion, macReducedMotion });
       const effective = reduceMotion ? "wave" : item.builtinId;
-      const expectedLyrics = !macReducedMotion && !resource && !["spatial", "spectrum", "earth", "rain"].includes(effective);
+      const expectedLyrics = !macReducedMotion && !resource && !["spatial", "spectrum", "earth", "rain", "prism"].includes(effective);
       assert.equal(result.standaloneLyrics, expectedLyrics);
       assert.equal(result.staticLyrics, macReducedMotion);
       assert.equal(result.visual.legacyId, !reduceMotion && resource ? `external:${resource.id}` : effective);

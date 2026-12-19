@@ -8,6 +8,7 @@ export const BUILT_IN_THEMES = [
   { id: "tunnel", labelKey: "theme.tunnel", detail: "Three.js", lyricMode: "host", inputs: ["audio.analysis", "media.current"] },
   { id: "earth", labelKey: "theme.earth", detail: "Three.js", lyricMode: "integrated", inputs: ["audio.analysis", "lyrics.current", "media.current"] },
   { id: "rain", labelKey: "theme.rain", detail: "Video", lyricMode: "integrated", inputs: ["lyrics.current", "media.current"] },
+  { id: "prism", labelKey: "theme.prism", detail: "Canvas", lyricMode: "integrated", inputs: ["audio.analysis", "lyrics.current", "media.current", "artwork.current"] },
 ] as const;
 
 export type BuiltInThemeDefinition = typeof BUILT_IN_THEMES[number];

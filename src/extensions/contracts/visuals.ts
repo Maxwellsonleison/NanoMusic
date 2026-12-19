@@ -52,6 +52,7 @@ export type VisualAdapterFrame = Readonly<{
   lyrics: LyricLine[];
   lyricIndex: number;
   lyricOffset?: number;
+  lyricClock?: { time: number; running: boolean };
   text: string;
   track: { title: string; artist: string; album?: string };
   trackId?: string;
