@@ -12,6 +12,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { emitTo } from "@tauri-apps/api/event";
 import { writePreference, readPreference } from "../lib/preferences";
 import { themeManager as manager } from "../extensions/manager/themeManager";
+import { BUILT_IN_THEMES } from "../extensions/registry/builtInThemes";
 import { playbackRequests } from "./nativeObservedCore";
 import { visualSchedulerDiagnostics } from "../lib/macVisualPolicy";
 import type { ExternalVisualResource } from "../lib/visualLibrary";
@@ -750,16 +751,7 @@ async function run() {
     viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
     measureEntries: performance.getEntriesByType("measure").length,
   };
-  for (const name of [
-    "spatial",
-    "ocean",
-    "wave",
-    "particles",
-    "spectrum",
-    "tunnel",
-    "earth",
-    "rain",
-  ]) {
+  for (const { id: name, lyricMode } of BUILT_IN_THEMES) {
     await stage("prepare-" + name);
     await select([]);
     await switchBackground(name);
@@ -768,10 +760,7 @@ async function run() {
       "background preference " + name,
     );
     await probe.delay(500);
-    await runCase(
-      name,
-      ["ocean", "wave", "particles", "tunnel"].includes(name),
-    );
+    await runCase(name, lyricMode === "host");
   }
   for (const kind of ["video", "web", "scene"]) {
     const resource = external.find((v) => v.kind === kind)!;

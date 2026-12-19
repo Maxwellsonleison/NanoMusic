@@ -215,13 +215,7 @@ export function evaluateFollowup(data, policy, processSamples = []) {
       cleaned: !!cleaned,
       hostRssTrend: rss,
     },
-    releaseAcceptance: "pending",
-    pending: [
-      "Windows native matrix",
-      "attributed renderer/GPU memory",
-      "full product P0 baseline and worst permitted package load",
-      "full product UI/Scene corpus",
-    ],
+    scope: "sustained-playback",
   };
 }
 

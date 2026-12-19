@@ -20,7 +20,17 @@ process.env.NANOMUSIC_THEME_TOOL_BINARY = await buildBinary(output, "theme_tool"
 const { verifySafeCopy, binary, install, RepositoryClient, seedInterruptedStore, sleep } = await import("./acceptance-support.mjs");
 
 const appData = windows ? process.env.APPDATA : path.join(homedir(), "Library/Application Support");
-const profile = await mkdtemp(path.join(appData, "com.nanomusic.recovery."));
+// Candidate metadata comes from a dedicated QA build, never from a user profile.
+const candidateIndex = process.argv.indexOf("--candidate");
+const candidateDir = candidateIndex < 0 ? null : process.argv[candidateIndex + 1];
+if (candidateIndex >= 0) assert.ok(windows && candidateDir && path.isAbsolute(candidateDir));
+const candidate = candidateDir && JSON.parse(await readFile(path.join(candidateDir, "build.json"), "utf8"));
+if (candidate) assert.match(candidate.identifier, /^com\.nanomusic\.pluginqa\.closeout[0-9]+$/);
+const profile = candidate
+  ? path.join(appData, candidate.identifier)
+  : await mkdtemp(path.join(appData, "com.nanomusic.recovery."));
+// Fail before entering cleanup if the candidate profile already exists.
+if (candidate) await mkdir(profile);
 const identifier = path.basename(profile);
 const store = path.join(profile, "extensions/state.sqlite");
 const read = async file => JSON.parse(await readFile(file, "utf8"));
@@ -71,8 +81,7 @@ function backup(id) {
 
 const outDir = path.join(output, "dist");
 const boots = [];
-async function boot(exe, fixture, stage, previous) {
-  const folder = path.join(output, stage);
+async function fixtureBoot(exe, folder, stage) {
   await writeFile(path.join(outDir, "boot.json"), JSON.stringify({ id: identifier, stage }));
   await mkdir(folder);
   const child = launch(exe, folder);
@@ -83,28 +92,7 @@ async function boot(exe, fixture, stage, previous) {
       assert.ok(child.exitCode === null && !child.signalCode, "Early desktop exit");
       const result = await receipt(folder, "host-recovery", "receipt");
       if (!result) { await sleep(250); continue; }
-      assert.ok(!result.failure, result.failure);
-      const engine = verifyDesktop(result, identifier, process.platform);
-      verifyRecoveryBoot(result, stage, previous);
-      for (const { state, reports, runtime } of [result.before, result.after]) {
-        assert.ok(!("instances" in runtime) && !("playbackEpochs" in runtime));
-        assert.ok(!state.recovery && !state.journal);
-        const control = state.packages.find(p => p.id === fixture.control);
-        assert.ok(control.api2 && control.enabled && !control.quarantined);
-        const old = state.packages.find(p => p.id === fixture.id);
-        assert.equal(old.enabled, false);
-        assert.ok(old.versions.every(v => v.grants.length === 0));
-        assert.deepEqual(reports[fixture.digest], { digest: fixture.digest, files: [], archivedFormat: 2 });
-        const bad = state.packages.find(p => p.id === fixture.plugin);
-        assert.ok(bad.quarantined && !bad.enabled);
-        assert.equal(bad.failures, 1, "Repeated startup must not count the same failure twice");
-        assert.equal(control.failures, 0);
-        for (const slot of ["skin", "effect", "lyrics", "preset"]) assert.equal(state.desired[slot], null);
-      }
-      boots.push({ stage, engine, pid: child.pid, safeMode: result.after.state.safeMode,
-        revision: result.after.state.revision,
-        quarantined: result.after.state.packages.filter(p => p.quarantined).length });
-      return result.after;
+      return { result, pid: child.pid };
     }
     throw Error("Native recovery receipt timeout at " + stage);
   } finally {
@@ -114,6 +102,48 @@ async function boot(exe, fixture, stage, previous) {
     const [, signal] = await exited;
     assert.equal(signal, "SIGKILL");
   }
+}
+
+async function candidateBoot(folder, stage) {
+  execFileSync(process.execPath, ["scripts/windows-native-regression.mjs", "--plugins"], {
+    env: { ...process.env, NANOMUSIC_RECOVERY_STAGE: stage, NANOMUSIC_RECOVERY_ID: identifier,
+      NANOMUSIC_WINDOWS_QA_OUTPUT: folder, NANOMUSIC_WINDOWS_QA_EXE: path.join(candidateDir, "nanomusic.exe") },
+    stdio: "inherit", windowsHide: true,
+  });
+  const report = await read(path.join(folder, "report.json"));
+  assert.equal(report.binarySha256, candidate.binarySha256);
+  assert.equal(report.passed, true);
+  assert.equal(report.identifier, identifier);
+  return { result: report.recovery, pid: report.pid };
+}
+
+async function boot(exe, fixture, stage, previous) {
+  const folder = path.join(output, stage);
+  const { result, pid } = candidate
+    ? await candidateBoot(folder, stage)
+    : await fixtureBoot(exe, folder, stage);
+  assert.ok(!result.failure, result.failure);
+  const engine = verifyDesktop(result, identifier, process.platform);
+  verifyRecoveryBoot(result, stage, previous);
+  for (const { state, reports, runtime } of [result.before, result.after]) {
+    assert.ok(!("instances" in runtime) && !("playbackEpochs" in runtime));
+    assert.ok(!state.recovery && !state.journal);
+    const control = state.packages.find(p => p.id === fixture.control);
+    assert.ok(control.api2 && control.enabled && !control.quarantined);
+    const old = state.packages.find(p => p.id === fixture.id);
+    assert.equal(old.enabled, false);
+    assert.ok(old.versions.every(v => v.grants.length === 0));
+    assert.deepEqual(reports[fixture.digest], { digest: fixture.digest, files: [], archivedFormat: 2 });
+    const bad = state.packages.find(p => p.id === fixture.plugin);
+    assert.ok(bad.quarantined && !bad.enabled);
+    assert.equal(bad.failures, 1, "Repeated startup must not count the same failure twice");
+    assert.equal(control.failures, 0);
+    for (const slot of ["skin", "effect", "lyrics", "preset"]) assert.equal(state.desired[slot], null);
+  }
+  boots.push({ stage, engine, pid, safeMode: result.after.state.safeMode,
+    revision: result.after.state.revision,
+    quarantined: result.after.state.packages.filter(p => p.quarantined).length });
+  return result.after;
 }
 
 async function verifyCopy(fixture) {
@@ -126,18 +156,21 @@ async function verifyCopy(fixture) {
 let server;
 try {
   const fixture = await interruptPlayback();
-  const port = 1473;
-  const url = "scripts/extensions/host-recovery.html";
-  const exe = await buildHost(output, {
-    identifier, productName: "NanoMusic Recovery Acceptance",
-    build: { devUrl: "http://127.0.0.1:" + port + "/" },
-    app: { windows: [{ label: "main", title: "Recovery test", url, visible: false }] },
-  });
-  await build({ configFile: false, publicDir: false,
-    define: { "import.meta.env.VITE_RECOVERY_ID": JSON.stringify(identifier) },
-    build: { outDir, rollupOptions: { input: path.resolve(url) } } });
-  server = await preview({ configFile: false, build: { outDir },
-    preview: { host: "127.0.0.1", port, strictPort: true } });
+  let exe;
+  if (!candidate) {
+    const port = 1473;
+    const url = "scripts/extensions/host-recovery.html";
+    exe = await buildHost(output, {
+      identifier, productName: "NanoMusic Recovery Acceptance",
+      build: { devUrl: "http://127.0.0.1:" + port + "/" },
+      app: { windows: [{ label: "main", title: "Recovery test", url, visible: false }] },
+    });
+    await build({ configFile: false, publicDir: false,
+      define: { "import.meta.env.VITE_RECOVERY_ID": JSON.stringify(identifier) },
+      build: { outDir, rollupOptions: { input: path.resolve(url) } } });
+    server = await preview({ configFile: false, build: { outDir },
+      preview: { host: "127.0.0.1", port, strictPort: true } });
+  }
   const first = await boot(exe, fixture, "first");
   const original = backup(fixture.id);
   await verifyCopy(fixture);
@@ -147,9 +180,10 @@ try {
   await boot(exe, fixture, "restart", resumed);
   assert.deepEqual(backup(fixture.id), original);
   await writeFile(path.join(output, "recovery-evaluation.json"),
-    JSON.stringify({ identifier, boots, immutableBackup: true, safeCopy: true, status: "passed" }, null, 2));
+    JSON.stringify({ identifier, binarySha256: candidate?.binarySha256, boots, immutableBackup: true, safeCopy: true, status: "passed" }, null, 2));
   console.log("PASS", process.platform, "native interruption, quarantine, archive, safe copy and restart");
 } finally {
   if (server) await server.close();
-  await rm(profile, { recursive: true, force: true, maxRetries: 5 });
+  // Preserve the candidate profile for inspection. Only remove the mkdtemp fixture.
+  if (!candidate) await rm(profile, { recursive: true, force: true, maxRetries: 5 });
 }

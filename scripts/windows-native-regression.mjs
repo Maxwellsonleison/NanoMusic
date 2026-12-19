@@ -10,11 +10,17 @@ import { verifyPluginCandidate } from './extensions/plugin-windows-native.mjs';
 
 if (process.platform !== 'win32') throw Error('This regression must run on Windows with msedgedriver installed.');
 const pluginOnly = process.argv.includes('--plugins');
+const playback = process.argv.includes('--playback');
+const onlineSource = process.env.NANOMUSIC_VERIFY_SOURCE;
+if (onlineSource) assert.ok(pluginOnly && !playback && ['lyrics', 'downloads'].includes(onlineSource));
+const recovery = process.env.NANOMUSIC_RECOVERY_STAGE;
+if (playback || recovery) assert.ok(pluginOnly && process.env.NANOMUSIC_WINDOWS_QA_EXE,
+  'Use an isolated Windows plugin candidate');
 const root = path.resolve(import.meta.dirname, '..');
-const evidence = path.join(root, 'tests/.windows-regression', pluginOnly ? 'plugin-candidate' : '');
+const evidence = (pluginOnly && process.env.NANOMUSIC_WINDOWS_QA_OUTPUT) || path.join(root, 'tests/.windows-regression', pluginOnly ? 'plugin-candidate' : '');
 const library = path.join(evidence, '中文 音乐资料库', '歌曲 与歌词');
 await mkdir(library, { recursive: true });
-const report = { platform: process.platform, buildRef: pluginOnly ? process.env.GITHUB_SHA : process.env.BUILD_REF || process.env.GITHUB_SHA, checks: [], startedAt: new Date().toISOString() };
+const report = { mode: recovery ? 'recovery' : playback ? 'playback' : onlineSource || (pluginOnly ? 'plugins' : 'desktop'), platform: process.platform, buildRef: pluginOnly ? process.env.GITHUB_SHA : process.env.BUILD_REF || process.env.GITHUB_SHA, checks: [], startedAt: new Date().toISOString() };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function nativeWindow(action = 'inspect', width = 1280, height = 820, directory = library, dialogTitle = 'Choose Music Folder') {
   const { stdout } = await promisify(execFile)('powershell.exe', [
@@ -34,14 +40,14 @@ function wav(seconds) {
   for (let i = 0; i < bytes / 2; i++) buffer.writeInt16LE(Math.round(Math.sin(i * Math.PI * 2 * 220 / rate) * 1000), 44 + i * 2);
   return buffer;
 }
-for (let i = 0; i < (pluginOnly ? 1 : 80); i++) {
+if (!recovery) for (let i = 0; i < (pluginOnly ? 1 : 80); i++) {
   const name = `回归艺术家 ${i % 3} - ${String(i).padStart(3, '0')} 回归歌曲`;
   await writeFile(path.join(library, `${name}.wav`), wav(i === 0 ? 600 : 10));
-  if (!pluginOnly) await writeFile(path.join(library, `${name}.lrc`), '[00:00.00]Windows 歌词验证\n[00:02.00]中文路径与同步\n[00:04.00]播放继续\n');
+  if (!pluginOnly || playback) await writeFile(path.join(library, `${name}.lrc`), '[00:00.00]Windows 歌词验证\n[00:02.00]中文路径与同步\n[00:04.00]播放继续\n');
 }
-if (!pluginOnly) await copyFile(path.join(root, 'src/assets/rainwindow.mp4'), path.join(library, '999 视频回归.mp4'));
+if (!pluginOnly || playback) await copyFile(path.join(root, 'src/assets/rainwindow.mp4'), path.join(library, '999 视频回归.mp4'));
 
-const driver = spawn(path.join(root, 'msedgedriver.exe'), ['--port=4444', '--verbose', `--log-path=${path.join(evidence, 'msedgedriver.log')}`], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+const driver = spawn(process.env.NANOMUSIC_EDGE_DRIVER || path.join(root, 'msedgedriver.exe'), ['--port=4444', '--verbose', `--log-path=${path.join(evidence, 'msedgedriver.log')}`], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
 let driverLog = '';
 for (const stream of [driver.stdout, driver.stderr]) stream.on('data', chunk => { driverLog += chunk; });
 driver.on('error', error => { driverLog += String(error); });
@@ -98,10 +104,15 @@ async function invoke(name, args = {}) {
   if (result.error) throw Error(`${name}: ${result.error}`);
   return result.value;
 }
-async function waitFor(script, message, timeout = 20000) {
+async function waitFor(script, message, timeout = 20000, pending) {
   const deadline = Date.now() + timeout;
+  let nextCheck = Date.now() + 1000;
   while (Date.now() < deadline) {
     if (await execute(`return Boolean(${script});`)) return;
+    if (pending && Date.now() >= nextCheck) {
+      await pending();
+      nextCheck = Date.now() + 1000;
+    }
     await sleep(200);
   }
   throw Error(`Timed out: ${message}`);
@@ -131,7 +142,14 @@ async function screenshot(name) {
   await writeFile(path.join(evidence, `${name}.png`), Buffer.from(png, 'base64'));
 }
 async function check(name, test) {
-  await test(); report.checks.push({ name, passed: true });
+  await test();
+  const check = { name, passed: true };
+  if (process.env.NANOMUSIC_VERIFY_POWER === '1') {
+    const { stdout } = await promisify(execFile)('powercfg.exe', ['/getactivescheme'], { windowsHide: true });
+    check.scheme = stdout.match(/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/i)?.[0].toLowerCase();
+    assert.ok(check.scheme, 'Power scheme unavailable');
+  }
+  report.checks.push(check);
   await writeFile(path.join(evidence, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
   console.log(`PASS ${name}`);
 }
@@ -158,6 +176,20 @@ async function previewMetrics() {
   return execute(`return [...document.querySelectorAll('.effect-built-in-preview')].map(video => ({ src: video.getAttribute('src'), playing: !video.paused, time: video.currentTime, ready: video.readyState, muted: video.muted, width: video.videoWidth, height: video.videoHeight }));`);
 }
 
+async function verifyRecovery() {
+  assert.equal(report.identifier, process.env.NANOMUSIC_RECOVERY_ID);
+  const { probeRecovery } = await import('./extensions/recovery-probe.mjs');
+  const result = await probeRecovery(async request => {
+    const reply = await asyncExecute(`
+      const done = arguments[arguments.length - 1];
+      window.__TAURI_INTERNALS__.invoke('theme_repository', { request: arguments[0] })
+        .then(value => done({ value }), fault => done({ fault }));`, [request]);
+    if ('fault' in reply) throw reply.fault;
+    return reply.value;
+  }, recovery);
+  report.recovery = { ...result, id: report.identifier, ...report.engine };
+}
+
 try {
   for (let attempt = 0; ; attempt++) {
     try { await request('GET', '/status'); break; }
@@ -173,6 +205,38 @@ try {
   assert.equal(report.desktop.platform, 'windows');
   assert.equal(report.desktop.isWindows, true);
 
+  if (pluginOnly) {
+    report.identifier = await invoke('plugin:app|identifier');
+    assert.match(report.identifier, /^com\.nanomusic\.pluginqa\./);
+    report.pid = application.pid;
+    report.engine = await execute('return { platform: navigator.platform, userAgent: navigator.userAgent };');
+  }
+  if (recovery) await verifyRecovery();
+  else await runDesktop();
+  report.passed = true;
+} catch (error) {
+  report.passed = false; report.failure = error.stack; console.error(error);
+  if (error.sourceState) report.sourceState = error.sourceState;
+  await writeFile(path.join(evidence, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
+  try { report.nativeWindow = await nativeWindow(); } catch (nativeError) { report.nativeWindowError = nativeError.message; }
+  if (session) {
+    try { await screenshot('failure'); report.failureText = await execute('return document.body.innerText;'); } catch { /* Preserve original failure. */ }
+  }
+  process.exitCode = 1;
+} finally {
+  report.finishedAt = new Date().toISOString();
+  await writeFile(path.join(evidence, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
+  await writeFile(path.join(evidence, 'tauri-driver.log'), driverLog);
+  await writeFile(path.join(evidence, 'application.log'), applicationLog);
+  if (session) { try { await command('DELETE', ''); } catch { /* Driver may already be gone. */ } }
+  driver.kill();
+  // Windows close-to-tray intentionally retains the process; finish the isolated CI fixture.
+  if (application?.pid && application.exitCode === null) {
+    await promisify(execFile)('taskkill', ['/PID', String(application.pid), '/T', '/F'], { windowsHide: true });
+  }
+}
+
+async function runDesktop() {
   if (!pluginOnly) await check('Chinese paths, native media scan and sidecar lyrics', async () => {
     const tracks = await invoke('scan_media_directory', { directory: library });
     assert.equal(tracks.length, 81);
@@ -205,11 +269,11 @@ try {
   await writeFile(path.join(evidence, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
   await waitFor(`document.querySelector('.app-nav')?.textContent.includes('Settings')`, 'preferences and library reload');
   if (pluginOnly) {
-    await verifyPluginCandidate({
+    report.playback = await verifyPluginCandidate({
       evidence, check, invoke, execute, asyncExecute, waitFor, nav, click, clickText, keys, screenshot,
       chooseFolder: (directory, title) => nativeWindow('choose-folder', 1280, 820, directory, title),
       refresh: () => command('POST', '/refresh', {}),
-      library, longAudio,
+      library, longAudio, playback, fixtureVideo, openPicker, onlineSource,
     });
   } else {
   // This VM has software graphics. Render the real themes at 5 fps for functional
@@ -569,8 +633,8 @@ try {
     for (let i = 0; i < 4; i++) { labels.add(await execute(`return document.querySelector('.loop-control').title;`)); await click('.loop-control'); }
     assert.equal(labels.size, 4);
   });
-  await check('All eight real built-in effects select, close and restore highlight', async () => {
-    for (const id of ['spatial', 'ocean', 'wave', 'particles', 'spectrum', 'tunnel', 'earth', 'rain']) {
+  await check('All nine real built-in effects select, close and restore highlight', async () => {
+    for (const id of ['spatial', 'ocean', 'wave', 'particles', 'spectrum', 'tunnel', 'earth', 'rain', 'prism']) {
       await openPicker();
       const selector = `.effect-choice:has([data-animated-effect="pkg/org.nanomusic.builtin/visual/${id}"])`;
       await execute(`document.querySelector(arguments[0]).scrollIntoView({ block: 'center' });`, [selector]);
@@ -679,25 +743,5 @@ try {
   });
   report.errors = await execute(`return window.__regressionErrors;`);
   assert.deepEqual(report.errors, []);
-  }
-  report.passed = true;
-} catch (error) {
-  report.passed = false; report.failure = error.stack; console.error(error);
-  await writeFile(path.join(evidence, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
-  try { report.nativeWindow = await nativeWindow(); } catch (nativeError) { report.nativeWindowError = nativeError.message; }
-  if (session) {
-    try { await screenshot('failure'); report.failureText = await execute('return document.body.innerText;'); } catch { /* Preserve original failure. */ }
-  }
-  process.exitCode = 1;
-} finally {
-  report.finishedAt = new Date().toISOString();
-  await writeFile(path.join(evidence, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
-  await writeFile(path.join(evidence, 'tauri-driver.log'), driverLog);
-  await writeFile(path.join(evidence, 'application.log'), applicationLog);
-  if (session) { try { await command('DELETE', ''); } catch { /* Driver may already be gone. */ } }
-  driver.kill();
-  // Windows close-to-tray intentionally retains the process; finish the isolated CI fixture.
-  if (application?.pid && application.exitCode === null) {
-    spawn('taskkill', ['/PID', String(application.pid), '/T', '/F'], { stdio: 'ignore' });
   }
 }

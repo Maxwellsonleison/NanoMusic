@@ -55,8 +55,9 @@ test("missing platform/renderer/process/GPU measurements cannot become an accept
   const result = evaluateAcceptance(nativeEvidence(), policy);
   assert.equal(result.renderComparison, "passed");
   assert.equal(result.hostRssTrend.status, "pending");
-  assert.equal(result.releaseAcceptance, "pending");
-  assert.ok(result.pending.some((v: string) => v.includes("Windows")));
+  assert.equal(result.scope, "host-switches");
+  assert.ok(!("releaseAcceptance" in result));
+  assert.ok(!("pending" in result));
 });
 test("resource leaks and sustained callback regression fail their respective gates", () => {
   const data = nativeEvidence();

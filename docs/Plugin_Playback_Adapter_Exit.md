@@ -252,20 +252,38 @@ npm run test:theme:transactions -- --output "$PWD/tests/.windows-regression/tran
 
 ## 最终验收
 
-Windows 原生专项使用同一基线、独立应用标识和空数据目录。先构建 SDK，再在已解锁的桌面依次运行两个窗口。每次使用新的输出目录，与检出目录放在同一盘符。验收构建会更新 Cargo 目标目录下的应用，验收后需重新构建常规应用。结果见[复审记录](Plugin_Prelaunch_Review.md#windows-原生最终验收)。
+Windows WebView2 使用[分阶段启动器](../scripts/extensions/windows-playback.ps1)和[统一判定](../scripts/extensions/windows-playback-report.mjs)。原生共存、宿主长测、候选版常规播放、节电、故障恢复、联网下载、联网歌词和三组装卸对照分别保留原始数据。汇总只判定本轮 Windows 专项。macOS 由 Mac 平台独立验收。参阅[本轮复测](Plugin_Prelaunch_Review.md#windows-候选版节电与三组内存对照)及[历史基线](Plugin_Prelaunch_Review.md#windows-原生最终验收)。
+
+在已解锁、可见的 Windows 桌面运行。准备 PowerShell 7.3 以上、Node 22.13 以上、项目依赖、Rust MSVC 工具链、Python、FFmpeg 及与 WebView2 匹配的 EdgeDriver。保留本地端口 4444、9222 和 1472。使用同一检出版本及同盘的新目录，运行期间避免切换显示器、休眠或同时打开其他验收窗口。节电阶段会临时启用 Windows 节能电源方案，结束时恢复并复核原方案。无电池设备只验证该电源方案下的行为。
 
 ```powershell
-cargo build --manifest-path src-tauri/Cargo.toml --locked --no-default-features --features plugin-sdk --bin plugin_sdk
-$root = New-Item -ItemType Directory -Force -Path "$PWD/tests/.windows-regression"
-$dest = Join-Path $root.FullName "playback-$(Get-Date -Format yyyyMMdd-HHmmss)"
-node scripts/extensions/theme-native-windows.mjs --soak --output "$dest-soak"
-node scripts/extensions/plugin-native-renderer.mjs --cycles 60 --output "$dest-cycles"
-# 可选的只播放对照
-node scripts/extensions/plugin-native-renderer.mjs --cycles 60 --control --output "$dest-control"
+$dest = Join-Path $PWD "tests/.windows-regression/playback-$(Get-Date -Format yyyyMMdd-HHmmss)"
+$driver = (Get-Command msedgedriver.exe).Source
+$ffmpeg = (Get-Command ffmpeg.exe).Source
+$runner = "scripts/extensions/windows-playback.ps1"
+pwsh -NoProfile -File $runner -Root $dest -Stage prepare
+if ($LASTEXITCODE) { throw "prepare failed" }
+foreach ($stage in 'soak','matrix','candidate','energy','recovery','downloads','lyrics','pairs') {
+    pwsh -NoProfile -File $runner -Root $dest -Stage $stage -Driver $driver -FFmpeg $ffmpeg
+    if ($LASTEXITCODE) { Write-Warning "Inspect $stage in $dest" }
+}
+npm run test:plugin:windows:report -- "$dest"
 ```
 
+每个阶段也可单独运行。检查 `windows-summary.json` 中的 `failed`、`pending` 和 `sections`。缺少证据、候选程序摘要不符、样本不足或任一专项失败，汇总命令均返回非零退出码。保留失败目录，复测前把对应阶段目录改名存档。装卸对照使用六个独立标识，整组复测时需将六个 `build-*` 目录一同存档。升级应用代码后重新执行 `prepare` 并使用新目录。保留本机原始记录时注意保护用户目录路径、WebDriver 输出和媒体数据。
+
+- **候选版**　`prepare` 使用 `plugin-release-candidate` 和生产前端，仅覆盖测试应用标识与窗口标题。常规、节电、两项联网及三次恢复启动都核对同一可执行文件摘要。常规与节电均核对安装授权、网页沙箱、主题回退、本地歌曲与同步歌词、下载入口、播放中升级及视频。节电阶段逐项记录方案 GUID。恢复验证安全模式、显式恢复、再次启动、单包隔离、旧命令拒绝、只读归档、备份不变与安全副本。
+- **联网**　分别要求真实媒体发布后导入、真实歌词检索预览后保存。记录被隔离的来源和任务暂停原因。DNS 返回保留地址时维持现有拒绝策略，待网络条件可用后复测。离线回归不能替代这两项。
 - **长测**　生产前端在普通调试宿主中自然播放 30 分钟，回到核心后再观察 60 秒和 120 秒。长测和 4 轮各 25 次切换分别检查宿主工作集。两份趋势均须通过，缺失采样或超限均不能通过。保留 `native-evaluation.json`、`followup-evaluation.json` 与原始进程采样。
 - **装卸**　完整应用使用优化的候选构建。每轮核对音源、绘制上下文、停用后拒绝读图、卸载后仓库状态和背景释放。检查 `launcher.json`、`plugin-renderer/result.json` 和 `memory.json`。要求 60 轮完成、60 轮释放、释放 60 个背景 URL、存活 0 个，且 WebView2 进程采样成功。
+- **内存对照**　按装卸与纯播放、纯播放与装卸、装卸与纯播放的顺序独立运行。六次使用相同 WAV、频谱和 60 轮静置。退出后只读检查 SQLite 完整性、包、版本、文件、设置、选择和身份记录。每 2 秒采样，分别计算宿主、WebView2 渲染器、GPU 进程最后 10 个样本的工作集中位数减第 11–20 个样本的中位数，再计算每组装卸减纯播放的差值。同一时刻出现额外 GPU 进程时单独记录，只选每次观测都在场的唯一主进程。身份不明确、进程被替换或采样不足时拒绝比较。差值用于诊断，没有新增内存阈值。
 - 用 [Windows 原生共存](../scripts/extensions/theme-coexistence-windows.mjs) 验证背景不变、歌词交接、特效故障和资源释放。用 [归档回归](../scripts/extensions/playback-archive-regression.mjs) 和 [进程中断回归](../scripts/extensions/theme-transaction-acceptance.mjs) 验证只读状态、配置备份和恢复。
 - 用 [桌面发布流程回归](../scripts/extensions/plugin-release-ui-regression.mjs) 与四种构建的原生测试验证播放期间检索歌词、取消、下载、批量暂停、升级失败与恢复。原下载器、既有文件和任务历史可继续使用。
 - 最终发布前分别在 Windows 和 macOS 原生窗口复验实际播放、视频、壁纸、低功耗和长时间切换。浏览器模拟 IPC 只覆盖交互与协议。正式版依赖图、IPC 和运行日志中均无旧会话入口后，才关闭退出任务。
+
+验收构建会占用 Cargo 默认目标路径。完成后重新构建日常使用的程序，避免误启动带测试前端或专用标识的构建。
+
+```powershell
+cargo build --manifest-path src-tauri/Cargo.toml --locked --no-default-features --bin nanomusic
+node node_modules/@tauri-apps/cli/tauri.js build --no-bundle -- --locked --no-default-features --features plugin-release-candidate
+```

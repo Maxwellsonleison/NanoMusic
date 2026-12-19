@@ -31,6 +31,15 @@ export function verifyRendererCycles(result, cycles, control) {
   assert.equal(result.themeImages.released, control ? 0 : cycles, "Unexpected theme image release count");
 }
 
+export function verifyReleasedRepository(repo, control) {
+  for (const key of ["packages", "versions", "files", "settings"]) {
+    assert.equal(repo[key], 0, "Unexpected residual " + key);
+  }
+  assert.equal(repo.skin, null);
+  // Removing a package keeps its version/digest identity for future imports.
+  assert.equal(repo.identities, control ? 0 : 1);
+}
+
 export function verifyRecoveryBoot(result, stage, previous) {
   assert.equal(result.stage, stage);
   const { before, after } = result;

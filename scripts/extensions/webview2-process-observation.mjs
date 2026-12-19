@@ -60,3 +60,15 @@ export function webView2Sample(processes, hostPid, executable, profile) {
   }
   return members;
 }
+
+// The live monitor and the offline report enforce the same coverage policy.
+export function verifyRendererCoverage(observation) {
+  const rendererSamples = observation.samples.filter(row => row.processes.some(process => process.kind === "renderer"));
+  if (rendererSamples.length < 3
+    || rendererSamples[0].at - observation.startedAt > 15000
+    || observation.samples.at(-1).at - rendererSamples.at(-1).at > 10000
+    || rendererSamples.length / observation.samples.length < 0.8) {
+    throw Error("WebView2 renderer observations did not cover the run");
+  }
+  return rendererSamples.length;
+}

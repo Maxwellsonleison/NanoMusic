@@ -10,6 +10,7 @@ export const NATIVE_BACKGROUNDS = [
   "tunnel",
   "earth",
   "rain",
+  "prism",
   "external-video",
   "external-web",
   "external-scene",
@@ -142,7 +143,7 @@ export function evaluateNativeCoexistence(data, samples, policy, platform = "dar
     production &&
     faultProof &&
     webProof &&
-    data.injectedEffectContextFailures === 12 &&
+    data.injectedEffectContextFailures === NATIVE_BACKGROUNDS.length &&
     data.windows === (platform === "win32" ? "WebView2" : "pending") &&
     data.thresholdsChanged === false &&
     Array.isArray(data.errors) &&
@@ -240,7 +241,7 @@ export function evaluateNativeCoexistence(data, samples, policy, platform = "dar
     sceneCorpus: "pending beyond owned native fixture",
     longRun: "not run",
     performance: "not run; instrumented functional run",
-    releaseAcceptance: "pending",
+    scope: "native-coexistence",
     thresholdsChanged: false,
   };
 }

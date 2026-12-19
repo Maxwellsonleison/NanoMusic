@@ -1,3 +1,4 @@
+import { BUILT_IN_THEMES } from "../../src/extensions/registry/builtInThemes.ts";
 import { layers } from "./hostLayerEvidence.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -28,7 +29,7 @@ function fixture() {
     windows: "pending",
     thresholdsChanged: false,
     errors: [],
-    injectedEffectContextFailures: 12,
+    injectedEffectContextFailures: NATIVE_BACKGROUNDS.length,
     faultCanvasCleanup: NATIVE_BACKGROUNDS.map((name: string) => ({
       case: name,
       mode: name === "song-video" ? "throw" : "null",
@@ -178,7 +179,8 @@ test("resource acceptance rejects missing selections, retained resources and mix
 test("frozen RSS gates still reject growth and do not imply WebContent or release acceptance", () => {
   const result = evaluateNativeCoexistence(fixture(), samples(10), policy);
   assert.equal(result.hostRss.status, "failed");
-  assert.equal(result.releaseAcceptance, "pending");
+  assert.equal(result.scope, "native-coexistence");
+  assert.ok(!("releaseAcceptance" in result));
   assert.equal(result.performance, "not run; instrumented functional run");
   assert.equal(result.windows, "pending");
   assert.equal(
@@ -218,7 +220,10 @@ test("host matrix proves slot ownership independently of historical management",
   const windows = { ...data, windows: "WebView2" };
   const evaluateWindows = (value: unknown) =>
     evaluateNativeCoexistence(value, samples(0), policy, "win32");
+  assert.deepEqual(NATIVE_BACKGROUNDS.slice(0, -4), BUILT_IN_THEMES.map(theme => theme.id));
   assert.equal(evaluateWindows(windows).functional, passed);
+  const withoutPrism = windows.results.filter((r: { case: string }) => r.case !== "prism");
+  assert.notEqual(evaluateWindows({ ...windows, results: withoutPrism }).functional, passed);
   assert.notEqual(evaluateWindows(data).functional, passed);
   assert.notEqual(evaluate(windows).functional, passed);
   assert.notEqual(evaluateWindows({ ...windows, results: windows.results.slice(1) }).functional, passed);

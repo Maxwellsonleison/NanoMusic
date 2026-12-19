@@ -89,7 +89,14 @@ async function run() {
       .find(button => button.textContent?.includes("Renderer Continuity")));
   track.click();
   await click(".mini-player");
+  // The dock restore and initial preference load can still replace the visual.
+  // Select only once the player is active. Never retry a selection mid-run.
+  await waitFor("Restored player with advancing audio", () =>
+    document.querySelector(".player-page-layer:not(.is-restoring)") &&
+    audio.some(entry => !entry.media.paused && entry.media.currentTime > 0.6));
   await click(".effect-control");
+  await waitFor("Current effect focused", () =>
+    document.activeElement?.matches('.effect-choice[aria-pressed="true"]'));
   const effect = await waitFor(visual + " effect option", () =>
     document.querySelector(".effect-thumbnail." + visual)?.closest<HTMLElement>(".effect-choice"));
   effect.click();
@@ -100,6 +107,8 @@ async function run() {
       hidden: document.hidden,
       audio: audio.map(({ media, loads }) => ({ time: media.currentTime, paused: media.paused, error: media.error?.message, loads })),
       canvas: Boolean(canvas),
+      activeCanvas: document.querySelector(".visual-layer canvas")?.className,
+      pickerOpen: !!document.querySelector(".effect-picker"),
       draws: canvas ? draws.get(canvas) ?? 0 : 0,
     };
   };

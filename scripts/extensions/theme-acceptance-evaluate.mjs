@@ -159,12 +159,6 @@ export function evaluateAcceptance(native, policy, processSamples = []) {
         : "failed",
     comparisons,
     hostRssTrend,
-    releaseAcceptance: "pending",
-    pending: [
-      "Windows WebView2 native matrix",
-      "attributed renderer/GPU memory and long-duration trends",
-      "full P0 product CPU/RSS/GPU baseline comparison",
-      "full product UI/Scene corpus matrix",
-    ],
+    scope: "host-switches",
   };
 }

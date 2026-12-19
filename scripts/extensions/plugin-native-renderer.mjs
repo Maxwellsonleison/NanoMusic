@@ -8,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { build } from 'vite';
-import { verifyDesktop, verifyRendererCycles } from './native-host-evidence.mjs';
+import { verifyDesktop, verifyRendererCycles, verifyReleasedRepository } from './native-host-evidence.mjs';
 import { hostFixtureBuild } from './host-fixture-build.mjs';
 import { checkHostSequence } from './host-layer-evidence.mjs';
 
@@ -297,9 +297,32 @@ async function run(metadata) {
       receipt.status = 'monitor-failed';
       receipt.error = 'WebView2 process observations did not complete';
     }
+    if (isWindows && cycles > 1 && receipt.status === 'passed') {
+      try {
+        // The renderer verified in-memory release on each unload. Independently
+        // check the persisted repository after this exact process has exited.
+        assert.ok(child.exitCode !== null || child.signalCode, 'Candidate is still running');
+        const { DatabaseSync } = await import('node:sqlite');
+        const file = path.join(process.env.APPDATA, identifier, 'extensions/state.sqlite');
+        const db = new DatabaseSync(file, { readOnly: true });
+        try {
+          assert.equal(db.prepare('PRAGMA quick_check').get().quick_check, 'ok');
+          const state = JSON.parse(db.prepare('SELECT body FROM state WHERE id=1').get().body);
+          receipt.repository = { revision: state.revision, packages: state.packages.length,
+            skin: state.desired?.skin ?? null,
+            ...db.prepare('SELECT (SELECT count(*) FROM versions) AS versions, (SELECT count(*) FROM files) AS files, (SELECT count(*) FROM saved_settings) AS settings, (SELECT count(*) FROM identities) AS identities').get() };
+          verifyReleasedRepository(receipt.repository, control);
+        } finally {
+          db.close();
+        }
+      } catch (error) {
+        receipt.status = 'release-failed';
+        receipt.error = error.message;
+      }
+    }
     await writeFile(path.join(output, 'launcher.json'), JSON.stringify(receipt, null, 2));
   }
-  if (receipt.status === 'monitor-failed') throw Error(receipt.error);
+  if (receipt.status !== 'passed') throw Error(receipt.error);
   console.log(JSON.stringify({ identifier, binarySha256, resultPath,
     ...(author ? { stages: result.stages } : { timeline: result.timeline }) }));
 }

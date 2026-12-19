@@ -3,7 +3,7 @@ import { hostFixtureBuild } from "./host-fixture-build.mjs";
 import { verifyDesktop } from "./native-host-evidence.mjs";
 import assert from "node:assert/strict";
 import { evaluateNativeSoak } from "./native-coexistence-soak-evaluate.mjs";
-import { evaluateNativeCoexistence } from "./native-coexistence-evaluate.mjs";
+import { evaluateNativeCoexistence, NATIVE_BACKGROUNDS } from "./native-coexistence-evaluate.mjs";
 import { spawn, execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { mkdir, mkdtemp, readFile, writeFile, cp } from "node:fs/promises";
@@ -319,7 +319,7 @@ try {
   );
   if (result.status !== "passed within packaged native full-App fixture matrix")
     throw Error(result.error ?? "Native assertions failed");
-  assert.equal(result.cases.length, 12);
+  assert.equal(result.cases.length, NATIVE_BACKGROUNDS.length);
   assert.equal(result.resourceRounds.length, 4);
   assert.equal(result.workload, workload);
   const evaluation = evaluateNativeCoexistence(result, samples, policy);

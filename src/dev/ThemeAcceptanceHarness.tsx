@@ -300,28 +300,31 @@ export async function run(probe: AcceptanceProbe) {
     ensure(await window.isFullscreen(), "native fullscreen state");
     await window.setFullscreen(false);
     await wait(async () => !(await window.isFullscreen()), "fullscreen exit");
-    // macOS fullscreen animation can restore the former 960x640 AFTER setSize
-    // resolves. Verify the content size, rather than assuming command completion.
-    const restoreDeadline = performance.now() + 12000;
-    do {
-      await window.setSize(
-        new LogicalSize(policy.viewport.width, policy.viewport.height),
-      );
-      await probe.delay(400);
+    const viewportMatches = () => innerWidth === policy.viewport.width && innerHeight === policy.viewport.height;
+    const restores: { stage: string; width: number; height: number }[] = [];
+    results.viewportRestores = restores;
+    const restoreViewport = async (stage: string) => {
+      restores.push({ stage, width: innerWidth, height: innerHeight });
+      // macOS fullscreen animation can restore the former 960x640 AFTER setSize
+      // resolves. Verify the content size, rather than assuming command completion.
+      const restoreDeadline = performance.now() + 12000;
+      do {
+        await window.setSize(
+          new LogicalSize(policy.viewport.width, policy.viewport.height),
+        );
+        await probe.delay(400);
+        ensure(
+          performance.now() < restoreDeadline,
+          `policy viewport restore timeout at ${stage}: ${innerWidth}x${innerHeight}`,
+        );
+      } while (!viewportMatches());
+      await probe.delay(800);
       ensure(
-        performance.now() < restoreDeadline,
-        "policy viewport restore timeout",
+        viewportMatches(),
+        `policy viewport changed at ${stage}: ${innerWidth}x${innerHeight}`,
       );
-    } while (
-      innerWidth !== policy.viewport.width ||
-      innerHeight !== policy.viewport.height
-    );
-    await probe.delay(800);
-    ensure(
-      innerWidth === policy.viewport.width &&
-        innerHeight === policy.viewport.height,
-      "policy viewport changed after fullscreen restore",
-    );
+    };
+    await restoreViewport("fullscreen");
     configure({ language: "zh-CN" });
     check(
       "English/Chinese host fixture, native minimum window and fullscreen round trip",
@@ -398,6 +401,9 @@ export async function run(probe: AcceptanceProbe) {
       results.complete = true;
       return;
     }
+    // A remote desktop/display change can resize a WebView2 window during the
+    // 30-minute soak. Restore the frozen viewport only between measurements.
+    if (!viewportMatches()) await restoreViewport("resources");
     // Count a switch only after a positive mount and verified cleanup.
     const cold = await snapshot("cold-core");
     (results.resources as unknown[]).push(cold);
@@ -440,11 +446,7 @@ export async function run(probe: AcceptanceProbe) {
     check(
       "Host switches release canvases, lyrics, URLs, timers and subscriptions",
     );
-    ensure(
-      innerWidth === policy.viewport.width &&
-        innerHeight === policy.viewport.height,
-      "performance viewport mismatch",
-    );
+    if (!viewportMatches()) await restoreViewport("performance");
     // Timing threshold is read from the policy committed BEFORE this run.
     for (const theme of policy.performance.themes) {
       for (let round = 0; round < policy.performance.rounds; round++) {
@@ -466,9 +468,11 @@ export async function run(probe: AcceptanceProbe) {
           };
           configure({ mode, theme: theme as ThemeId });
           await probe.delay(policy.performance.warmupMs);
+          ensure(viewportMatches(), "viewport changed during timing warmup");
           probe.start();
           await probe.delay(policy.performance.sampleMs);
           const samples = probe.stop();
+          ensure(viewportMatches() && !document.hidden, "invalid viewport or visibility during timing");
           ensure(
             samples.length >= policy.performance.minimumFrames,
             `insufficient frames for ${theme}/${mode}`,

@@ -3,7 +3,7 @@ import { rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
-import { webView2Sample } from "./webview2-process-observation.mjs";
+import { verifyRendererCoverage, webView2Sample } from "./webview2-process-observation.mjs";
 
 const [pid, executable, profile, output, duration] = process.argv.slice(2);
 const hostPid = Number(pid);
@@ -70,14 +70,7 @@ try {
     await save();
     await delay(Math.max(0, intervalMs - (Date.now() - at)));
   }
-  const rendererSamples = observation.samples.filter(row => row.processes.some(process => process.kind === "renderer"));
-  observation.rendererSamples = rendererSamples.length;
-  if (rendererSamples.length < 3
-    || rendererSamples[0].at - startedAt > 15000
-    || observation.samples.at(-1).at - rendererSamples.at(-1).at > 10000
-    || rendererSamples.length / observation.samples.length < 0.8) {
-    throw Error("WebView2 renderer observations did not cover the run");
-  }
+  observation.rendererSamples = verifyRendererCoverage(observation);
 } catch (error) {
   observation.errors.push(error.message);
   process.exitCode = 1;

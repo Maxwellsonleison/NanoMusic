@@ -51,7 +51,8 @@ test("same-route variability is reported without excusing a failed A/B gate", ()
   assert.equal(result.earth.status, "pending");
   assert.match(result.earth.classification, /regression remains unresolved/);
   assert.equal(result.thresholdsChanged, false);
-  assert.equal(result.releaseAcceptance, "pending");
+  assert.equal(result.scope, "sustained-playback");
+  assert.ok(!("releaseAcceptance" in result));
 });
 test("missing rounds, real-duration and attributable memory never pass by default", () => {
   const data = evidence();
