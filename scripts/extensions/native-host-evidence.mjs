@@ -18,6 +18,19 @@ export function verifyDesktop(report, identifier, platform) {
   return "WebView2";
 }
 
+// The sustained playback and short switching runs have separate RSS samples.
+export function verifyProductionSoak(longRun) {
+  assert.equal(longRun?.status, "passed", JSON.stringify(longRun));
+  assert.equal(longRun.hostRssTrend?.status, "passed", JSON.stringify(longRun.hostRssTrend));
+}
+
+export function verifyRendererCycles(result, cycles, control) {
+  assert.equal(result.completedCycles, cycles, "Incomplete renderer run");
+  if (!control) assert.equal(result.releasedCycles, cycles, "Incomplete theme unloads");
+  assert.equal(result.themeImages?.live, 0, "Missing or unreleased theme images");
+  assert.equal(result.themeImages.released, control ? 0 : cycles, "Unexpected theme image release count");
+}
+
 export function verifyRecoveryBoot(result, stage, previous) {
   assert.equal(result.stage, stage);
   const { before, after } = result;

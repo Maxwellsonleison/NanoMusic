@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { readFile, writeFile } from "node:fs/promises";
 import { buildHost, launch, newOutput, receipt } from "./native-host-launch.mjs";
-import { verifyDesktop } from "./native-host-evidence.mjs";
+import { verifyDesktop, verifyProductionSoak } from "./native-host-evidence.mjs";
 import { productionHostEvidence } from "./production-host-evidence.mjs";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -93,6 +93,7 @@ if (soak) await save("followup-evaluation.json", followup);
 console.log(JSON.stringify({ functional: evaluation.functional, resources: evaluation.managedResources,
   performance: evaluation.renderComparison, hostRSS: evaluation.hostRssTrend.status,
   productionHost: evaluation.productionHost, longRun: followup?.longRun?.status,
+  longRunHostRSS: followup?.longRun?.hostRssTrend?.status,
   rendererSamples: monitor.rendererSamples }));
 assert.equal(report.complete, true, report.failure);
 assert.equal(report.cleanupFailure, undefined);
@@ -100,6 +101,6 @@ assert.equal((await monitorExit)[0], 0, JSON.stringify(monitor.errors));
 assert.equal(evaluation.productionHost.status, "passed");
 assert.equal(evaluation.functional, "passed");
 assert.equal(evaluation.managedResources, "passed");
-if (soak) assert.equal(followup?.longRun?.status, "passed", JSON.stringify(followup?.longRun));
+if (soak) verifyProductionSoak(followup?.longRun);
 assert.equal(evaluation.renderComparison, "passed", JSON.stringify(evaluation.comparisons));
 assert.equal(evaluation.hostRssTrend.status, "passed", JSON.stringify(evaluation.hostRssTrend));

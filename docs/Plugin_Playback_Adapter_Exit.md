@@ -1,6 +1,6 @@
 # 旧播放适配器退出方案
 
-2026-12-19 · 设计决策与删除条件。控件皮肤、附加特效和独立歌词已切换到宿主显示路径，旧组合预设仅作归档备份。桌面端已移除旧试运行和媒体读桥，原生故障隔离与安全恢复仍生效。独立工具的旧资源会话已删除，格式 1 的完整校验已移到离线工具。正式版与普通调试版将格式 1、2 的存量播放包转为只读归档。[第九步](#第九步实施记录)说明旧包专用验收入口。[第十步](#第十步实施记录)说明宿主验收和中断恢复。[第十一步](#第十一步实施记录)说明外部背景、歌词交接及故障回退。[第十二步](#第十二步实施记录)说明剩余槽位回执和安全恢复。[第十三步](#第十三步实施记录)说明宿主长测和释放检查。[第十四步](#第十四步实施记录)说明双平台原生验收与健康计时退出。[第十五步](#第十五步实施记录)说明调试回执和 WKWebView 验收。[第十六步](#第十六步实施记录)说明宿主共存矩阵与旧包管理的分离。[第十七步](#第十七步实施记录)记录旧播放运行时删除和 Windows 共存验收。[第十八步](#第十八步实施记录)记录旧格式工具与管理入口退出。前十七步中的历史命令对应各步基线。升级与离线恢复见[第八步实施记录](#第八步实施记录)。参见 [ADR-0002](../architecture/ADR-0002-bounded-plugin-platform.md)、[首发契约](Plugin_API2_Development_Contract.md) 和 [共存验收范围](Plugin_Coexistence_Revision.md)。
+2026-12-19 · 设计决策与删除条件。控件皮肤、附加特效和独立歌词已切换到宿主显示路径，旧组合预设仅作归档备份。桌面端已移除旧试运行和媒体读桥，原生故障隔离与安全恢复仍生效。独立工具的旧资源会话已删除，格式 1、2 的完整校验入口已移除。正式版与普通调试版将格式 1、2 的存量播放包转为只读归档。[第九步](#第九步实施记录)说明旧包专用验收入口。[第十步](#第十步实施记录)说明宿主验收和中断恢复。[第十一步](#第十一步实施记录)说明外部背景、歌词交接及故障回退。[第十二步](#第十二步实施记录)说明剩余槽位回执和安全恢复。[第十三步](#第十三步实施记录)说明宿主长测和释放检查。[第十四步](#第十四步实施记录)说明双平台原生验收与健康计时退出。[第十五步](#第十五步实施记录)说明调试回执和 WKWebView 验收。[第十六步](#第十六步实施记录)说明宿主共存矩阵与旧包管理的分离。[第十七步](#第十七步实施记录)记录旧播放运行时删除和 Windows 共存验收。[第十八步](#第十八步实施记录)记录旧格式工具与管理入口退出。[最终验收](#最终验收)列出 Windows 复跑命令和结果。前十七步中的历史命令对应各步基线。升级与离线恢复见[第八步实施记录](#第八步实施记录)。参见 [ADR-0002](../architecture/ADR-0002-bounded-plugin-platform.md)、[首发契约](Plugin_API2_Development_Contract.md) 和 [共存验收范围](Plugin_Coexistence_Revision.md)。
 
 **建议终态**　播放器只消费宿主校验过的显示参数，宿主掌握播放、背景、歌词交接和资源生命周期。正式版沿用 Schema 3 的 `.nmplugin`，不再扩充格式 2。先用内置实现验证产品能力。确有第三方需求时，再单独评审新的声明式贡献类型、版本和资源预算。首发 SDK 不接受这些未来字段。
 
@@ -252,6 +252,20 @@ npm run test:theme:transactions -- --output "$PWD/tests/.windows-regression/tran
 
 ## 最终验收
 
+Windows 原生专项使用同一基线、独立应用标识和空数据目录。先构建 SDK，再在已解锁的桌面依次运行两个窗口。每次使用新的输出目录，与检出目录放在同一盘符。验收构建会更新 Cargo 目标目录下的应用，验收后需重新构建常规应用。结果见[复审记录](Plugin_Prelaunch_Review.md#windows-原生最终验收)。
+
+```powershell
+cargo build --manifest-path src-tauri/Cargo.toml --locked --no-default-features --features plugin-sdk --bin plugin_sdk
+$root = New-Item -ItemType Directory -Force -Path "$PWD/tests/.windows-regression"
+$dest = Join-Path $root.FullName "playback-$(Get-Date -Format yyyyMMdd-HHmmss)"
+node scripts/extensions/theme-native-windows.mjs --soak --output "$dest-soak"
+node scripts/extensions/plugin-native-renderer.mjs --cycles 60 --output "$dest-cycles"
+# 可选的只播放对照
+node scripts/extensions/plugin-native-renderer.mjs --cycles 60 --control --output "$dest-control"
+```
+
+- **长测**　生产前端在普通调试宿主中自然播放 30 分钟，回到核心后再观察 60 秒和 120 秒。长测和 4 轮各 25 次切换分别检查宿主工作集。两份趋势均须通过，缺失采样或超限均不能通过。保留 `native-evaluation.json`、`followup-evaluation.json` 与原始进程采样。
+- **装卸**　完整应用使用优化的候选构建。每轮核对音源、绘制上下文、停用后拒绝读图、卸载后仓库状态和背景释放。检查 `launcher.json`、`plugin-renderer/result.json` 和 `memory.json`。要求 60 轮完成、60 轮释放、释放 60 个背景 URL、存活 0 个，且 WebView2 进程采样成功。
 - 用 [Windows 原生共存](../scripts/extensions/theme-coexistence-windows.mjs) 验证背景不变、歌词交接、特效故障和资源释放。用 [归档回归](../scripts/extensions/playback-archive-regression.mjs) 和 [进程中断回归](../scripts/extensions/theme-transaction-acceptance.mjs) 验证只读状态、配置备份和恢复。
 - 用 [桌面发布流程回归](../scripts/extensions/plugin-release-ui-regression.mjs) 与四种构建的原生测试验证播放期间检索歌词、取消、下载、批量暂停、升级失败与恢复。原下载器、既有文件和任务历史可继续使用。
 - 最终发布前分别在 Windows 和 macOS 原生窗口复验实际播放、视频、壁纸、低功耗和长时间切换。浏览器模拟 IPC 只覆盖交互与协议。正式版依赖图、IPC 和运行日志中均无旧会话入口后，才关闭退出任务。

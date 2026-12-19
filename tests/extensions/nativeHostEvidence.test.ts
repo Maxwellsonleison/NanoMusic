@@ -4,8 +4,29 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-const { macCoalition, parseMacProcesses, verifyDesktop, verifyRecoveryBoot } =
+const { macCoalition, parseMacProcesses, verifyDesktop, verifyProductionSoak, verifyRecoveryBoot, verifyRendererCycles } =
   await import("../../scripts/extensions/native-host-evidence.mjs");
+
+test("production soak requires a separate passing sustained host RSS measurement", () => {
+  const run = { status: "passed", hostRssTrend: { status: "passed" } };
+  verifyProductionSoak(run);
+  assert.throws(() => verifyProductionSoak({ ...run, status: "failed" }));
+  assert.throws(() => verifyProductionSoak({ status: "passed" }));
+  for (const status of ["pending", "failed"]) {
+    assert.throws(() => verifyProductionSoak({ ...run, hostRssTrend: { status } }));
+  }
+});
+
+test("multi-cycle receipts account for every unload, including the zero-image control", () => {
+  const run = { completedCycles: 60, releasedCycles: 60, themeImages: { live: 0, released: 60 } };
+  verifyRendererCycles(run, 60, false);
+  for (const change of [
+    { completedCycles: 59 }, { releasedCycles: 59 }, { themeImages: undefined },
+    { themeImages: { live: 1, released: 60 } }, { themeImages: { live: 0, released: 59 } },
+  ]) assert.throws(() => verifyRendererCycles({ ...run, ...change }, 60, false));
+  verifyRendererCycles({ completedCycles: 60, themeImages: { live: 0, released: 0 } }, 60, true);
+  assert.throws(() => verifyRendererCycles(run, 60, true));
+});
 
 test("WKWebView receipt requires this application and a macOS WebKit runtime", () => {
   const report = { id: "unique", platform: "MacIntel", userAgent: "Mozilla/5.0 AppleWebKit/605.1.15" };

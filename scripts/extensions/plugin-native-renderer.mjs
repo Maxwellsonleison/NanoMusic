@@ -8,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { build } from 'vite';
-import { verifyDesktop } from './native-host-evidence.mjs';
+import { verifyDesktop, verifyRendererCycles } from './native-host-evidence.mjs';
 import { hostFixtureBuild } from './host-fixture-build.mjs';
 import { checkHostSequence } from './host-layer-evidence.mjs';
 
@@ -249,12 +249,14 @@ async function run(metadata) {
       assert.deepEqual(result.timeline.map(row => row.stage), stages);
     }
     assert.equal(Boolean(result.hostLayers), Boolean(lyricsSha256));
-    if (lyricsSha256) {
+    if (lyricsSha256 || cycles > 1) {
       receipt.engine = verifyDesktop(result.desktop, identifier, process.platform);
+    }
+    if (lyricsSha256) {
       checkHostSequence(result.hostLayers);
       await checkLyrics();
     }
-    if (cycles > 1) assert.equal(result.completedCycles, cycles);
+    if (cycles > 1) verifyRendererCycles(result, cycles, control);
     assert.equal(sha256(await readFile(musicPath)), musicSha256);
     receipt.status = 'passed';
   } catch (error) {
