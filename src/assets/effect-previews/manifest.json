@@ -71,7 +71,15 @@
       "sha256": "b333f560105c3bdf68165a468a8d621ddd9680955fd318cdeab8a03b8f318483",
       "rendererSha256": "2c7a136964f79849c190597f2acda87b6193ac8d68cbad8b9ce34dc11d4165a7",
       "thumbnailTreatment": "Square crop and downsample"
+    },
+    {
+      "id": "prism",
+      "videoBytes": 58019,
+      "posterBytes": 5430,
+      "sha256": "9324e9e9bf0878dcfffd60a1ec45e84895576a2c8a30230d603ba844891ba645",
+      "rendererSha256": "56273c823d6db3acdde70ed79f9784c3a48ceea7d4c7b731a754b7ae5445f2ce",
+      "thumbnailTreatment": "Square crop and downsample"
     }
   ],
-  "totalBytes": 678267
+  "totalBytes": 741716
 }

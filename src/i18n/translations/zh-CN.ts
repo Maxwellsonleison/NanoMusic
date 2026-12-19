@@ -89,6 +89,7 @@ export default {
 
   // Visual theme labels
   "theme.spatial": "空间歌词",
+  "theme.prism": "光谱折页",
   "theme.ocean": "海浪网格",
   "theme.wave": "波形",
   "theme.particles": "粒子",

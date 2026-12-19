@@ -89,6 +89,7 @@ export default {
 
   // Visual theme labels
   "theme.spatial": "Spatial Lyrics",
+  "theme.prism": "Prism Fold",
   "theme.ocean": "Ocean Grid",
   "theme.wave": "Wave",
   "theme.particles": "Particles",

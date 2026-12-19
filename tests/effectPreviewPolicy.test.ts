@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { chooseAnimatedPreviews, EFFECT_PREVIEW_MAX_ACTIVE } from "../src/lib/effectPreviewPolicy.ts";
 import type { ThemeId } from "../src/types.ts";
 
-const visible: ThemeId[] = ["spatial", "ocean", "wave", "particles", "spectrum", "tunnel", "earth", "rain"];
+const visible: ThemeId[] = ["spatial", "ocean", "wave", "particles", "spectrum", "tunnel", "earth", "rain", "prism"];
 
 test("no decoder slots are assigned while the panel, document or motion is inactive", () => {
   assert.deepEqual(chooseAnimatedPreviews(visible, ["wave"], 0, false), []);

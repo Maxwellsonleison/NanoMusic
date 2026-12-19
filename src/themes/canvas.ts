@@ -9,7 +9,7 @@ export type CanvasThemeProps = {
 };
 
 export function useCanvasAnimation(
-  draw: (context: CanvasRenderingContext2D, width: number, height: number, time: number, delta: number) => void,
+  draw: (context: CanvasRenderingContext2D, width: number, height: number, time: number, delta: number, resized: boolean) => void,
 ) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -23,7 +23,9 @@ export function useCanvasAnimation(
     let height = 1;
     
     let previous = performance.now();
+    let resized = true;
     const resize = () => {
+      resized = true;
       const bounds = canvas.getBoundingClientRect();
       const pixelRatio = visualPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
       width = Math.max(1, Math.floor(bounds.width));
@@ -40,7 +42,8 @@ export function useCanvasAnimation(
     const frame = (now: number) => {
       const delta = Math.min((now - previous) / 1000, 0.05);
       previous = now;
-      draw(context, width, height, now / 1000, delta);
+      draw(context, width, height, now / 1000, delta, resized);
+      resized = false;
       
     };
     const stopAnimation = startVisualAnimation(frame);

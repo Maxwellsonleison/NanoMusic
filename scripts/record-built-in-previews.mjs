@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 const output = process.argv[2];
 if (!output || !path.isAbsolute(output)) throw Error('Usage: node scripts/record-built-in-previews.mjs <absolute-raw-output-directory>');
 await mkdir(output, {recursive:true});
-const ids = new Set(['spatial','ocean','wave','particles','spectrum','tunnel','earth']);
+const ids = new Set(['spatial','ocean','wave','particles','spectrum','tunnel','earth','prism']);
 const server = await createServer({
   server:{port:1421,strictPort:true,host:'127.0.0.1'},
   plugins:[{name:'theme-preview-output',configureServer(server){

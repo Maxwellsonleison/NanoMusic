@@ -1814,6 +1814,7 @@ export default function App() {
 
   const themeFrame = {
     analysisRef, lyrics, lyricIndex, lyricOffset, text: currentLyric,
+    lyricClock: { time: currentTime, running: playing || !hasAudio },
     track: { ...track, album: activeTrack?.album }, trackId: activeTrackId,
     playing, position, duration, sceneAudioIntensity, coverUrl: activeTrack?.coverUrl,
     macVideoPlayback: desktopPlatform?.platform === "macos",

@@ -7,6 +7,7 @@ import SpectrumRingTheme from "../../themes/SpectrumRingTheme";
 import TunnelGridTheme from "../../themes/TunnelGridTheme";
 import MatrixEarthTheme from "../../themes/MatrixEarthTheme";
 import RainWindowTheme from "../../themes/RainWindowTheme";
+import PrismLyricsTheme from "../../themes/PrismLyricsTheme";
 import type { VisualAdapterFrame } from "../contracts/visuals";
 import type { BuiltInThemeId } from "../registry/builtInThemes";
 
@@ -20,6 +21,10 @@ const renderers: Record<BuiltInThemeId, (frame: VisualAdapterFrame) => ReactNode
   tunnel: frame => <TunnelGridTheme analysisRef={frame.analysisRef} playing={frame.playing} />,
   earth: frame => <MatrixEarthTheme analysisRef={frame.analysisRef} lyrics={frame.lyrics} lyricIndex={frame.lyricIndex} playing={frame.playing} />,
   rain: frame => <RainWindowTheme text={frame.text} />,
+  prism: frame => <PrismLyricsTheme analysisRef={frame.analysisRef} lyrics={frame.lyrics} lyricIndex={frame.lyricIndex}
+    trackId={frame.trackId} artist={frame.track.artist} duration={frame.duration} coverUrl={frame.coverUrl}
+    title={frame.track.title} time={frame.lyricClock?.time ?? frame.position + (frame.lyricOffset ?? 0)}
+    running={frame.lyricClock?.running ?? frame.playing} />,
 };
 
 export default function BuiltInVisualAdapter({ id, frame }: { id: BuiltInThemeId; frame: VisualAdapterFrame }) {
