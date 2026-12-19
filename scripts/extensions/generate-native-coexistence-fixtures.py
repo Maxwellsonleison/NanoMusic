@@ -1,7 +1,12 @@
 """Owned bounded native matrix fixtures. No user media or external downloads."""
 import argparse, hashlib, importlib.util, json, math, shutil, struct, subprocess, wave
 from pathlib import Path
-p=argparse.ArgumentParser();p.add_argument('--out',required=True,type=Path);p.add_argument('--audio-seconds',type=int,default=600);args=p.parse_args();root=args.out
+p = argparse.ArgumentParser()
+p.add_argument('--out', required=True, type=Path)
+p.add_argument('--audio-seconds', type=int, default=600)
+p.add_argument('--format2', action='store_true', help='Include historical packages for the separate management matrix')
+args = p.parse_args()
+root = args.out
 if args.audio_seconds < 600 or args.audio_seconds > 3600:p.error('--audio-seconds must be 600..3600')
 if not root.is_absolute():p.error('--out must be absolute')
 root.mkdir() # never overwrite a prior run
@@ -45,12 +50,13 @@ web=visuals/'web';web.mkdir();(web/'project.json').write_text(json.dumps({'type'
 # This owned two-node PKG traverses the real extractor, decoder and Scene runtime.
 spec=importlib.util.spec_from_file_location('owned_scene',repo/'scripts/scene-particle-lifecycle-fixtures.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
 module.fixture(visuals,'no-movement');scene=visuals/'no-movement';manifest=json.loads((scene/'project.json').read_text());manifest['title']='Coex Native Scene';(scene/'project.json').write_text(json.dumps(manifest))
-packages=root/'packages';packages.mkdir()
-for version in ['2.0.0','2.1.0']:
-    d=packages/version;shutil.copytree(repo/'examples/themes/coexistence-minimal',d)
-    m=json.loads((d/'manifest.json').read_text());m['version']=version;(d/'manifest.json').write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n')
-    if version=='2.1.0':
-        s=json.loads((d/'skin.json').read_text());s['controls']['play']['background']='#4C3895';(d/'skin.json').write_text(json.dumps(s,ensure_ascii=False,indent=2)+'\n')
+if args.format2:
+    packages=root/'packages';packages.mkdir()
+    for version in ['2.0.0','2.1.0']:
+        d=packages/version;shutil.copytree(repo/'examples/themes/coexistence-minimal',d)
+        m=json.loads((d/'manifest.json').read_text());m['version']=version;(d/'manifest.json').write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n')
+        if version=='2.1.0':
+            s=json.loads((d/'skin.json').read_text());s['controls']['play']['background']='#4C3895';(d/'skin.json').write_text(json.dumps(s,ensure_ascii=False,indent=2)+'\n')
 files=[{'path':str(f.relative_to(root)),'bytes':f.stat().st_size,'sha256':hashlib.sha256(f.read_bytes()).hexdigest()} for f in sorted(root.rglob('*')) if f.is_file()]
 (root/'inventory.json').write_text(json.dumps({'license':'project-owned / CC0 fixtures, no user media','functionalAudioSeconds':args.audio_seconds,'functionalVideoSeconds':120,'notPerformanceFixture':True,'files':files},indent=2)+'\n')
 print(root)

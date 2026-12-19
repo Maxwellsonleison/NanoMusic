@@ -11,10 +11,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { emitTo } from "@tauri-apps/api/event";
 import { writePreference, readPreference } from "../lib/preferences";
 import { themeManager as manager } from "../extensions/manager/themeManager";
-import {
-  emptyPluginSelection,
-  type PluginSelectionV2,
-} from "../extensions/manager/selection";
+import { playbackRequests } from "./nativeObservedCore";
 import { visualSchedulerDiagnostics } from "../lib/macVisualPolicy";
 import type { ExternalVisualResource } from "../lib/visualLibrary";
 declare const __NATIVE_COEXISTENCE_CONFIG__: {
@@ -43,7 +40,8 @@ const report: {
   results: Record<string, unknown>[];
   cases: Record<string, unknown>[];
 } = {
-  schemaVersion: 1,
+  schemaVersion: 2,
+  workload: __NANOMUSIC_PLAYBACK_TOOLS__ ? "format2" : "host-layers",
   startedAt: Date.now(),
   scope:
     "Complete packaged App, production React, real native backend, explicit QA observation/fault probes; not uninstrumented performance or all Scene material corpus",
@@ -101,40 +99,18 @@ const settle = async () => {
   await probe.delay(300);
   await manager.run(async () => undefined);
 };
-const refs = (roles: string[]): PluginSelectionV2 => ({
-  ...emptyPluginSelection(),
-  skin: roles.includes("skin")
-    ? { packageId: packageId, kind: "skin", id: "controls" }
-    : null,
-  effect: roles.includes("effect")
-    ? { packageId: packageId, kind: "effect", id: "glow" }
-    : null,
-  lyrics: roles.includes("lyrics")
-    ? { packageId: packageId, kind: "lyrics", id: "fade" }
-    : null,
-});
-const packageId = "dev.nanomusic.examples.coexistence-minimal";
-let oldDigest = "",
-  newDigest = "";
-const current = () =>
-  manager.snapshot.state.packages.find((p) => p.id === packageId)!;
-const select = (roles: string[]) => manager.playback.select(refs(roles));
-const install = async (version: string) => {
-  const inspected = await manager.inspect(
-    config.fixtureRoot + "/packages/" + version,
-  );
-  await manager.install(inspected.ticket);
-  await manager.playback.configure(
-    packageId,
-    inspected.package.digest,
-    config.boundaryMode
-      ? [...inspected.package.manifest.capabilities.required,...inspected.package.manifest.capabilities.optional]
-      : ["lyrics.current", "media.current"],
-    config.boundaryMode ? inspected.package.defaults : {},
-  );
-  await manager.playback.activate(packageId, inspected.package.digest);
-  return inspected.package.digest;
+const legacy = __NANOMUSIC_PLAYBACK_TOOLS__ ? await import("./playback/nativeFormat2Matrix") : undefined;
+const host = __NANOMUSIC_PLAYBACK_TOOLS__ ? undefined : await import("./hostFixture");
+const allRoles = ["skin", "effect", "lyrics"] as const;
+const select = async (roles: string[]) => {
+  if (legacy) return legacy.select(roles);
+  const selected = allRoles.filter(role => roles.includes(role));
+  assert(selected.length === roles.length, "Unexpected or duplicate host role");
+  host!.selectHostLayers(selected);
 };
+const setEnabled = (kind: typeof allRoles[number], enabled: boolean) =>
+  legacy ? legacy.setEnabled(kind, enabled) : select(allRoles.filter(role => enabled || role !== kind));
+
 const queue = () =>
   Array.from(document.querySelectorAll(".queue-item")).map((node) => ({
     text: node.textContent,
@@ -355,12 +331,13 @@ const operation = async (
   await settle();
   if (expect) await expect();
   const result = await invariant(base, name);
-  report.results.push({ case: base.name, name, at: Date.now(), ...result });
+  report.results.push({
+    case: base.name, name, at: Date.now(), ...result,
+    layers: hostLayers(), skin: !!document.querySelector("[data-theme-control]"),
+  });
 };
 const runCase = async (name: string, lyricsAllowed: boolean) => {
-  await manager.mutate("toggle", { id: packageId, enabled: true });
-  if (current().current !== oldDigest)
-    await manager.playback.activate(packageId, oldDigest);
+  await legacy?.prepare();
   const base = await takeBaseline(name);
   report.cases.push({
     name,
@@ -408,109 +385,30 @@ const runCase = async (name: string, lyricsAllowed: boolean) => {
       },
     );
   }
-  for (const kind of ["skin", "effect", "lyrics"] as const) {
-    await operation(
-      base,
-      "disable-" + kind,
-      () =>
-        manager.playback.select({
-          ...manager.selection,
-          enabled: { ...manager.selection.enabled, [kind]: false },
-        }),
-      () => {
-        assert(manager.selection[kind], "Disabled choice lost");
-      },
-    );
-    await operation(base, "enable-" + kind, () =>
-      manager.playback.select({
-        ...manager.selection,
-        enabled: { ...manager.selection.enabled, [kind]: true },
-      }),
-    );
+  for (const kind of allRoles) {
+    for (const enabled of [false, true]) {
+      await operation(base, (enabled ? "enable-" : "disable-") + kind, () => setEnabled(kind, enabled), () => {
+        if (legacy) assert(manager.selection[kind], "Disabled choice lost");
+        assert(matchesLayers(hostLayers(), enabled || kind !== "effect", lyricsAllowed && (enabled || kind !== "lyrics")),
+          "Wrong effect or lyrics after " + kind + " switch");
+        assert(!!document.querySelector("[data-theme-control]") === (enabled || kind !== "skin"), "Skin ownership");
+      });
+    }
   }
-  await operation(
-    base,
-    "disable-package",
-    () => manager.mutate("toggle", { id: packageId, enabled: false }),
-    () =>
-      assert(
-        !document.querySelector(
-          "[data-plugin-effect],[data-plugin-lyrics],[data-theme-control]",
-        ),
-        "Disabled package rendered",
-      ),
-  );
-  await operation(base, "enable-package", () =>
-    manager.mutate("toggle", { id: packageId, enabled: true }),
-  );
-  await operation(
-    base,
-    "revoke-lyrics",
-    () =>
-      manager.playback.configure(packageId, current().current!, ["media.current"], {}),
-    () =>
-      assert(
-        !document.querySelector("[data-plugin-lyrics]"),
-        "Revoked lyrics rendered",
-      ),
-  );
-  await operation(base, "restore-grants", () =>
-    manager.playback.configure(
-      packageId,
-      current().current!,
-      ["lyrics.current", "media.current"],
-      {},
-    ),
-  );
-  await operation(
-    base,
-    "enter-safe",
-    () => manager.mutate("safe", { enabled: true }),
-    () =>
-      assert(
-        !document.querySelector(
-          "[data-plugin-effect],[data-plugin-lyrics],[data-theme-control]",
-        ),
-        "Safe plugin rendered",
-      ),
-  );
-  await operation(base, "leave-safe", () =>
-    manager.mutate("safe", { enabled: false }),
-  );
-  await operation(
-    base,
-    "upgrade",
-    async () => {
-      if (!newDigest) newDigest = await install("2.1.0");
-      else await manager.playback.activate(packageId, newDigest);
-    },
-    () => assert(current().current === newDigest, "Upgrade pointer"),
-  );
-  await operation(
-    base,
-    "rollback",
-    () => manager.playback.activate(packageId, oldDigest),
-    () => assert(current().current === oldDigest, "Rollback pointer"),
-  );
+  await legacy?.exerciseManagement((op, work, expect) => operation(base, op, work, expect));
   await operation(
     base,
     "single-effect-context-fault",
     async () => {
-      await manager.playback.select({
-        ...manager.selection,
-        enabled: { ...manager.selection.enabled, effect: false },
-      });
+      await setEnabled("effect", false);
       await settle();
       probe.injectEffectContextFailure(
         name === "song-video" ? "throw" : "null",
       );
-      await manager.playback.select({
-        ...manager.selection,
-        enabled: { ...manager.selection.enabled, effect: true },
-      });
+      await setEnabled("effect", true);
     },
     async () => {
-      await wait(() => current().failures === 1, "native fault recorded");
+      if (legacy) await wait(legacy.faultRecorded, "native fault recorded");
       const cleared = probe.faultCanvasStatistics();
       assert(
         cleared && cleared.width === 0 && cleared.height === 0,
@@ -540,17 +438,17 @@ const runCase = async (name: string, lyricsAllowed: boolean) => {
   await operation(
     base,
     "manual-retry",
-    () => manager.mutate("toggle", { id: packageId, enabled: true }),
+    () => legacy ? legacy.enable() : select([...allRoles]),
     () =>
       assert(
         document.querySelector("[data-plugin-effect]"),
         "Manual retry missing",
       ),
   );
-  await operation(
+  if (legacy) await operation(
     base,
     "uninstall-retain-settings",
-    () => manager.mutate("remove", { id: packageId, keepSettings: true }),
+    legacy.remove,
     () =>
       assert(
         !document.querySelector(
@@ -565,10 +463,10 @@ const runCase = async (name: string, lyricsAllowed: boolean) => {
     case: name,
     name: "release-to-background-baseline",
     at: Date.now(),
+    layers: hostLayers(), skin: !!document.querySelector("[data-theme-control]"),
     ...released,
   });
-  oldDigest = await install("2.0.0");
-  newDigest = "";
+  await legacy?.reset();
   await save("checkpoint.json", report);
 };
 async function runNativeSoak(external: ExternalVisualResource[]) {
@@ -579,6 +477,7 @@ async function runNativeSoak(external: ExternalVisualResource[]) {
     background = "wave",
     roles = plan.roles[0];
   const soak: any = {
+    workload: report.workload,
     plan,
     startedAt: Date.now(),
     samples: [],
@@ -588,6 +487,10 @@ async function runNativeSoak(external: ExternalVisualResource[]) {
     inspectorConnectedDuringNaturalRun: false,
   };
   const start = performance.now();
+  // A fractional timeout can fire before the scheduled rotation on WebKit.
+  const waitUntil = async (deadline: number) => {
+    while (performance.now() < deadline) await probe.delay(Math.ceil(deadline - performance.now()));
+  };
   const compact = () => {
     const {
       retiredCanvases,
@@ -625,6 +528,7 @@ async function runNativeSoak(external: ExternalVisualResource[]) {
       elapsedMs: performance.now() - start,
       background,
       roles,
+      skin: !!document.querySelector("[data-theme-control]"),
       checks: observed.checks,
       media: observed.main,
       resources,
@@ -645,9 +549,7 @@ async function runNativeSoak(external: ExternalVisualResource[]) {
       minute <= plan.durationMs / plan.sampleEveryMs;
       minute++
     ) {
-      await probe.delay(
-        Math.max(0, minute * plan.sampleEveryMs - (performance.now() - start)),
-      );
+      await waitUntil(start + minute * plan.sampleEveryMs);
       const elapsed = performance.now() - start;
       const due = plan.rotations[soak.rotations.length];
       if (due && elapsed >= due.atMs) {
@@ -718,13 +620,12 @@ async function runNativeSoak(external: ExternalVisualResource[]) {
     await stage("soak-recovery-0");
     const recoveryStart = performance.now();
     for (let second = 0; second <= plan.recoveryMs / 1000; second += 60) {
-      await probe.delay(
-        Math.max(0, second * 1000 - (performance.now() - recoveryStart)),
-      );
+      await waitUntil(recoveryStart + second * 1000);
       const observed = await invariant(base, "soak recovery " + second);
       soak.recovery.push({
         at: Date.now(),
         elapsedMs: performance.now() - recoveryStart,
+        skin: !!document.querySelector("[data-theme-control]"),
         checks: observed.checks,
         resources: compact(),
         measureEntries: performance.getEntriesByType("measure").length,
@@ -841,13 +742,14 @@ async function run() {
     "original background canvas",
   );
   report.runtime = {
+    id: await getIdentifier(), platform: navigator.platform, userAgent: navigator.userAgent,
     production: import.meta.env.PROD,
     development: import.meta.env.DEV,
     reactVersion: (await import("react")).version,
     viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
     measureEntries: performance.getEntriesByType("measure").length,
   };
-  oldDigest = await install("2.0.0");
+  await legacy?.reset();
   for (const name of [
     "spatial",
     "ocean",
@@ -1053,6 +955,15 @@ async function run() {
   );
   report.errors = probe.errors;
   if (config.soakPlan) report.soak = await runNativeSoak(external);
+  if (!legacy) {
+    const state = {
+      packages: manager.snapshot.state.packages.length,
+      playbackCalls: playbackRequests.calls,
+      selected: allRoles.filter(role => manager.selection[role]).length,
+    };
+    assert(Object.values(state).every(value => value === 0), "Host matrix touched old playback state");
+    report.hostRepository = state;
+  }
   report.status = "passed within packaged native full-App fixture matrix";
 }
 void run()

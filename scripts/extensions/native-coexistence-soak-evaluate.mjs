@@ -5,11 +5,12 @@ import {
   NATIVE_RELEASE_CHECKS,
 } from "./native-coexistence-evaluate.mjs";
 const passed = (value, keys) => !!value && keys.every((k) => value[k] === true);
-export function evaluateNativeSoak(data, plan) {
+export function evaluateNativeSoak(data, plan, workload = data?.workload) {
   const issues = [],
     samples = data?.samples ?? [],
     rotations = data?.rotations ?? [],
     recovery = data?.recovery ?? [];
+  if (workload && workload !== data?.workload) issues.push("workload");
   if (!(
     data?.elapsedMs >= plan.durationMs && data?.wallElapsedMs >= plan.durationMs
   ))
@@ -44,6 +45,7 @@ export function evaluateNativeSoak(data, plan) {
     const previous = samples[i - 1];
     const retained = previous?.background === background && previous?.resources?.effectCanvas && roles.includes("effect");
     return (!retained || previous.resources.effectCanvasId === s.resources?.effectCanvasId) &&
+      (!workload || s.skin === roles.includes("skin")) &&
       s.background === background &&
       matchesLayers(s.resources, roles.includes("effect"), background === "wave" && roles.includes("lyrics"));
   })) issues.push("host-layers");
@@ -92,7 +94,8 @@ export function evaluateNativeSoak(data, plan) {
   if (
     recovery.length !== plan.recoveryMs / 60000 + 1 ||
     !recovery.every(
-      (r) =>
+      (r, i) =>
+        (!workload || (r.skin === false && Number.isFinite(r.elapsedMs) && r.elapsedMs >= i * 60000)) &&
         passed(r.checks, NATIVE_LIFECYCLE_CHECKS) &&
         r.measureEntries === 0 &&
         matchesLayers(r.resources, false, false) &&
@@ -109,6 +112,7 @@ export function evaluateNativeSoak(data, plan) {
     issues.push("recovery");
   if (!Array.isArray(data?.errors) || data.errors.length) issues.push("errors");
   return {
+    workload,
     status: issues.length
       ? "incomplete or failed"
       : "passed within packaged native coexistence soak",

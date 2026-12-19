@@ -26,7 +26,9 @@ async function click(selector: string) {
 const audio: { media: HTMLAudioElement; loads: number }[] = [];
 const draws = new WeakMap<HTMLCanvasElement, number>();
 const contexts = new WeakMap<HTMLCanvasElement, CanvasRenderingContext2D>();
-const canvasSelector = ".spectrum-ring-canvas";
+declare const __RENDERER_HOST_LAYERS__: boolean;
+const visual = __RENDERER_HOST_LAYERS__ ? "wave" : "spectrum";
+const canvasSelector = __RENDERER_HOST_LAYERS__ ? '.visual-layer canvas[aria-label="波形特效"]' : ".spectrum-ring-canvas";
 const liveImageUrls = new Set<string>();
 let imageUrlsReleased = 0;
 const createObjectURL = URL.createObjectURL.bind(URL);
@@ -40,13 +42,14 @@ URL.revokeObjectURL = url => {
   revokeObjectURL(url);
   if (liveImageUrls.delete(url)) imageUrlsReleased += 1;
 };
-const nativeClear = CanvasRenderingContext2D.prototype.clearRect;
-CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+const drawMethod = __RENDERER_HOST_LAYERS__ ? "fillRect" : "clearRect";
+const nativeDraw = CanvasRenderingContext2D.prototype[drawMethod];
+CanvasRenderingContext2D.prototype[drawMethod] = function (...args) {
   if (this.canvas.matches(canvasSelector)) {
     draws.set(this.canvas, (draws.get(this.canvas) ?? 0) + 1);
     contexts.set(this.canvas, this);
   }
-  nativeClear.apply(this, args);
+  nativeDraw.apply(this, args);
 };
 window.Audio = new Proxy(window.Audio, {
   construct(target, args) {
@@ -60,9 +63,12 @@ window.Audio = new Proxy(window.Audio, {
 
 async function run() {
   const inputs = await fetch("/renderer-fixtures.json").then(response => response.json()) as {
-    identifier: string; music: string; package: string; isWindows?: boolean; cycles: number; control: boolean;
+    identifier: string; music: string; package: string; isWindows?: boolean; cycles: number; control: boolean; hostLayers: boolean;
   };
-  require(await invoke("plugin:app|identifier") === inputs.identifier, "Unexpected app identifier");
+  require(inputs.hostLayers === __RENDERER_HOST_LAYERS__, "Wrong renderer workload");
+  const idFromHost = await invoke("plugin:app|identifier");
+  require(idFromHost === inputs.identifier, "Unexpected app identifier");
+  artifacts.desktop = { id: idFromHost, platform: navigator.platform, userAgent: navigator.userAgent };
   await write("checkpoint.json", { stage: "native-probe-started" });
   await themeManager.initialize();
   require(themeManager.snapshot.state.packages.length === 0, "Expected an empty package repository");
@@ -84,8 +90,8 @@ async function run() {
   track.click();
   await click(".mini-player");
   await click(".effect-control");
-  const effect = await waitFor("Spectrum effect option", () =>
-    document.querySelector(".effect-thumbnail.spectrum")?.closest<HTMLElement>(".effect-choice"));
+  const effect = await waitFor(visual + " effect option", () =>
+    document.querySelector(".effect-thumbnail." + visual)?.closest<HTMLElement>(".effect-choice"));
   effect.click();
   const readPlayer = () => {
     const canvas = document.querySelector<HTMLCanvasElement>(canvasSelector);
@@ -104,7 +110,7 @@ async function run() {
     sample = await waitFor("Playing WAV", () => audio.find(entry => !entry.media.paused && entry.media.currentTime > 0.5));
     let candidate: HTMLCanvasElement | null = null;
     let stableSince = 0;
-    canvas = await waitFor("Stable spectrum frames", () => {
+    canvas = await waitFor("Stable " + visual + " frames", () => {
       const element = document.querySelector<HTMLCanvasElement>(canvasSelector);
       if (candidate !== element) {
         candidate = element;
@@ -138,7 +144,7 @@ async function run() {
   const baseline = { stage: "baseline", time: previousTime, draws: previousDraws };
   timeline.push(baseline);
   await write("checkpoint.json", baseline);
-  async function verify(stage: string, themed: boolean) {
+  async function verify(stage: string, themed: boolean, checkLayers?: () => boolean) {
     await waitFor(stage, () => {
       require(document.querySelector(canvasSelector) === canvas && canvas.closest(".visual-layer") === layer
         && contexts.get(canvas) === context, stage + " replaced the renderer");
@@ -146,10 +152,14 @@ async function run() {
         && sample.loads === loads && audio.length === audioCount, stage + " replaced or restarted audio");
       require(document.querySelectorAll(canvasSelector).length === 1 && canvas.width && canvas.height,
         stage + " duplicated or lost the host canvas");
-      require(!document.querySelector("[data-plugin-effect],[data-plugin-lyrics],[data-theme-control]"),
+      if (checkLayers) {
+        if (!checkLayers()) return false;
+      } else require(!document.querySelector("[data-plugin-effect],[data-plugin-lyrics],[data-theme-control]"),
         stage + " mounted a playback layer for an interface theme");
       const appearance = readTheme();
-      return appearance.active === themed && appearance.hasBackground === themed
+      // A control skin contributes an accent, but only API 2 can supply an image.
+      const hasControls = shell!.hasAttribute("data-plugin-controls-active");
+      return (!!checkLayers || !hasControls) && appearance.active === (themed || hasControls) && appearance.hasBackground === themed
         && liveImageUrls.size === (themed ? 1 : 0)
         && sample.media.currentTime > previousTime + 0.12
         && (draws.get(canvas) ?? 0) >= previousDraws + 3;
@@ -157,8 +167,12 @@ async function run() {
     previousTime = sample.media.currentTime;
     previousDraws = draws.get(canvas) ?? 0;
     const verified = { stage, time: previousTime, draws: previousDraws, themed };
-    if (cycle === 1 && stage !== "idle") timeline.push(verified);
+    if (!checkLayers && cycle === 1 && stage !== "idle") timeline.push(verified);
     await write("checkpoint.json", { ...verified, cycle });
+  }
+  if (__RENDERER_HOST_LAYERS__) {
+    const { exerciseHostLayers } = await import("./renderer-host-layers");
+    artifacts.hostLayers = await exerciseHostLayers((stage, ready) => verify(stage, false, ready));
   }
   const started = performance.now();
   for (; cycle <= inputs.cycles; cycle++) {

@@ -90,6 +90,8 @@ WebKit 上游[堆快照构建](https://raw.githubusercontent.com/WebKit/WebKit/m
 
 ## 复跑
 
+下列命令现在使用宿主图层，沿用原来的切换和恢复时间表。本文历史数据包含格式 2 包操作，不能与新版内存数据直接合并。历史管理矩阵单独运行，见[退出方案第十六步](Plugin_Playback_Adapter_Exit.md#第十六步实施记录)。
+
 ```bash
 python3 scripts/extensions/generate-native-coexistence-fixtures.py --out /new/absolute/fixtures --audio-seconds 3600
 node scripts/extensions/theme-native-coexistence.mjs --soak --fixtures /absolute/fixtures --output /new/absolute/run

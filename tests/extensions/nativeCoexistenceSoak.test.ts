@@ -152,3 +152,20 @@ test("web recovery retains only its original main-background port", () => {
   }
   assert.notEqual(evaluateNativeSoak(data, plan).status,"passed within packaged native coexistence soak");
 });
+
+test("host soak requires the requested workload, control skin and timed recovery", () => {
+  const data = fixture();
+  const valid = {
+    ...data, workload: "host-layers",
+    samples: data.samples.map((s, i) => ({ ...s, skin: plan.roles[Math.floor(Math.min(i, 29) / 2) % 4].includes("skin") })),
+    recovery: data.recovery.map((r, i) => ({ ...r, skin: false, elapsedMs: i * 60000 })),
+  };
+  const issues = (run: unknown) => evaluateNativeSoak(run, plan, "host-layers").issues;
+  assert.deepEqual(issues(valid), []);
+  assert.ok(issues(data).includes("workload"));
+  assert.ok(issues({ ...valid, workload: "format2" }).includes("workload"));
+  valid.samples[0].skin = false;
+  assert.ok(issues(valid).includes("host-layers"));
+  valid.recovery[3].elapsedMs = 1;
+  assert.ok(issues(valid).includes("recovery"));
+});

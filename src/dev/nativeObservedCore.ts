@@ -11,7 +11,7 @@ export const nativeCommandObservations: Record<
   { calls: number; completed: number; failed: number }
 > = {};
 // Keep playback IPC separate from the background calls compared by the probe.
-export const playbackRequests = { pending: 0 };
+export const playbackRequests = { pending: 0, calls: 0 };
 const observed = new Set([
   "open_web_visual_session",
   "close_web_visual_session",
@@ -28,6 +28,7 @@ export async function invoke<T>(
   if (command === "theme_repository") {
     const op = (args as { request?: { op?: string } } | undefined)?.request?.op;
     if (op && ["openPlayback", "playbackResult"].includes(op)) {
+      playbackRequests.calls++;
       playbackRequests.pending++;
       try {
         return await nativeInvoke<T>(command, args, options);

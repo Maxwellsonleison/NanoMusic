@@ -54,6 +54,7 @@
     "test:theme:transactions": "node scripts/extensions/theme-transaction-acceptance.mjs",
     "test:theme:faults": "node --experimental-strip-types scripts/extensions/theme-fault-acceptance.mjs",
     "test:theme:host-switches": "node scripts/extensions/host-switch-regression.mjs",
+    "test:theme:acceptance:layers": "node scripts/extensions/plugin-native-renderer.mjs --host-layers",
     "test:theme:acceptance:windows": "node scripts/extensions/theme-native-windows.mjs",
     "test:theme:acceptance:recovery": "node scripts/extensions/theme-native-recovery.mjs",
     "test:theme:acceptance:mac:full": "node scripts/extensions/theme-native-acceptance.mjs --production --soak --with-recovery",

@@ -1,5 +1,8 @@
-// Explicit playback fixture with a bundled frontend and a debug theme-tools host.
+// Host-only matrix by default. Historical management cases require an explicit build.
+import { hostFixtureBuild } from "./host-fixture-build.mjs";
+import { verifyDesktop } from "./native-host-evidence.mjs";
 import assert from "node:assert/strict";
+import { evaluateNativeSoak } from "./native-coexistence-soak-evaluate.mjs";
 import { evaluateNativeCoexistence } from "./native-coexistence-evaluate.mjs";
 import { spawn, execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -25,6 +28,10 @@ const exec = promisify(execFile),
       )
     : null;
 if(userPaths && soak) throw Error("User paths must be a separate run");
+const format2 = boundary || userPaths || process.argv.includes("--format2");
+const workload = format2 ? "format2" : "host-layers";
+const features = [format2 && "theme-tools", (soak || userPaths) && "tauri/devtools"].filter(Boolean).join(",");
+if (process.argv.includes("--format2") && (boundary || userPaths || soak)) throw Error("Use --format2 for a separate management matrix");
 const frameOwners = process.argv.includes("--frame-owners");
 if (frameOwners && (soak || userPaths)) throw Error("Frame ownership diagnostics must be a separate matrix, never a natural soak");
 const entry = userPaths ? "scripts/extensions/user-paths-native.html" : boundary ? "scripts/extensions/boundary-native.html" : "scripts/extensions/coexistence-native.html";
@@ -44,6 +51,13 @@ if (
   throw Error(
     "macOS --output NEW_ABSOLUTE_DIRECTORY --fixtures OWNED_ABSOLUTE_DIRECTORY required",
   );
+if (format2 && !boundary) {
+  for (const version of ["2.0.0", "2.1.0"]) {
+    await readFile(path.join(fixtureRoot, "packages", version, "manifest.json")).catch(error => {
+      throw Error("Generate historical package fixtures with --format2 for this run", { cause: error });
+    });
+  }
+}
 await mkdir(output);
 const root = await mkdtemp(path.join(os.tmpdir(), "nanomusic-native-matrix-")),
   identifier = (userPaths ? "com.nanomusic.p4paths.r" : "com.nanomusic.p4matrix.r") + Date.now();
@@ -74,11 +88,15 @@ await mkdir(path.join(output, "source"));
 for (const file of [
   "src/dev/hostLayerProbe.ts", "scripts/extensions/host-layer-evidence.mjs",
   "src/dev/NativeCoexistenceBootstrap.ts",
+  "scripts/extensions/native-host-evidence.mjs",
+  ...(format2 ? ["src/dev/playback/nativeFormat2Matrix.ts"] :
+    ["src/dev/hostFixture.tsx", "src/dev/hostLayerDefinitions.ts", "scripts/extensions/host-fixture-build.mjs"]),
   "src/dev/nativeIdentitySnapshot.ts",
   "src/dev/nativeCoexistenceProbe.ts",
   "src/dev/nativeObservedCore.ts",
   "scripts/extensions/theme-native-coexistence.mjs",
   "scripts/extensions/native-coexistence-evaluate.mjs",
+  "scripts/extensions/native-coexistence-soak-evaluate.mjs",
   "scripts/extensions/coexistence-native.html",
   "scripts/extensions/generate-native-coexistence-fixtures.py",
   ...(boundary ? ["src/dev/NativeBoundaryReceipts.ts","src/dev/nativeControlWitness.ts","scripts/extensions/native-boundary-plan.v1.json","scripts/extensions/boundary-native.html"] : []),
@@ -97,6 +115,7 @@ if (soak) {
 }
 const frontend = path.join(root, "frontend");
 await build({
+  plugins: [!format2 && hostFixtureBuild()],
   resolve: {
     alias: [
       {
@@ -106,7 +125,7 @@ await build({
     ],
   },
   define: {
-    __NANOMUSIC_PLAYBACK_TOOLS__: "true",
+    __NANOMUSIC_PLAYBACK_TOOLS__: JSON.stringify(format2),
     __NATIVE_FRAME_OWNER_DIAGNOSTICS__: JSON.stringify(frameOwners),
     __NATIVE_COEXISTENCE_CONFIG__: JSON.stringify({
       identifier,
@@ -176,7 +195,7 @@ const builder = spawn(
     "--",
     "--locked",
     "--no-default-features",
-    "--features", soak || userPaths ? "theme-tools,tauri/devtools" : "theme-tools",
+    ...(features ? ["--features", features] : []),
   ],
   { stdio: ["ignore", "pipe", "pipe"] },
 );
@@ -211,14 +230,12 @@ await writeFile(
       root,
       productionBuild: false,
       embeddedAssets: true,
-      backendFeatures: userPaths
-        ? "--no-default-features --features theme-tools,tauri/devtools; isolated manual UI diagnostics"
-        : soak ? "--no-default-features --features theme-tools,tauri/devtools; Inspector closed during natural run"
-        : "--no-default-features --features theme-tools",
+      workload,
+      backendFeatures: "--no-default-features" + (features ? " --features " + features : ""),
       probeScope:
         "explicit bundled full-App QA entry, no API response/state mocks",
       temporaryWindowAlwaysOnTop: !userPaths,
-      mode: userPaths ? "user-paths" : boundary ? "legal-boundary" : "original-matrix",
+      mode: userPaths ? "user-paths" : boundary ? "legal-boundary" : workload,
       sceneInputCount: sceneInputs.length,
       policySha256: sha(policyBytes),
     },
@@ -337,7 +354,10 @@ try {
     throw Error(result.error ?? "Native assertions failed");
   assert.equal(result.cases.length, 12);
   assert.equal(result.resourceRounds.length, 4);
-  const evaluation = evaluateNativeCoexistence(result, samples, policy);
+  assert.equal(result.workload, workload);
+  const evaluation = evaluateNativeCoexistence(result, samples, policy, workload);
+  evaluation.engine = verifyDesktop(result.runtime, identifier, process.platform);
+  if (soak) evaluation.longRun = evaluateNativeSoak(result.soak, soakPlan, workload);
   await writeFile(
     path.join(output, "evaluation.json"),
     JSON.stringify(evaluation, null, 2) + "\n",
@@ -352,16 +372,10 @@ try {
     "passed",
     JSON.stringify(evaluation.hostRss),
   );
-  if (soak) {
-    assert(result.soak?.elapsedMs >= soakPlan.durationMs);
-    assert(result.soak?.wallElapsedMs >= soakPlan.durationMs);
-    assert(result.soak?.samples.length >= 31);
-    assert(result.soak?.rotations.length === 3);
-    assert(result.soak?.recovery.length === 4);
-    assert(result.soak?.errors.length === 0);
-  }
+  if (soak) assert.deepEqual(evaluation.longRun.issues, []);
   console.log(
     JSON.stringify({
+      workload,
       status: result.status,
       cases: result.cases.length,
       groups: result.results.length,

@@ -15,7 +15,7 @@ export const NATIVE_BACKGROUNDS = [
   "external-scene",
   "song-video",
 ];
-export const NATIVE_OPERATIONS = [
+const switches = [
   "select-skin",
   "select-effect",
   "select-lyrics",
@@ -26,6 +26,15 @@ export const NATIVE_OPERATIONS = [
   "enable-effect",
   "disable-lyrics",
   "enable-lyrics",
+];
+export const HOST_OPERATIONS = [
+  ...switches,
+  "single-effect-context-fault",
+  "manual-retry",
+  "release-to-background-baseline",
+];
+export const NATIVE_OPERATIONS = [
+  ...switches,
   "disable-package",
   "enable-package",
   "revoke-lyrics",
@@ -76,17 +85,37 @@ export const NATIVE_RELEASE_CHECKS = [
 const lifecycle = NATIVE_LIFECYCLE_CHECKS,
   release = NATIVE_RELEASE_CHECKS;
 const check = (value, keys) => !!value && keys.every((k) => value[k] === true);
-export function evaluateNativeCoexistence(data, samples, policy) {
+function hostRow(row, background, op) {
+  const released = op === "release-to-background-baseline";
+  const only = op.startsWith("select-") && !op.includes("+");
+  const active = role => !released && (only ? op === "select-" + role : op !== "disable-" + role);
+  const lyricsAllowed = ["ocean", "wave", "particles", "tunnel", "song-video"].includes(background);
+  return row.skin === active("skin") && matchesLayers(row.layers,
+    active("effect") && op !== "single-effect-context-fault", active("lyrics") && lyricsAllowed);
+}
+
+export function evaluateNativeCoexistence(data, samples, policy, workload = "format2") {
   const missing = [];
   const cases = data?.cases ?? [],
     results = data?.results ?? [];
+  const host = workload === "host-layers";
+  const operations = host ? HOST_OPERATIONS : NATIVE_OPERATIONS;
+  // Older format 2 receipts lack a workload. Never accept one as a host run.
+  const repository = data?.hostRepository;
+  const scoped = host
+    ? data?.workload === workload && repository?.packages === 0 && repository.playbackCalls === 0 && repository.selected === 0
+    : workload === "format2" && (data?.workload === workload || (!data?.workload && !(data?.schemaVersion >= 2)));
+  if (!scoped) missing.push("workload or repository");
+  if (cases.length !== NATIVE_BACKGROUNDS.length || results.length !== NATIVE_BACKGROUNDS.length * operations.length)
+    missing.push("unexpected matrix size");
   for (const name of NATIVE_BACKGROUNDS) {
     if (cases.filter((c) => c.name === name).length !== 1)
       missing.push(name + ":baseline");
-    for (const op of NATIVE_OPERATIONS) {
+    for (const op of operations) {
       const rows = results.filter((r) => r.case === name && r.name === op);
       if (
         rows.length !== 1 ||
+        (host && !hostRow(rows[0], name, op)) ||
         !check(
           rows[0]?.checks,
           op === "release-to-background-baseline" ? release : lifecycle,
@@ -138,7 +167,7 @@ export function evaluateNativeCoexistence(data, samples, policy) {
     missing.length === 0;
   const rounds = data?.resourceRounds ?? [],
     selections = data?.resourceSelections ?? [];
-  const resourcePassed =
+  const resourcePassed = scoped &&
     rounds.length === policy.resources.rounds &&
     rounds.every((r, i) => r.round === i + 1 && check(r.checks, release)) &&
     selections.length ===
@@ -214,6 +243,7 @@ export function evaluateNativeCoexistence(data, samples, policy) {
     };
   }
   return {
+    workload,
     functional: complete
       ? "passed within owned native fixture matrix"
       : "incomplete or failed",

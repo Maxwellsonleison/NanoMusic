@@ -25,3 +25,22 @@ export function effectPlaying(s, initial) {
     s.videosWithSource === 0 && s.detachedPlayingVideos === 0 && s.objectUrls === 1 &&
     ["timers", "raf"].every(k => Number.isSafeInteger(s[k]) && s[k] >= 0 && s[k] <= initial[k]);
 }
+
+export function checkHostSequence(rows) {
+  const expected = [
+    ["wave", false, false, false],
+    ["combined", true, true, true],
+    ["effect-failed", false, true, true],
+    ["retry", true, true, true],
+    ["lyrics-returned", true, false, false],
+    ["released", false, false, false],
+  ];
+  if (!Array.isArray(rows) || rows.length !== expected.length ||
+    !expected.every(([name, effect, lyrics, skin], i) =>
+      rows[i]?.name === name && matchesLayers(rows[i], effect, lyrics) &&
+      rows[i].skin === skin && rows[i].hostLyrics === !lyrics) ||
+    rows[1].effectCanvasId === rows[3].effectCanvasId ||
+    rows[3].effectCanvasId !== rows[4].effectCanvasId) {
+    throw Error("Invalid host layer recovery sequence");
+  }
+}

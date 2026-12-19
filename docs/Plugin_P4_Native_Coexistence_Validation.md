@@ -94,9 +94,11 @@ macOS 构建、系统、设备同前，生产 React 19.2.7，CSS 视口 1280×82
 | 6 | 264 组、12 次故障、100 次选择／四轮回收与宿主 RSS 通过 | 完成文档 ready、实际发送及端口关闭；尚未记录网页端接收摘要，取样尚未加入读取前后阶段核验 |
 | 7 | 当前严格判定：264 组、12 次故障、100 次选择／四轮回收、网页实际接收、宿主 RSS 全部通过 | 生产 QA 包；保留普通无探针性能、长时／最坏负载及 Windows 待验证范围 |
 
+以下命令复跑历史 264 组管理矩阵。当前默认宿主矩阵及两者的验收边界见[退出方案第十六步](Plugin_Playback_Adapter_Exit.md#第十六步实施记录)。
+
 ```bash
-python3 scripts/extensions/generate-native-coexistence-fixtures.py --out /new/absolute/owned-fixtures
-npm run test:theme:coexistence:native -- --fixtures /absolute/owned-fixtures --output /new/absolute/native-evidence
+python3 scripts/extensions/generate-native-coexistence-fixtures.py --format2 --out /new/absolute/owned-fixtures
+npm run test:theme:coexistence:native -- --format2 --fixtures /absolute/owned-fixtures --output /new/absolute/native-evidence
 node --experimental-strip-types --test tests/extensions/nativeCoexistence.test.ts
 npm run theme:contracts:check
 npm run build

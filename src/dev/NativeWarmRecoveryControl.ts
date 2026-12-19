@@ -9,7 +9,7 @@ import { themeManager as manager } from "../extensions/manager/themeManager";
 import { visualSchedulerDiagnostics, getMacVisualPolicy } from "../lib/macVisualPolicy";
 import { SCENE_RUNTIME_DIAGNOSTIC_HOOKS } from "../lib/scene/sceneDiagnosticHooks";
 import { nativeCommandObservations } from "./nativeWarmObservedCore";
-import { emptyPluginSelection, type PluginSelectionV2 } from "../extensions/manager/selection";
+import { selectHostLayers } from "./hostFixture";
 import { WeakControlWitness } from "./nativeControlWitness";
 declare const __NATIVE_WARM_RECOVERY_CONFIG__: {
   identifier: string; fixtureRoot: string; arm: "A" | "B";
@@ -21,10 +21,6 @@ if (!import.meta.env.PROD || import.meta.env.DEV || !config.identifier.startsWit
 const witness = new WeakControlWitness(), later = window.setTimeout.bind(window);
 let phase = "startup", phaseAt = Date.now(), visualMode = "wave", baseline: any, slotsActive = false;
 const report: any = { version: 1, arm: config.arm, plan: config.plan, startedAt: Date.now(), phases: [], samples: [], errors: [], thresholdsChanged: false, windows: "pending", p5Started: false };
-const packageId = "dev.nanomusic.examples.coexistence-minimal";
-const selected = (enabled: boolean): PluginSelectionV2 => ({ ...emptyPluginSelection(),
-  skin: { packageId, kind: "skin", id: "controls" }, effect: { packageId, kind: "effect", id: "glow" }, lyrics: { packageId, kind: "lyrics", id: "fade" },
-  enabled: { skin: enabled, effect: enabled, lyrics: enabled } });
 const delay = (ms: number) => new Promise<void>((r) => later(r, ms));
 function assert(value: unknown, name: string): asserts value { if (!value) throw Error(name); }
 const save = (fileName: string, value: unknown) => invoke("write_acceptance_artifact", { sceneId: "warm-recovery", fileName, contents: Array.from(new TextEncoder().encode(JSON.stringify(value, null, 2))) });
@@ -76,13 +72,12 @@ function snapshot(record = true) {
   const media = mainInfo(); assert(media, "Playing audio missing");
   assert(media.id === baseline.id && media.source === baseline.source && media.volume === baseline.volume && media.time >= baseline.time, "Audio identity/source/volume/progress changed");
   assert(JSON.stringify(mediaEvents) === baseline.events, "Audio lifecycle changed");
-  assert(manager.snapshot.state.packages.length === (config.arm === "B" ? 1 : 0), "Package count changed");
+  assert(manager.snapshot.state.packages.length === 0, "Package count changed");
   assert(manager.snapshot.runtime.staging === 0, "Staged import still present");
   assert(JSON.stringify(manager.selection) === baseline.selection, "Slot refs/config changed unexpectedly");
-  for (const kind of ["skin", "effect", "lyrics"] as const) {
-    const ref = manager.selection[kind];
-    assert(config.arm === "B" ? ref?.packageId === packageId && ref.kind === kind && ref.id === ({ skin: "controls", effect: "glow", lyrics: "fade" }[kind]) && manager.selection.enabled[kind] === slotsActive : !ref, "Slot identity/enabled changed");
-  }
+  assert(!manager.selection.skin && !manager.selection.effect && !manager.selection.lyrics, "Unexpected selection");
+  assert(!nativeCommandObservations["theme_repository/openPlayback"] &&
+    !nativeCommandObservations["theme_repository/playbackResult"], "Unexpected playback IPC");
   const layers = hostLayers();
   assert(matchesLayers(layers, slotsActive, slotsActive), "Playback layer ownership");
   if (slotsActive) assert(layers.effectCanvasId === baseline.effectCanvasId, "Effect canvas restarted");
@@ -136,9 +131,8 @@ async function toggle(enabled: boolean) {
   await stage("transition-" + (enabled ? "on" : "off"));
   const started = performance.now();
   const checkRelease = !enabled ? captureRelease() : undefined;
-  if (config.arm === "B") await manager.playback.select(selected(enabled));
   slotsActive = config.arm === "B" && enabled;
-  baseline.selection = JSON.stringify(manager.selection);
+  selectHostLayers(slotsActive ? ["skin", "effect", "lyrics"] : []);
   await wait(() => matchesLayers(hostLayers(), slotsActive, slotsActive), "slot transition");
   baseline.effectCanvasId = hostLayers().effectCanvasId;
   // Equal minimum transition allowance in A/B; actual completion is recorded.
@@ -157,15 +151,8 @@ async function run() {
   const imported = await invoke<{ importedCount: number }>("import_macos_media_paths", { paths: [config.fixtureRoot + "/media/Coex Audio.wav", config.fixtureRoot + "/media/Coex Movie.mp4"] }); assert(imported.importedCount === 2, "Own media import");
   await import("../main");
   await wait(() => manager.ready && [...document.querySelectorAll("button")].some((n) => n.textContent?.includes("Coex Audio")), "normal library");
-  if (config.arm === "B") {
-    const inspected = await manager.inspect(config.fixtureRoot + "/packages/2.0.0");
-    await manager.install(inspected.ticket);
-    await manager.playback.configure(packageId, inspected.package.digest, ["lyrics.current", "media.current"], {});
-    await manager.playback.activate(packageId, inspected.package.digest);
-    await manager.playback.select(selected(false));
-    await wait(() => matchesLayers(hostLayers(), false, false), "pre-timing layers disabled");
-    report.seed = { digest: inspected.package.digest, grants: ["lyrics.current", "media.current"], beforeTiming: true, selection: structuredClone(manager.selection) };
-  }
+  assert(manager.snapshot.state.packages.length === 0, "Expected an empty host repository");
+  await wait(() => matchesLayers(hostLayers(), false, false), "pre-timing layers disabled");
   [...document.querySelectorAll("button")].find((n) => n.textContent?.includes("Coex Audio"))!.click();
   await wait(() => document.querySelector(".mini-player"), "audio selected"); document.querySelector<HTMLElement>(".mini-player")!.click();
   await wait(() => mainInfo() && mainInfo()!.time > 0 && document.querySelector(".visual-layer canvas"), "audio/wave positive control");

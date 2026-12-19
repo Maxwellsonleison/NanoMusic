@@ -16,7 +16,7 @@ import { SCENE_DIAGNOSTICS_ENABLED } from "./lib/scene/sceneDiagnostics";
 import SceneProjectSettings from "./themes/SceneProjectSettings";
 import { controlAppearance, type ControlSlot } from "./lib/playerControls";
 import { interfaceThemeStyle } from "./extensions/adapters/interfaceThemeStyle";
-import { selectedSkin } from "./extensions/manager/playbackSelection";
+import { playbackHost, usePlaybackLyrics, usePlayerSkin } from "./extensions/host/playerPresentation";
 import { openMacExternalFiles, takeMacExternalOpens, relocateMacExternalFile, MAC_AUDIO_EXTENSIONS, type MacExternalOpenResult } from "./lib/macExternalFiles";
 import { useMacVideoCompatibility } from "./lib/useMacVideoCompatibility";
 import type { MacSettingsCommand, MacSettingsSnapshot } from "./lib/macSettingsProtocol";
@@ -56,9 +56,6 @@ import type { DesktopLibraryFolder, DesktopLibraryTrack, DesktopPlaylist } from 
 import { ALL_EXTERNAL_VISUAL_KINDS, chooseAndScanVisualDirectory, listExternalVisualResources, listVisualLibraries, normalizeExternalVisualKinds, removeVisualLibrary, syncVisualLibraries, visualFileUrl } from "./lib/visualLibrary";
 import type { ExternalVisualKind, ExternalVisualResource, VisualLibraryFolder } from "./lib/visualLibrary";
 import type { AnalysisFrame, LyricLine, SceneAudioIntensity, ThemeId } from "./types";
-
-const playbackHost = __NANOMUSIC_PLAYBACK_TOOLS__ ? await import("./dev/playback/InstalledThemeHost") : undefined;
-const usePlaybackLyrics = playbackHost?.useInstalledLyrics ?? (() => null);
 
 const createFrame = (): AnalysisFrame => ({
   source: "none",
@@ -209,7 +206,7 @@ export default function App() {
   useEffect(() => themeManager.subscribe(() => setThemeRevision(v => v + 1)), []);
   useEffect(() => { void themeManager.initialize(); }, []);
   const desiredTheme = themeManager.selection;
-  const skin = selectedSkin(themeManager);
+  const skin = usePlayerSkin(themeManager);
   const [theme, setTheme] = useState<ThemeId>("spatial");
   const [visualMode, setVisualMode] = useState<VisualMode>("spatial");
   const [language, setLanguage] = useState<SupportedLanguage>("zh-CN");

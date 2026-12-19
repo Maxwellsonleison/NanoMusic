@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import {
   NATIVE_BACKGROUNDS,
   NATIVE_OPERATIONS,
+  HOST_OPERATIONS,
   evaluateNativeCoexistence,
 } from "../../scripts/extensions/native-coexistence-evaluate.mjs";
 const policy = JSON.parse(
@@ -202,4 +203,40 @@ test("a stale quiet-round label after soak activation cannot supply RSS evidence
     ).hostRss.status,
     "pending",
   );
+});
+
+test("host matrix proves slot ownership independently of historical management", () => {
+  const data = {
+    ...fixture(), workload: "host-layers", schemaVersion: 2,
+    hostRepository: { packages: 0, playbackCalls: 0, selected: 0 },
+    results: NATIVE_BACKGROUNDS.flatMap((background: string) => {
+      const allowed = ["wave", "ocean", "particles", "tunnel", "song-video"].includes(background);
+      return HOST_OPERATIONS.map((name: string) => {
+        const released = name === "release-to-background-baseline";
+        const roles = name.startsWith("select-") ? name.slice(7).split("+") : released ? [] : ["skin", "effect", "lyrics"];
+        return {
+          case: background, name, checks: truth(released ? release : lifecycle),
+          skin: roles.includes("skin") && name !== "disable-skin",
+          layers: layers(roles.includes("effect") && !["single-effect-context-fault", "disable-effect"].includes(name),
+            allowed && roles.includes("lyrics") && name !== "disable-lyrics"),
+        };
+      });
+    }),
+  };
+  const evaluate = (value: unknown) => evaluateNativeCoexistence(value, samples(0), policy, "host-layers");
+  const passed = "passed within owned native fixture matrix";
+  assert.equal(evaluate(data).functional, passed);
+  assert.notEqual(evaluate(fixture()).functional, passed);
+  assert.notEqual(evaluateNativeCoexistence(data, samples(0), policy).functional, passed);
+  for (const key of ["packages", "playbackCalls", "selected"]) {
+    const bad = { ...data, hostRepository: { ...data.hostRepository, [key]: 1 } };
+    assert.notEqual(evaluate(bad).functional, passed);
+    assert.notEqual(evaluate(bad).resourceCycles, "passed");
+  }
+  for (const [background, name] of [["wave", "single-effect-context-fault"], ["earth", "select-lyrics"], ["song-video", "manual-retry"]]) {
+    const bad = structuredClone(data);
+    const row = bad.results.find((r: { case: string; name: string }) => r.case === background && r.name === name);
+    row.layers.lyricLayers = 1 - row.layers.lyricLayers;
+    assert.notEqual(evaluate(bad).functional, passed);
+  }
 });
