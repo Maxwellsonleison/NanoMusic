@@ -2,26 +2,12 @@ import { layers } from "./hostLayerEvidence.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createHash } from "node:crypto";
 // This JS evaluator is also used by the native runner. Keep missing evidence distinct from zero.
 const { evaluateAcceptance, percentile } =
   await import("../../scripts/extensions/theme-acceptance-evaluate.mjs");
 const policy = JSON.parse(
   readFileSync("scripts/extensions/acceptance-policy.v1.json", "utf8"),
 );
-test("frozen format/API 1 fixtures retain all original bytes", () => {
-  const inventory = JSON.parse(
-    readFileSync("tests/extensions/fixtures/frozen-v1/inventory.json", "utf8"),
-  );
-  assert.equal(inventory.hostApi.major, 1);
-  for (const [file, hash] of Object.entries(inventory.sha256))
-    assert.equal(
-      createHash("sha256")
-        .update(readFileSync("tests/extensions/fixtures/frozen-v1/" + file))
-        .digest("hex"),
-      hash,
-    );
-});
 function nativeEvidence() {
   const core = {
     timers: 0,

@@ -42,7 +42,7 @@ const report: {
   cases: Record<string, unknown>[];
 } = {
   schemaVersion: 2,
-  workload: __NANOMUSIC_PLAYBACK_TOOLS__ ? "format2" : "host-layers",
+  workload: "host-layers",
   startedAt: Date.now(),
   scope:
     "Complete packaged App, production React, real native backend, explicit QA observation/fault probes; not uninstrumented performance or all Scene material corpus",
@@ -100,17 +100,15 @@ const settle = async () => {
   await probe.delay(300);
   await manager.run(async () => undefined);
 };
-const legacy = __NANOMUSIC_PLAYBACK_TOOLS__ ? await import("./playback/nativeFormat2Matrix") : undefined;
-const host = __NANOMUSIC_PLAYBACK_TOOLS__ ? undefined : await import("./hostFixture");
+const host = await import("./hostFixture");
 const allRoles = ["skin", "effect", "lyrics"] as const;
 const select = async (roles: string[]) => {
-  if (legacy) return legacy.select(roles);
   const selected = allRoles.filter(role => roles.includes(role));
   assert(selected.length === roles.length, "Unexpected or duplicate host role");
-  host!.selectHostLayers(selected);
+  host.selectHostLayers(selected);
 };
 const setEnabled = (kind: typeof allRoles[number], enabled: boolean) =>
-  legacy ? legacy.setEnabled(kind, enabled) : select(allRoles.filter(role => enabled || role !== kind));
+  select(allRoles.filter(role => enabled || role !== kind));
 
 const queue = () =>
   Array.from(document.querySelectorAll(".queue-item")).map((node) => ({
@@ -346,7 +344,6 @@ const operation = async (
   });
 };
 const runCase = async (name: string, lyricsAllowed: boolean) => {
-  await legacy?.prepare();
   const base = await takeBaseline(name);
   report.cases.push({
     name,
@@ -397,14 +394,12 @@ const runCase = async (name: string, lyricsAllowed: boolean) => {
   for (const kind of allRoles) {
     for (const enabled of [false, true]) {
       await operation(base, (enabled ? "enable-" : "disable-") + kind, () => setEnabled(kind, enabled), () => {
-        if (legacy) assert(manager.selection[kind], "Disabled choice lost");
         assert(matchesLayers(hostLayers(), enabled || kind !== "effect", lyricsAllowed && (enabled || kind !== "lyrics")),
           "Wrong effect or lyrics after " + kind + " switch");
         assert(!!document.querySelector("[data-theme-control]") === (enabled || kind !== "skin"), "Skin ownership");
       });
     }
   }
-  await legacy?.exerciseManagement((op, work, expect) => operation(base, op, work, expect));
   await operation(
     base,
     "single-effect-context-fault",
@@ -446,28 +441,11 @@ const runCase = async (name: string, lyricsAllowed: boolean) => {
   await operation(
     base,
     "manual-retry",
-    async () => {
-      if (!legacy) return select([...allRoles]);
-      await legacy.setEnabled("effect", false);
-      await settle();
-      await legacy.setEnabled("effect", true);
-    },
+    () => select([...allRoles]),
     () =>
       assert(
         document.querySelector("[data-plugin-effect]"),
         "Manual retry missing",
-      ),
-  );
-  if (legacy) await operation(
-    base,
-    "uninstall-retain-settings",
-    legacy.remove,
-    () =>
-      assert(
-        !document.querySelector(
-          "[data-plugin-effect],[data-plugin-lyrics],[data-theme-control]",
-        ),
-        "Uninstall left plugin",
       ),
   );
   const released = await release(base, "case " + name);
@@ -479,7 +457,6 @@ const runCase = async (name: string, lyricsAllowed: boolean) => {
     layers: hostLayers(), skin: !!document.querySelector("[data-theme-control]"),
     ...released,
   });
-  await legacy?.reset();
   await save("checkpoint.json", report);
 };
 async function runNativeSoak(external: ExternalVisualResource[]) {
@@ -773,7 +750,6 @@ async function run() {
     viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
     measureEntries: performance.getEntriesByType("measure").length,
   };
-  await legacy?.reset();
   for (const name of [
     "spatial",
     "ocean",
@@ -962,15 +938,13 @@ async function run() {
   );
   report.errors = probe.errors;
   if (config.soakPlan) report.soak = await runNativeSoak(external);
-  if (!legacy) {
-    const state = {
-      packages: manager.snapshot.state.packages.length,
-      playbackCalls: playbackRequests.calls,
-      selected: allRoles.filter(role => manager.selection[role]).length,
-    };
-    assert(Object.values(state).every(value => value === 0), "Host matrix touched old playback state");
-    report.hostRepository = state;
-  }
+  const state = {
+    packages: manager.snapshot.state.packages.length,
+    playbackCalls: playbackRequests.calls,
+    selected: allRoles.filter(role => manager.selection[role]).length,
+  };
+  assert(Object.values(state).every(value => value === 0), "Host matrix touched old playback state");
+  report.hostRepository = state;
   report.status = "passed within packaged native full-App fixture matrix";
 }
 void run()

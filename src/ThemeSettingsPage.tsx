@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { SupportedLanguage } from "./i18n";
 import { interfaceThemeStyle } from "./extensions/adapters/interfaceThemeStyle";
 import { resolveSkin, selectedSkin } from "./extensions/manager/playbackSelection";
-import { playbackToolsEnabled, themeManager as manager } from "./extensions/manager/themeManager";
+import { themeManager as manager } from "./extensions/manager/themeManager";
 import { themeText } from "./extensions/manager/ThemeManagerPanel";
 import type { ThemeRef } from "./extensions/manager/selection";
 import PlayerIcon from "./PlayerIcon";
@@ -17,24 +17,13 @@ export default function ThemeSettingsPage({ language, onManagePlugins }: {
   const selection = manager.selection;
   const activeSkin = selectedSkin(manager) ? selection.skin : null;
   const themes = manager.snapshot.state.packages.flatMap(entry => {
-    if (!entry.current) return [];
-    if (entry.api2) {
-      const manifest = manager.snapshot.reports[entry.current]?.plugin;
-      return (manifest?.contributions ?? []).filter(theme => theme.type === "ui.theme").map(theme => ({
-        ref: { packageId: entry.id, kind: "skin", id: theme.id } as const,
-        name: themeText(theme.name, language),
-        source: themeText(manifest?.name, language),
-        accent: theme.palette.accent,
-      }));
-    }
-    if (!playbackToolsEnabled) return [];
-    const pkg = manager.playback.inventory(entry.id, entry.current);
-    if (!pkg) return [];
-    return (pkg.manifest.contributions.skins ?? []).map(skin => ({
-      ref: { packageId: entry.id, kind: "skin", id: skin.id } as const,
-      name: themeText(skin.name, language),
-      source: themeText(pkg.manifest.name, language),
-      accent: pkg.skins.get(skin.id)?.accent,
+    if (!entry.current || !entry.api2) return [];
+    const manifest = manager.snapshot.reports[entry.current]?.plugin;
+    return (manifest?.contributions ?? []).filter(theme => theme.type === "ui.theme").map(theme => ({
+      ref: { packageId: entry.id, kind: "skin", id: theme.id } as const,
+      name: themeText(theme.name, language),
+      source: themeText(manifest?.name, language),
+      accent: theme.palette.accent,
     }));
   });
   const savedSkin = themes.find(({ ref }) => ref.packageId === selection.skin?.packageId && ref.id === selection.skin.id);

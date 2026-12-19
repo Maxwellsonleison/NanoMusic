@@ -1,6 +1,6 @@
 //! Feature-gated developer inspector and repository test driver.
 //! This CLI is never registered as a product Tauri command.
-use nanomusic_lib::extensions::package::{fault, inspect_package};
+use nanomusic_lib::extensions::package::{fault, inspect_plugin_package};
 use serde_json::{json, Value};
 use std::{
     io::{self, BufRead, Read, Write},
@@ -25,22 +25,16 @@ fn run() -> std::result::Result<(), nanomusic_lib::extensions::package::ThemeFau
         println!("{result}");
         return Ok(());
     }
-    let fixture = cfg!(debug_assertions) && args.get(1).is_some_and(|arg| arg == "playback-fixture");
-    if args.len() != 3 || (!fixture && !matches!(args[1].as_str(), "inspect" | "repository")) {
+    if args.len() != 3 || !matches!(args[1].as_str(), "inspect" | "repository") {
         return Err(fault(
             "INVALID_PACKAGE",
             "args",
             "theme_tool inspect <package> | repository <state.sqlite> | restore-playback <state.sqlite> <new-copy.sqlite>",
         ));
     }
-    if args[1] == "repository" || fixture {
+    if args[1] == "repository" {
         use nanomusic_lib::extensions::repository::Repository;
         let path = Path::new(&args[2]);
-        let mut repository = match args[1].as_str() {
-            #[cfg(debug_assertions)]
-            "playback-fixture" => Repository::open_playback_fixture(path)?,
-            _ => Repository::open(path)?,
-        };
         nanomusic_lib::extensions::test_hooks::register(|phase| {
             if std::env::var("NANOMUSIC_THEME_TEST_CRASH_AT").as_deref() == Ok(phase) {
                 if let Ok(path) = std::env::var("NANOMUSIC_THEME_TEST_CHECKPOINT") {
@@ -54,6 +48,7 @@ fn run() -> std::result::Result<(), nanomusic_lib::extensions::package::ThemeFau
                 }
             }
         });
+        let mut repository = Repository::open(path)?;
         let input = io::stdin();
         let mut output = io::stdout().lock();
         let mut reader = input.lock();
@@ -88,7 +83,7 @@ fn run() -> std::result::Result<(), nanomusic_lib::extensions::package::ThemeFau
         repository.shutdown()?;
         return Ok(());
     }
-    let package = inspect_package(Path::new(&args[2]))?;
+    let package = inspect_plugin_package(Path::new(&args[2]))?;
     serde_json::to_writer(io::stdout().lock(), &package.report)
         .map_err(|_| fault("RUNTIME_FAILED", "stdout", "write failed"))
 }

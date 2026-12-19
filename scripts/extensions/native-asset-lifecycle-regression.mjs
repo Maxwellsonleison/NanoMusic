@@ -1,18 +1,18 @@
 // CLI-only fixture diagnostics. Desktop playback has no byte-reading bridge.
 import { readFile, writeFile, mkdir } from "node:fs/promises";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { inspectTheme, binary } from "./native-client.mjs";
+import { binary } from "./acceptance-support.mjs";
 
 const arg = name => process.argv[process.argv.indexOf(name) + 1];
-const output = arg("--output"), fixture = arg("--fixture");
+const output = arg("--output"), fixture = process.argv.includes("--fixture") ? arg("--fixture") : path.resolve("examples/plugins/harbor");
 if (![output, fixture].every(p => path.isAbsolute(p ?? ""))) throw Error("Absolute --output and --fixture required");
 await mkdir(output);
-const { report } = await inspectTheme(fixture);
+const report = JSON.parse(execFileSync(binary, ["inspect", fixture]));
 const assets = report.files.filter(f => f.mime.startsWith("image/"));
-assert.equal(assets.length, 128);
-assert.deepEqual(Object.keys(report).sort(), ["digest", "files"]);
+assert.ok(assets.length > 0);
+assert.deepEqual(Object.keys(report).sort(), ["digest", "files", "plugin"]);
 for (const asset of assets) {
   const bytes = await readFile(path.join(fixture, asset.path));
   assert.equal(asset.size, bytes.length);

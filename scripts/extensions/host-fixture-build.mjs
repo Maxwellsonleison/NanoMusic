@@ -17,7 +17,7 @@ export function hostFixtureBuild() {
         if (matches.length !== 1) this.error("Expected one copy of " + file + ", found " + matches.length);
       }
       for (const id of modules) {
-        if (/\/(src\/dev\/playback|(?:scripts|src)\/extensions\/(?:format2|playback))\//.test(id))
+        if (/\/(src\/dev\/playback|(?:scripts|src)\/extensions\/(?:format[12]|playback))\//.test(id))
           this.error("Legacy playback dependency in host fixture " + id);
       }
     },

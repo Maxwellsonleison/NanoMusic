@@ -29,7 +29,7 @@ export async function productionFixture(temp, output) {
         },
         generateBundle() {
           const modules = [...this.getModuleIds()].map(id => id.replaceAll("\\", "/"));
-          const retired = modules.filter(id => /\/(dev\/playback\/|extensions\/manager\/themeManager\.ts|extensions\/format2\/)/.test(id));
+          const retired = modules.filter(id => /\/(dev\/playback\/|extensions\/manager\/themeManager\.ts|extensions\/format[12]\/)/.test(id));
           if (retired.length) throw Error("Unexpected host acceptance dependencies: " + retired.join(", "));
           audit.reactModules = modules
             .filter((id) => /node_modules\/react(?:-dom)?\//.test(id))

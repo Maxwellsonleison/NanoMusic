@@ -29,8 +29,8 @@ test("full-player evidence requires isolation, a fresh retry, stable lyric hando
 
 // Build the actual packaged entries even on systems without WebKit. This checks
 // module identity and isolation only. Native receipts require a desktop run.
-test("production, host matrix, warm recovery and format 2 compile with separate playback dependencies", async () => {
-  for (const mode of ["product", "matrix", "warm", "format2"]) {
+test("product, matrix and warm recovery exclude historical playback dependencies", async () => {
+  for (const mode of ["product", "matrix", "warm"]) {
     const host = mode === "matrix" || mode === "warm";
     const warm = mode === "warm";
     const product = mode === "product";
@@ -50,7 +50,6 @@ test("production, host matrix, warm recovery and format 2 compile with separate 
         "@tauri-apps/api/core": path.resolve("src/dev/" + (warm ? "nativeWarmObservedCore" : "nativeObservedCore") + ".ts"),
       } },
       define: {
-        __NANOMUSIC_PLAYBACK_TOOLS__: JSON.stringify(mode === "format2"),
         __NATIVE_FRAME_OWNER_DIAGNOSTICS__: "false",
         __NATIVE_COEXISTENCE_CONFIG__: JSON.stringify({ identifier: "com.nanomusic.p4matrix.test", fixtureRoot: "/media" }),
         __NATIVE_WARM_RECOVERY_CONFIG__: JSON.stringify({ identifier: "com.nanomusic.p4warm.test", arm: "B", plan: {} }),
@@ -58,11 +57,9 @@ test("production, host matrix, warm recovery and format 2 compile with separate 
       build: { write: false, reportCompressedSize: false, rollupOptions: { input: path.resolve(entry) } },
     });
     const has = (part: string) => [...modules].some(id => id.includes(part));
-    assert.equal(has("/src/dev/playback/observePlayback.ts"), false, mode);
     assert.equal(has("/src/dev/hostFixture.tsx"), host, mode);
-    assert.equal(has("/src/dev/playback/"), mode === "format2", mode);
-    assert.equal(has("/src/dev/playback/nativeFormat2Matrix.ts"), mode === "format2", mode);
-    assert.equal(has("/src/dev/playback/InstalledThemeHost.tsx"), mode === "format2", mode);
+    for (const retired of ["/src/dev/playback/", "/scripts/extensions/format", "/scripts/extensions/playback/"])
+      assert.equal(has(retired), false, mode);
     assert.equal(has("/src/extensions/host/PlayerEffectLayer.tsx"), !product, mode);
     assert.equal(has("/src/extensions/host/PlayerLyricsLayer.tsx"), !product, mode);
   }

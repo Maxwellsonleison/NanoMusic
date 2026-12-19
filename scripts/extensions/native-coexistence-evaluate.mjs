@@ -33,21 +33,6 @@ export const HOST_OPERATIONS = [
   "manual-retry",
   "release-to-background-baseline",
 ];
-export const NATIVE_OPERATIONS = [
-  ...switches,
-  "disable-package",
-  "enable-package",
-  "revoke-lyrics",
-  "restore-grants",
-  "enter-safe",
-  "leave-safe",
-  "upgrade",
-  "rollback",
-  "single-effect-context-fault",
-  "manual-retry",
-  "uninstall-retain-settings",
-  "release-to-background-baseline",
-];
 export const NATIVE_LIFECYCLE_CHECKS = [
   "sameRoot",
   "sameWebFrameLifecycle",
@@ -94,17 +79,15 @@ function hostRow(row, background, op) {
     active("effect") && op !== "single-effect-context-fault", active("lyrics") && lyricsAllowed);
 }
 
-export function evaluateNativeCoexistence(data, samples, policy, workload = "format2", platform = "darwin") {
+export function evaluateNativeCoexistence(data, samples, policy, platform = "darwin") {
   const missing = [];
   const cases = data?.cases ?? [],
     results = data?.results ?? [];
-  const host = workload === "host-layers";
-  const operations = host ? HOST_OPERATIONS : NATIVE_OPERATIONS;
-  // Older format 2 receipts lack a workload. Never accept one as a host run.
+  const workload = "host-layers";
+  const operations = HOST_OPERATIONS;
   const repository = data?.hostRepository;
-  const scoped = host
-    ? data?.workload === workload && repository?.packages === 0 && repository.playbackCalls === 0 && repository.selected === 0
-    : workload === "format2" && (data?.workload === workload || (!data?.workload && !(data?.schemaVersion >= 2)));
+  const scoped = data?.workload === workload && data.schemaVersion === 2 &&
+    repository?.packages === 0 && repository.playbackCalls === 0 && repository.selected === 0;
   if (!scoped) missing.push("workload or repository");
   if (cases.length !== NATIVE_BACKGROUNDS.length || results.length !== NATIVE_BACKGROUNDS.length * operations.length)
     missing.push("unexpected matrix size");
@@ -115,7 +98,7 @@ export function evaluateNativeCoexistence(data, samples, policy, workload = "for
       const rows = results.filter((r) => r.case === name && r.name === op);
       if (
         rows.length !== 1 ||
-        (host && !hostRow(rows[0], name, op)) ||
+        !hostRow(rows[0], name, op) ||
         !check(
           rows[0]?.checks,
           op === "release-to-background-baseline" ? release : lifecycle,

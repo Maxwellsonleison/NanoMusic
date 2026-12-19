@@ -31,7 +31,7 @@ export function verifyRecoveryBoot(result, stage, previous) {
   }
   assert.equal(after.state.revision, before.state.revision + Number(stage === "resume"));
   assert.equal(result.rejected, "INCOMPATIBLE");
-  assert.deepEqual(result.retired, ["openPlayback", "playbackResult"]);
+  assert.deepEqual(result.retired, ["configure", "activate", "preset", "openPlayback", "playbackResult"]);
 }
 
 // LC_ALL=C fixes the five fields emitted by macOS ps lstart. Preserve paths

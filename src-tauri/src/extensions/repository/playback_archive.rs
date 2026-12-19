@@ -114,29 +114,8 @@ impl Repository {
     }
 
     pub(super) fn playback_report(&self, id: &str, v: &Version) -> Option<Value> {
-        #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-        if !self.archive_playback {
-            let format = self.read_format(id, v).ok()??;
-            if format == 2 {
-                let report = self.report(&v.digest).ok()?;
-                Self::verify_file_index(&report, &v.digest).ok()?;
-                return report.plugin.is_none().then(|| json!(report));
-            }
-            return Some(json!({"digest":v.digest,"archivedFormat":format,"files":[]}));
-        }
         let format = self.archived_formats.get(id)?.get(&v.digest)?;
         Some(json!({"digest":v.digest,"archivedFormat":format,"files":[]}))
-    }
-
-    pub(super) fn require_playback_tools(&self) -> Result<()> {
-        if self.archive_playback {
-            return Err(fault(
-                "INCOMPATIBLE",
-                "format",
-                "archived playback packages are read-only",
-            ));
-        }
-        Ok(())
     }
 
     pub(super) fn check_archive_selection(&self, desired: &Value) -> Result<()> {
@@ -172,18 +151,6 @@ impl Repository {
         if self.state.packages.iter().all(|p| p.api2) {
             return Ok(());
         }
-        // A debug build opening an already retired store must not reactivate it.
-        if self
-            .db
-            .table_exists(None, "playback_archive")
-            .map_err(storage)?
-        {
-            self.archive_playback = true;
-        }
-        if !self.archive_playback {
-            return Ok(());
-        }
-
         // Archived versions are immutable until removal. Read each bounded
         // header once per open, never on download progress or snapshot refresh.
         for entry in self.state.packages.iter().filter(|p| !p.api2) {
@@ -198,7 +165,7 @@ impl Repository {
         }
 
         let mut next = self.state.clone();
-        let valid = coexistence::selection(&next.desired, None).is_ok();
+        let valid = coexistence::selection(&next.desired).is_ok();
         let tx = self.db.transaction().map_err(storage)?;
         tx.execute_batch(
             "CREATE TABLE IF NOT EXISTS playback_archive(
@@ -239,6 +206,7 @@ impl Repository {
             changed = true;
         }
         if changed {
+            super::checkpoint("archive-backup");
             next.revision += 1;
             next.generation += 1;
             tx.execute(
@@ -248,6 +216,9 @@ impl Repository {
             .map_err(storage)?;
         }
         tx.commit().map_err(storage)?;
+        if changed {
+            super::checkpoint("archive-commit");
+        }
         self.state = next;
         Ok(())
     }
@@ -333,7 +304,7 @@ mod recovery {
             }
             p.enabled = false;
             if !backup.slots.is_empty() || backup.preset.is_some() {
-                coexistence::selection(&state.desired, None)?;
+                coexistence::selection(&state.desired)?;
                 for (key, reference, enabled) in backup.slots {
                     if !SLOTS.contains(&key.as_str())
                         || !state.desired[&key].is_null()
@@ -352,7 +323,7 @@ mod recovery {
                     }
                     state.desired["preset"] = serde_json::json!(preset);
                 }
-                coexistence::selection(&state.desired, None)?;
+                coexistence::selection(&state.desired)?;
             }
             restored += 1;
         }

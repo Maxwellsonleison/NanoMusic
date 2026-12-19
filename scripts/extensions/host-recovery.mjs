@@ -14,9 +14,13 @@ async function probe() {
   const archived = packages.find(p => before.reports[p.current]?.archivedFormat === 2);
   if (!archived || archived.enabled || !packages.some(p => p.api2 && p.quarantined && !p.enabled))
     throw Error("Missing isolated fixture or quarantine");
+  const target = { revision, id: archived.id, digest: archived.current };
   const retired = [];
   for (const command of [
-    { op: "openPlayback", id: archived.id, digest: archived.current, revision, slot: "effect" },
+    { op: "configure", ...target, grants: [], settings: {} },
+    { op: "activate", ...target, settings: {} },
+    { op: "preset", ...target, preset: "default" },
+    { op: "openPlayback", ...target, slot: "effect" },
     { op: "playbackResult", instance: "expired", outcome: "failed", stable: false },
   ]) {
     try {

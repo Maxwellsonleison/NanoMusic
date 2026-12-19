@@ -1,187 +1,80 @@
+// Exercise the same closed Schema 3 decoder and repository used by the app.
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, cp, readFile, writeFile, rm } from "node:fs/promises";
-import path from "node:path";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
-import { crc32 } from "node:zlib";
-import { inspectTheme } from "./native-client.mjs";
-import {
-  RepositoryClient,
-  install,
-  approve,
-} from "./acceptance-support.mjs";
-const option = (name) => process.argv[process.argv.indexOf(name) + 1],
-  output = option("--output");
-if (!process.argv.includes("--output") || !path.isAbsolute(output))
-  throw Error("--output absolute directory required");
-await mkdir(output, { recursive: true });
-const root = await mkdtemp(path.join(os.tmpdir(), "nanomusic-p4-faults-")),
-  results = [];
-async function modified(name, change, example = "video-spectrum") {
-  const folder = path.join(root, name);
-  await cp(
-    path.resolve("tests/extensions/fixtures/frozen-v1", example),
-    folder,
-    { recursive: true },
-  );
-  await change(folder);
-  return folder;
-}
-async function rejected(name, code, change, example) {
-  const folder = await modified(name, change, example);
-  let error;
-  try {
-    await inspectTheme(folder);
-  } catch (e) {
-    error = e;
-  }
-  assert.equal(
-    error?.code,
-    code,
-    `${name}: expected ${code}, got ${error?.code}: ${error?.message}`,
-  );
-  results.push({ name, passed: true, code });
-}
-async function editManifest(folder, change) {
-  const p = path.join(folder, "manifest.json"),
-    m = JSON.parse(await readFile(p, "utf8"));
-  change(m);
-  await writeFile(p, JSON.stringify(m));
-}
-try {
-  for (const name of ["skin-minimal", "video-spectrum", "integrated-lyrics"]) {
-    const { pkg } = await inspectTheme(
-      path.resolve("tests/extensions/fixtures/frozen-v1", name),
-    );
-    assert.equal(pkg.manifest.schemaVersion, 1);
-    assert.equal(pkg.manifest.hostApi.major, 1);
-    results.push({ name: `frozen-format-api-1/${name}`, passed: true });
-  }
-  await rejected("damaged-json", "INVALID_PACKAGE", (f) =>
-    writeFile(path.join(f, "manifest.json"), "{"),
-  );
-  await rejected("unknown-required-capability", "CAPABILITY_UNAVAILABLE", (f) =>
-    editManifest(f, (m) => m.capabilities.required.push("filesystem.all")),
-  );
-  for (const [name, edit] of [
-    ["unknown-schema", (m) => (m.schemaVersion = 999)],
-    ["unknown-format", (m) => (m.themeFormatVersion = 999)],
-    ["unknown-api-major", (m) => (m.hostApi.major = 2)],
-    ["unknown-api-minor", (m) => (m.hostApi.minMinor = 999)],
-  ])
-    await rejected(name, "INCOMPATIBLE", (f) => editManifest(f, edit));
-  await rejected("unbounded-json", "RESOURCE_LIMIT", (f) =>
-    writeFile(path.join(f, "visual.json"), " ".repeat(262145)),
-  );
-  await rejected(
-    "image-beyond-frozen-side-limit",
-    "RESOURCE_LIMIT",
-    async (f) => {
-      const p = path.join(f, "assets/poster.png"),
-        data = await readFile(p);
-      data.writeUInt32BE(4097, 16);
-      data.writeUInt32BE(crc32(data.subarray(12, 29)), 29);
-      await writeFile(p, data);
-    },
-  );
-  await rejected("damaged-image-signature", "INVALID_PACKAGE", (f) =>
-    writeFile(path.join(f, "assets/poster.png"), Buffer.from("not an image")),
-  );
-  await rejected("missing-own-asset", "INVALID_REFERENCE", (f) =>
-    rm(path.join(f, "assets/loop.mp4")),
-  );
-  await rejected("cross-package-reference", "INVALID_PACKAGE", async (f) => {
-    const p = path.join(f, "visual.json"),
-      v = JSON.parse(await readFile(p, "utf8"));
-    v.layers.find((l) => l.type === "video").asset = "../other/secret.mp4";
-    await writeFile(p, JSON.stringify(v));
-  });
-  const client = new RepositoryClient(path.join(root, "authority.sqlite"));
-  try {
-    await assert.rejects(install(client, path.resolve("tests/extensions/fixtures/frozen-v1/video-spectrum")),
-      error => error.code === "INCOMPATIBLE");
-    results.push({ name: "frozen-format-1-remains-inspection-only", passed: true, code: "INCOMPATIBLE" });
+import path from "node:path";
+import { RepositoryClient, install, packHarborFixture } from "./acceptance-support.mjs";
 
-    // Authority checks need activatable format-2 packages. Retain the frozen
-    // format-1 bytes above for compatibility inspection and rejection tests.
-    const one = path.join(root, "authority-format2"), two = path.join(root, "other-package");
-    await cp(path.resolve("examples/themes/coexistence-minimal"), one, { recursive: true });
-    await mkdir(path.join(one, "assets"));
-    await cp(path.resolve("tests/extensions/fixtures/frozen-v1/video-spectrum/assets/poster.png"), path.join(one, "assets/poster.png"));
-    await editManifest(one, (manifest) => manifest.capabilities.required.push("assets.read-own"));
-    await cp(one, two, { recursive: true });
-    await editManifest(two, (manifest) => { manifest.id = "dev.nanomusic.p4.other"; });
-    const a = await install(client, one),
-      b = await install(client, two);
-    await approve(client, "dev.nanomusic.examples.coexistence-minimal", a);
-    await approve(client, "dev.nanomusic.p4.other", b);
-    const id = "dev.nanomusic.examples.coexistence-minimal";
-    const other = "dev.nanomusic.p4.other";
-    await client.command("select", { desired: {
-      schemaVersion: 2, skin: null, preset: null,
-      effect: { packageId: id, kind: "effect", id: "glow" },
-      lyrics: { packageId: other, kind: "lyrics", id: "fade" },
-      enabled: { skin: true, lyrics: true, effect: true },
-    } });
-    const before = await client.request({ op: "snapshot" });
-    const instance = "retired";
-    for (const request of [
-      { op: "openPlayback", id, digest: a, slot: "effect", revision: client.state.revision },
-      { op: "playbackResult", instance, outcome: "failed", stable: true },
-      { op: "healthy", instance, revision: client.state.revision },
-      { op: "playbackFailed", instance, revision: client.state.revision },
-      { op: "close", instance },
-      { op: "asset", instance, path: "assets/poster.png" },
-      { op: "read", instance, handle: "foreign", offset: 0, length: 1 },
-      { op: "releaseAsset", instance, handle: "foreign" },
-      { op: "begin", revision: client.state.revision, id, digest: a, trial: true },
-      { op: "finish", revision: client.state.revision, instance, success: true, error: "" },
-    ]) {
-      await assert.rejects(client.request(request), e => e.code === "INVALID_PACKAGE");
-      results.push({ name: "removed-desktop-command-" + request.op, passed: true });
-    }
-    const after = await client.request({ op: "snapshot" });
-    assert.deepEqual(after.state, before.state);
-    assert.ok(!("instances" in after.runtime) && !("playbackEpochs" in after.runtime));
-    const foreign = after.state.packages.find(p => p.id === other);
-    await client.command("configure", { id, digest: a, grants: ["assets.read-own"], settings: {} });
-    await assert.rejects(client.command("preset", { id, digest: a, preset: "default" }),
-      e => e.code === "PERMISSION_DENIED");
-    await client.command("toggle", { id, enabled: false });
-    assert.deepEqual(client.state.packages.find(p => p.id === other), foreign);
-    assert.deepEqual(client.state.desired.lyrics, before.state.desired.lyrics);
-    assert.ok(!client.state.recovery);
-    results.push({ name: "revocation-preserves-foreign-package-and-lyrics", passed: true });
-  } finally {
-    await client.close();
+const output = process.argv[process.argv.indexOf("--output") + 1];
+if (!process.argv.includes("--output") || !path.isAbsolute(output)) throw Error("--output absolute directory required");
+await mkdir(output, { recursive: true });
+const root = await mkdtemp(path.join(os.tmpdir(), "nano-plugin-faults-"));
+const client = new RepositoryClient(path.join(root, "state.sqlite"));
+const results = [];
+try {
+  const source = path.resolve("examples/plugins/harbor");
+  const digest = await install(client, packHarborFixture(source, path.join(root, "harbor.nmplugin")));
+  const id = client.state.packages[0].id;
+  await client.command("toggle", { id, enabled: true });
+  const desired = { schemaVersion: 2, skin: { packageId: id, id: "harbor", kind: "skin" },
+    lyrics: null, effect: null, enabled: { skin: true, lyrics: true, effect: true }, preset: null };
+  const before = await client.command("select", { desired });
+  const changed = path.join(root, "candidate");
+  await cp(source, changed, { recursive: true });
+  const manifest = JSON.parse(await readFile(path.join(source, "manifest.json"), "utf8"));
+  for (const [name, change, code = "INVALID_PACKAGE"] of [
+    ["format-1", m => m.schemaVersion = 1, "INCOMPATIBLE"],
+    ["format-2", m => m.schemaVersion = 2, "INCOMPATIBLE"],
+    ["future", m => m.schemaVersion = 4, "INCOMPATIBLE"],
+    ["reserved", m => m.id = "org.nanomusic.test"],
+    ["foreign-field", m => m.themeFormatVersion = 2],
+    ["retired-preset", m => m.contributions.push({ type: "preset", id: "test" })],
+    ["duplicate", m => m.contributions.push(m.contributions[0])],
+    ["unknown-setting", m => m.settings.fields.push({ id: "setting" })],
+    ["skin-script", m => m.entry = "main.js"],
+    ["network", m => m.networkDomains = ["example.com"]],
+    ["extra-permission", m => m.permissions.required.push("lyrics.current")],
+    ["optional-permission", m => m.permissions.optional.push("media.current")],
+    ["missing-image", m => m.contributions[0].background = "absent.png"],
+    ["bad-accent", m => m.contributions[0].palette.accent = "url(x)"],
+    ["same-version", m => m.name.en = "Changed", "VERSION_CONFLICT"],
+  ]) {
+    const next = structuredClone(manifest);
+    change(next);
+    await writeFile(path.join(changed, "manifest.json"), JSON.stringify(next));
+    const file = packHarborFixture(changed, path.join(root, name + ".nmplugin"));
+    await assert.rejects(client.request({ op: "inspect", path: file }), { code }, name);
+    results.push(name);
   }
-  const oversized = new RepositoryClient(
-    path.join(root, "oversized-message.sqlite"),
-  );
-  oversized.child.stdin.end(" ".repeat(65537));
-  const exit = await oversized.exited;
-  assert.equal(exit.code, 1);
-  assert.match(oversized.log, /RESOURCE_LIMIT/);
-  results.push({
-    name: "developer-ipc-oversize-message",
-    passed: true,
-    code: "RESOURCE_LIMIT",
-  });
-  await writeFile(
-    path.join(output, "faults.json"),
-    JSON.stringify(
-      {
-        platform: process.platform,
-        scope:
-          "native inspector, JS validation, removed desktop commands and playback isolation",
-        results,
-      },
-      null,
-      2,
-    ),
-  );
-  console.log(
-    `PASS ${results.length} frozen compatibility and fault/authority cases`,
-  );
+  const target = { id, digest, revision: before.state.revision };
+  for (const request of [
+    { op: "configure", ...target, grants: [], settings: {} },
+    { op: "activate", ...target, settings: {} },
+    { op: "preset", ...target, preset: "default" },
+    { op: "openPlayback", ...target, slot: "effect" },
+    { op: "playbackResult", instance: "old", outcome: "failed" },
+    { op: "asset", instance: "old", path: "icon.png" },
+    { op: "read", instance: "old", handle: "h", offset: 0, length: 1 },
+    { op: "releaseAsset", instance: "old", handle: "h" },
+  ]) {
+    await assert.rejects(client.request(request), { code: "INVALID_PACKAGE", field: "request" });
+    results.push(request.op);
+  }
+  for (const key of ["effect", "lyrics"]) {
+    const ref = { packageId: id, id: "retired", kind: key };
+    await assert.rejects(client.command("select", { desired: { ...desired, [key]: ref } }), { code: "INCOMPATIBLE" });
+    results.push(key);
+  }
+  await assert.rejects(client.command("select", { desired: { ...desired, preset: id + "/default" } }), { code: "INVALID_REFERENCE" });
+  await assert.rejects(client.command("toggle", { id, revision: 0, enabled: false }), { code: "REVISION_CONFLICT" });
+  results.push("forged-preset", "stale-toggle");
+  const after = await client.request({ op: "snapshot" });
+  assert.deepEqual(after.state, before.state);
+  assert.equal(after.runtime.staging, 0);
+  assert.deepEqual(after.reports[digest], before.reports[digest]);
+  await writeFile(path.join(output, "faults.json"), JSON.stringify(results, null, 2));
+  console.log("PASS", results.length, "package, authorization and retired-command rejections");
 } finally {
+  await client.close();
   await rm(root, { recursive: true, force: true });
 }

@@ -1,5 +1,7 @@
 # P3 本地主题管理与恢复
 
+> 历史记录。格式 1/2 工具和管理矩阵已于[退出方案第十八步](Plugin_Playback_Adapter_Exit.md#第十八步实施记录)移除。当前插件开发参见 [API 2 契约](Plugin_API2_Development_Contract.md)。
+
 > 2026-10-16 范围说明：本页保留旧格式／插件替换背景模型的历史实现与证据。当前插件采用控件皮肤、附加效果和宿主歌词共存；以[格式 2 规范](Plugin_P2_Theme_Development.md)、[架构](Plugin_Architecture_Design.md)和[共存验证](Plugin_P4_Coexistence_Validation.md)为准，不以本页证明新架构已验收。
 
 

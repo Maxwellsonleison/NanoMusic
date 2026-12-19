@@ -1,4 +1,4 @@
-// Host-only matrix by default. Historical management cases require an explicit build.
+// Host-only full application matrix.
 import { hostFixtureBuild } from "./host-fixture-build.mjs";
 import { verifyDesktop } from "./native-host-evidence.mjs";
 import assert from "node:assert/strict";
@@ -15,10 +15,8 @@ const exec = promisify(execFile),
   arg = (n) => process.argv[process.argv.indexOf(n) + 1],
   output = arg("--output"),
   fixtureRoot = arg("--fixtures"),
-  userPaths = process.argv.includes("--user-paths"),
-  boundary = process.argv.includes("--boundary"),
-  soak = boundary || process.argv.includes("--soak"),
-  planFile = boundary ? "scripts/extensions/native-boundary-plan.v1.json" : "scripts/extensions/native-coexistence-soak-plan.v1.json",
+  soak = process.argv.includes("--soak"),
+  planFile = "scripts/extensions/native-coexistence-soak-plan.v1.json",
   soakPlan = soak
     ? JSON.parse(
         await readFile(
@@ -27,20 +25,14 @@ const exec = promisify(execFile),
         ),
       )
     : null;
-if(userPaths && soak) throw Error("User paths must be a separate run");
-const format2 = boundary || userPaths || process.argv.includes("--format2");
-const workload = format2 ? "format2" : "host-layers";
-const features = [format2 && "theme-tools", (soak || userPaths) && "tauri/devtools"].filter(Boolean).join(",");
-if (process.argv.includes("--format2") && (boundary || userPaths || soak)) throw Error("Use --format2 for a separate management matrix");
+if (["--format2", "--boundary", "--user-paths"].some(flag => process.argv.includes(flag)))
+  throw Error("Historical package fixtures have been retired");
+const workload = "host-layers";
+const features = soak ? "tauri/devtools" : "";
 const frameOwners = process.argv.includes("--frame-owners");
-if (frameOwners && (soak || userPaths)) throw Error("Frame ownership diagnostics must be a separate matrix, never a natural soak");
-const entry = userPaths ? "scripts/extensions/user-paths-native.html" : boundary ? "scripts/extensions/boundary-native.html" : "scripts/extensions/coexistence-native.html";
-const artifact = userPaths ? "native-userpaths" : "native-coexistence";
-let sceneInputs=[];
-if(userPaths && process.argv.includes("--scene-registry")) {
-  const registry=JSON.parse(await readFile(arg("--scene-registry"),"utf8"));
-  sceneInputs=registry.fixtures.filter(f=>["3014351069","3403771915"].includes(f.id)).map(f=>f.path);
-}
+if (frameOwners && soak) throw Error("Frame ownership diagnostics require a separate matrix");
+const entry = "scripts/extensions/coexistence-native.html";
+const artifact = "native-coexistence";
 if (
   process.platform !== "darwin" ||
   !process.argv.includes("--output") ||
@@ -51,16 +43,9 @@ if (
   throw Error(
     "macOS --output NEW_ABSOLUTE_DIRECTORY --fixtures OWNED_ABSOLUTE_DIRECTORY required",
   );
-if (format2 && !boundary) {
-  for (const version of ["2.0.0", "2.1.0"]) {
-    await readFile(path.join(fixtureRoot, "packages", version, "manifest.json")).catch(error => {
-      throw Error("Generate historical package fixtures with --format2 for this run", { cause: error });
-    });
-  }
-}
 await mkdir(output);
 const root = await mkdtemp(path.join(os.tmpdir(), "nanomusic-native-matrix-")),
-  identifier = (userPaths ? "com.nanomusic.p4paths.r" : "com.nanomusic.p4matrix.r") + Date.now();
+  identifier = "com.nanomusic.p4matrix.r" + Date.now();
 const locked = /"IOConsoleLocked"\s*=\s*Yes/.test(
   (await exec("/usr/sbin/ioreg", ["-n", "Root", "-d", "1"])).stdout,
 );
@@ -89,8 +74,7 @@ for (const file of [
   "src/dev/hostLayerProbe.ts", "scripts/extensions/host-layer-evidence.mjs",
   "src/dev/NativeCoexistenceBootstrap.ts",
   "scripts/extensions/native-host-evidence.mjs",
-  ...(format2 ? ["src/dev/playback/nativeFormat2Matrix.ts"] :
-    ["src/dev/hostFixture.tsx", "src/dev/hostLayerDefinitions.ts", "scripts/extensions/host-fixture-build.mjs"]),
+  "src/dev/hostFixture.tsx", "src/dev/hostLayerDefinitions.ts", "scripts/extensions/host-fixture-build.mjs",
   "src/dev/nativeIdentitySnapshot.ts",
   "src/dev/nativeCoexistenceProbe.ts",
   "src/dev/nativeObservedCore.ts",
@@ -99,8 +83,6 @@ for (const file of [
   "scripts/extensions/native-coexistence-soak-evaluate.mjs",
   "scripts/extensions/coexistence-native.html",
   "scripts/extensions/generate-native-coexistence-fixtures.py",
-  ...(boundary ? ["src/dev/NativeBoundaryReceipts.ts","src/dev/nativeControlWitness.ts","scripts/extensions/native-boundary-plan.v1.json","scripts/extensions/boundary-native.html"] : []),
-  ...(userPaths ? ["src/dev/NativeUserPathBootstrap.ts","scripts/extensions/user-paths-native.html","scripts/extensions/seed-user-path-repository.mjs"] : []),
 ])
   await cp(file, path.join(output, "source", path.basename(file) + ".txt"));
 if (soak) {
@@ -115,7 +97,7 @@ if (soak) {
 }
 const frontend = path.join(root, "frontend");
 await build({
-  plugins: [!format2 && hostFixtureBuild()],
+  plugins: [hostFixtureBuild()],
   resolve: {
     alias: [
       {
@@ -125,16 +107,12 @@ await build({
     ],
   },
   define: {
-    __NANOMUSIC_PLAYBACK_TOOLS__: JSON.stringify(format2),
     __NATIVE_FRAME_OWNER_DIAGNOSTICS__: JSON.stringify(frameOwners),
     __NATIVE_COEXISTENCE_CONFIG__: JSON.stringify({
       identifier,
       fixtureRoot,
       soakPlan,
-      boundaryMode: boundary,
     }),
-    __NATIVE_BOUNDARY_RECEIPTS__: JSON.stringify(boundary),
-    __NATIVE_USER_PATH_CONFIG__: JSON.stringify({identifier,fixtureRoot,sceneInputs}),
   },
   build: {
     outDir: frontend,
@@ -147,7 +125,7 @@ await build({
 const mac = JSON.parse(
   await readFile("src-tauri/tauri.macos.conf.json", "utf8"),
 );
-const productName = "NanoMusic P4 " + (userPaths ? "Paths " : "Matrix ") + identifier.split(".").at(-1);
+const productName = "NanoMusic P4 Matrix " + identifier.split(".").at(-1);
 const config = {
   productName,
   identifier,
@@ -157,7 +135,7 @@ const config = {
       {
         ...mac.app.windows[0],
         title: productName,
-        ...(soak || userPaths ? { devtools: true } : {}),
+        ...(soak ? { devtools: true } : {}),
         url: entry,
       },
     ],
@@ -234,20 +212,14 @@ await writeFile(
       backendFeatures: "--no-default-features" + (features ? " --features " + features : ""),
       probeScope:
         "explicit bundled full-App QA entry, no API response/state mocks",
-      temporaryWindowAlwaysOnTop: !userPaths,
-      mode: userPaths ? "user-paths" : boundary ? "legal-boundary" : workload,
-      sceneInputCount: sceneInputs.length,
+      temporaryWindowAlwaysOnTop: true,
+      mode: workload,
       policySha256: sha(policyBytes),
     },
     null,
     2,
   ) + "\n",
 );
-if(userPaths) {
-  const store=path.join(os.homedir(),"Library/Application Support",identifier,"extensions/state.sqlite");
-  const seeded=await exec(process.execPath,["scripts/extensions/seed-user-path-repository.mjs","--store",store,"--fixtures",fixtureRoot,"--output",path.join(output,"historical-seed")],{timeout:60000,maxBuffer:2*1024*1024});
-  await writeFile(path.join(output,"seed-console.txt"),seeded.stdout+seeded.stderr);
-}
 const child = spawn(binary, [], {
   cwd: path.resolve("."),
   env: { ...process.env, NANOMUSIC_SCENE_ACCEPTANCE_OUTPUT: output },
@@ -258,7 +230,7 @@ for (const s of [child.stdout, child.stderr])
   s.on("data", (d) => (log = (log + d).slice(-524288)));
 const awake = spawn(
   "/usr/bin/caffeinate",
-  ["-d", "-i", "-u", "-t", String(userPaths ? 1800 : soak ? 4200 : 1200), "-w", String(child.pid)],
+  ["-d", "-i", "-u", "-t", String(soak ? 4200 : 1200), "-w", String(child.pid)],
   { stdio: "ignore" },
 );
 const samples = [];
@@ -267,7 +239,7 @@ let monitor,
   last = "",
   result;
 try {
-  const deadline = Date.now() + (userPaths ? 1800000 : soak ? 3600000 : 600000);
+  const deadline = Date.now() + (soak ? 3600000 : 600000);
   monitor = spawn(
     process.execPath,
     [
@@ -277,7 +249,7 @@ try {
       "--output",
       path.join(output, "coalition-process-samples.json"),
       "--duration-ms",
-      String(userPaths ? 1800000 : soak ? 3600000 : 600000),
+      String(soak ? 3600000 : 600000),
     ],
     { stdio: ["ignore", "pipe", "pipe"] },
   );
@@ -345,17 +317,12 @@ try {
     sha(await readFile("scripts/extensions/acceptance-policy.v1.json")),
     sha(policyBytes),
   );
-  if(userPaths) {
-    assert.equal(result.status,"recorded native user path observation; acceptance requires artifact review",JSON.stringify(result.failure));
-    assert.equal(result.errors.length,0);
-    await writeFile(path.join(output,"evaluation.json"),JSON.stringify({status:"manual observation recorded; review checkpoints and actual native UI actions",acceptance:"pending explicit evidence review",thresholdsChanged:false,windows:"pending",p5Started:false},null,2));
-  } else {
   if (result.status !== "passed within packaged native full-App fixture matrix")
     throw Error(result.error ?? "Native assertions failed");
   assert.equal(result.cases.length, 12);
   assert.equal(result.resourceRounds.length, 4);
   assert.equal(result.workload, workload);
-  const evaluation = evaluateNativeCoexistence(result, samples, policy, workload);
+  const evaluation = evaluateNativeCoexistence(result, samples, policy);
   evaluation.engine = verifyDesktop(result.runtime, identifier, process.platform);
   if (soak) evaluation.longRun = evaluateNativeSoak(result.soak, soakPlan, workload);
   await writeFile(
@@ -383,7 +350,6 @@ try {
       resourceRounds: 4,
     }),
   );
-  }
 } catch (error) {
   process.exitCode = 1;
   await writeFile(

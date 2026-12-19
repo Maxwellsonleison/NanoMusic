@@ -15,13 +15,6 @@ static REPOSITORY: OnceLock<Mutex<Option<RepoHandle>>> = OnceLock::new();
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Request {
-    #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-    Preset {
-        revision: u64,
-        id: String,
-        digest: String,
-        preset: String,
-    },
     Discard {
         ticket: String,
     },
@@ -170,14 +163,6 @@ pub enum Request {
         revision: u64,
         ticket: String,
     },
-    #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-    Configure {
-        revision: u64,
-        id: String,
-        digest: String,
-        grants: Vec<String>,
-        settings: Value,
-    },
     Toggle {
         revision: u64,
         id: String,
@@ -196,13 +181,6 @@ pub enum Request {
     Safe {
         revision: u64,
         enabled: bool,
-    },
-    #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-    Activate {
-        revision: u64,
-        id: String,
-        digest: String,
-        settings: Value,
     },
 }
 #[derive(Clone)]
@@ -790,10 +768,6 @@ pub fn shutdown() {
 impl Request {
     pub fn execute(self, r: &mut Repository) -> Result<Value> {
         match self {
-            #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-            Request::Preset { revision, id, digest, preset } => {
-                r.preset(revision, &id, &digest, &preset)
-            }
             Request::Discard { ticket } => {
                 r.discard(&ticket);
                 Ok(Value::Null)
@@ -852,14 +826,6 @@ impl Request {
             Request::Inspect { path } => r.inspect_import(Path::new(&path)),
             Request::InspectBundled { digest } => r.inspect_bundled(&digest),
             Request::Install { revision, ticket } => r.install(revision, &ticket),
-            #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-            Request::Configure {
-                revision,
-                id,
-                digest,
-                grants,
-                settings,
-            } => r.configure(revision, &id, &digest, grants, settings),
             Request::Toggle {
                 revision,
                 id,
@@ -872,10 +838,6 @@ impl Request {
             } => r.remove_with_settings(revision, &id, keep_settings),
             Request::Select { revision, desired } => r.select(revision, desired),
             Request::Safe { revision, enabled } => r.safe(revision, enabled),
-            #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-            Request::Activate { revision, id, digest, settings } => {
-                r.activate(revision, &id, &digest, settings)
-            }
         }
     }
 }

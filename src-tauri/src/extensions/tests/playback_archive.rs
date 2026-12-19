@@ -1,7 +1,4 @@
-use super::{
-    approve, changed_example, example, harbor_archive, install_local, local_repo, select_playback,
-    Temp,
-};
+use super::{harbor_archive, local_repo, Temp};
 use crate::extensions::repository::{restore_playback_copy, Repository};
 use rusqlite::Connection;
 use serde_json::{json, Value};
@@ -13,46 +10,57 @@ fn read_state(db: &Connection) -> Value {
     serde_json::from_str(&raw).unwrap()
 }
 
+// The same frozen database records feed the native restart rehearsal. Never
+// import a retired package or add a writable mode to the application.
+pub(super) fn seed(path: &std::path::Path) -> Value {
+    drop(Repository::open(path).unwrap());
+    let mut db = Connection::open(path).unwrap();
+    let tx = db.transaction().unwrap();
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../../../tests/extensions/archived-reports.json"
+    )).unwrap();
+    let mut state = read_state(&tx);
+    assert!(state["packages"].as_array().unwrap().is_empty());
+    state["packages"] = json!([fixture["entry"]]);
+    state["desired"] = fixture["desired"].clone();
+    for report in fixture["reports"].as_array().unwrap() {
+        let digest = report["digest"].as_str().unwrap();
+        tx.execute("INSERT INTO versions VALUES(?1, ?2)", rusqlite::params![digest, report.to_string()]).unwrap();
+        for file in report["files"].as_array().unwrap() {
+            tx.execute("INSERT INTO files VALUES(?1, ?2, ?3)", rusqlite::params![
+                digest, file["path"].as_str().unwrap(), file["text"].as_str().unwrap().as_bytes()
+            ]).unwrap();
+        }
+    }
+    tx.execute("UPDATE state SET body=?1", [state.to_string()]).unwrap();
+    tx.commit().unwrap();
+    state
+}
+
 #[test]
 fn playback_archive_is_atomic_idempotent_and_restores_only_into_a_safe_copy() {
     let temp = Temp::new();
     let path = temp.0.join("repo/state.sqlite");
     let output = temp.0.join("restored.sqlite");
-    let mut repo = local_repo(&temp);
-    let old = install_local(&mut repo, &changed_example(&temp, "1.0.0"));
-    approve(&mut repo, &old);
-    let current = install_local(&mut repo, &changed_example(&temp, "2.0.0"));
-    approve(&mut repo, &current);
-    let id = repo.state.packages[0].id.clone();
-    repo.configure(
-        repo.state.revision,
-        &id,
-        &current,
-        vec!["settings.own".into(), "lyrics.current".into()],
-        json!({"accent":"#123456"}),
-    )
-    .unwrap();
-    repo.preset(repo.state.revision, &id, &current, "default")
-        .unwrap();
-    let candidate = install_local(&mut repo, &changed_example(&temp, "3.0.0"));
-    let mut selected = repo.state.desired.clone();
-    selected["enabled"]["effect"] = json!(false);
-    repo.select(repo.state.revision, selected.clone()).unwrap();
-    let before = serde_json::to_value(&repo.state).unwrap();
-    drop(repo);
-
+    let before = seed(&path);
+    let entry = &before["packages"][0];
+    let id = entry["id"].as_str().unwrap().to_string();
+    let old = entry["previous"].as_str().unwrap().to_string();
+    let current = entry["current"].as_str().unwrap().to_string();
+    let candidate = entry["candidate"].as_str().unwrap().to_string();
+    let selected = before["desired"].clone();
     let db = Connection::open(&path).unwrap();
     db.execute_batch("CREATE TRIGGER reject_archive BEFORE UPDATE ON state BEGIN SELECT RAISE(ABORT, 'disk full'); END;").unwrap();
-    assert!(Repository::open_mode(&path, true).is_err());
+    assert!(Repository::open(&path).is_err());
     assert_eq!(read_state(&db), before);
     assert!(!db.table_exists(None, "playback_archive").unwrap());
     db.execute_batch("DROP TRIGGER reject_archive").unwrap();
-    let mut repo = Repository::open_mode(&path, true).unwrap();
+    let mut repo = Repository::open(&path).unwrap();
     let snapshot = repo.snapshot();
-    for digest in [&old, &current, &candidate] {
+    for (digest, format) in [(&old, 1), (&current, 2), (&candidate, 2)] {
         assert_eq!(
             snapshot["reports"][digest],
-            json!({"digest":digest,"files":[],"archivedFormat":2})
+            json!({"digest":digest,"files":[],"archivedFormat":format})
         );
     }
     let p = &snapshot["state"]["packages"][0];
@@ -69,11 +77,6 @@ fn playback_archive_is_atomic_idempotent_and_restores_only_into_a_safe_copy() {
     }
     let rev = repo.state.revision;
     assert_eq!(rev, before["revision"].as_u64().unwrap() + 1);
-    assert!(repo
-        .configure(rev, &id, &current, vec![], json!({}))
-        .is_err());
-    assert!(repo.activate(rev, &id, &current, json!({})).is_err());
-    assert!(repo.preset(rev, &id, &current, "default").is_err());
     assert!(repo.toggle(rev, &id, true).is_err());
     assert!(repo.toggle(rev, &id, false).is_err());
     assert!(repo.remove_with_settings(rev, &id, true).is_err());
@@ -88,7 +91,7 @@ fn playback_archive_is_atomic_idempotent_and_restores_only_into_a_safe_copy() {
     assert!(backup.contains("#123456") && !backup.contains("grants"));
     let state = read_state(&db);
     assert_eq!(
-        Repository::open_mode(&path, true).unwrap().state.revision,
+        Repository::open(&path).unwrap().state.revision,
         rev
     );
     assert_eq!(read_state(&db), state);
@@ -117,22 +120,22 @@ fn playback_archive_is_atomic_idempotent_and_restores_only_into_a_safe_copy() {
     restore_playback_copy(&path, &output).unwrap();
     assert!(restore_playback_copy(&path, &output).is_err());
     assert_eq!(read_state(&db), source);
-    let recovered = Repository::open_mode(&output, false).unwrap();
-    assert!(recovered.state.safe_mode);
-    assert_eq!(recovered.state.desired, selected);
-    let restored = &recovered.state.packages[0];
-    assert!(!restored.enabled);
-    assert_eq!(restored.previous.as_ref(), Some(&old));
-    assert_eq!(restored.candidate.as_ref(), Some(&candidate));
-    assert_eq!(restored.current.as_ref(), Some(&current));
-    for (v, saved) in restored
-        .versions
-        .iter()
-        .zip(before["packages"][0]["versions"].as_array().unwrap())
-    {
-        assert_eq!(v.settings, saved["settings"]);
-        assert!(v.grants.is_empty());
+    let recovered = read_state(&Connection::open(&output).unwrap());
+    assert_eq!(recovered["safeMode"], true);
+    assert_eq!(recovered["desired"], selected);
+    let restored = &recovered["packages"][0];
+    assert_eq!(restored["enabled"], false);
+    for key in ["previous", "current", "candidate"] {
+        assert_eq!(restored[key], entry[key]);
     }
+    for (v, saved) in restored["versions"].as_array().unwrap().iter()
+        .zip(entry["versions"].as_array().unwrap()) {
+        assert_eq!(v["settings"], saved["settings"]);
+        assert_eq!(v["grants"], json!([]));
+    }
+    // An ordinary app rearchives the offline rollback copy on first open.
+    let reopened = Repository::open(&output).unwrap();
+    assert!(reopened.state.safe_mode && reopened.state.desired["skin"].is_null());
     db.execute(
         "UPDATE files SET body=zeroblob(length(body)) WHERE digest=?1 AND path='skin.json'",
         [&current],
@@ -141,7 +144,7 @@ fn playback_archive_is_atomic_idempotent_and_restores_only_into_a_safe_copy() {
     let corrupt = temp.0.join("damaged.sqlite");
     assert!(restore_playback_copy(&path, &corrupt).is_err());
     assert!(!corrupt.exists());
-    let mut repo = Repository::open_mode(&path, false).unwrap();
+    let mut repo = Repository::open(&path).unwrap();
     assert!(repo.toggle(rev, &id, true).is_err());
     repo.remove(rev, &id).unwrap();
     assert_eq!(
@@ -156,11 +159,8 @@ fn playback_archive_is_atomic_idempotent_and_restores_only_into_a_safe_copy() {
 fn playback_archive_preserves_interface_theme_and_interrupted_recovery() {
     let temp = Temp::new();
     let path = temp.0.join("repo/state.sqlite");
+    seed(&path);
     let mut repo = local_repo(&temp);
-    let digest = install_local(&mut repo, &example("coexistence-minimal"));
-    approve(&mut repo, &digest);
-    let old = repo.state.packages[0].id.clone();
-    select_playback(&mut repo, &old);
     let manifest: Value = serde_json::from_str(include_str!(
         "../../../../examples/plugins/harbor/manifest.json"
     ))
@@ -171,6 +171,11 @@ fn playback_archive_preserves_interface_theme_and_interrupted_recovery() {
     let mut selection = repo.state.desired.clone();
     selection["skin"] = json!({"kind":"skin","packageId":id,"id":"harbor"});
     repo.select(repo.state.revision, selection.clone()).unwrap();
+    let original: Value = serde_json::from_str(include_str!("../../../../tests/extensions/archived-reports.json")).unwrap();
+    for key in ["effect", "lyrics"] {
+        selection[key] = original["desired"][key].clone();
+    }
+    repo.state.desired = selection.clone();
     // A failed shutdown must preserve an existing historical marker.
     repo.state.recovery = Some(json!({"phase": "active"}));
     let db = Connection::open(&path).unwrap();
@@ -180,12 +185,12 @@ fn playback_archive_preserves_interface_theme_and_interrupted_recovery() {
     assert!(repo.shutdown().is_err());
     assert!(read_state(&db)["recovery"].is_object());
     drop(repo);
-    assert!(Repository::open_mode(&path, true).is_err());
+    assert!(Repository::open(&path).is_err());
     assert!(read_state(&db)["recovery"].is_object());
     assert_eq!(read_state(&db)["desired"], selection);
     db.execute_batch("DROP TRIGGER reject_shutdown").unwrap();
     drop(db);
-    let mut repo = Repository::open_mode(&path, true).unwrap();
+    let mut repo = Repository::open(&path).unwrap();
     assert!(repo.state.safe_mode);
     assert!(repo.state.recovery.is_none());
     assert_eq!(repo.state.desired["skin"], selection["skin"]);
@@ -213,10 +218,9 @@ fn install_local_plugin(repo: &mut Repository, archive: &std::path::Path) -> Str
 fn playback_archive_never_rewrites_future_selections_or_loads_damaged_reports() {
     let temp = Temp::new();
     let path = temp.0.join("repo/state.sqlite");
-    let mut repo = local_repo(&temp);
-    let digest = install_local(&mut repo, &example("coexistence-minimal"));
-    let id = repo.state.packages[0].id.clone();
-    drop(repo);
+    let original = seed(&path);
+    let digest = original["packages"][0]["current"].as_str().unwrap();
+    let id = original["packages"][0]["id"].as_str().unwrap();
     let db = Connection::open(&path).unwrap();
     let future = json!({"schemaVersion":99,"effect":{"packageId":id},"private":"retain"});
     db.execute(
@@ -226,10 +230,10 @@ fn playback_archive_never_rewrites_future_selections_or_loads_damaged_reports() 
     .unwrap();
     db.execute("UPDATE versions SET report='corrupt'", [])
         .unwrap();
-    let mut repo = Repository::open_mode(&path, true).unwrap();
-    assert_eq!(repo.snapshot()["reports"][&digest]["archivedFormat"], 2);
+    let mut repo = Repository::open(&path).unwrap();
+    assert_eq!(repo.snapshot()["reports"][digest]["archivedFormat"], 2);
     assert_eq!(repo.state.desired, future);
-    repo.remove(repo.state.revision, &id).unwrap();
+    repo.remove(repo.state.revision, id).unwrap();
     assert_eq!(repo.state.desired, future);
 }
 
@@ -260,13 +264,7 @@ fn generic_interruption_markers_enter_safe_mode_once_without_reviving_sessions()
 fn archive_reasserts_read_only_state_without_replacing_the_first_backup() {
     let temp = Temp::new();
     let path = temp.0.join("repo/state.sqlite");
-    let mut repo = local_repo(&temp);
-    let digest = install_local(&mut repo, &example("coexistence-minimal"));
-    approve(&mut repo, &digest);
-    let id = repo.state.packages[0].id.clone();
-    select_playback(&mut repo, &id);
-    let original = serde_json::to_value(&repo.state).unwrap();
-    drop(repo);
+    let original = seed(&path);
     drop(Repository::open(&path).unwrap());
     let db = Connection::open(&path).unwrap();
     let backup = || -> String {
@@ -299,22 +297,21 @@ fn archive_reasserts_read_only_state_without_replacing_the_first_backup() {
 fn cached_archive_labels_never_authorize_restore_or_block_removal() {
     let temp = Temp::new();
     let path = temp.0.join("repo/state.sqlite");
-    let mut repo = local_repo(&temp);
-    let digest = install_local(&mut repo, &example("coexistence-minimal"));
-    let id = repo.state.packages[0].id.clone();
-    drop(repo);
+    let original = seed(&path);
+    let digest = original["packages"][0]["current"].as_str().unwrap();
+    let id = original["packages"][0]["id"].as_str().unwrap();
     let repo = Repository::open(&path).unwrap();
     let db = Connection::open(&path).unwrap();
     db.execute("UPDATE files SET body=x'00' WHERE path='manifest.json'", [])
         .unwrap();
-    assert_eq!(repo.snapshot()["reports"][&digest]["archivedFormat"], 2);
+    assert_eq!(repo.snapshot()["reports"][digest]["archivedFormat"], 2);
     let output = temp.0.join("invalid.sqlite");
     assert!(restore_playback_copy(&path, &output).is_err());
     assert!(!output.exists());
     drop(repo);
     let mut repo = Repository::open(&path).unwrap();
-    assert!(repo.snapshot()["reports"][&digest].is_null());
-    repo.remove(repo.state.revision, &id).unwrap();
+    assert!(repo.snapshot()["reports"][digest].is_null());
+    repo.remove(repo.state.revision, id).unwrap();
     assert!(repo.state.packages.is_empty());
 }
 

@@ -1,6 +1,4 @@
 pub mod authority;
-#[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-mod playback_authority;
 pub mod package;
 #[cfg(test)]
 mod tests;

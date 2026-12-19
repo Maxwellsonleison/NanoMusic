@@ -1,5 +1,7 @@
 # 主题包开发规范：格式 2 共存模型
 
+> 历史记录。格式 1/2 工具和管理矩阵已于[退出方案第十八步](Plugin_Playback_Adapter_Exit.md#第十八步实施记录)移除。当前插件开发参见 [API 2 契约](Plugin_API2_Development_Contract.md)。
+
 2026-12-18 更新。格式 1 仅可离线检查，格式 2 仅在[显式开发验收](Plugin_Playback_Adapter_Exit.md#第九步实施记录)中可预览和运行。正式端已将存量播放包转为只读归档，参见[退出方案](Plugin_Playback_Adapter_Exit.md#第八步实施记录)。正式版新导入只接受 Schema 3 的 `.nmplugin`。新插件请使用[作者上手指南](Plugin_SDK_Quickstart.md)。
 
 2026-11-06 设计修订 1.1：API 2.0 首发仅开放整体主题、歌词来源和音频下载来源；通用页面、侧栏及其他新贡献后置。新执行、存储与顺序升级契约见 [ADR-0002](../architecture/ADR-0002-bounded-plugin-platform.md) 与 [API 2.0 开发契约](Plugin_API2_Development_Contract.md)。本文后续正文为格式 2 原协议/历史记录，不是 API 2.0 新要求，原有功能与未完成验收保留。

@@ -10,7 +10,6 @@ export type ThemeFile = Readonly<{
   text?: string;
   width?: number;
   height?: number;
-  fps?: number;
 }>;
 export type InspectedThemePackage = Readonly<{
   digest: string;

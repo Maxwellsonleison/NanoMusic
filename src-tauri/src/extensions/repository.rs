@@ -8,8 +8,6 @@ pub(crate) mod audio;
 pub(crate) mod updates;
 
 mod checkpointing;
-#[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-mod playback_packages;
 mod playback_archive;
 #[cfg(any(test, feature = "theme-tools"))]
 pub use playback_archive::restore_playback_copy;
@@ -123,7 +121,7 @@ impl StoreState {
         if self.desired["skin"]["packageId"] != id {
             return None;
         }
-        super::coexistence::selection(&self.desired, None).ok()?;
+        super::coexistence::selection(&self.desired).ok()?;
         self.desired["skin"]["id"].as_str()
     }
 
@@ -175,7 +173,6 @@ pub struct Repository {
     snapshot_sequence: std::cell::Cell<u64>,
     stages: HashMap<String, Stage>,
     read_only: bool,
-    archive_playback: bool,
     archived_formats: HashMap<String, HashMap<String, u8>>,
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     sources: sources::SourceRuntime,
@@ -202,7 +199,7 @@ fn manifest(p: &InspectedPackage) -> Result<Value> {
 impl Repository {
     pub fn open(path: &Path) -> Result<Self> {
         #[allow(unused_mut)]
-        let mut repository = Self::open_mode(path, true)?;
+        let mut repository = Self::open_for_app(path)?;
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         if !repository.read_only {
             audio::ledger::recover_publications(&repository.db)?;
@@ -212,15 +209,6 @@ impl Repository {
     }
 
     pub(super) fn open_for_app(path: &Path) -> Result<Self> {
-        Self::open_mode(path, !cfg!(all(debug_assertions, feature = "theme-tools")))
-    }
-
-    #[cfg(all(debug_assertions, feature = "theme-tools"))]
-    pub fn open_playback_fixture(path: &Path) -> Result<Self> {
-        Self::open_mode(path, false)
-    }
-
-    pub(super) fn open_mode(path: &Path, archive_playback: bool) -> Result<Self> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(storage)?;
         }
@@ -265,7 +253,6 @@ impl Repository {
             state,
             stages: HashMap::new(),
             read_only,
-            archive_playback,
             archived_formats: HashMap::new(),
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             sources: sources::SourceRuntime::default(),
@@ -740,20 +727,9 @@ impl Repository {
             base64::engine::general_purpose::STANDARD.encode(bytes)
         )))
     }
-    // Desktop release IPC accepts a single archive format. Development
-    // fixtures still exercise the existing playback and preset adapters.
     pub(super) fn read_import(path: &Path) -> Result<InspectedPackage> {
         #[cfg(debug_assertions)]
-        {
-            let package = super::package::inspect_package(path)?;
-            if package.report.plugin.is_none() {
-                #[cfg(feature = "theme-tools")]
-                super::coexistence::format(&manifest(&package)?)?;
-                #[cfg(not(feature = "theme-tools"))]
-                return Err(fault("INCOMPATIBLE", "format", "expected a Schema 3 plugin"));
-            }
-            return Ok(package);
-        }
+        return super::package::inspect_plugin_package(path);
         #[cfg(not(debug_assertions))]
         if path.extension().and_then(|v| v.to_str()) == Some("nmplugin") && !path.is_dir() {
             super::package::inspect_plugin_package(path)
@@ -766,10 +742,10 @@ impl Repository {
         self.stage_inspected(Self::read_import(path))
     }
 
-    // Test fixtures can seed historical records without reopening the import path.
+    // Use the same package validation in tests, including release-mode suites.
     #[cfg(test)]
     pub fn inspect(&mut self, path: &Path) -> Result<Value> {
-        self.stage_inspected(super::package::inspect_package(path))
+        self.stage_inspected(super::package::inspect_plugin_package(path))
     }
     fn bundled_catalog(&self, reports: &serde_json::Map<String, Value>) -> Vec<Value> {
         super::package::bundled_packages().iter().filter_map(|package| {
@@ -866,15 +842,10 @@ impl Repository {
         self.stages.clear();
         let package = package?;
         let digest = &package.report.digest;
-        let installed = if let Some(candidate) = &package.report.plugin {
-            let entry = self.state.packages.iter().find(|entry| entry.id == candidate.id);
-            self.check_plugin_import(candidate, digest, entry)?;
-            entry
-        } else {
-            self.require_playback_tools()?;
-            identity(&manifest(&package)?)?;
-            None
-        };
+        let candidate = package.report.plugin.as_ref()
+            .ok_or_else(|| fault("INCOMPATIBLE", "format", "expected a Schema 3 plugin"))?;
+        let installed = self.state.packages.iter().find(|entry| entry.id == candidate.id);
+        self.check_plugin_import(candidate, digest, installed)?;
         let target = installed.map(ImportTarget::from);
         let same_version = installed.is_some_and(|entry| entry.current.as_ref() == Some(digest));
         let replacing = installed.filter(|_| !same_version).and_then(|entry| {
@@ -934,26 +905,14 @@ impl Repository {
         let m = manifest(&pkg)?;
         let (id, version) = identity(&m)?;
         let digest = pkg.report.digest.clone();
-        let api2 = pkg.report.plugin.is_some();
-        if !api2 {
-            self.require_playback_tools()?;
-        }
+        let candidate = pkg.report.plugin.as_ref()
+            .ok_or_else(|| fault("INCOMPATIBLE", "format", "expected a Schema 3 plugin"))?;
         let index = self.state.packages.iter().position(|entry| entry.id == id);
         let installed = index.map(|i| &self.state.packages[i]);
-        if let Some(candidate) = &pkg.report.plugin {
-            if installed.map(ImportTarget::from) != stage.target {
-                return Err(fault("REVISION_CONFLICT", "candidate", "已安装版本或候选已变化，请重新导入"));
-            }
-            self.check_plugin_import(candidate, &digest, installed)?;
-        } else {
-            self.check_identity(&id, &version, &digest)?;
-            if let Some(entry) = installed {
-                if entry.api2 {
-                    return Err(fault("VERSION_CONFLICT", "id", "package ID belongs to another format"));
-                }
-                self.check_update_idle(&id)?;
-            }
+        if installed.map(ImportTarget::from) != stage.target {
+            return Err(fault("REVISION_CONFLICT", "candidate", "已安装版本或候选已变化，请重新导入"));
         }
+        self.check_plugin_import(candidate, &digest, installed)?;
         if stage.repair {
             return self.repair_installed_version(&id, &version, pkg);
         }
@@ -992,14 +951,7 @@ impl Repository {
         if let Some((saved_digest, body)) = saved {
             if saved_digest == digest {
                 if let Ok(value) = serde_json::from_str::<Value>(&body) {
-                    let validation = match &pkg.report.plugin {
-                        Some(plugin) => plugin.settings.validate_values(settings_version, &value),
-                        #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-                        None => super::playback_authority::validate_settings(&m, &value),
-                        #[cfg(not(any(test, all(debug_assertions, feature = "theme-tools"))))]
-                        None => return Err(fault("INCOMPATIBLE", "format", "expected a plugin")),
-                    };
-                    if validation.is_ok() {
+                    if candidate.settings.validate_values(settings_version, &value).is_ok() {
                         if let Some(object) = value.as_object() {
                             settings = object.clone();
                             restored = true;
@@ -1022,8 +974,8 @@ impl Repository {
         } else {
             next.packages.push(Entry {
                 id: id.clone(),
-                api2,
-                source_epoch: if api2 { next.revision + 1 } else { 0 },
+                api2: true,
+                source_epoch: next.revision + 1,
                 ..Entry::default()
             });
             next.packages.last_mut().unwrap()
@@ -1032,7 +984,7 @@ impl Repository {
             Some(&v.digest) == p.current.as_ref() || Some(&v.digest) == p.previous.as_ref()
         });
         p.versions.push(v);
-        if api2 && index.is_none() {
+        if index.is_none() {
             p.current = Some(digest.clone());
         } else {
             p.candidate = Some(digest.clone());
@@ -1048,7 +1000,9 @@ impl Repository {
             [serde_json::to_string(&next).map_err(storage)?],
         )
         .map_err(storage)?;
+        checkpoint("before-install-commit");
         tx.commit().map_err(storage)?;
+        checkpoint("after-install-commit");
         self.state = next;
         let _ = self.collect();
         Ok(self.snapshot())
@@ -1152,24 +1106,6 @@ impl Repository {
             }
             return Ok(self.snapshot());
         }
-        #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-        {
-            self.require_playback_tools()?;
-            if enabled {
-                let digest = p.current.as_deref().ok_or_else(|| {
-                    fault("INVALID_REFERENCE", "version", "approve a playback version before enabling")
-                })?;
-                self.playback_manifest(id, digest)?;
-                p.quarantined = false;
-                p.failures = 0;
-                p.last_error = None;
-            }
-            p.enabled = enabled;
-            next.generation += 1;
-            self.save(next)?;
-            return Ok(self.snapshot());
-        }
-        #[cfg(not(any(test, all(debug_assertions, feature = "theme-tools"))))]
         Err(fault("INCOMPATIBLE", "format", "archived playback packages are read-only"))
     }
     pub fn remove(&mut self, revision: u64, id: &str) -> Result<Value> {
@@ -1219,11 +1155,7 @@ impl Repository {
             Vec::new()
         };
         if keep_settings && !api2 {
-            self.require_playback_tools()?;
-            #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-            if let Some(digest) = p.current.as_ref().or(p.candidate.as_ref()) {
-                self.playback_manifest(id, digest)?;
-            }
+            return Err(fault("INCOMPATIBLE", "format", "archived playback packages are read-only"));
         }
         let saved = if keep_settings {
             p.current
@@ -1243,7 +1175,7 @@ impl Repository {
             next.generation += 1;
         }
         let tx = self.db.transaction().map_err(storage)?;
-        if !api2 && self.archive_playback {
+        if !api2 {
             tx.execute("DELETE FROM playback_archive WHERE package=?1", [id]).map_err(storage)?;
         }
         if let Some(v) = saved {
@@ -1285,9 +1217,7 @@ impl Repository {
             return Err(fault("RESOURCE_LIMIT", "selection", "selection too large"));
         }
         super::coexistence::manual_selection(&self.state.desired, &desired)?;
-        if self.archive_playback {
-            self.check_archive_selection(&desired)?;
-        }
+        self.check_archive_selection(&desired)?;
         if self.state.desired["skin"] != desired["skin"]
             || (self.state.desired["enabled"]["skin"] != true && desired["enabled"]["skin"] == true)
         {

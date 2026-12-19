@@ -8,7 +8,6 @@ import {
   writeFile,
   rm,
   realpath,
-  cp,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -42,25 +41,9 @@ for (const name of ["one", "two"]) {
     }),
   );
 }
-const media = "tests/extensions/fixtures/frozen-v1/video-spectrum/assets";
-async function themeFixture(name, asset) {
-  const directory = path.join(temp, name);
-  await cp("examples/themes/coexistence-minimal", directory, { recursive: true });
-  const assets = path.join(directory, "assets");
-  await mkdir(assets);
-  await cp(path.join(media, asset), path.join(assets, asset));
-  const manifestPath = path.join(directory, "manifest.json");
-  const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-  manifest.id = `dev.nanomusic.security.${name}`;
-  manifest.capabilities.required.push("assets.read-own");
-  await writeFile(manifestPath, JSON.stringify(manifest));
-  return directory;
-}
-process.env.VITE_THEME_TEST_PACKAGE = await themeFixture("native-theme", "poster.png");
 process.env.VITE_THEME_TEST_STATIC_PACKAGE = path.resolve("examples/plugins/harbor");
 process.env.VITE_THEME_TEST_FIXTURES = await realpath(fixtures);
 const server = await createServer({
-  mode: "playback-fixtures",
   server: { host: "127.0.0.1", port: 1435, strictPort: true, hmr: false },
 });
 await server.listen();
@@ -83,7 +66,6 @@ const child = spawn(
   [
     "node_modules/.bin/tauri",
     "dev",
-    "--features", "theme-tools",
     "--no-watch",
     "--no-dev-server",
     "--config",
@@ -110,7 +92,6 @@ try {
     await new Promise((r) => setTimeout(r, 100));
   }
   assert.equal(result.failure, undefined);
-  assert.equal(result.activationWithoutSession, true);
   assert.equal(result.removedBridgeRejected, true);
   assert.equal(result.retiredPlaybackRejected, true);
   assert.equal(result.invokeKeyCaptured, true);
@@ -134,7 +115,6 @@ try {
         validInvokeKeyInjected: true,
         blockedNativeMessages: 5,
         api2PluginMutationBlocked: true,
-        nativeLocalThemeTrial: true,
         removedBridgeRejected: true,
         retiredPlaybackRejected: true,
         readOwnResource: true,

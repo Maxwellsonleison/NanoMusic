@@ -110,9 +110,7 @@ const result = {
       "native unreachable malloc requires separate scans; reachable leaks and JS retention may remain",
   },
   limitations: [
-    plan.durationMs === 1800000
-      ? "fixedminimal format2 package, not worstlegal workload"
-      : "separate declared boundary workload, not all simultaneous CPU/video/lyric-byte maxima",
+    "Owned fixture workload only. Does not cover every combination of content and resource limits.",
     "background/role phases differ; first-to-last totals are not same-state leak slopes",
     "Inspector snapshots after natural recovery perturb GC and allocation",
     "release, Windows and full performance remain pending",

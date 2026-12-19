@@ -1,5 +1,7 @@
 # P4 共存架构验证记录
 
+> 历史记录。格式 1/2 工具和管理矩阵已于[退出方案第十八步](Plugin_Playback_Adapter_Exit.md#第十八步实施记录)移除。当前插件开发参见 [API 2 契约](Plugin_API2_Development_Contract.md)。
+
 2026-10-16。先修订设计与规范，再完成背景解耦、格式 2 和受控渲染，最后执行以下验证。**P4 正式发布验收仍待完成**；没有修改冻结性能阈值，没有推进 P5、在线商店或自动更新。冲突、改动范围与顺序见[边界修订](Plugin_Coexistence_Revision.md)，当前实现顺序见[实施计划](Plugin_Implementation_Plan.md)。
 
 本轮后续已在完整打包 macOS 生产 QA 应用中补跑 12 条路径（含实际 Scene 和歌曲视频）×22 操作＝264 组、12 次定向故障及 100 次选择／四轮释放。解锁后第 7 次已完成网页端实际接收、端口关闭、逐视频身份与严格阶段 RSS 取样并通过；宿主门槛没有外推为 WebContent 或无探针性能通过。详见[原生共存追加验收](Plugin_P4_Native_Coexistence_Validation.md)。下文保留首轮结果和当时缺项，当前状态以追加记录为准，Windows 仍待验证。

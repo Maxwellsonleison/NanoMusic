@@ -65,7 +65,7 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.extension-notice[role="alert"], .theme-version [role="alert"] {
+.extension-notice[role="alert"] {
   color: #ffc0c7;
   border-color: #e66b8255;
 }
@@ -197,13 +197,6 @@
 }
 .theme-manager-toolbar, .plugin-uninstall { justify-content: space-between; }
 .mac-extension-links { margin-bottom: 18px; }
-.plugin-slot, .plugin-slot-choice, .plugin-slot-toggle { display: flex; align-items: center; gap: 10px; }
-.plugin-slot { justify-content: space-between; padding-top: 12px; }
-.plugin-slot + .plugin-slot { border-top: 1px solid #ffffff12; margin-top: 12px; }
-.plugin-slot-choice { flex: 1; justify-content: space-between; min-width: 0; font-size: 13px; }
-.plugin-slot-choice select { width: min(60%, 300px); }
-.plugin-slot-toggle { flex: none; color: #c7c0d4; font-size: 12px; }
-.plugin-slots .extension-notice { margin-top: 12px; }
 .plugin-packages { display: grid; gap: 10px; min-width: 0; }
 .plugin-list-heading { margin: 6px 0 2px; }
 .plugin-workspace {
@@ -298,28 +291,14 @@
 .plugin-card-details { margin-top: 12px; border-top: 1px solid #ffffff16; padding-top: 10px; }
 .theme-manager summary { cursor: pointer; color: #ded7ec; font-size: 13px; }
 .theme-manager summary .extension-badge { margin-left: 8px; }
-.theme-version {
-  min-width: 0;
-  margin: 10px 0;
-  padding: 12px;
-  border: 1px solid #ffffff18;
-  border-radius: 9px;
-  background: #ffffff04;
-}
-.theme-version fieldset { min-width: 0; margin: 10px 0; padding: 8px; border: 1px solid #ffffff1e; border-radius: 8px; }
-.theme-version :is(label, legend), .plugin-uninstall label { color: #d3cede; font-size: 13px; }
-.theme-version label, .plugin-uninstall label { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
-.theme-version p, .plugin-presets p, .theme-import-review p { color: #b7b1c4; font-size: 13px; line-height: 1.55; }
-.theme-version pre { overflow: auto; }
-.theme-version > button { margin-top: 8px; }
+.plugin-uninstall label { color: #d3cede; font-size: 13px; }
+.plugin-uninstall label { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
+.theme-import-review p { color: #b7b1c4; font-size: 13px; line-height: 1.55; }
 .theme-fields label { justify-content: space-between; }
 .theme-fields input { max-width: 110px; }
 .theme-fields input[type="color"] { width: 48px; padding: 3px; }
 @media (max-width: 480px) {
   .extension-surface { padding: 12px; }
-  .plugin-slot { flex-wrap: wrap; }
-  .plugin-slot-choice { flex-basis: 100%; }
-  .plugin-slot-choice select { width: 63%; }
 }
 .plugin-card-icon .player-icon, .plugin-empty .player-icon { width: 19px; height: 19px; }
 .playback-visual-setting select { max-width: min(55%, 340px); }

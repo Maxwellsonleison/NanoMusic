@@ -4,27 +4,24 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { listen } from "@tauri-apps/api/event";
 import PlayerIcon from "../../PlayerIcon";
 import { requireDesktopFileAccess, runtimePlatform } from "../../lib/platform.ts";
-import { playbackToolsEnabled, updateScope, pluginCapabilities, themeManager as manager } from "./themeManager";
+import { updateScope, pluginCapabilities, themeManager as manager } from "./themeManager";
 import type { ManagerSnapshot, PackageEntry, Version } from "./themeManager";
 import type { ThemeSettings } from "../contracts/package";
-import type { PlaybackPackage } from "../../../scripts/extensions/playback/theme";
 import type { PluginManifest, PluginSettingField } from "../contracts/plugin";
 import { SettingsFields, themeText } from "./SettingsFields";
 import { PluginUpdateReview } from "./PluginUpdateReview";
 export { themeText };
 
-const playbackUI = __NANOMUSIC_PLAYBACK_TOOLS__ ? await import("../../dev/playback/PlaybackSettings") : undefined;
 
 // All import paths share one native staging ticket. Keep revocation controls available.
 const importScope = Symbol("import");
 
 type PackageKind = "theme" | "playback" | "lyrics" | "audio";
-type PackageStatus = "archived" | "enabled" | "disabled" | "attention" | "pending" | "maintenance";
+type PackageStatus = "archived" | "enabled" | "disabled" | "attention" | "maintenance";
 
 type PackageOverview = {
   entry: PackageEntry;
   manifest?: PluginManifest;
-  playback?: PlaybackPackage;
   name: string;
   author?: string;
   description?: string;
@@ -39,28 +36,23 @@ function packageOverview(entry: PackageEntry, snapshot: ManagerSnapshot, languag
   const digest = entry.current ?? entry.candidate;
   const version = entry.versions.find(item => item.digest === digest);
   const manifest = entry.api2 && digest ? snapshot.reports[digest]?.plugin : undefined;
-  const archived = !entry.api2 && (!playbackToolsEnabled ||
-    entry.versions.some(v => snapshot.reports[v.digest]?.archivedFormat === 2));
-  const playback = !archived && !entry.api2 && digest ? manager.playback.inventory(entry.id, digest) : undefined;
-  const metadata = manifest ?? playback?.manifest;
-  const contribution = playback?.manifest.contributions;
+  const archived = !entry.api2;
   const kinds: PackageKind[] = [];
-  if (manifest?.contributions.some(item => item.type === "ui.theme") || contribution?.skins?.length) kinds.push("theme");
-  if (archived || contribution?.effects?.length || contribution?.lyrics?.length) kinds.push("playback");
+  if (manifest?.contributions.some(item => item.type === "ui.theme")) kinds.push("theme");
+  if (archived) kinds.push("playback");
   if (manifest?.contributions.some(item => item.type === "source.lyrics")) kinds.push("lyrics");
   if (manifest?.contributions.some(item => item.type === "source.download")) kinds.push("audio");
   const stopping = snapshot.runtime.stopping.includes(entry.id);
   const status = archived ? "archived" : snapshot.runtime.updating.includes(entry.id) ? "maintenance"
-    : stopping || entry.quarantined || entry.sourceRetry || !metadata ? "attention"
+    : stopping || entry.quarantined || entry.sourceRetry || !manifest ? "attention"
     : !entry.enabled || snapshot.state.safeMode ? "disabled"
-    : !entry.api2 && (!entry.current || playback?.manifest.capabilities.required.some(capability => !version?.grants.includes(capability)))
-      ? "pending" : "enabled";
+    : "enabled";
   return {
-    entry, manifest, playback, kinds, status, stopping,
+    entry, manifest, kinds, status, stopping,
     displayStatus: busy ? "maintenance" : status,
-    name: themeText(metadata?.name, language) || entry.id,
-    author: metadata?.author.name,
-    description: themeText(metadata?.description, language),
+    name: themeText(manifest?.name, language) || entry.id,
+    author: manifest?.author.name,
+    description: themeText(manifest?.description, language),
     version: version?.version,
   };
 }
@@ -75,7 +67,7 @@ function packageLabels(language: string) {
     status: {
       archived: text("已归档", "Archived"),
       enabled: text("已启用", "Enabled"), disabled: text("已停用", "Disabled"),
-      attention: text("需要处理", "Needs attention"), pending: text("待配置", "Needs setup"),
+      attention: text("需要处理", "Needs attention"),
       maintenance: text("正在处理", "Working"),
     },
   };
@@ -102,12 +94,10 @@ function PackageTitle({ item, language }: { item: PackageOverview; language: str
 export default function ThemeManagerPanel({
   language,
   onClose,
-  lyricsBlocked = false,
   embedded = false,
 }: {
   language: string;
   onClose?: () => void;
-  lyricsBlocked?: boolean;
   embedded?: boolean;
 }) {
   const dialogRef = useRef<HTMLElement>(null);
@@ -138,7 +128,6 @@ export default function ThemeManagerPanel({
       if (previous instanceof HTMLElement) previous.focus();
     };
   }, [embedded]);
-  const [keepSettings, setKeepSettings] = useState<Record<string, boolean>>({});
   const [selectedPackage, setSelectedPackage] = useState<string>();
   const [pending, setPending] = useState<(string | symbol)[]>([]);
   const importing = pending.includes(importScope);
@@ -204,7 +193,7 @@ export default function ThemeManagerPanel({
         multiple: false,
         filters: directory
           ? undefined
-          : [{ name: "NanoMusic extension", extensions: playbackToolsEnabled ? ["nmplugin", "nmtheme"] : ["nmplugin"] }],
+          : [{ name: "NanoMusic extension", extensions: ["nmplugin"] }],
       });
       if (typeof path === "string") {
         setStaged(undefined);
@@ -280,8 +269,6 @@ export default function ThemeManagerPanel({
           <h3>{themeText(staged.package.name, language)} · v{staged.package.version}</h3>
           <p>{staged.package.id} · {staged.package.author.name}</p>
           <p>{themeText(staged.package.description, language)}</p>
-          {playbackUI && "capabilities" in staged.package && <p>{[...staged.package.capabilities.required, ...staged.package.capabilities.optional]
-            .map(capability => playbackUI.capabilityLabel(capability, en)).join(" · ")}</p>}
           {Boolean(staged.report.plugin?.networkDomains?.length) && <p>
             {text("联网域名", "Network domains")} · {staged.report.plugin?.networkDomains?.join(", ")}
           </p>}
@@ -358,11 +345,7 @@ export default function ThemeManagerPanel({
               {active ? active.entry.api2
                 ? <Api2PluginCard key={active.entry.id} item={active} language={language}
                   busy={busy || pending.includes(active.entry.id)} perform={perform} />
-                : active.status === "archived" || !playbackToolsEnabled
-                ? <ArchivedCard key={active.entry.id} item={active} language={language} perform={perform} />
-                : <PackageCard key={active.entry.id} item={active} language={language} perform={perform}
-                  keepSettings={keepSettings[active.entry.id] ?? false}
-                  onKeepSettings={value => setKeepSettings(current => ({ ...current, [active.entry.id]: value }))} />
+                : <ArchivedCard key={active.entry.id} item={active} language={language} perform={perform} />
                 : <div className="extension-surface plugin-empty">
                   <span aria-hidden="true"><PlayerIcon name="plugin" /></span>
                   <div><strong>{text("没有符合筛选条件的插件", "No matching extensions")}</strong>
@@ -378,9 +361,7 @@ export default function ThemeManagerPanel({
             </div>
           </div>}
         </section>
-        {playbackUI
-          ? <playbackUI.PlaybackSettings rows={rows} language={language} lyricsBlocked={lyricsBlocked} perform={perform} />
-          : <RetiredChoices language={language} perform={perform} />}
+        <RetiredChoices language={language} perform={perform} />
       </fieldset>
     </section>
   </div>;
@@ -589,42 +570,4 @@ function RetiredChoices({ language, perform }: ArchiveActions) {
       </button>
     </p>;
   });
-}
-
-function PackageCard({ item, language, perform, keepSettings, onKeepSettings }: {
-  item: PackageOverview;
-  language: string;
-  perform: (work: () => Promise<unknown>) => void;
-  keepSettings: boolean;
-  onKeepSettings: (value: boolean) => void;
-}) {
-  const text = (zh: string, en: string) => language === "en" ? en : zh;
-  const { entry, status } = item;
-  return <article className="extension-surface plugin-package">
-    <div className="plugin-card-heading">
-      <PackageIcon entry={entry} />
-      <PackageTitle item={item} language={language} />
-      <PackageStatusBadge status={status} language={language} />
-      {entry.current && item.playback && <button onClick={() => perform(() => manager.mutate("toggle", { id: entry.id, enabled: !entry.enabled || entry.quarantined }))}>
-        {entry.quarantined ? text("重试", "Retry") : entry.enabled ? text("停用", "Disable") : text("启用", "Enable")}
-      </button>}
-    </div>
-    {item.description && <p className="plugin-card-description">{item.description}</p>}
-    {entry.lastError && <p className="extension-notice" role="status">{entry.lastError}</p>}
-    <details className="plugin-card-details" open={!item.playback || !entry.current || Boolean(entry.candidate)}>
-      <summary>{text("权限、参数与版本", "Permissions, Settings & Versions")}
-        {entry.candidate && !manager.snapshot.reports[entry.candidate]?.archivedFormat && <span className="extension-badge" data-state="pending">{text("待审核版本", "Version to review")}</span>}
-      </summary>
-      <p className="plugin-package-id">{entry.id}{entry.failures > 0 && ` · ${text("失败次数", "Failures")} ${entry.failures}`}</p>
-      {playbackUI && entry.versions.map(version => <playbackUI.VersionEditor key={version.digest} entry={entry} version={version} language={language} perform={perform} />)}
-      <div className="plugin-uninstall">
-        {item.playback && <label><input type="checkbox" checked={keepSettings} onChange={event => onKeepSettings(event.target.checked)} />
-          {text("卸载时仅保留参数", "Keep only settings on uninstall")}
-        </label>}
-        <button className="extension-danger" onClick={() => perform(() => manager.mutate("remove", { id: entry.id, keepSettings: !!item.playback && keepSettings }))}>
-          {text("卸载扩展", "Uninstall extension")}
-        </button>
-      </div>
-    </details>
-  </article>;
 }

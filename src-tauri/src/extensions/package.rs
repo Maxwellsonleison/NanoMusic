@@ -42,24 +42,6 @@ pub struct Limits {
     pub settings_bytes: usize,
 }
 
-#[cfg(any(feature = "theme-tools", test))]
-mod legacy_video;
-
-#[cfg(any(feature = "theme-tools", test))]
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct PlaybackLimits {
-    video_width: u32,
-    video_height: u32,
-    video_fps: f64,
-}
-
-#[cfg(any(feature = "theme-tools", test))]
-pub(super) fn playback_limits() -> PlaybackLimits {
-    serde_json::from_str(include_str!("../../../scripts/extensions/playback-limits.json"))
-        .expect("checked-in playback inspection limits")
-}
-
 pub fn limits() -> Limits {
     serde_json::from_str(include_str!(
         "../../../src/extensions/contracts/limits.json"
@@ -78,8 +60,6 @@ pub struct ThemeFile {
     pub width: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub height: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub fps: Option<f64>,
 }
 #[derive(Clone, Serialize, Deserialize)]
 pub struct PackageReport {
@@ -174,7 +154,6 @@ fn inspect_file(path: String, bytes: &[u8], decoded_bytes: &mut u64) -> Result<T
         text: None,
         width: None,
         height: None,
-        fps: None,
     };
     match extension.as_str() {
         "json" | "txt" => {
@@ -291,22 +270,6 @@ fn inspect_file(path: String, bytes: &[u8], decoded_bytes: &mut u64) -> Result<T
             }
             .into();
         }
-        #[cfg(any(feature = "theme-tools", test))]
-        "mp4" => {
-            let l = playback_limits();
-            let (w, h, fps) = legacy_video::inspect_mp4(bytes)?;
-            if w > l.video_width || h > l.video_height || fps > l.video_fps + 0.001 {
-                return Err(fault(
-                    "RESOURCE_LIMIT",
-                    path,
-                    "video exceeds dimensions or frame rate",
-                ));
-            }
-            file.width = Some(w);
-            file.height = Some(h);
-            file.fps = Some(fps);
-            file.mime = "video/mp4".into();
-        }
         _ => {
             return Err(fault(
                 "INVALID_PACKAGE",
@@ -349,11 +312,7 @@ pub(super) fn plugin_version(value: &str) -> Result<semver::Version> {
 pub(super) fn identity(m: &serde_json::Value) -> Result<(String, String)> {
     let id = m["id"].as_str().unwrap_or("");
     let version = m["version"].as_str().unwrap_or("");
-    let version_pattern = if m["schemaVersion"] == 3 {
-        r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?$"
-    } else {
-        r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$"
-    };
+    let version_pattern = r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?$";
     if !regex::Regex::new(r"^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$")
         .unwrap()
         .is_match(id)
@@ -372,12 +331,10 @@ pub(super) fn identity(m: &serde_json::Value) -> Result<(String, String)> {
         ));
     }
     #[cfg(any(target_os = "macos", target_os = "windows"))]
-    if m["schemaVersion"] == 3 {
-        plugin_version(version)?;
-    }
+    plugin_version(version)?;
     Ok((id.into(), version.into()))
 }
-pub fn inspect_package(path: &Path) -> Result<InspectedPackage> {
+pub fn inspect_plugin_package(path: &Path) -> Result<InspectedPackage> {
     let l = limits();
     let metadata = fs::symlink_metadata(path)
         .map_err(|_| fault("RESOURCE_MISSING", "package", "package not readable"))?;
@@ -505,13 +462,11 @@ pub fn inspect_package(path: &Path) -> Result<InspectedPackage> {
             accept(relative, bytes)?;
         }
     } else if metadata.is_file() {
-        if (!plugin_archive && path.extension().and_then(|v| v.to_str()) != Some("nmtheme"))
-            || metadata.len() > l.archive_bytes
-        {
+        if !plugin_archive || metadata.len() > l.archive_bytes {
             return Err(fault(
                 "INVALID_PACKAGE",
                 "package",
-                "expected a bounded .nmtheme or .nmplugin archive",
+                "expected a bounded .nmplugin archive",
             ));
         }
         let file = File::open(path)
@@ -571,13 +526,11 @@ pub fn inspect_package(path: &Path) -> Result<InspectedPackage> {
     } else {
         return Err(fault("INVALID_PACKAGE", "package", "not a regular package"));
     }
-    inspect_content(content, plugin_archive, metadata.is_dir(), &l)
+    inspect_content(content, &l)
 }
 
 fn inspect_content(
     content: BTreeMap<String, Arc<Vec<u8>>>,
-    plugin_archive: bool,
-    directory: bool,
     l: &Limits,
 ) -> Result<InspectedPackage> {
     for name in content.keys() {
@@ -606,17 +559,14 @@ fn inspect_content(
         .map_err(|_| fault("INVALID_PACKAGE", "manifest.json", "expected UTF-8"))?;
     let declaration = serde_json::from_str::<serde_json::Value>(manifest_text)
         .map_err(|_| fault("INVALID_PACKAGE", "manifest.json", "invalid manifest"))?;
-    let schema3 = declaration["schemaVersion"] == 3;
-    if !schema3 && (plugin_archive || !cfg!(any(feature = "theme-tools", test))) {
+    if declaration["schemaVersion"] != 3 {
         return Err(fault("INCOMPATIBLE", "manifest.json", "expected a Schema 3 plugin"));
     }
-    if schema3 {
-        identity(&declaration)?;
-    }
+    identity(&declaration)?;
     let mut files = Vec::new();
     let mut decoded_bytes = 0u64;
     for (name, bytes) in &content {
-        let file = if schema3 && (plugin_archive || directory) && name.ends_with(".js") {
+        let file = if name.ends_with(".js") {
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             {
                 if bytes.is_empty() || bytes.len() > super::worker::limits().script_bytes {
@@ -625,32 +575,17 @@ fn inspect_content(
                 std::str::from_utf8(bytes).map_err(|_| fault("INVALID_PACKAGE", name, "script must be UTF-8"))?;
                 ThemeFile {
                     path: name.clone(), size: bytes.len() as u64, mime: "application/javascript".into(),
-                    hash: blake3::hash(bytes).to_hex().to_string(), text: None, width: None, height: None, fps: None,
+                    hash: blake3::hash(bytes).to_hex().to_string(), text: None, width: None, height: None,
                 }
             }
             #[cfg(not(any(target_os = "macos", target_os = "windows")))]
             return Err(fault("INCOMPATIBLE", name, "no isolated source worker on this platform"));
         } else {
-            // A source or UI plugin never needs the historical video inspector,
-            // including when checked with the standalone SDK tool.
-            if schema3 && name.rsplit('.').next().is_some_and(|ext| ext.eq_ignore_ascii_case("mp4")) {
-                return Err(fault("INVALID_PACKAGE", name, "video is not a plugin asset"));
-            }
             inspect_file(name.clone(), bytes, &mut decoded_bytes)?
         };
         files.push(file);
     }
-    let plugin = if plugin_archive || (directory && schema3) {
-        Some(super::plugin::Manifest::inspect(manifest_text, &files)?)
-    } else if schema3 {
-        return Err(fault(
-            "INCOMPATIBLE",
-            "manifest.json",
-            "Schema 3 requires .nmplugin",
-        ));
-    } else {
-        None
-    };
+    let plugin = Some(super::plugin::Manifest::inspect(manifest_text, &files)?);
     Ok(InspectedPackage {
         report: PackageReport {
             digest: file_index_digest(&files).to_hex().to_string(),
@@ -720,8 +655,6 @@ fn inspect_bundled_bilibili() -> Result<InspectedPackage> {
             .into_iter()
             .map(|(name, bytes)| (name.into(), Arc::new(bytes.to_vec())))
             .collect(),
-        true,
-        false,
         &l,
     )?;
     if package
@@ -734,18 +667,6 @@ fn inspect_bundled_bilibili() -> Result<InspectedPackage> {
             "INTEGRITY_ERROR",
             "manifest.json",
             "unexpected bundled package identity",
-        ));
-    }
-    Ok(package)
-}
-
-pub fn inspect_plugin_package(path: &Path) -> Result<InspectedPackage> {
-    let package = inspect_package(path)?;
-    if package.report.plugin.is_none() {
-        return Err(fault(
-            "INCOMPATIBLE",
-            "manifest.json",
-            "expected a Schema 3 plugin",
         ));
     }
     Ok(package)
@@ -844,7 +765,7 @@ mod bounded_decode_tests {
     #[test]
     fn cumulative_image_budget_rejects_before_decode_allocation() {
         let mut used = limits().inspection_decoded_bytes - 1;
-        let image = include_bytes!("../../../examples/themes/integrated-lyrics/assets/poster.png");
+        let image = include_bytes!("../../../examples/plugins/harbor/icon.png");
         let error = inspect_file("poster.png".into(), image, &mut used).unwrap_err();
         assert_eq!(error.code, "RESOURCE_LIMIT");
         assert!(error.message.contains("decode budget"));

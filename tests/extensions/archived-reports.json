@@ -1,0 +1,136 @@
+{
+  "entry": {
+    "id": "dev.example.retired",
+    "versions": [
+      {
+        "digest": "03e1935dde988683e6112874cdeea504ced9222019447cc2f0e05dc584ccba3b",
+        "version": "1.0.0",
+        "grants": [
+          "settings.own",
+          "lyrics.current"
+        ],
+        "settings": {
+          "accent": "#123456"
+        },
+        "settingsVersion": 1,
+        "prepared": true
+      },
+      {
+        "digest": "d83991c8de9ee3d894940f591b3b03103a17422a693e5564edb28cb168308ea9",
+        "version": "2.0.0",
+        "grants": [
+          "settings.own",
+          "lyrics.current"
+        ],
+        "settings": {
+          "accent": "#abcdef"
+        },
+        "settingsVersion": 1,
+        "prepared": true
+      },
+      {
+        "digest": "35b84b970ab160d5a45ae7e4b64c512434c3138e4b3eefd54d35f3c42f170020",
+        "version": "3.0.0",
+        "grants": [
+          "settings.own",
+          "lyrics.current"
+        ],
+        "settings": {
+          "accent": "#123456"
+        },
+        "settingsVersion": 1,
+        "prepared": false
+      }
+    ],
+    "previous": "03e1935dde988683e6112874cdeea504ced9222019447cc2f0e05dc584ccba3b",
+    "current": "d83991c8de9ee3d894940f591b3b03103a17422a693e5564edb28cb168308ea9",
+    "candidate": "35b84b970ab160d5a45ae7e4b64c512434c3138e4b3eefd54d35f3c42f170020",
+    "enabled": true,
+    "quarantined": false,
+    "failures": 0,
+    "lastError": null
+  },
+  "desired": {
+    "schemaVersion": 2,
+    "enabled": {
+      "skin": true,
+      "lyrics": true,
+      "effect": false
+    },
+    "preset": "dev.example.retired/default",
+    "skin": {
+      "kind": "skin",
+      "packageId": "dev.example.retired",
+      "id": "default"
+    },
+    "effect": {
+      "kind": "effect",
+      "packageId": "dev.example.retired",
+      "id": "default"
+    },
+    "lyrics": {
+      "kind": "lyrics",
+      "packageId": "dev.example.retired",
+      "id": "default"
+    }
+  },
+  "reports": [
+    {
+      "digest": "03e1935dde988683e6112874cdeea504ced9222019447cc2f0e05dc584ccba3b",
+      "files": [
+        {
+          "path": "manifest.json",
+          "size": 87,
+          "mime": "application/json",
+          "hash": "1d0c3e037def0f93cc2a0495638d7b50f8ba0deff3f47d837ed1515fb5d23244",
+          "text": "{\"id\":\"dev.example.retired\",\"version\":\"1.0.0\",\"schemaVersion\":1,\"themeFormatVersion\":1}"
+        },
+        {
+          "path": "skin.json",
+          "size": 20,
+          "mime": "application/json",
+          "hash": "7558ae34533141c3d707b2ccde6ecd59e4cfa848cd1b4cc9bbb8443d506db63d",
+          "text": "{\"accent\":\"#123456\"}"
+        }
+      ]
+    },
+    {
+      "digest": "d83991c8de9ee3d894940f591b3b03103a17422a693e5564edb28cb168308ea9",
+      "files": [
+        {
+          "path": "manifest.json",
+          "size": 87,
+          "mime": "application/json",
+          "hash": "00ec7a5a6e4aa678701560f7a63d6bd975104d0f94c70a7f220fc137fe3477bb",
+          "text": "{\"id\":\"dev.example.retired\",\"version\":\"2.0.0\",\"schemaVersion\":2,\"themeFormatVersion\":2}"
+        },
+        {
+          "path": "skin.json",
+          "size": 20,
+          "mime": "application/json",
+          "hash": "7558ae34533141c3d707b2ccde6ecd59e4cfa848cd1b4cc9bbb8443d506db63d",
+          "text": "{\"accent\":\"#123456\"}"
+        }
+      ]
+    },
+    {
+      "digest": "35b84b970ab160d5a45ae7e4b64c512434c3138e4b3eefd54d35f3c42f170020",
+      "files": [
+        {
+          "path": "manifest.json",
+          "size": 87,
+          "mime": "application/json",
+          "hash": "9d7d4b7bfae7505d86a467b3bd9335bbb202fe22025485add1d9b58551b21819",
+          "text": "{\"id\":\"dev.example.retired\",\"version\":\"3.0.0\",\"schemaVersion\":2,\"themeFormatVersion\":2}"
+        },
+        {
+          "path": "skin.json",
+          "size": 20,
+          "mime": "application/json",
+          "hash": "7558ae34533141c3d707b2ccde6ecd59e4cfa848cd1b4cc9bbb8443d506db63d",
+          "text": "{\"accent\":\"#123456\"}"
+        }
+      ]
+    }
+  ]
+}

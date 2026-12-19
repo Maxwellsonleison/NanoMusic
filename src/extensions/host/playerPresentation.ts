@@ -1,4 +1,9 @@
+import type { ComponentType, ReactNode } from "react";
+import type { LyricLine } from "../../types";
 export { selectedSkin as usePlayerSkin } from "../manager/playbackSelection";
 
-export const playbackHost = __NANOMUSIC_PLAYBACK_TOOLS__ ? await import("../../dev/playback/InstalledThemeHost") : undefined;
-export const usePlaybackLyrics = playbackHost?.useInstalledLyrics ?? (() => null);
+// Only the isolated host acceptance build replaces this presentation binding.
+export const playbackHost: { InstalledEffect: ComponentType<{ reducedMotion: boolean }> } | undefined = undefined;
+export const usePlaybackLyrics: (
+  allowed: boolean, lines: readonly LyricLine[], active: number, reducedMotion: boolean,
+) => ReactNode = () => null;

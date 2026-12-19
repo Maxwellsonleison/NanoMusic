@@ -94,14 +94,11 @@ macOS 构建、系统、设备同前，生产 React 19.2.7，CSS 视口 1280×82
 | 6 | 264 组、12 次故障、100 次选择／四轮回收与宿主 RSS 通过 | 完成文档 ready、实际发送及端口关闭；尚未记录网页端接收摘要，取样尚未加入读取前后阶段核验 |
 | 7 | 当前严格判定：264 组、12 次故障、100 次选择／四轮回收、网页实际接收、宿主 RSS 全部通过 | 生产 QA 包；保留普通无探针性能、长时／最坏负载及 Windows 待验证范围 |
 
-以下命令复跑历史 264 组管理矩阵。当前默认宿主矩阵及两者的验收边界见[退出方案第十六步](Plugin_Playback_Adapter_Exit.md#第十六步实施记录)。
+历史 264 组格式 2 管理矩阵已在[第十八步](Plugin_Playback_Adapter_Exit.md#第十八步实施记录)退出。本页保留历史记录。当前宿主矩阵有 156 组操作，Windows 与 macOS 各自验证。
 
 ```bash
-python3 scripts/extensions/generate-native-coexistence-fixtures.py --format2 --out /new/absolute/owned-fixtures
-npm run test:theme:coexistence:native -- --format2 --fixtures /absolute/owned-fixtures --output /new/absolute/native-evidence
-node --experimental-strip-types --test tests/extensions/nativeCoexistence.test.ts
-npm run theme:contracts:check
-npm run build
+python3 scripts/extensions/generate-native-coexistence-fixtures.py --out /new/absolute/owned-fixtures
+npm run test:theme:coexistence:native -- --fixtures /new/absolute/owned-fixtures --output /new/absolute/native-evidence
 ```
 
 运行器要求 macOS 已解锁、新输出目录；构建临时 QA 包并在结束／失败后关闭自己启动的主进程、监视器和临时防休眠进程，保留夹具及独立 QA 仓库供追查，不清理正式用户数据。应用标识与 bundle 路径每轮唯一，避免 LaunchServices 把同名路径缓存到上一轮标识。真实 UI 在首轮保留 tunnel 观察，本轮另有网页及切回音频的代表观察；截图中的阶段标题可能滞后实际切换，按画面／AX 的真实内容命名，不能当作 Scene 或歌曲视频的逐项截图验收。强矩阵断言来自应用内探针。

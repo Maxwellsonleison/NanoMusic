@@ -5,7 +5,6 @@ import { readFileSync } from "node:fs";
 // @ts-ignore standalone validation tooling has no product runtime dependency.
 import {
   NATIVE_BACKGROUNDS,
-  NATIVE_OPERATIONS,
   HOST_OPERATIONS,
   evaluateNativeCoexistence,
 } from "../../scripts/extensions/native-coexistence-evaluate.mjs";
@@ -55,15 +54,21 @@ function fixture() {
     ],
     finalLegacyPorts: [{ closed: true }],
     cases: NATIVE_BACKGROUNDS.map((name: string) => ({ name })),
-    results: NATIVE_BACKGROUNDS.flatMap((name: string) =>
-      NATIVE_OPERATIONS.map((op: string) => ({
-        case: name,
-        name: op,
-        checks: truth(
-          op === "release-to-background-baseline" ? release : lifecycle,
-        ),
-      })),
-    ),
+    workload: "host-layers", schemaVersion: 2,
+    hostRepository: { packages: 0, playbackCalls: 0, selected: 0 },
+    results: NATIVE_BACKGROUNDS.flatMap((background: string) => {
+      const allowed = ["wave", "ocean", "particles", "tunnel"].includes(background);
+      return HOST_OPERATIONS.map((name: string) => {
+        const released = name === "release-to-background-baseline";
+        const roles = name.startsWith("select-") ? name.slice(7).split("+") : released ? [] : ["skin", "effect", "lyrics"];
+        return {
+          case: background, name, checks: truth(released ? release : lifecycle),
+          skin: roles.includes("skin") && name !== "disable-skin",
+          layers: layers(roles.includes("effect") && !["single-effect-context-fault", "disable-effect"].includes(name),
+            allowed && roles.includes("lyrics") && name !== "disable-lyrics"),
+        };
+      });
+    }),
     resourceRounds: Array.from({ length: 4 }, (_, i) => ({
       round: i + 1,
       checks: truth(release),
@@ -206,35 +211,19 @@ test("a stale quiet-round label after soak activation cannot supply RSS evidence
 });
 
 test("host matrix proves slot ownership independently of historical management", () => {
-  const data = {
-    ...fixture(), workload: "host-layers", schemaVersion: 2,
-    hostRepository: { packages: 0, playbackCalls: 0, selected: 0 },
-    results: NATIVE_BACKGROUNDS.flatMap((background: string) => {
-      const allowed = ["wave", "ocean", "particles", "tunnel"].includes(background);
-      return HOST_OPERATIONS.map((name: string) => {
-        const released = name === "release-to-background-baseline";
-        const roles = name.startsWith("select-") ? name.slice(7).split("+") : released ? [] : ["skin", "effect", "lyrics"];
-        return {
-          case: background, name, checks: truth(released ? release : lifecycle),
-          skin: roles.includes("skin") && name !== "disable-skin",
-          layers: layers(roles.includes("effect") && !["single-effect-context-fault", "disable-effect"].includes(name),
-            allowed && roles.includes("lyrics") && name !== "disable-lyrics"),
-        };
-      });
-    }),
-  };
-  const evaluate = (value: unknown) => evaluateNativeCoexistence(value, samples(0), policy, "host-layers");
+  const data = fixture();
+  const evaluate = (value: unknown) => evaluateNativeCoexistence(value, samples(0), policy);
   const passed = "passed within owned native fixture matrix";
   assert.equal(evaluate(data).functional, passed);
   const windows = { ...data, windows: "WebView2" };
   const evaluateWindows = (value: unknown) =>
-    evaluateNativeCoexistence(value, samples(0), policy, "host-layers", "win32");
+    evaluateNativeCoexistence(value, samples(0), policy, "win32");
   assert.equal(evaluateWindows(windows).functional, passed);
   assert.notEqual(evaluateWindows(data).functional, passed);
   assert.notEqual(evaluate(windows).functional, passed);
   assert.notEqual(evaluateWindows({ ...windows, results: windows.results.slice(1) }).functional, passed);
-  assert.notEqual(evaluate(fixture()).functional, passed);
-  assert.notEqual(evaluateNativeCoexistence(data, samples(0), policy).functional, passed);
+  for (const workload of ["format2", undefined])
+    assert.notEqual(evaluate({ ...data, workload }).functional, passed);
   for (const key of ["packages", "playbackCalls", "selected"]) {
     const bad = { ...data, hostRepository: { ...data.hostRepository, [key]: 1 } };
     assert.notEqual(evaluate(bad).functional, passed);

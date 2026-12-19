@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import path from "node:path";
 export const binary = process.env.NANOMUSIC_THEME_TOOL_BINARY ?? path.resolve(
@@ -11,7 +11,7 @@ export class RepositoryClient {
   state;
   closed = false;
   constructor(database, env = {}, repositoryTool) {
-    this.child = spawn(repositoryTool ?? binary, [repositoryTool ? "repository" : "playback-fixture", database], {
+    this.child = spawn(repositoryTool ?? binary, ["repository", database], {
       env: { ...process.env, ...env },
       stdio: ["pipe", "pipe", "pipe"],
     });
@@ -79,49 +79,65 @@ export class RepositoryClient {
     await this.exited;
   }
 }
+// Build archives independently of the SDK validator, including intentionally
+// malformed manifests. The release repository never accepts directories.
+export function packHarborFixture(directory, archive) {
+  execFileSync(process.platform === "win32" ? "python" : "python3",
+    ["-m", "zipfile", "-c", archive, "manifest.json", "icon.png", "LICENSE.txt"], { cwd: directory });
+  return archive;
+}
+
 export async function install(client, source) {
   const staged = await client.request({ op: "inspect", path: source });
   await client.command("install", { ticket: staged.ticket });
   return staged.report.digest;
 }
-export function manifest(snapshot, digest) {
-  const report = snapshot.reports[digest];
-  return JSON.parse(report.files.find((f) => f.path === "manifest.json").text);
-}
-export async function grant(client, id, digest, settings) {
-  const snapshot = await client.request({ op: "snapshot" });
-  const m = manifest(snapshot, digest),
-    v = snapshot.state.packages
-      .find((p) => p.id === id)
-      .versions.find((v) => v.digest === digest);
-  return client.command("configure", {
-    id,
-    digest,
-    grants: [...m.capabilities.required, ...m.capabilities.optional].filter(
-      (c) => c !== "artwork.current",
-    ),
-    settings: settings ?? v.settings,
-  });
-}
-export async function approve(client, id, digest) {
-  await grant(client, id, digest);
-  return activate(client, id, digest);
-}
-export function activate(client, id, digest) {
-  const version = client.state.packages.find(p => p.id === id).versions.find(v => v.digest === digest);
-  return client.command("activate", { id, digest, settings: version.settings });
-}
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Seed a historical interruption only after the isolated fixture process has
-// exited. No command or write path for this test exists in the application.
+// Insert frozen rows only after the isolated test client has closed. No
+// application command can create, edit or activate an archived package.
 export async function seedInterruptedStore(store) {
   const { DatabaseSync } = await import("node:sqlite");
+  const { readFile } = await import("node:fs/promises");
+  const fixture = new URL("../../tests/extensions/archived-reports.json", import.meta.url);
+  const { entry, reports, desired } = JSON.parse(await readFile(fixture, "utf8"));
   const db = new DatabaseSync(store);
   try {
-    const changed = db.prepare(`UPDATE state SET body=json_set(body,'$.recovery',json_object('phase','active'))
-      WHERE id=1 AND json_extract(body,'$.recovery') IS NULL AND json_extract(body,'$.safeMode')=0`).run();
-    if (changed.changes !== 1) throw Error("Expected a clean isolated repository");
+    db.exec("BEGIN IMMEDIATE");
+    const state = JSON.parse(db.prepare("SELECT body FROM state WHERE id=1").get().body);
+    if (state.schemaVersion !== 1 || state.safeMode || state.recovery || state.journal ||
+        state.desired !== null || state.packages.some(p => !p.api2))
+      throw Error("Expected a clean isolated repository");
+    const version = db.prepare("INSERT INTO versions(digest, report) VALUES(?, ?)");
+    const file = db.prepare("INSERT INTO files(digest, path, body) VALUES(?, ?, ?)");
+    for (const report of reports) {
+      version.run(report.digest, JSON.stringify(report));
+      for (const item of report.files) file.run(report.digest, item.path, Buffer.from(item.text));
+    }
+    state.packages.push(entry);
+    state.desired = desired;
+    state.recovery = { phase: "active" };
+    db.prepare("UPDATE state SET body=? WHERE id=1").run(JSON.stringify(state));
+    db.exec("COMMIT");
+    return { entry, desired, id: entry.id, digest: entry.current };
+  } finally {
+    db.close();
+  }
+}
+
+// Read the offline copy before a current build rearchives its historical choices.
+export async function verifySafeCopy(copy, fixture) {
+  const { DatabaseSync } = await import("node:sqlite");
+  const { default: assert } = await import("node:assert/strict");
+  const db = new DatabaseSync(copy, { readOnly: true });
+  try {
+    const state = JSON.parse(db.prepare("SELECT body FROM state WHERE id=1").get().body);
+    assert.equal(state.safeMode, true);
+    assert.deepEqual(state.desired, fixture.desired);
+    const old = state.packages.find(p => p.id === fixture.id);
+    assert.equal(old.enabled, false);
+    for (const key of ["previous", "current", "candidate"]) assert.equal(old[key], fixture.entry[key]);
+    assert.deepEqual(old.versions, fixture.entry.versions.map(v => ({ ...v, grants: [] })));
   } finally {
     db.close();
   }

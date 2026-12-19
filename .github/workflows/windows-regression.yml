@@ -60,11 +60,13 @@ jobs:
       - name: Windows Rust regressions and developer tools
         working-directory: src-tauri
         run: cargo test --release --locked
-      - name: Theme format, native authority and process-crash transactions
+      - name: Plugin imports, archive recovery and process-crash transactions
         env:
           NANOMUSIC_THEME_TOOL_BINARY: ${{ github.workspace }}/src-tauri/target/release/theme_tool.exe
         run: |
-          npm run theme:tool:build -- --release
+          npm run theme:tool:build -- --release --features plugin-updates
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run test:theme:archive -- "$env:NANOMUSIC_THEME_TOOL_BINARY"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run test:theme:faults -- --output "$PWD/tests/.windows-regression/theme-faults"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

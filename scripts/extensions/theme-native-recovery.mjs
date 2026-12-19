@@ -17,24 +17,16 @@ const output = await newOutput();
 // either tool feature on the process that handles real desktop IPC.
 const sdk = await buildBinary(output, "plugin_sdk", { feature: "plugin-sdk" });
 process.env.NANOMUSIC_THEME_TOOL_BINARY = await buildBinary(output, "theme_tool", { feature: "theme-tools" });
-const { activate, binary, grant, install, RepositoryClient, seedInterruptedStore, sleep } = await import("./acceptance-support.mjs");
+const { verifySafeCopy, binary, install, RepositoryClient, seedInterruptedStore, sleep } = await import("./acceptance-support.mjs");
 
 const appData = windows ? process.env.APPDATA : path.join(homedir(), "Library/Application Support");
 const profile = await mkdtemp(path.join(appData, "com.nanomusic.recovery."));
 const identifier = path.basename(profile);
 const store = path.join(profile, "extensions/state.sqlite");
-const settings = { accent: "#abcdef" };
 const read = async file => JSON.parse(await readFile(file, "utf8"));
 
 async function interruptPlayback() {
   await mkdir(path.dirname(store));
-  const fixture = path.join(output, "fixture");
-  await cp("examples/themes/coexistence-minimal", fixture, { recursive: true });
-  const manifest = path.join(fixture, "manifest.json");
-  const legacy = await read(manifest);
-  legacy.capabilities.required = ["settings.own"];
-  legacy.settings = (await read("examples/themes/skin-minimal/manifest.json")).settings;
-  await writeFile(manifest, JSON.stringify(legacy));
   const archive = path.join(output, "harbor.nmplugin");
   execFileSync(sdk, ["plugin-pack", "examples/plugins/harbor", archive]);
   const controlDir = path.join(output, "control");
@@ -51,26 +43,16 @@ async function interruptPlayback() {
     await client.command("toggle", { id: plugin, enabled: true });
     await install(client, healthy);
     await client.command("toggle", { id: control, enabled: true });
-    const { id } = legacy;
-    const digest = await install(client, fixture);
-    await grant(client, id, digest, settings);
-    await activate(client, id, digest);
-    await client.command("preset", { id, digest, preset: "default" });
-    const { desired } = client.state;
-    assert.ok(desired.preset);
-    const previous = client.state.packages.find(p => p.id === id).versions[0];
-    assert.deepEqual(previous.settings, settings);
-    assert.ok(previous.grants.includes("settings.own"));
     assert.ok(client.state.packages.every(p => p.enabled && !p.quarantined));
     await client.close();
-    await seedInterruptedStore(store);
+    const fixture = await seedInterruptedStore(store);
     const db = new DatabaseSync(store);
     try {
       assert.equal(db.prepare("UPDATE files SET body=x'00' WHERE digest=? AND path='manifest.json'").run(damaged).changes, 1);
     } finally {
       db.close();
     }
-    return { desired, id, digest, plugin, control };
+    return { ...fixture, plugin, control };
   } finally {
     await client.close();
   }
@@ -111,7 +93,7 @@ async function boot(exe, fixture, stage, previous) {
         assert.ok(control.api2 && control.enabled && !control.quarantined);
         const old = state.packages.find(p => p.id === fixture.id);
         assert.equal(old.enabled, false);
-        assert.deepEqual(old.versions[0].grants, []);
+        assert.ok(old.versions.every(v => v.grants.length === 0));
         assert.deepEqual(reports[fixture.digest], { digest: fixture.digest, files: [], archivedFormat: 2 });
         const bad = state.packages.find(p => p.id === fixture.plugin);
         assert.ok(bad.quarantined && !bad.enabled);
@@ -138,18 +120,7 @@ async function verifyCopy(fixture) {
   const copy = path.join(output, "restored.sqlite");
   const restored = JSON.parse(execFileSync(binary, ["restore-playback", store, copy]));
   assert.deepEqual(restored, { packages: 1, safeMode: true });
-  const client = new RepositoryClient(copy);
-  try {
-    const { state } = await client.request({ op: "snapshot" });
-    assert.equal(state.safeMode, true);
-    assert.deepEqual(state.desired, fixture.desired);
-    const old = state.packages.find(p => p.id === fixture.id);
-    assert.equal(old.enabled, false);
-    assert.deepEqual(old.versions[0].grants, []);
-    assert.deepEqual(old.versions[0].settings, settings);
-  } finally {
-    await client.close();
-  }
+  await verifySafeCopy(copy, fixture);
 }
 
 let server;

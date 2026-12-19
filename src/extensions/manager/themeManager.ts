@@ -13,11 +13,6 @@ import { emptySnapshot, newerSnapshot, type ManagerSnapshot, type PluginCapabili
 import { PluginClient, type PackageChanges, type UpdateApproval, type Transport } from "./pluginClient.ts";
 export * from "./pluginSnapshot.ts";
 
-// Explicit playback fixtures and the unbundled test runner opt into format 2.
-export const playbackToolsEnabled = typeof __NANOMUSIC_PLAYBACK_TOOLS__ === "undefined"
-  ? import.meta.env === undefined : __NANOMUSIC_PLAYBACK_TOOLS__;
-const tools = playbackToolsEnabled ? await import("../../dev/playback/playbackPackages.ts") : undefined;
-
 function isRevisionConflict(error: unknown) {
   return typeof error === "object" && error !== null && "code" in error && error.code === "REVISION_CONFLICT";
 }
@@ -38,14 +33,6 @@ export class ThemeManager {
   }
   #listeners = new Set<() => void>();
   #chain: Promise<unknown> = Promise.resolve();
-  readonly #playback = tools && new tools.PlaybackPackages(this, (op, prepare) =>
-    this.run(() => this.sendMutation(op, prepare())),
-    edit => this.editSelection(edit),
-  );
-  get playback() {
-    if (!this.#playback) throw new Error("INCOMPATIBLE: playback tools unavailable");
-    return this.#playback;
-  }
   private transport: Transport;
   readonly plugins = new PluginClient(request => this.transport(request), () => this.refreshSources());
   constructor(
@@ -72,7 +59,6 @@ export class ThemeManager {
     if (!newerSnapshot(this.snapshot, snapshot))
       return this.snapshot;
     this.snapshot = snapshot;
-    this.#playback?.prune();
     this.error = "";
     this.notify();
     return snapshot;
@@ -95,7 +81,6 @@ export class ThemeManager {
           "remove",
           "select",
           "safe",
-          ...(playbackToolsEnabled ? ["configure", "activate", "preset"] : []),
         ].includes(op)
           ? { revision: this.snapshot.state.revision }
           : {}),
@@ -195,25 +180,10 @@ export class ThemeManager {
     }
     await capabilities;
   }
-  inspect(path: string) {
-    if (!playbackToolsEnabled) throw new Error("INCOMPATIBLE: playback inspection unavailable");
-    return this.inspectRequest({ op: "inspect", path }, report => this.playback.inspect(report));
-  }
   inspectExtension(input: { path: string } | { digest: string }) {
     const request = "path" in input
       ? { op: "inspect" as const, path: input.path }
       : { op: "inspectBundled" as const, digest: input.digest };
-    return this.inspectRequest(request, report => {
-      if (report.plugin) return report.plugin;
-      if (playbackToolsEnabled && import.meta.env?.DEV && request.op === "inspect")
-        return this.playback.inspect(report).manifest;
-      throw new Error("Expected a Schema 3 .nmplugin package");
-    });
-  }
-  private inspectRequest<T>(
-    request: { op: "inspect"; path: string } | { op: "inspectBundled"; digest: string },
-    validate: (report: InspectedThemePackage) => T,
-  ) {
     return this.run(async () => {
       const result = await this.transport(request) as {
         ticket: string;
@@ -222,7 +192,8 @@ export class ThemeManager {
         replacingCandidate?: { digest: string; version: string } | null;
       };
       try {
-        return { ...result, package: validate(result.report) };
+        if (!result.report.plugin) throw new Error("Expected a Schema 3 .nmplugin package");
+        return { ...result, package: result.report.plugin };
       } catch (error) {
         await this.transport({ op: "discard", ticket: result.ticket });
         throw error;
@@ -275,9 +246,6 @@ export class ThemeManager {
         throw new Error("REVISION_CONFLICT: retired selection changed");
       return { ...current, [kind]: null, preset: null };
     });
-  }
-  available(ref: ThemeRef | null) {
-    return this.#playback?.resolve(ref);
   }
 }
 export const themeManager = new ThemeManager();

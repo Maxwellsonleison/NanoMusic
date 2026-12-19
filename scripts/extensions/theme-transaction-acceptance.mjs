@@ -1,198 +1,109 @@
-import { activate } from "./acceptance-support.mjs";
-// Format 2 deterministic process death, actual SQLite WAL and production IPC boundary.
-// Frozen format 1 examples are copied and explicitly converted only in temporary fixtures.
+// Kill only the private CLI at deterministic checkpoints. Read committed WAL
+// state before restarting, so recovery cannot hide a half-written transaction.
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, cp, readFile, writeFile, rm } from "node:fs/promises";
+import { DatabaseSync } from "node:sqlite";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import {
-  RepositoryClient,
-  install,
-  approve,
-  grant,
-  sleep,
-} from "./acceptance-support.mjs";
-const option = (name) => process.argv[process.argv.indexOf(name) + 1];
-const output = option("--output");
-if (!process.argv.includes("--output") || !path.isAbsolute(output))
-  throw Error("--output absolute directory required");
+import { RepositoryClient, install, packHarborFixture, seedInterruptedStore, sleep } from "./acceptance-support.mjs";
+
+const output = process.argv[process.argv.indexOf("--output") + 1];
+if (!process.argv.includes("--output") || !path.isAbsolute(output)) throw Error("--output absolute directory required");
 await mkdir(output, { recursive: true });
-const root = await mkdtemp(
-    path.join(os.tmpdir(), "nanomusic-p4-transactions-"),
-  ),
-  results = [];
-const id = "dev.nanomusic.examples.skin-minimal";
-const variants = [];
-for (let i = 1; i <= 3; i++) {
-  const dir = path.join(root, `中文 主题与配置 版本 ${i}`);
-  await cp("examples/themes/skin-minimal", dir, { recursive: true });
-  const file = path.join(dir, "manifest.json"),
-    m = JSON.parse(await readFile(file, "utf8"));
-  m.schemaVersion = 2;
-  m.themeFormatVersion = 2;
-  m.version = `2.0.${i}`;
-  m.contributions.effects = [{ id: "glow", name: {en: "Glow"}, file: "effect.json" }];
-  await cp("examples/themes/coexistence-minimal/effect.json", path.join(dir, "effect.json"));
-  await writeFile(
-    path.join(dir, "skin.json"),
-    JSON.stringify({
-      formatVersion: 2,
-      controls: { play: { foreground: "#FFFFFF", background: "#5B36A8" } },
-    }),
-  );
-  await writeFile(file, JSON.stringify(m));
-  variants.push(dir);
-}
-try {
-  for (const phase of [
-    "staged",
-    "install-files",
-    "migration-copy",
-    "candidate-saved",
-    "safe-mode-commit",
-    "before-version-commit",
-    "after-version-commit",
-    "cleanup",
-  ]) {
-    const dir = path.join(root, phase);
-    await mkdir(dir);
-    const database = path.join(dir, "state.sqlite"),
-      checkpoint = path.join(dir, "checkpoint");
-    let client = new RepositoryClient(database),
-      digests = [];
-    try {
-      digests.push(await install(client, variants[0]));
-      await approve(client, id, digests[0]);
-      await grant(client, id, digests[0], { accent: "#abcdef" });
-      if (phase === "cleanup") {
-        digests.push(await install(client, variants[1]));
-        await approve(client, id, digests[1]);
-        await grant(client, id, digests[1], { accent: "#abcdef" });
-      }
-      const source = phase === "cleanup" ? variants[2] : variants[1];
-      if (!["staged", "install-files"].includes(phase))
-        digests.push(await install(client, source));
-      if (
-        ![
-          "staged",
-          "install-files",
-          "migration-copy",
-          "candidate-saved",
-        ].includes(phase)
-      )
-        await grant(client, id, digests.at(-1), { accent: "#fedcba" });
-      await client.command("select", { desired: {
-        schemaVersion: 2, skin: null, lyrics: null, preset: null,
-        effect: { packageId: id, kind: "effect", id: "glow" },
-        enabled: { skin: true, lyrics: true, effect: true },
-      } });
-      const before = await client.request({ op: "snapshot" });
-      await client.close();
-      client = new RepositoryClient(database, {
-        NANOMUSIC_THEME_TEST_CRASH_AT: phase,
-        NANOMUSIC_THEME_TEST_CHECKPOINT: checkpoint,
-      });
-      await client.request({ op: "snapshot" });
-      let trigger;
-      if (phase === "staged")
-        trigger = client.request({ op: "inspect", path: source });
-      else if (phase === "install-files") {
-        const stage = await client.request({ op: "inspect", path: source });
-        trigger = client.command("install", { ticket: stage.ticket });
-      } else if (["migration-copy", "candidate-saved"].includes(phase))
-        trigger = client.command("configure", {
-          id,
-          digest: digests.at(-1),
-          grants: ["settings.own"],
-          settings: { accent: "#fedcba" },
-        });
-      else if (phase === "safe-mode-commit")
-        trigger = client.command("safe", { enabled: true });
-      else trigger = activate(client, id, digests.at(-1));
-      const interrupted = trigger.catch((e) => e.message);
-      const deadline = Date.now() + 15000;
-      while (true) {
-        try {
-          assert.equal(await readFile(checkpoint, "utf8"), phase);
-          break;
-        } catch (e) {
-          if (Date.now() > deadline)
-            throw Error(`Checkpoint not reached ${phase}: ${client.log}`);
-          await sleep(25);
-        }
-      }
-      await client.kill();
-      await interrupted;
-      client = new RepositoryClient(database);
-      const recovered = await client.request({ op: "snapshot" }),
-        entry = recovered.state.packages[0];
-      const committed = ["after-version-commit", "cleanup"].includes(phase),
-        expected = committed
-          ? digests.at(-1)
-          : before.state.packages[0].current;
-      assert.equal(entry.current, expected);
-      assert.equal(
-        entry.versions.find((v) => v.digest === expected).settings.accent,
-        committed ? "#fedcba" : "#abcdef",
-      );
-      assert.equal(
-        recovered.state.safeMode,
-        phase === "safe-mode-commit",
-      );
-      assert.ok(!("instances" in recovered.runtime));
-      for (const v of entry.versions)
-        assert.ok(
-          recovered.reports[v.digest],
-          "all live pointers have full package report",
-        );
-      if (phase === "install-files")
-        assert.deepEqual(entry.versions, before.state.packages[0].versions);
-      if (phase === "migration-copy")
-        assert.equal(
-          entry.versions.find((v) => v.digest === digests.at(-1)).settings
-            .accent,
-          before.state.packages[0].versions.find(
-            (v) => v.digest === digests.at(-1),
-          ).settings.accent,
-        );
-      if (phase === "candidate-saved")
-        assert.equal(
-          entry.versions.find((v) => v.digest === digests.at(-1)).settings
-            .accent,
-          "#fedcba",
-        );
-      if (recovered.state.safeMode)
-        await client.command("safe", { enabled: false });
-      const resumed = await client.command("toggle", { id, enabled: true });
-      assert.equal(resumed.state.packages[0].current, expected);
-      assert.ok(!resumed.state.recovery);
-      results.push({
-        phase,
-        passed: true,
-        restored: committed
-          ? "complete-new-version-and-config"
-          : "complete-old-version-and-config",
-        safeMode: recovered.state.safeMode,
-        allPointersComplete: true,
-      });
-      console.log(`PASS crash at ${phase}`);
-    } finally {
-      await client.close();
-    }
+const root = await mkdtemp(path.join(os.tmpdir(), "nanomusic-transaction-"));
+const results = [];
+const phases = ["staged", "install-files", "before-install-commit", "after-install-commit",
+  "cleanup", "safe-mode-commit", "archive-backup", "archive-commit"];
+
+function stored(database) {
+  const db = new DatabaseSync(database, { readOnly: true });
+  try {
+    const state = JSON.parse(db.prepare("SELECT body FROM state WHERE id=1").get().body);
+    const archive = db.prepare("SELECT name FROM sqlite_master WHERE name='playback_archive'").get()
+      ? db.prepare("SELECT body FROM playback_archive").get()?.body : undefined;
+    return { state, archive };
+  } finally {
+    db.close();
   }
-  await writeFile(
-    path.join(output, "transactions.json"),
-    JSON.stringify(
-      {
-        platform: process.platform,
-        mechanism:
-          "feature-gated developer observer + SIGKILL/TerminateProcess + real SQLite WAL",
-        results,
-      },
-      null,
-      2,
-    ),
-  );
+}
+
+async function crash(phase, source) {
+  const dir = path.join(root, phase);
+  await mkdir(dir);
+  const database = path.join(dir, "state.sqlite"), marker = path.join(dir, "checkpoint");
+  const archive = phase.startsWith("archive-");
+  let client = new RepositoryClient(database);
+  try {
+    const current = await install(client, source[0]);
+    const id = client.state.packages[0].id;
+    await client.command("toggle", { id, enabled: true });
+    if (phase === "cleanup") await install(client, source[1]);
+    await client.close();
+    const historical = archive && await seedInterruptedStore(database);
+    const before = stored(database);
+    client = new RepositoryClient(database, {
+      NANOMUSIC_THEME_TEST_CRASH_AT: phase, NANOMUSIC_THEME_TEST_CHECKPOINT: marker,
+    });
+    const trigger = async () => {
+      await client.request({ op: "snapshot" });
+      if (archive) throw Error("Missed archive checkpoint");
+      if (phase === "safe-mode-commit") return client.command("safe", { enabled: true });
+      return install(client, source[2]);
+    };
+    const pending = trigger().then(() => "completed", error => error.message);
+    const deadline = Date.now() + 15000;
+    while (await readFile(marker, "utf8").catch(() => "") !== phase) {
+      const result = await Promise.race([pending, sleep(40)]);
+      if (result !== undefined || Date.now() >= deadline) throw Error(phase + ": " + (result ?? "checkpoint timeout"));
+    }
+    await client.kill();
+    await pending;
+    const raw = stored(database);
+    if (["staged", "install-files", "before-install-commit", "archive-backup"].includes(phase))
+      assert.deepEqual(raw, before);
+    // The interrupted store advances once for safe recovery and once for archiving.
+    else assert.equal(raw.state.revision, before.state.revision + (archive ? 2 : 1));
+    if (phase === "archive-commit") {
+      assert.equal(raw.state.packages[1].enabled, false);
+      assert.equal(raw.state.desired.preset, null);
+      assert.equal(JSON.parse(raw.archive).preset, historical.desired.preset);
+    }
+    client = new RepositoryClient(database);
+    const { state, reports } = await client.request({ op: "snapshot" });
+    const plugin = state.packages[0];
+    assert.ok(plugin.enabled && !plugin.quarantined);
+    assert.equal(plugin.current, current);
+    assert.equal(state.safeMode, archive || phase === "safe-mode-commit");
+    if (archive) {
+      assert.ok(state.packages[1].versions.every(v => !v.grants.length));
+      const copy = JSON.parse(stored(database).archive);
+      assert.equal(copy.preset, historical.desired.preset);
+      assert.deepEqual(copy.versions.map(v => v.settings), historical.entry.versions.map(v => v.settings));
+      assert.equal(state.revision, before.state.revision + 2);
+    } else if (phase === "cleanup" || phase === "after-install-commit") {
+      assert.equal(reports[plugin.candidate].plugin.version, "3.0.0");
+      assert.equal(plugin.versions.length, 2);
+    } else assert.equal(plugin.candidate, null);
+    for (const entry of state.packages)
+      for (const version of entry.versions) assert.ok(reports[version.digest]);
+    results.push({ phase, passed: true, revision: state.revision, safeMode: state.safeMode });
+    console.log("PASS crash at " + phase);
+  } finally {
+    if (!client.closed) await client.kill();
+  }
+}
+
+try {
+  const source = [packHarborFixture("examples/plugins/harbor", path.join(root, "current.nmplugin"))];
+  for (const version of ["2.0.0", "3.0.0"]) {
+    const dir = path.join(root, version);
+    await cp("examples/plugins/harbor", dir, { recursive: true });
+    const file = path.join(dir, "manifest.json");
+    await writeFile(file, JSON.stringify({ ...JSON.parse(await readFile(file, "utf8")), version }));
+    source.push(packHarborFixture(dir, dir + ".nmplugin"));
+  }
+  for (const phase of phases) await crash(phase, source);
+  await writeFile(path.join(output, "transactions.json"), JSON.stringify({ platform: process.platform, results }, null, 2));
 } finally {
   await rm(root, { recursive: true, force: true });
 }

@@ -42,7 +42,7 @@ test("recovery survives a second interruption and resumes only in a fresh deskto
     const snapshot = (sequence: number, safeMode: boolean, rev: number) => ({
       state: { safeMode, revision: rev }, runtime: { sessionId: stage, sequence },
     });
-    return { stage, rejected: "INCOMPATIBLE", retired: ["openPlayback", "playbackResult"],
+    return { stage, rejected: "INCOMPATIBLE", retired: ["configure", "activate", "preset", "openPlayback", "playbackResult"],
       before: snapshot(1, stage !== "restart", revision),
       after: snapshot(2, stage === "first", revision + Number(stage === "resume")) };
   };

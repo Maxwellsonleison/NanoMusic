@@ -29,7 +29,6 @@ await build({
     __NATIVE_COEXISTENCE_CONFIG__: JSON.stringify({ identifier, fixtureRoot, windows: true }),
     __NANOMUSIC_SCENE_DIAGNOSTICS__: "false",
     __NATIVE_FRAME_OWNER_DIAGNOSTICS__: "false",
-    __NATIVE_BOUNDARY_RECEIPTS__: "false",
   },
   build: { outDir, emptyOutDir: true, rollupOptions: { input: path.resolve(entry) } },
 });
@@ -64,7 +63,7 @@ try {
       assert.ok(!result.error, result.error);
       const engine = verifyDesktop(result.runtime, identifier, "win32");
       assert.deepEqual(result.sceneDiagnosticHooks, { enabled: false, published: [], afterUnmount: [] });
-      const evaluation = evaluateNativeCoexistence(result, samples, policy, "host-layers", "win32");
+      const evaluation = evaluateNativeCoexistence(result, samples, policy, "win32");
       await writeFile(path.join(output, "evaluation.json"), JSON.stringify({ engine, ...evaluation }, null, 2));
       assert.equal(evaluation.functional, "passed within owned native fixture matrix", evaluation.missing.join(", "));
       assert.equal(evaluation.resourceCycles, "passed");
