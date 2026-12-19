@@ -5,7 +5,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { approve, binary, install, RepositoryClient } from "./acceptance-support.mjs";
+import { approve, binary, install, RepositoryClient, seedInterruptedStore } from "./acceptance-support.mjs";
 
 const release = process.argv[2];
 if (!release) throw Error("Pass a theme_tool executable built without debug assertions");
@@ -27,8 +27,9 @@ try {
   await approve(client, id, digest);
   await client.command("preset", { id, digest, preset: "default" });
   const desired = client.state.desired;
-  const { instance } = await client.command("openPlayback", { id, digest, slot: "effect" });
-  await client.kill();
+  await client.close();
+  await seedInterruptedStore(store);
+  const instance = "retired";
   const snapshot = { op: "snapshot" };
   const target = { id, digest, revision: 0 };
   const [first, ...denied] = run(snapshot,
@@ -44,7 +45,7 @@ try {
   assert.ok(denied.every(message => message.error?.code === "INVALID_PACKAGE"));
   const { state, runtime, reports } = first.result;
   assert.ok(state.safeMode);
-  assert.equal(runtime.instances, 0);
+  assert.ok(!("instances" in runtime) && !("playbackEpochs" in runtime));
   assert.equal(state.packages[0].enabled, false);
   assert.deepEqual(state.packages[0].versions[0].grants, []);
   assert.deepEqual(reports[digest], { digest, files: [], archivedFormat: 2 });
@@ -60,7 +61,7 @@ try {
   const [ordinary, oldImport, close] = standard.trim().split("\n").map(line => JSON.parse(line));
   assert.deepEqual(ordinary.result.reports[digest], reports[digest]);
   assert.equal(oldImport.error?.code, "INCOMPATIBLE");
-  assert.equal(close.error?.code, "INCOMPATIBLE");
+  assert.equal(close.error?.code, "INVALID_PACKAGE");
   const [reopened] = run(snapshot);
   assert.deepEqual(reopened.result.state.desired, state.desired);
   const restored = JSON.parse(execFileSync(release, ["restore-playback", store, copy], { encoding: "utf8" }));
@@ -72,7 +73,7 @@ try {
     assert.ok(result.state.safeMode);
     assert.ok(!result.state.packages[0].enabled);
     assert.deepEqual(result.state.packages[0].versions[0].grants, []);
-    assert.equal(result.runtime.instances, 0);
+    assert.ok(!("instances" in result.runtime));
   } finally {
     await previous.close();
   }

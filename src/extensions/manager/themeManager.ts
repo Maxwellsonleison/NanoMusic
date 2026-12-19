@@ -40,7 +40,6 @@ export class ThemeManager {
   #chain: Promise<unknown> = Promise.resolve();
   readonly #playback = tools && new tools.PlaybackPackages(this, (op, prepare) =>
     this.run(() => this.sendMutation(op, prepare())),
-    request => this.transport(request),
     edit => this.editSelection(edit),
   );
   get playback() {

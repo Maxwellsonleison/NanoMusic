@@ -39,8 +39,7 @@ const native = spawn(
   { stdio: ["pipe", "pipe", "pipe"] },
 );
 let sequence = 0;
-const playbackCalls = [];
-const playbackInstances = new Map();
+
 const pending = new Map();
 let nativeLogs = "";
 native.stderr.on("data", (x) => (nativeLogs += x));
@@ -59,18 +58,8 @@ const rpc = (request) =>
       pending.delete(id);
       reject(Error("native RPC timeout"));
     }, 15000);
-    pending.set(id, { resolve(result) {
-      if (request.op === "playbackResult") {
-        if (!playbackInstances.has(request.instance)) errors.push("Duplicate slot release: " + request.op);
-        playbackCalls.push(`close:${playbackInstances.get(request.instance)}`);
-        playbackInstances.delete(request.instance);
-      }
-      if (request.op === "openPlayback") {
-        playbackInstances.set(result.instance, request.slot);
-        playbackCalls.push(`open:${request.slot}`);
-      }
-      resolve(result);
-    }, reject, timer });
+    if (["openPlayback", "playbackResult"].includes(request.op)) errors.push("Retired IPC " + request.op);
+    pending.set(id, { resolve, reject, timer });
     native.stdin.write(JSON.stringify({ id, request }) + "\n");
   });
 const secret = crypto.randomUUID(),
@@ -160,7 +149,7 @@ try {
           body: JSON.stringify(request),
         }).then((r) => r.json());
         if (v.error) throw Object.assign(new Error(request.op + " " + v.error.code + " " + v.error.message), v.error);
-        if (window.__holdLyrics && request.op === "openPlayback" && request.slot === "lyrics") {
+        if (window.__holdLyrics && request.op === "configure") {
           window.__holdLyrics = false;
           await new Promise(resolve => { window.__resumeLyrics = resolve; });
         }
@@ -360,10 +349,7 @@ try {
       await action(`${theme}:select:${roles.join("+")}`, () => select(roles));
       if (roles.includes("effect"))
         await page.locator("[data-plugin-effect]").waitFor();
-      const integrated = lyricMode === "integrated";
-      // These WAVs have no sidecar LRC. Keep the built-in empty/loading
-      // state and verify slot ownership independently of visible text.
-      assert.equal([...playbackInstances.values()].includes("lyrics"), roles.includes("lyrics") && !integrated);
+      // No sidecar lyrics on these WAVs. An empty line must not mount a layer.
       assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
       if (roles.includes("skin"))
         assert.equal(
@@ -375,7 +361,9 @@ try {
       await unchanged(`${theme}:${roles}`);
     }
     if (theme === "wave") {
-      const index = playbackCalls.length;
+      const liveCanvas = await page.locator("[data-plugin-effect] canvas").elementHandle();
+      const checkCanvas = async () => assert.ok(await liveCanvas.evaluate(c =>
+        c.isConnected && c === document.querySelector("[data-plugin-effect] canvas") && c.width > 0));
       for (const enabled of [false, true]) {
         await action(`static-controls-${enabled}`, () =>
           page.evaluate(async enabled => {
@@ -393,7 +381,7 @@ try {
           ];
         });
         assert.deepEqual(appearance, enabled ? ["pause", "rgb(91, 54, 168)", "#544966"] : [null, "", ""]);
-        assert.deepEqual(playbackCalls.slice(index), []);
+        await checkCanvas();
         await unchanged(`static-controls-${enabled}`);
       }
       await action("unrelated-format2-lifecycle", () =>
@@ -407,17 +395,13 @@ try {
           await m.mutate("remove", { id });
         }, otherPackage),
       );
-      assert.deepEqual(playbackCalls.slice(index), []);
+      await checkCanvas();
       await unchanged("unrelated-format2-lifecycle");
       await action("replace-only-lyrics", () => select(["skin", "effect"]));
       await action("restore-only-lyrics", () => select(["skin", "effect", "lyrics"]));
       assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
-      // React StrictMode may mount the new lyrics host twice. The live effect must never move.
-      const changes = playbackCalls.slice(index);
-      assert.equal(changes[0], "close:lyrics");
-      assert.ok(changes.includes("open:lyrics"));
-      assert.ok(changes.every(call => call.endsWith(":lyrics")));
-      assert.deepEqual([...playbackInstances.values()].sort(), ["effect", "lyrics"]);
+      await checkCanvas();
+      await liveCanvas.dispose();
       await unchanged("sibling-slot-lifecycle");
     }
     await action(`${theme}:disable-effect-keep-choice`, () =>
@@ -503,12 +487,7 @@ try {
     await page.evaluate(() =>
       window.__coexistenceApp.manager.mutate("snapshot"),
     );
-    assert.equal(
-      await page.evaluate(
-        () => window.__coexistenceApp.manager.snapshot.runtime.instances,
-      ),
-      0,
-    );
+    assert.equal(await page.locator("[data-plugin-effect],[data-plugin-lyrics]").count(), 0);
     const after = await page.evaluate(
       () => window.__coexistenceApp.visualSchedulerDiagnostics().subscribers,
     );
@@ -562,12 +541,7 @@ try {
       });
     }),
   );
-  await page.waitForFunction(
-    () =>
-      window.__coexistenceApp.manager.snapshot.state.packages.find(
-        (p) => p.id === window.__packageId,
-      ).failures >= 1,
-  );
+  await page.waitForFunction(() => window.__failedCanvas && !window.__failedCanvas.isConnected);
   assert.equal(await page.locator("[data-plugin-effect]").count(), 0);
   assert.deepEqual(await page.evaluate(() => [window.__failedCanvas.width, window.__failedCanvas.height]), [0, 0]);
   await page.evaluate(() => { delete window.__failedCanvas; });
@@ -627,7 +601,7 @@ try {
     lineStart: 100,
     hostActiveIndex: 1,
   });
-  const lyricCalls = playbackCalls.length;
+  const lyricRevision = await page.evaluate(() => window.__coexistenceApp.manager.snapshot.state.revision);
   const current = page.locator('[data-plugin-lyrics] [data-current="true"]');
   await page.evaluate(() => window.__coexistenceApp.setLyricIndex(0));
   assert.equal(await current.textContent(), "宿主歌词");
@@ -641,7 +615,7 @@ try {
   assert.equal(await current.textContent(), "宿主偏移后的当前行");
   assert.equal(await current.evaluate(el => el.style.transition), "");
   await page.evaluate(() => window.__coexistenceApp.setEffectReduced(false));
-  assert.deepEqual(playbackCalls.slice(lyricCalls), []);
+  assert.equal(await page.evaluate(() => window.__coexistenceApp.manager.snapshot.state.revision), lyricRevision);
   results.push({ name: "lyrics-seek-gap-reduced-motion-no-frame-subscription" });
 
   // Drive one revoke/restore cycle through the real repository. Hold only the
@@ -654,8 +628,7 @@ try {
   await action("slots:revoke-lyrics", () => setLyricsGrant(false));
   assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
   assert.equal(await page.locator(".lyric-gather").count(), 1);
-  assert.equal([...playbackInstances.values()].includes("lyrics"), false);
-  await setLyricsGrant(true);
+  const restoring = setLyricsGrant(true);
   await page.waitForFunction(() => !!window.__resumeLyrics, null, { timeout: 4000 });
   assert.equal(await page.locator("[data-plugin-lyrics]").count(), 0);
   assert.equal(await page.locator(".lyric-gather").count(), 1);
@@ -663,9 +636,9 @@ try {
     window.__resumeLyrics();
     delete window.__resumeLyrics;
   }));
+  await restoring;
   await current.waitFor();
   assert.equal(await page.locator(".lyric-gather").count(), 0);
-  assert.deepEqual(playbackCalls.slice(lyricCalls), ["close:lyrics", "open:lyrics"]);
 
   await action("disable-effect-before-preset", () => page.evaluate(async () => {
     const m = window.__coexistenceApp.manager;
@@ -709,7 +682,7 @@ try {
   assert.equal(await subscribers(), initialSubscribers);
   await action("slots:enable", () => select(["skin", "effect", "lyrics"]));
   await page.locator("[data-plugin-effect] canvas").waitFor();
-  const effectCalls = playbackCalls.length;
+  const effectRevision = await page.evaluate(() => window.__coexistenceApp.manager.snapshot.state.revision);
   const motion = await page.evaluate(async () => {
     const fixture = window.__coexistenceApp;
     const group = document.querySelector("[data-plugin-effect]");
@@ -737,7 +710,7 @@ try {
     };
   });
   assert.deepEqual(motion, { stable: true, stopped: 1, restored: true, sameCanvas: true, bounded: true });
-  assert.deepEqual(playbackCalls.slice(effectCalls), []);
+  assert.equal(await page.evaluate(() => window.__coexistenceApp.manager.snapshot.state.revision), effectRevision);
   results.push({ name: `slots:effect-motion`, motion });
   const bounds = await page.evaluate(() => {
     const group = document.querySelector("[data-plugin-effect]"),
@@ -779,9 +752,8 @@ try {
   results.push({ name: `slots:effect-canvas-released` });
   await action("slots:release", () => select([]));
   await page.evaluate(() => window.__coexistenceApp.manager.mutate("snapshot"));
-  assert.equal(await page.evaluate(() => window.__coexistenceApp.manager.snapshot.runtime.instances), 0);
+  assert.equal(await page.locator("[data-plugin-effect],[data-plugin-lyrics]").count(), 0);
   assert.equal(await subscribers(), initialSubscribers);
-  assert.equal(playbackInstances.size, 0);
   assert.deepEqual(errors, []);
   summary.status = "passed within stated browser/repository scope";
 } catch (error) {

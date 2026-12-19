@@ -58,6 +58,7 @@ test("production, host matrix, warm recovery and format 2 compile with separate 
       build: { write: false, reportCompressedSize: false, rollupOptions: { input: path.resolve(entry) } },
     });
     const has = (part: string) => [...modules].some(id => id.includes(part));
+    assert.equal(has("/src/dev/playback/observePlayback.ts"), false, mode);
     assert.equal(has("/src/dev/hostFixture.tsx"), host, mode);
     assert.equal(has("/src/dev/playback/"), mode === "format2", mode);
     assert.equal(has("/src/dev/playback/nativeFormat2Matrix.ts"), mode === "format2", mode);

@@ -47,13 +47,12 @@ const install = async (version: string) => {
 export async function reset() {
   oldDigest = await install("2.0.0");
 }
-export const enable = () => manager.mutate("toggle", { id: packageId, enabled: true });
+const enable = () => manager.mutate("toggle", { id: packageId, enabled: true });
 export async function prepare() {
   await enable();
   if (current().current !== oldDigest) await manager.playback.activate(packageId, oldDigest);
 }
 export const remove = () => manager.mutate("remove", { id: packageId, keepSettings: true });
-export const faultRecorded = () => current().failures === 1;
 export const setEnabled = (kind: "skin" | "effect" | "lyrics", enabled: boolean) =>
   manager.playback.select({
     ...manager.selection,

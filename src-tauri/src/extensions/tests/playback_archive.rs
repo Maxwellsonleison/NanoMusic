@@ -2,7 +2,7 @@ use super::{
     approve, changed_example, example, harbor_archive, install_local, local_repo, select_playback,
     Temp,
 };
-use crate::extensions::repository::{restore_playback_copy, PlaybackSlot, Repository};
+use crate::extensions::repository::{restore_playback_copy, Repository};
 use rusqlite::Connection;
 use serde_json::{json, Value};
 
@@ -74,9 +74,6 @@ fn playback_archive_is_atomic_idempotent_and_restores_only_into_a_safe_copy() {
         .is_err());
     assert!(repo.activate(rev, &id, &current, json!({})).is_err());
     assert!(repo.preset(rev, &id, &current, "default").is_err());
-    assert!(repo
-        .open_playback(rev, &id, &current, PlaybackSlot::Lyrics)
-        .is_err());
     assert!(repo.toggle(rev, &id, true).is_err());
     assert!(repo.toggle(rev, &id, false).is_err());
     assert!(repo.remove_with_settings(rev, &id, true).is_err());
@@ -174,10 +171,10 @@ fn playback_archive_preserves_interface_theme_and_interrupted_recovery() {
     let mut selection = repo.state.desired.clone();
     selection["skin"] = json!({"kind":"skin","packageId":id,"id":"harbor"});
     repo.select(repo.state.revision, selection.clone()).unwrap();
-    let opened = repo.open_playback(repo.state.revision, &old, &digest, PlaybackSlot::Effect)
-        .unwrap();
-    let token = opened["instance"].as_str().unwrap();
+    // A failed shutdown must preserve an existing historical marker.
+    repo.state.recovery = Some(json!({"phase": "active"}));
     let db = Connection::open(&path).unwrap();
+    db.execute("UPDATE state SET body=?1 WHERE id=1", [serde_json::to_string(&repo.state).unwrap()]).unwrap();
     db.execute_batch("CREATE TRIGGER reject_shutdown BEFORE UPDATE ON state
         BEGIN SELECT RAISE(ABORT, 'disk full'); END;").unwrap();
     assert!(repo.shutdown().is_err());
@@ -191,11 +188,10 @@ fn playback_archive_preserves_interface_theme_and_interrupted_recovery() {
     let mut repo = Repository::open_mode(&path, true).unwrap();
     assert!(repo.state.safe_mode);
     assert!(repo.state.recovery.is_none());
-    assert!(repo.playback_result(token, crate::extensions::repository::PlaybackOutcome::Failed, false).is_err());
     assert_eq!(repo.state.desired["skin"], selection["skin"]);
     assert!(repo.state.desired["lyrics"].is_null());
     assert!(repo.state.desired["effect"].is_null());
-    assert_eq!(repo.snapshot()["runtime"]["instances"], 0);
+    assert!(repo.snapshot()["runtime"].get("instances").is_none());
     repo.safe(repo.state.revision, false).unwrap();
     assert!(repo.snapshot()["reports"][&theme]["plugin"].is_object());
     let mut cleared = repo.state.desired.clone();
@@ -251,10 +247,10 @@ fn generic_interruption_markers_enter_safe_mode_once_without_reviving_sessions()
         let mut repo = Repository::open(&path).unwrap();
         assert!(repo.state.safe_mode);
         assert!(repo.state.recovery.is_none() && repo.state.journal.is_none());
-        assert_eq!(repo.snapshot()["runtime"]["instances"], 0);
-        assert_eq!(repo.snapshot()["runtime"]["playbackEpochs"], json!({}));
+        assert!(repo.snapshot()["runtime"].get("instances").is_none());
+        assert!(repo.snapshot()["runtime"].get("playbackEpochs").is_none());
         repo.safe(repo.state.revision, false).unwrap();
-        assert_eq!(repo.snapshot()["runtime"]["playbackEpochs"], json!({}));
+        assert!(repo.snapshot()["runtime"].get("playbackEpochs").is_none());
         drop(repo);
         assert!(!Repository::open(&path).unwrap().state.safe_mode);
     }

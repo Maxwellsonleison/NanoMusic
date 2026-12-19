@@ -76,19 +76,6 @@ test("main management mutations serialize and use the latest committed revision"
   );
   assert.equal(manager.snapshot.state.revision, 3);
 });
-test("playback callbacks use their own token independently of management revisions", async () => {
-  const requests: any[] = [];
-  const manager = new ThemeManager(async (request) => {
-    requests.push(request);
-    return testSnapshot();
-  });
-  await manager.mutate("snapshot");
-  await manager.mutate("playbackResult", { instance: "owned", outcome: "failed" });
-  assert.deepEqual(requests, [
-    { op: "snapshot" },
-    { op: "playbackResult", instance: "owned", outcome: "failed" },
-  ]);
-});
 test("a failed transaction does not advance the local pointer or block later management", async () => {
   let count = 0;
   const manager = new ThemeManager(async () => {

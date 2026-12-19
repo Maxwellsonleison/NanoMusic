@@ -55,9 +55,8 @@ try {
   await themeManager.playback.activate(entry.id, pkg.digest);
   results.activationWithoutSession =
     themeManager.snapshot.state.packages.find(p => p.id === entry.id)?.current === pkg.digest &&
-    themeManager.snapshot.runtime.instances === 0;
+    !("instances" in themeManager.snapshot.runtime);
   await themeManager.playback.applyPreset(entry.id, pkg.digest, "default");
-  const finish = await themeManager.playback.openPlayback(entry.id, pkg.digest, "effect");
   const denied = async (request: object) => {
     try {
       await invoke("theme_repository", { request });
@@ -73,8 +72,11 @@ try {
     denied({ op: "releaseAsset", instance, handle: "foreign" }),
   ])).every(Boolean);
   await themeManager.mutate("toggle", { id: entry.id, enabled: false });
-  results.revokedInstanceRejected = themeManager.snapshot.runtime.instances === 0 &&
-    await finish("failed").then(() => false, error => error?.code === "CANCELLED");
+  results.retiredPlaybackRejected = (await Promise.all([
+    denied({ op: "openPlayback", revision: themeManager.snapshot.state.revision,
+      id: entry.id, digest: pkg.digest, slot: "effect" }),
+    denied({ op: "playbackResult", instance, outcome: "failed" }),
+  ])).every(Boolean);
   await themeManager.mutate("remove", { id: entry.id });
   const extension = await themeManager.inspectExtension({ path: import.meta.env.VITE_THEME_TEST_STATIC_PACKAGE });
   await themeManager.install(extension.ticket);

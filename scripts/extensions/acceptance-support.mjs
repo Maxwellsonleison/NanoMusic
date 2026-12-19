@@ -112,3 +112,17 @@ export function activate(client, id, digest) {
   return client.command("activate", { id, digest, settings: version.settings });
 }
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Seed a historical interruption only after the isolated fixture process has
+// exited. No command or write path for this test exists in the application.
+export async function seedInterruptedStore(store) {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(store);
+  try {
+    const changed = db.prepare(`UPDATE state SET body=json_set(body,'$.recovery',json_object('phase','active'))
+      WHERE id=1 AND json_extract(body,'$.recovery') IS NULL AND json_extract(body,'$.safeMode')=0`).run();
+    if (changed.changes !== 1) throw Error("Expected a clean isolated repository");
+  } finally {
+    db.close();
+  }
+}

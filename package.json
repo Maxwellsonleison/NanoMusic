@@ -61,6 +61,7 @@
     "test:theme:acceptance:mac": "node scripts/extensions/theme-native-acceptance.mjs",
     "test:plugin:host": "node scripts/extensions/plugin-release-ui-regression.mjs --host-repository src-tauri/target/debug/theme_tool --sdk src-tauri/target/debug/plugin_sdk",
     "test:theme:coexistence": "node scripts/extensions/theme-coexistence-regression.mjs",
+    "test:theme:coexistence:windows": "node scripts/extensions/theme-coexistence-windows.mjs",
     "test:theme:coexistence:native": "node scripts/extensions/theme-native-coexistence.mjs"
   },
   "dependencies": {

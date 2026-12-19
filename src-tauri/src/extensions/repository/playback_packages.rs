@@ -1,8 +1,7 @@
-//! Management of installed format 2 versions. Playback sessions and recovery
-//! stay in the repository, independent of configuration and preset migration.
+//! Debug-only management of installed format 2 versions.
 use super::super::{coexistence, playback_authority};
 use super::{
-    checkpoint, fault, identity, manifest, PlaybackChange, PlaybackSlot, Repository, Result, Value,
+    checkpoint, fault, identity, manifest, Repository, Result, Value,
 };
 
 impl Repository {
@@ -56,36 +55,15 @@ impl Repository {
         {
             return Ok(self.snapshot());
         }
-        // Effects use no lyric data. Only narrow the invalidation when all
-        // other grants and settings match and lyrics are genuinely optional.
-        let lyrics_only = v.prepared
-            && v.settings == settings
-            && m["capabilities"]["optional"]
-                .as_array()
-                .is_some_and(|caps| caps.iter().any(|c| c == "lyrics.current"))
-            && v.grants
-                .iter()
-                .all(|g| g == "lyrics.current" || grants.contains(g))
-            && grants
-                .iter()
-                .all(|g| g == "lyrics.current" || v.grants.contains(g));
         v.grants = grants;
         v.settings = settings;
         v.prepared = true;
         let current = p.current.as_deref() == Some(digest);
         checkpoint("migration-copy");
-        if !current {
-            self.save(next)?;
-        } else if lyrics_only {
-            let desired = next.desired.clone();
-            self.save_selection(
-                next,
-                desired,
-                Some(PlaybackChange::Slot(id, PlaybackSlot::Lyrics)),
-            )?;
-        } else {
-            self.save_reconfigured(next, id)?;
+        if current {
+            next.generation += 1;
         }
+        self.save(next)?;
         checkpoint("candidate-saved");
         Ok(self.snapshot())
     }
@@ -142,7 +120,8 @@ impl Repository {
         p.versions
             .retain(|v| v.digest == digest || Some(&v.digest) == p.previous.as_ref());
         checkpoint("before-version-commit");
-        self.save_reconfigured(next, id)?;
+        next.generation += 1;
+        self.save(next)?;
         checkpoint("after-version-commit");
         let _ = self.collect();
         Ok(self.snapshot())
@@ -179,9 +158,12 @@ impl Repository {
             &version.settings,
             &version.grants,
         )?;
-        let reconfigured = (version.settings != settings).then_some(PlaybackChange::Package(id));
-        version.settings = settings;
-        self.save_selection(next, desired, reconfigured)?;
+        if version.settings != settings || next.desired != desired {
+            version.settings = settings;
+            next.desired = desired;
+            next.generation += 1;
+            self.save(next)?;
+        }
         Ok(self.snapshot())
     }
 }

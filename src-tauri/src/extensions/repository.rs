@@ -10,12 +10,6 @@ pub(crate) mod updates;
 mod checkpointing;
 #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
 mod playback_packages;
-#[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-mod playback_sessions;
-#[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-pub use playback_sessions::{PlaybackOutcome, PlaybackSlot};
-#[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-use playback_sessions::PlaybackChange;
 mod playback_archive;
 #[cfg(any(test, feature = "theme-tools"))]
 pub use playback_archive::restore_playback_copy;
@@ -180,8 +174,6 @@ pub struct Repository {
     snapshot_session: String,
     snapshot_sequence: std::cell::Cell<u64>,
     stages: HashMap<String, Stage>,
-    #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-    playback: playback_sessions::Sessions,
     read_only: bool,
     archive_playback: bool,
     archived_formats: HashMap<String, HashMap<String, u8>>,
@@ -272,8 +264,6 @@ impl Repository {
             db,
             state,
             stages: HashMap::new(),
-            #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-            playback: Default::default(),
             read_only,
             archive_playback,
             archived_formats: HashMap::new(),
@@ -522,6 +512,8 @@ impl Repository {
             {
                 entry.enabled = false;
                 entry.quarantined = true;
+                // Count a verified integrity failure once, with the durable quarantine.
+                entry.failures = entry.failures.saturating_add(1);
                 entry.last_error = Some(PACKAGE_INTEGRITY_MESSAGE.into());
                 entry.source_epoch = self.state.revision + 1;
                 revoked.push(entry.id.clone());
@@ -659,17 +651,11 @@ impl Repository {
             .map(|entry| entry.id.as_str()).collect();
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let stopping: Vec<&str> = Vec::new();
-        #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-        let (instances, epochs) = self.playback.diagnostics();
-        #[cfg(not(any(test, all(debug_assertions, feature = "theme-tools"))))]
-        let (instances, epochs) = (0, json!({}));
         let sequence = self.snapshot_sequence.get() + 1;
         self.snapshot_sequence.set(sequence);
         json!({"state":state,"reports":reports,"readOnly":self.read_only,"runtime":{
             "sessionId":self.snapshot_session,
             "sequence":sequence,
-            "instances":instances,
-            "playbackEpochs":epochs,
             "staging":self.stages.len(),
             "updating":updating,
             "deferredRecovery":deferred_recovery,
@@ -1179,7 +1165,8 @@ impl Repository {
                 p.last_error = None;
             }
             p.enabled = enabled;
-            self.save_reconfigured(next, id)?;
+            next.generation += 1;
+            self.save(next)?;
             return Ok(self.snapshot());
         }
         #[cfg(not(any(test, all(debug_assertions, feature = "theme-tools"))))]
@@ -1255,8 +1242,6 @@ impl Repository {
         } else {
             next.generation += 1;
         }
-        #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-        let slots = (!api2 && !self.archive_playback).then(|| self.playback.removing(&mut next, id));
         let tx = self.db.transaction().map_err(storage)?;
         if !api2 && self.archive_playback {
             tx.execute("DELETE FROM playback_archive WHERE package=?1", [id]).map_err(storage)?;
@@ -1287,10 +1272,6 @@ impl Repository {
         )
         .map_err(storage)?;
         tx.commit().map_err(storage)?;
-        #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-        if let Some(slots) = slots {
-            self.playback = slots;
-        }
         if !api2 {
             self.archived_formats.remove(id);
         }
@@ -1331,11 +1312,6 @@ impl Repository {
                 }
             }
         }
-        #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-        if !self.archive_playback {
-            self.save_selection(self.state.clone(), desired, None)?;
-            return Ok(self.snapshot());
-        }
         if desired != self.state.desired {
             let mut next = self.state.clone();
             next.desired = desired;
@@ -1364,10 +1340,7 @@ impl Repository {
         next.clear_activity();
         next.generation += 1;
         self.save(next)?;
-        #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-        if !self.archive_playback {
-            self.playback.reset(self.state.revision);
-        }
+        checkpoint("safe-mode-commit");
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         if enabled {
             let _ = self.sources.revoke_all();
@@ -1383,10 +1356,6 @@ impl Repository {
         let mut next = self.state.clone();
         next.clear_activity();
         self.save(next)?;
-        #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-        if !self.archive_playback {
-            self.playback.reset(self.state.revision);
-        }
         Ok(())
     }
 }

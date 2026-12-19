@@ -1,5 +1,5 @@
 //! Only the trusted main webview may manage packages. Legacy visual frames and
-//! the Mac settings webview have no ACL for this command or access to instance IDs.
+//! the Mac settings webview have no ACL for this command.
 use super::{
     package::{fault, Result},
     repository::Repository,
@@ -203,20 +203,6 @@ pub enum Request {
         id: String,
         digest: String,
         settings: Value,
-    },
-    #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-    OpenPlayback {
-        revision: u64,
-        id: String,
-        digest: String,
-        slot: super::repository::PlaybackSlot,
-    },
-    #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-    PlaybackResult {
-        instance: String,
-        outcome: super::repository::PlaybackOutcome,
-        #[serde(default)]
-        stable: bool,
     },
 }
 #[derive(Clone)]
@@ -889,14 +875,6 @@ impl Request {
             #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
             Request::Activate { revision, id, digest, settings } => {
                 r.activate(revision, &id, &digest, settings)
-            }
-            #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-            Request::OpenPlayback { revision, id, digest, slot } => {
-                r.open_playback(revision, &id, &digest, slot)
-            }
-            #[cfg(any(test, all(debug_assertions, feature = "theme-tools")))]
-            Request::PlaybackResult { instance, outcome, stable } => {
-                r.playback_result(&instance, outcome, stable)
             }
         }
     }

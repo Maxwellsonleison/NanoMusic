@@ -49,7 +49,7 @@ try {
     "install-files",
     "migration-copy",
     "candidate-saved",
-    "playback-open",
+    "safe-mode-commit",
     "before-version-commit",
     "after-version-commit",
     "cleanup",
@@ -106,8 +106,8 @@ try {
           grants: ["settings.own"],
           settings: { accent: "#fedcba" },
         });
-      else if (phase === "playback-open")
-        trigger = client.command("openPlayback", { id, digest: digests[0], slot: "effect" });
+      else if (phase === "safe-mode-commit")
+        trigger = client.command("safe", { enabled: true });
       else trigger = activate(client, id, digests.at(-1));
       const interrupted = trigger.catch((e) => e.message);
       const deadline = Date.now() + 15000;
@@ -137,9 +137,9 @@ try {
       );
       assert.equal(
         recovered.state.safeMode,
-        phase === "playback-open",
+        phase === "safe-mode-commit",
       );
-      assert.equal(recovered.runtime.instances, 0);
+      assert.ok(!("instances" in recovered.runtime));
       for (const v of entry.versions)
         assert.ok(
           recovered.reports[v.digest],
@@ -163,12 +163,9 @@ try {
         );
       if (recovered.state.safeMode)
         await client.command("safe", { enabled: false });
-      const live = await client.command("openPlayback", {
-        id,
-        digest: expected,
-        slot: "effect",
-      });
-      await client.request({ op: "playbackResult", outcome: "closed", instance: live.instance });
+      const resumed = await client.command("toggle", { id, enabled: true });
+      assert.equal(resumed.state.packages[0].current, expected);
+      assert.ok(!resumed.state.recovery);
       results.push({
         phase,
         passed: true,

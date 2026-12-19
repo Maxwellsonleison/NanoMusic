@@ -210,7 +210,7 @@ test("host matrix proves slot ownership independently of historical management",
     ...fixture(), workload: "host-layers", schemaVersion: 2,
     hostRepository: { packages: 0, playbackCalls: 0, selected: 0 },
     results: NATIVE_BACKGROUNDS.flatMap((background: string) => {
-      const allowed = ["wave", "ocean", "particles", "tunnel", "song-video"].includes(background);
+      const allowed = ["wave", "ocean", "particles", "tunnel"].includes(background);
       return HOST_OPERATIONS.map((name: string) => {
         const released = name === "release-to-background-baseline";
         const roles = name.startsWith("select-") ? name.slice(7).split("+") : released ? [] : ["skin", "effect", "lyrics"];
@@ -226,6 +226,13 @@ test("host matrix proves slot ownership independently of historical management",
   const evaluate = (value: unknown) => evaluateNativeCoexistence(value, samples(0), policy, "host-layers");
   const passed = "passed within owned native fixture matrix";
   assert.equal(evaluate(data).functional, passed);
+  const windows = { ...data, windows: "WebView2" };
+  const evaluateWindows = (value: unknown) =>
+    evaluateNativeCoexistence(value, samples(0), policy, "host-layers", "win32");
+  assert.equal(evaluateWindows(windows).functional, passed);
+  assert.notEqual(evaluateWindows(data).functional, passed);
+  assert.notEqual(evaluate(windows).functional, passed);
+  assert.notEqual(evaluateWindows({ ...windows, results: windows.results.slice(1) }).functional, passed);
   assert.notEqual(evaluate(fixture()).functional, passed);
   assert.notEqual(evaluateNativeCoexistence(data, samples(0), policy).functional, passed);
   for (const key of ["packages", "playbackCalls", "selected"]) {

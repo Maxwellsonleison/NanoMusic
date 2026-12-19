@@ -112,7 +112,7 @@ try {
   assert.equal(result.failure, undefined);
   assert.equal(result.activationWithoutSession, true);
   assert.equal(result.removedBridgeRejected, true);
-  assert.equal(result.revokedInstanceRejected, true);
+  assert.equal(result.retiredPlaybackRejected, true);
   assert.equal(result.invokeKeyCaptured, true);
   assert.equal(result.handshake, true);
   assert.equal(result.web.own.value, "OWN-one");
@@ -136,7 +136,7 @@ try {
         api2PluginMutationBlocked: true,
         nativeLocalThemeTrial: true,
         removedBridgeRejected: true,
-        revokedInstanceRejected: true,
+        retiredPlaybackRejected: true,
         readOwnResource: true,
         crossResourceDenied: true,
         legacyCallbacks: true,

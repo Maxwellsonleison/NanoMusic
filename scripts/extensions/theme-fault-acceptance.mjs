@@ -122,54 +122,35 @@ try {
       lyrics: { packageId: other, kind: "lyrics", id: "fade" },
       enabled: { skin: true, lyrics: true, effect: true },
     } });
-    const x = await client.command("openPlayback", { id, digest: a, slot: "effect" });
-    const y = await client.command("openPlayback", { id: other, digest: b, slot: "lyrics" });
-    assert.deepEqual(Object.keys(x).sort(), ["instance", "revision"]);
+    const before = await client.request({ op: "snapshot" });
+    const instance = "retired";
     for (const request of [
-      { op: "healthy", instance: x.instance, revision: client.state.revision },
-      { op: "playbackFailed", instance: x.instance, revision: client.state.revision },
-      { op: "close", instance: x.instance },
-      { op: "asset", instance: x.instance, path: "assets/poster.png" },
-      { op: "read", instance: y.instance, handle: "foreign", offset: 0, length: 1 },
-      { op: "releaseAsset", instance: x.instance, handle: "foreign" },
+      { op: "openPlayback", id, digest: a, slot: "effect", revision: client.state.revision },
+      { op: "playbackResult", instance, outcome: "failed", stable: true },
+      { op: "healthy", instance, revision: client.state.revision },
+      { op: "playbackFailed", instance, revision: client.state.revision },
+      { op: "close", instance },
+      { op: "asset", instance, path: "assets/poster.png" },
+      { op: "read", instance, handle: "foreign", offset: 0, length: 1 },
+      { op: "releaseAsset", instance, handle: "foreign" },
       { op: "begin", revision: client.state.revision, id, digest: a, trial: true },
-      { op: "finish", revision: client.state.revision, instance: x.instance, success: true, error: "" },
+      { op: "finish", revision: client.state.revision, instance, success: true, error: "" },
     ]) {
       await assert.rejects(client.request(request), e => e.code === "INVALID_PACKAGE");
       results.push({ name: "removed-desktop-command-" + request.op, passed: true });
     }
-    await assert.rejects(client.command("openPlayback", { id, digest: a, slot: "lyrics" }),
-      e => e.code === "CANCELLED");
-    const report = (instance, outcome) => client.request({ op: "playbackResult", instance, outcome });
-    await assert.rejects(client.request({
-      op: "playbackResult", instance: x.instance, outcome: "closed", observedMs: 60000,
-    }), e => e.code === "INVALID_PACKAGE");
-    await report(x.instance, "failed");
-    await assert.rejects(report(x.instance, "healthy"), e => e.code === "INVALID_PACKAGE");
-    // Fail twice more with a different package still presenting lyrics.
-    for (let count = 2; count <= 3; count++) {
-      const retry = await client.command("openPlayback", { id, digest: a, slot: "effect" });
-      await assert.rejects(report(retry.instance, "healthy"), e => e.code === "INVALID_PACKAGE");
-      assert.equal(retry.stabilityMs, 30000);
-      // The renderer cannot certify recovery before the native deadline.
-      const snapshot = await client.request({
-        op: "playbackResult", instance: retry.instance, outcome: "failed", stable: true,
-      });
-      const entry = snapshot.state.packages.find(p => p.id === id);
-      assert.equal(entry.failures, count);
-      assert.equal(entry.quarantined, count === 3);
-      assert.equal(snapshot.runtime.instances, 1);
-      assert.ok(snapshot.state.recovery);
-    }
-    await assert.rejects(client.command("openPlayback", { id, digest: a, slot: "effect" }),
+    const after = await client.request({ op: "snapshot" });
+    assert.deepEqual(after.state, before.state);
+    assert.ok(!("instances" in after.runtime) && !("playbackEpochs" in after.runtime));
+    const foreign = after.state.packages.find(p => p.id === other);
+    await client.command("configure", { id, digest: a, grants: ["assets.read-own"], settings: {} });
+    await assert.rejects(client.command("preset", { id, digest: a, preset: "default" }),
       e => e.code === "PERMISSION_DENIED");
-    results.push({ name: "retired-health-rejected-quarantine-preserves-foreign-slot", passed: true });
-    await assert.rejects(report(x.instance, "failed"), e => e.code === "CANCELLED");
-    const final = await report(y.instance, "closed");
-    assert.equal(final.runtime.instances, 0);
-    assert.equal(final.state.packages.find(p => p.id === id).failures, 3);
-    assert.equal(final.state.packages.find(p => p.id === other).failures, 0);
-    results.push({ name: "revoked-instance-and-sibling-isolation", passed: true });
+    await client.command("toggle", { id, enabled: false });
+    assert.deepEqual(client.state.packages.find(p => p.id === other), foreign);
+    assert.deepEqual(client.state.desired.lyrics, before.state.desired.lyrics);
+    assert.ok(!client.state.recovery);
+    results.push({ name: "revocation-preserves-foreign-package-and-lyrics", passed: true });
   } finally {
     await client.close();
   }

@@ -17,7 +17,7 @@ const output = await newOutput();
 // either tool feature on the process that handles real desktop IPC.
 const sdk = await buildBinary(output, "plugin_sdk", { feature: "plugin-sdk" });
 process.env.NANOMUSIC_THEME_TOOL_BINARY = await buildBinary(output, "theme_tool", { feature: "theme-tools" });
-const { activate, binary, grant, install, RepositoryClient, sleep } = await import("./acceptance-support.mjs");
+const { activate, binary, grant, install, RepositoryClient, seedInterruptedStore, sleep } = await import("./acceptance-support.mjs");
 
 const appData = windows ? process.env.APPDATA : path.join(homedir(), "Library/Application Support");
 const profile = await mkdtemp(path.join(appData, "com.nanomusic.recovery."));
@@ -62,8 +62,8 @@ async function interruptPlayback() {
     assert.deepEqual(previous.settings, settings);
     assert.ok(previous.grants.includes("settings.own"));
     assert.ok(client.state.packages.every(p => p.enabled && !p.quarantined));
-    await client.command("openPlayback", { id, digest, slot: "effect" });
-    await client.kill();
+    await client.close();
+    await seedInterruptedStore(store);
     const db = new DatabaseSync(store);
     try {
       assert.equal(db.prepare("UPDATE files SET body=x'00' WHERE digest=? AND path='manifest.json'").run(damaged).changes, 1);
@@ -104,7 +104,8 @@ async function boot(exe, fixture, stage, previous) {
       assert.ok(!result.failure, result.failure);
       const engine = verifyDesktop(result, identifier, process.platform);
       verifyRecoveryBoot(result, stage, previous);
-      for (const { state, reports } of [result.before, result.after]) {
+      for (const { state, reports, runtime } of [result.before, result.after]) {
+        assert.ok(!("instances" in runtime) && !("playbackEpochs" in runtime));
         assert.ok(!state.recovery && !state.journal);
         const control = state.packages.find(p => p.id === fixture.control);
         assert.ok(control.api2 && control.enabled && !control.quarantined);
@@ -114,10 +115,13 @@ async function boot(exe, fixture, stage, previous) {
         assert.deepEqual(reports[fixture.digest], { digest: fixture.digest, files: [], archivedFormat: 2 });
         const bad = state.packages.find(p => p.id === fixture.plugin);
         assert.ok(bad.quarantined && !bad.enabled);
+        assert.equal(bad.failures, 1, "Repeated startup must not count the same failure twice");
+        assert.equal(control.failures, 0);
         for (const slot of ["skin", "effect", "lyrics", "preset"]) assert.equal(state.desired[slot], null);
       }
       boots.push({ stage, engine, pid: child.pid, safeMode: result.after.state.safeMode,
-        revision: result.after.state.revision });
+        revision: result.after.state.revision,
+        quarantined: result.after.state.packages.filter(p => p.quarantined).length });
       return result.after;
     }
     throw Error("Native recovery receipt timeout at " + stage);

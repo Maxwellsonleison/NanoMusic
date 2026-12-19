@@ -215,7 +215,7 @@ test("queued slot edits compose with each other and stale switches cannot target
   assert.deepEqual(manager.selection.skin, skin);
 });
 
-test("queued configuration and replacement tolerate session writes but reject concurrent edits", async () => {
+test("queued configuration and replacement tolerate unrelated writes but reject concurrent edits", async () => {
   const requests: Record<string, unknown>[] = [];
   const { manager, snapshot, ref, version } = playbackFixture(async request => {
     requests.push(request);
@@ -274,10 +274,8 @@ test("host lyrics require a live grant and never expose settings or a package to
     color: "#FFFFFF", contextColor: "#D5C8ED", contextLines: 1, transition: "fade",
   });
   assert.ok(Object.isFrozen(active.definition));
-  snapshot.runtime.playbackEpochs.effect = 5;
+  snapshot.state.revision++;
   assert.equal(selectedLyrics(manager)?.key, active.key);
-  snapshot.runtime.playbackEpochs.lyrics = 6;
-  assert.notEqual(selectedLyrics(manager)?.key, active.key);
   snapshot.state.safeMode = true;
   assert.equal(selectedLyrics(manager), undefined);
   snapshot.state.safeMode = false;
@@ -348,12 +346,9 @@ test("effect selection respects availability and only rotates with its own slot"
   const active = selectedEffect(manager)!;
   assert.deepEqual(Object.keys(active).sort(), ["definition", "digest", "key", "packageId"]);
   assert.equal(active.definition.particles[0].count, 24);
-  snapshot.runtime.playbackEpochs.lyrics = 1;
+  snapshot.state.revision++;
   assert.equal(selectedEffect(manager)?.key, active.key);
-  snapshot.runtime.playbackEpochs.effect = 1;
-  const rotated = selectedEffect(manager)!;
-  assert.notEqual(rotated.key, active.key);
-  assert.equal(rotated.definition, active.definition);
+  assert.equal(selectedEffect(manager)?.definition, active.definition);
   snapshot.state.desired = { ...desired, enabled: { ...desired.enabled, effect: false } };
   assert.equal(selectedEffect(manager), undefined);
   snapshot.state.desired = { ...desired, effect: { ...effect, id: "missing" } };

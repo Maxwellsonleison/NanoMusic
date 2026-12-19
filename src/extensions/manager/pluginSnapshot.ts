@@ -52,9 +52,7 @@ export type ManagerSnapshot = {
   runtime: {
     sessionId: string;
     sequence: number;
-    instances: number;
     staging: number;
-    playbackEpochs: Partial<Record<"effect" | "lyrics", number>>;
     updating: string[];
     deferredRecovery: string[];
     stopping: string[];
@@ -85,7 +83,7 @@ export const emptySnapshot = (): ManagerSnapshot => ({
     journal: null,
   },
   runtime: {
-    sessionId: "", sequence: 0, instances: 0, staging: 0, playbackEpochs: {},
+    sessionId: "", sequence: 0, staging: 0,
     updating: [], stopping: [], deferredRecovery: [], bundledPackages: [],
     pluginCapabilities: { updates: false, audioSources: false, downloadMode: "unavailable" },
   },

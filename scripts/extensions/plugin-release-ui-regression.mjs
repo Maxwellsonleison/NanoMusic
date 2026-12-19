@@ -132,8 +132,8 @@ try {
       const snapshot = {
         state:{schemaVersion:1,revision:1,generation:0,packages:[],
           desired:null,safeMode:false,recovery:null,journal:null},
-        reports:{},readOnly:false,runtime:{instances:0,staging:0,sessionId:"browser",sequence:0,
-          stopping:[],updating:[],deferredRecovery:[],playbackEpochs:{},
+        reports:{},readOnly:false,runtime:{staging:0,sessionId:"browser",sequence:0,
+          stopping:[],updating:[],deferredRecovery:[],
           pluginCapabilities:enabled === "unknown" ? {updates:false,audioSources:false,downloadMode:"unavailable"} : {
             updates:enabled !== false && !scenario.startsWith("audio-only"), audioSources:enabled === true, downloadMode:enabled === true ? "plugin" : "legacy",
           },

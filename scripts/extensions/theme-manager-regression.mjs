@@ -167,7 +167,7 @@ try {
       await page.locator(selector).waitFor({ state: visible ? "attached" : "detached" });
     assert.equal(await page.locator("[data-core-visible=true]").count(), 1);
     await page.evaluate(() => window.__themeManagerTest.manager.run(async () => undefined));
-    assert.equal((await request({ op: "snapshot" })).runtime.instances, visible ? 2 : 0);
+    assert.ok(!operations.some(op => ["openPlayback", "playbackResult"].includes(op)));
   };
   assert.equal(await page.locator(".plugin-slots").count(), 0);
   await button("导入扩展目录").click();
@@ -196,8 +196,9 @@ try {
   const initial = (await request({ op: "snapshot" })).state;
   results.push("preset opens two host layers over the original background");
 
-  const opens = () => operations.filter(op => op === "openPlayback").length;
-  const activeOpens = opens();
+  const canvas = await page.locator("[data-plugin-effect] canvas").elementHandle();
+  const sameCanvas = async () => assert.ok(await canvas.evaluate(c =>
+    c.isConnected && c === document.querySelector("[data-plugin-effect] canvas") && c.width > 0));
   await page.evaluate(async () => {
     const m = window.__themeManagerTest.manager;
     const { id, current, versions } = m.snapshot.state.packages[0];
@@ -207,8 +208,8 @@ try {
   });
   await layers(true);
   assert.equal((await request({ op: "snapshot" })).state.revision, initial.revision);
-  assert.equal(opens(), activeOpens);
-  results.push("unchanged configuration and preset keep live instances and revision");
+  await sameCanvas();
+  results.push("unchanged configuration and preset keep canvas and revision");
   await page.evaluate(async () => {
     const m = window.__themeManagerTest.manager;
     const { id, current } = m.snapshot.state.packages[0];
@@ -216,14 +217,15 @@ try {
   });
   await page.locator("[data-plugin-lyrics]").waitFor({ state: "detached" });
   assert.equal(await page.locator("[data-plugin-effect]").count(), 1);
-  assert.equal((await request({ op: "snapshot" })).runtime.instances, 1);
+  await sameCanvas();
   await page.evaluate(async () => {
     const m = window.__themeManagerTest.manager;
     const { id, current } = m.snapshot.state.packages[0];
     await m.playback.configure(id, current, ["lyrics.current", "media.current"], {});
   });
   await layers(true);
-  assert.equal(opens(), activeOpens + 1);
+  await sameCanvas();
+  await canvas.dispose();
   results.push("revoking and restoring optional lyrics leaves the effect running");
 
   const update = path.join(root, "update");

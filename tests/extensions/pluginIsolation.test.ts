@@ -1,4 +1,3 @@
-import { playbackSessionKey } from "../../src/dev/playback/playbackPackages.ts";
 import { testSnapshot } from "./managerSnapshot.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -52,28 +51,6 @@ test("independent capabilities select exactly one download path", () => {
     assert.equal(pluginCapabilities(snapshot).updates, !audio);
     assert.equal(pluginCapabilities(snapshot).downloadMode, downloadMode);
   }
-});
-
-test("session keys use slot epochs independently of the global generation", () => {
-  const snapshot = testSnapshot();
-  const ref = { packageId: "pkg.b", kind: "effect", id: "glow" } as const;
-  const version = { digest: "b", version: "1.0.0", settingsVersion: 1, prepared: true, grants: [], settings: {} };
-  const key = () => playbackSessionKey(snapshot, ref, version);
-  const initial = key();
-  const privateState = { ...version, settings: { accent: "#123456" }, grants: ["lyrics.current"] };
-  assert.equal(playbackSessionKey(snapshot, ref, privateState), initial);
-  const restarted = structuredClone(snapshot);
-  restarted.runtime.sessionId = "another-session";
-  assert.notEqual(playbackSessionKey(restarted, ref, version), initial);
-  snapshot.state.generation++;
-  assert.equal(key(), initial);
-  snapshot.runtime = { ...snapshot.runtime, instances: 2, staging: 0, playbackEpochs: { effect: 17, lyrics: 18 } };
-  const effect = key();
-  snapshot.state.generation++;
-  snapshot.runtime.playbackEpochs!.lyrics++;
-  assert.equal(key(), effect);
-  snapshot.runtime.playbackEpochs!.effect++;
-  assert.notEqual(key(), effect);
 });
 
 for (const op of ["sourceSearch", "sourceFetch"] as const) {
@@ -130,7 +107,7 @@ test("a late refresh cannot restore a revoked source", async () => {
 
 test("late command results cannot restore a same-revision stopping event", async () => {
   const snapshot = (sequence: number, stopping: string[]) => ({
-    ...testSnapshot(), runtime: { ...testSnapshot().runtime, instances: 0, staging: 0, sessionId: "desktop", sequence, stopping },
+    ...testSnapshot(), runtime: { ...testSnapshot().runtime, staging: 0, sessionId: "desktop", sequence, stopping },
   });
   const manager = new ThemeManager(async () => snapshot(1, ["pkg.a"]));
   manager.accept(snapshot(1, ["pkg.a"]));
@@ -150,7 +127,7 @@ test("approval scope ignores unrelated runtime and repository changes but includ
   snapshot.state.packages.push(entry);
   const scope = updateScope(snapshot, entry);
   snapshot.state.revision++;
-  snapshot.runtime = { ...snapshot.runtime, instances: 3, staging: 1, stopping: ["pkg.b"] };
+  snapshot.runtime = { ...snapshot.runtime, staging: 1, stopping: ["pkg.b"] };
   assert.equal(updateScope(snapshot, entry), scope);
   for (const change of [
     { sourceEpoch: 3 }, { candidate: "a3" }, { enabled: false }, { current: "a0" }, { sourceRetry: true },

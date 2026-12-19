@@ -89,12 +89,12 @@ function hostRow(row, background, op) {
   const released = op === "release-to-background-baseline";
   const only = op.startsWith("select-") && !op.includes("+");
   const active = role => !released && (only ? op === "select-" + role : op !== "disable-" + role);
-  const lyricsAllowed = ["ocean", "wave", "particles", "tunnel", "song-video"].includes(background);
+  const lyricsAllowed = ["ocean", "wave", "particles", "tunnel"].includes(background);
   return row.skin === active("skin") && matchesLayers(row.layers,
     active("effect") && op !== "single-effect-context-fault", active("lyrics") && lyricsAllowed);
 }
 
-export function evaluateNativeCoexistence(data, samples, policy, workload = "format2") {
+export function evaluateNativeCoexistence(data, samples, policy, workload = "format2", platform = "darwin") {
   const missing = [];
   const cases = data?.cases ?? [],
     results = data?.results ?? [];
@@ -160,7 +160,7 @@ export function evaluateNativeCoexistence(data, samples, policy, workload = "for
     faultProof &&
     webProof &&
     data.injectedEffectContextFailures === 12 &&
-    data.windows === "pending" &&
+    data.windows === (platform === "win32" ? "WebView2" : "pending") &&
     data.thresholdsChanged === false &&
     Array.isArray(data.errors) &&
     data.errors.length === 0 &&
@@ -253,7 +253,7 @@ export function evaluateNativeCoexistence(data, samples, policy, workload = "for
     resourceCycles: resourcePassed ? "passed" : "incomplete or failed",
     hostRss: rss,
     production,
-    windows: "pending",
+    windows: platform === "win32" ? "WebView2" : "pending",
     sceneCorpus: "pending beyond owned native fixture",
     longRun: "not run",
     performance: "not run; instrumented functional run",

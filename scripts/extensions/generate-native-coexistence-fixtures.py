@@ -1,9 +1,10 @@
 """Owned bounded native matrix fixtures. No user media or external downloads."""
-import argparse, hashlib, importlib.util, json, math, shutil, struct, subprocess, wave
+import sys, argparse, hashlib, importlib.util, json, math, shutil, struct, subprocess, wave
 from pathlib import Path
 p = argparse.ArgumentParser()
 p.add_argument('--out', required=True, type=Path)
 p.add_argument('--audio-seconds', type=int, default=600)
+p.add_argument('--ffmpeg', default='ffmpeg', help='FFmpeg executable for Windows MP4 composition')
 p.add_argument('--format2', action='store_true', help='Include historical packages for the separate management matrix')
 args = p.parse_args()
 root = args.out
@@ -17,9 +18,15 @@ with wave.open(str(media/'Coex Audio.wav'),'wb') as f:
     second=b''.join(struct.pack('<h',int(1000*math.sin(2*math.pi*220*i/8000))) for i in range(8000))
     for _ in range(args.audio_seconds):f.writeframesraw(second)
 (media/'Coex Audio.lrc').write_text('\n'.join(f'[{n//60:02}:{n%60:02}.00]Native coexistence line {n//10+1}' for n in range(0,args.audio_seconds,10))+'\n')
+if sys.platform == 'win32':
+    r = subprocess.run([args.ffmpeg, '-nostdin', '-v', 'error', '-stream_loop', '-1',
+                        '-i', str(repo/'src/assets/rainwindow.mp4'), '-map', '0:v:0',
+                        '-c:v', 'copy', '-t', '120', str(media/'Coex Movie.mp4')],
+                       capture_output=True, text=True, timeout=90)
+else:
 # Reuse the project's owned video; compose 120 seconds through macOS AVFoundation.
-swift=root/'compose.swift'
-swift.write_text('''import Foundation
+    swift=root/'compose.swift'
+    swift.write_text('''import Foundation
 import AVFoundation
 let source=AVURLAsset(url: URL(fileURLWithPath:CommandLine.arguments[1]))
 let composition=AVMutableComposition()
@@ -39,9 +46,9 @@ exporter.outputFileType = .mp4
 exporter.exportAsynchronously { if exporter.status == .completed {print("owned-video-composed");exit(0)};fputs(String(describing:exporter.error),stderr);exit(1) }
 dispatchMain()
 ''')
-r=subprocess.run(['swift',str(swift),str(repo/'src/assets/rainwindow.mp4'),str(media/'Coex Movie.mp4')],capture_output=True,text=True,timeout=90)
+    r=subprocess.run(['swift',str(swift),str(repo/'src/assets/rainwindow.mp4'),str(media/'Coex Movie.mp4')],capture_output=True,text=True,timeout=90)
 (root/'video-composition.txt').write_text(r.stdout+r.stderr)
-if r.returncode:raise RuntimeError('AVFoundation fixture export failed; inspect video-composition.txt')
+if r.returncode:raise RuntimeError('Video fixture export failed; inspect video-composition.txt')
 visuals=root/'visuals';visuals.mkdir()
 video=visuals/'video';video.mkdir();shutil.copyfile(media/'Coex Movie.mp4',video/'loop.mp4')
 (video/'project.json').write_text(json.dumps({'type':'video','title':'Coex External Video','file':'loop.mp4'}))

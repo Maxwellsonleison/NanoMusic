@@ -1,4 +1,5 @@
 import { captureRelease, hostLayers, matchesLayers } from "./hostLayerProbe";
+import { SCENE_DIAGNOSTICS_ENABLED } from "../lib/scene/sceneDiagnostics";
 import { SCENE_RUNTIME_DIAGNOSTIC_HOOKS } from "../lib/scene/sceneDiagnosticHooks";
 // Explicit packaged QA entry: complete, unchanged main/App in production mode,
 // real Tauri IPC, asset protocol, web sessions, video streams and Scene runtime.
@@ -17,7 +18,7 @@ import type { ExternalVisualResource } from "../lib/visualLibrary";
 declare const __NATIVE_COEXISTENCE_CONFIG__: {
   identifier: string;
   fixtureRoot: string;
-  boundaryMode?: boolean;
+  windows?: boolean;
   soakPlan: null | {
     durationMs: number;
     sampleEveryMs: number;
@@ -46,7 +47,7 @@ const report: {
   scope:
     "Complete packaged App, production React, real native backend, explicit QA observation/fault probes; not uninstrumented performance or all Scene material corpus",
   thresholdsChanged: false,
-  windows: "pending",
+  windows: config.windows ? "WebView2" : "pending",
   p5Started: false,
   results: [],
   cases: [],
@@ -135,6 +136,14 @@ const ensureQueue = () => {
       .querySelector<HTMLButtonElement>('.top-actions button[title*="("]')
       ?.click();
 };
+async function playQueueItem(title: string) {
+  ensureQueue();
+  const item = () => Array.from(document.querySelectorAll<HTMLButtonElement>(".queue-item"))
+    .find(button => button.textContent?.includes(title));
+  await wait(item, "queue item " + title);
+  item()!.click();
+}
+
 const nativeIdentityCalls = () =>
   Object.fromEntries(
     Object.entries(probe.ipc)
@@ -408,7 +417,6 @@ const runCase = async (name: string, lyricsAllowed: boolean) => {
       await setEnabled("effect", true);
     },
     async () => {
-      if (legacy) await wait(legacy.faultRecorded, "native fault recorded");
       const cleared = probe.faultCanvasStatistics();
       assert(
         cleared && cleared.width === 0 && cleared.height === 0,
@@ -438,7 +446,12 @@ const runCase = async (name: string, lyricsAllowed: boolean) => {
   await operation(
     base,
     "manual-retry",
-    () => legacy ? legacy.enable() : select([...allRoles]),
+    async () => {
+      if (!legacy) return select([...allRoles]);
+      await legacy.setEnabled("effect", false);
+      await settle();
+      await legacy.setEnabled("effect", true);
+    },
     () =>
       assert(
         document.querySelector("[data-plugin-effect]"),
@@ -668,6 +681,21 @@ async function runNativeSoak(external: ExternalVisualResource[]) {
   }
 }
 
+async function switchBackground(mode: string, title?: string) {
+  if (!config.windows) {
+    await emitTo("main", "nanomusic://settings-command", { action: "preference", key: "visualMode", value: mode });
+    return;
+  }
+  // Windows has no Mac settings window. Use the actual player picker.
+  document.querySelector<HTMLButtonElement>(".effect-control")!.click();
+  const option = () => title
+    ? [...document.querySelectorAll<HTMLButtonElement>(".effect-choice")].find(b => b.title === title)
+    : document.querySelector(".effect-thumbnail." + mode)?.closest<HTMLButtonElement>(".effect-choice");
+  await wait(option, "visual choice " + (title ?? mode));
+  option()!.click();
+  await wait(() => !document.querySelector("#effect-picker"), "picker released");
+}
+
 async function run() {
   assert((await getIdentifier()) === config.identifier, "Refuse non-QA app");
   const appWindow = getCurrentWindow();
@@ -689,16 +717,12 @@ async function run() {
     macRenderMode: "quality",
   }))
     await writePreference(key, value);
-  const imported = await invoke<{ importedCount: number }>(
-    "import_macos_media_paths",
-    {
-      paths: [
-        config.fixtureRoot + "/media/Coex Audio.wav",
-        config.fixtureRoot + "/media/Coex Movie.mp4",
-      ],
-    },
-  );
-  assert(imported.importedCount === 2, "Native fixture import count");
+  const imported = config.windows
+    ? (await invoke<unknown[]>("scan_media_directory", { directory: config.fixtureRoot + "/media" })).length
+    : (await invoke<{ importedCount: number }>("import_macos_media_paths", {
+        paths: [config.fixtureRoot + "/media/Coex Audio.wav", config.fixtureRoot + "/media/Coex Movie.mp4"],
+      })).importedCount;
+  assert(imported === 2, "Native fixture import count");
   const external = await invoke<ExternalVisualResource[]>(
     "scan_visual_directory",
     {
@@ -762,11 +786,7 @@ async function run() {
   ]) {
     await stage("prepare-" + name);
     await select([]);
-    await emitTo("main", "nanomusic://settings-command", {
-      action: "preference",
-      key: "visualMode",
-      value: name,
-    });
+    await switchBackground(name);
     await wait(
       async () => (await readPreference("visualMode")) === name,
       "background preference " + name,
@@ -781,11 +801,7 @@ async function run() {
     const resource = external.find((v) => v.kind === kind)!;
     await stage("prepare-external-" + kind);
     await select([]);
-    await emitTo("main", "nanomusic://settings-command", {
-      action: "preference",
-      key: "visualMode",
-      value: "external:" + resource.id,
-    });
+    await switchBackground("external:" + resource.id, resource.title);
     await wait(
       async () =>
         (await readPreference("visualMode")) === "external:" + resource.id,
@@ -851,20 +867,16 @@ async function run() {
           "function",
       );
       assert(
-        published.length === SCENE_RUNTIME_DIAGNOSTIC_HOOKS.length,
-        "Active Scene lost diagnostic hooks",
+        published.length === (SCENE_DIAGNOSTICS_ENABLED ? SCENE_RUNTIME_DIAGNOSTIC_HOOKS.length : 0),
+        "Scene hooks do not match the build configuration",
       );
-      report.sceneDiagnosticHooks = { published };
+      report.sceneDiagnosticHooks = { enabled: SCENE_DIAGNOSTICS_ENABLED, published };
     }
     await runCase("external-" + kind, false);
   }
   await stage("prepare-song-video");
   await select([]);
-  await emitTo("main", "nanomusic://settings-command", {
-    action: "preference",
-    key: "visualMode",
-    value: "wave",
-  });
+  await switchBackground("wave");
   await probe.delay(300);
   const staleSceneHooks = SCENE_RUNTIME_DIAGNOSTIC_HOOKS.filter((n) =>
     Object.prototype.hasOwnProperty.call(window, n),
@@ -878,10 +890,7 @@ async function run() {
     ...(report.sceneDiagnosticHooks as object),
     afterUnmount: staleSceneHooks,
   };
-  ensureQueue();
-  Array.from(document.querySelectorAll<HTMLButtonElement>(".queue-item"))
-    .find((b) => b.textContent?.includes("Coex Movie"))!
-    .click();
+  await playQueueItem("Coex Movie");
   await wait(
     () => {
       const v = document.querySelector<HTMLVideoElement>(
@@ -896,12 +905,10 @@ async function run() {
     !document.querySelector(".visual-layer"),
     "Song video mounted a replacement background",
   );
-  await runCase("song-video", true);
+  // The player clears audio lyrics when switching to a song video.
+  await runCase("song-video", false);
   // Four rounds, exactly 25 measured selections each, last selection is empty.
-  ensureQueue();
-  Array.from(document.querySelectorAll<HTMLButtonElement>(".queue-item"))
-    .find((b) => b.textContent?.includes("Coex Audio"))!
-    .click();
+  await playQueueItem("Coex Audio");
   await wait(
     () =>
       document.querySelector(".visual-layer canvas") &&
@@ -912,7 +919,7 @@ async function run() {
   await settle();
   const base = await takeBaseline("wave-resource-rounds");
   await stage("resource-warmup");
-  await probe.delay(500);
+  await probe.delay(config.windows ? 1500 : 500);
   const rounds = [];
   const selections: Record<string, unknown>[] = [];
   for (let round = 0; round < 4; round++) {
@@ -940,7 +947,7 @@ async function run() {
     rounds.push({ round: round + 1, ...value });
     await stage("resource-round-" + (round + 1));
     await save("resource-rounds.json", rounds);
-    await probe.delay(500);
+    await probe.delay(config.windows ? 1500 : 500);
   }
   report.resourceRounds = rounds;
   report.resourceSelections = selections;
@@ -977,6 +984,10 @@ void run()
       : error;
     report.stack = error instanceof Error ? error.stack : undefined;
     report.resourcesAtFailure = probe.resources();
+    report.queueAtFailure = queue();
+    report.videoErrors = [...document.querySelectorAll("video")].map(v => ({
+      error: v.error?.message, state: v.readyState, paused: v.paused, position: v.currentTime,
+    }));
     report.framesAtFailure = probe.frameStatistics();
     report.receiptsAtFailure = probe.receiptStatistics();
     report.nativeAtFailure = manager.snapshot.runtime;
