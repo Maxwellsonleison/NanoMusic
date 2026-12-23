@@ -68,9 +68,13 @@ commands.allow = [
   "retry_bilibili_download",
   "list_bilibili_downloads",
   "reveal_bilibili_download",
+  "app_release_info",
+  "check_app_update",
+  "install_app_update",
+  "open_external_url",
 ]
 
 [[permission]]
 identifier = "trusted-settings-commands"
 description = "Only operations directly used by the local macOS settings window"
-commands.allow = ["desktop_platform", "scan_visual_directory", "list_scene_asset_roots", "add_scene_asset_root", "remove_scene_asset_root"]
+commands.allow = ["desktop_platform", "scan_visual_directory", "list_scene_asset_roots", "add_scene_asset_root", "remove_scene_asset_root", "app_release_info", "check_app_update", "install_app_update", "open_external_url"]

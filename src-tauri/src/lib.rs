@@ -26,6 +26,7 @@ mod desktop;
 mod library;
 mod scene_pkg;
 mod scene_tex;
+mod updater;
 mod visuals;
 mod web_visual;
 
@@ -167,6 +168,10 @@ pub fn run() {
             bilibili::retry_bilibili_download,
             bilibili::list_bilibili_downloads,
             bilibili::reveal_bilibili_download,
+            updater::app_release_info,
+            updater::check_app_update,
+            updater::install_app_update,
+            updater::open_external_url,
         ])
         .build(tauri::generate_context!())
         .expect("error while building NanoMusic")

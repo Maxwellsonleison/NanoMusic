@@ -66,4 +66,8 @@ pub const APP_COMMANDS: &[&str] = &[
     "retry_bilibili_download",
     "list_bilibili_downloads",
     "reveal_bilibili_download",
+    "app_release_info",
+    "check_app_update",
+    "install_app_update",
+    "open_external_url",
 ];

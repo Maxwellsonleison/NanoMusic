@@ -36,4 +36,6 @@ commands.allow = [
   "update_playlist",
   "replace_playlist_tracks",
   "delete_playlist",
+  "app_release_info",
+  "check_app_update",
 ]

@@ -34,6 +34,8 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import BrowseViews from "./BrowseViews";
 import MacBrowseViews from "./MacBrowseViews";
+import AppUpdateBanner from "./AppUpdateBanner";
+import { checkAppUpdate, readAutoCheckUpdates, readDismissedUpdateVersion, readLastUpdateCheckAt, STARTUP_CHECK_INTERVAL_MS, type UpdateCheckResult } from "./lib/appUpdater";
 import NowPlayingIcon from "./NowPlayingIcon";
 import PlayerIcon from "./PlayerIcon";
 import { ListeningTracker } from "./lib/listeningTracker";
@@ -1742,12 +1744,38 @@ export default function App() {
       if (action === "settings") {
         void openBrowse("settings");
       }
+      if (action === "check-updates") {
+        void openBrowse("settings").then(() => {
+          window.setTimeout(() => window.dispatchEvent(new Event("nanomusic:trigger-update-check")), 180);
+        });
+      }
       if (action === "search") void openBrowse("list");
       if (action === "open-audio") void chooseAudio();
       if (action === "import-files") void importMacFiles();
       if (action === "import-music") void importMusic();
     };
   });
+
+  const [availableUpdate, setAvailableUpdate] = useState<UpdateCheckResult>();
+
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        const enabled = await readAutoCheckUpdates();
+        if (!enabled || cancelled) return;
+        const lastCheck = await readLastUpdateCheckAt();
+        if (lastCheck && Date.now() - lastCheck < STARTUP_CHECK_INTERVAL_MS) return;
+        const result = await checkAppUpdate();
+        if (cancelled || result?.status !== "available" || !result.latestVersion) return;
+        const dismissed = await readDismissedUpdateVersion();
+        if (dismissed === result.latestVersion) return;
+        setAvailableUpdate(result);
+      })().catch(() => undefined);
+    }, 4500);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, []);
 
   useEffect(() => {
     if (!isTauriRuntime()) return;
@@ -2259,6 +2287,19 @@ export default function App() {
       </>}
 
       <input ref={audioInputRef} className="file-input" type="file" accept="audio/*" onChange={loadAudio} />
+      {availableUpdate && (
+        <AppUpdateBanner
+          language={language}
+          update={availableUpdate}
+          onDismiss={() => setAvailableUpdate(undefined)}
+          onOpenSettings={() => {
+            setAvailableUpdate(undefined);
+            void navigateToPage("settings").then(() => {
+              window.setTimeout(() => window.dispatchEvent(new Event("nanomusic:trigger-update-check")), 180);
+            });
+          }}
+        />
+      )}
       {operationFailure && <div role="alert" className="operation-error"><span>{operationFailure}</span><button aria-label={language === "en" ? "Dismiss" : "关闭"} onClick={() => setOperationFailure(undefined)}>×</button></div>}
     </main>
   );

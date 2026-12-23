@@ -1086,3 +1086,134 @@ iframe.external-visual-media { pointer-events: auto; }
   .collection-sticky button:disabled { opacity: .4; }
   [data-android-ime] .is-android .list-page:has(.library-search input:focus) .collection-sticky { display: none; }
 }
+
+/* App version & in-app updater */
+.app-update-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.app-version-pill {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.app-update-actions-row {
+  align-items: center;
+  gap: 12px;
+}
+.app-update-buttons {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.app-update-card {
+  margin-top: 6px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.app-update-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.app-update-notes {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.85;
+  white-space: pre-wrap;
+  max-height: 160px;
+  overflow-y: auto;
+}
+.app-update-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.app-update-progress-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.app-update-progress-bar > div {
+  height: 100%;
+  background: var(--accent, #5ea8ff);
+  transition: width 150ms ease;
+}
+.app-update-card-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.app-update-status {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #8ce99a;
+}
+.app-update-error {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #ff8787;
+}
+.app-update-banner {
+  position: fixed;
+  top: 46px;
+  right: 18px;
+  z-index: 60;
+  max-width: 420px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(18, 22, 32, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #f8fafc;
+}
+.app-update-banner-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.app-update-banner-copy strong {
+  font-size: 13px;
+}
+.app-update-banner-copy small {
+  font-size: 12px;
+  opacity: 0.78;
+}
+.app-update-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.app-update-banner-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 6px;
+}
+.app-update-banner-close:hover {
+  opacity: 1;
+}
