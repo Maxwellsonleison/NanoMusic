@@ -3,6 +3,8 @@ import test from "node:test";
 
 import * as THREE from "three";
 import { withPuppetAtlasRasterUv } from "../src/lib/scene/sceneGraphBackend.ts";
+import { SceneRenderExecutor, type RenderPassAdapter } from "../src/lib/scene/sceneRenderExecutor.ts";
+import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "../src/lib/scene/sceneRenderGraph.ts";
 
 import { PuppetClipRenderer } from "../src/lib/scene/scenePuppetClipRenderer.ts";
 
@@ -94,6 +96,59 @@ test("the Puppet raster draw samples the authored row after an atlas-space effec
   assert.deepEqual(sampledRows, [.125, .875]);
   backend.dispose();
   atlas.dispose(); output.dispose(); mesh.material.dispose(); mesh.geometry.dispose();
+});
+
+test("Puppet raster keeps an aliased effect target out of the pool through its draw", () => {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial());
+  const targets: THREE.WebGLRenderTarget[] = [];
+  let currentTarget: THREE.WebGLRenderTarget;
+  let puppetDraws = 0;
+  const renderer = {
+    extensions: { has: () => false },
+    getContext: () => ({ getExtension: () => null, isContextLost: () => false }),
+    getClearColor: (color: THREE.Color) => color, getClearAlpha: () => 0,
+    getRenderTarget: () => currentTarget,
+    setRenderTarget: (target: THREE.WebGLRenderTarget) => { currentTarget = target; },
+    setClearColor() {}, clear() {},
+    render(scene: THREE.Scene) {
+      const layer = scene.children[0] as typeof mesh;
+      if (layer.geometry !== mesh.geometry) return;
+      puppetDraws++;
+      assert.equal(layer.material.map, targets[0].texture);
+      assert.notEqual(layer.material.map, currentTarget.texture);
+    },
+  };
+  const backend = new ResourceGraphBackend({
+    renderer, designSize: () => [16, 16], designSpaceLayerProjection: true, nodeMesh: () => mesh,
+    registerTarget: (target: THREE.WebGLRenderTarget) => targets.push(target),
+  } as unknown as ConstructorParameters<typeof ResourceGraphBackend>[0]);
+  const resource = (id: string, allocation?: RenderResourceIR["allocation"]): RenderResourceIR => ({
+    id, kind: "temporary", width: 16, height: 16, colorSpace: "linear", alphaMode: "straight", allocation,
+  });
+  const pass = (output: string, kind: RenderPassIR["kind"], inputs: string[], physicalAlias = false): RenderPassIR => ({
+    id: output, nodeId: "head", kind, inputs, output, physicalAlias, samplers: [], combos: [], constants: {},
+    blend: "normal", clear: false, colorSpace: "linear", alphaMode: "straight", supported: true, diagnosticIds: [],
+  });
+  const graph = {
+    passes: [pass("effect", "solid-color", []), pass("select", "copy", ["effect"], true),
+      pass("tint", "tint", ["select"], true), pass("raster", "puppet-raster", ["tint"]), pass("next", "solid-color", [])],
+    resources: [resource("effect", { slot: 0, firstUse: 0, lastUse: 3 }), resource("select"), resource("tint"),
+      resource("raster", { slot: 1, firstUse: 3, lastUse: 3 }), resource("next", { slot: 2, firstUse: 4, lastUse: 4 })],
+    diagnostics: [],
+  } as RenderGraphIR;
+  const executor = new SceneRenderExecutor();
+  executor.prepare(graph);
+  backend.prepare(executor, graph);
+  try {
+    const { adapter } = backend as unknown as { adapter: RenderPassAdapter<unknown> };
+    executor.executeResources(adapter, { preciseMaterializedLifetimes: true });
+    assert.equal(puppetDraws, 1);
+    assert.equal(targets.length, 2, "a later pass can reuse one of the two retired targets");
+  } finally {
+    backend.dispose();
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  }
 });
 
 import { ResourceGraphBackend, canReadProducedResourceAtPassOrder, criticalPassCoverage, packWpeFlowSamplerPixels, packWpeRgSamplerPixels, texturesShareImageSource } from "../src/lib/scene/sceneGraphBackend.ts";

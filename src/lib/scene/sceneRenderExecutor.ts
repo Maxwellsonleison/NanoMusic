@@ -156,13 +156,12 @@ export class SceneRenderExecutor {
     /** Diagnostic-only: annotate events with CPU submission durations. */
     profilePasses?: boolean;
     frameDemand?: SceneFrameDemand;
-    /** Android only: retire a slot after its FINAL compiler-declared use.
+    /** Retire a slot after its final compiler-declared use.
      * Every SSA interval sharing the slot must have ended. GL command order
      * preserves submitted reads before a subsequent matching-target write. */
     releaseExpiredSlots?: boolean;
-    /** Android materializes transient logical copies. Retire actual backing
-     * after its last read instead of retaining every possible alias to frame
-     * end. The adapter reports actual borrowing; desktop stays on slot life. */
+    /** Retire actual backing after its last read. The adapter reports aliases
+     * that borrow that backing while executing the frame. */
     preciseMaterializedLifetimes?: boolean;
   }): RenderExecutionEvent[] {
     if (!this.graph) return [];
