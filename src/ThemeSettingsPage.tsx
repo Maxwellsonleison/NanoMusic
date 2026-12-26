@@ -55,7 +55,6 @@ export default function ThemeSettingsPage({ language, onManagePlugins }: {
   return <section className="settings-page theme-settings-page">
     <header className="extension-page-header">
       <div>
-        <p className="section-kicker">{text("个性化", "Personalize")}</p>
         <h1>{text("界面主题", "Interface Themes")}</h1>
         <p>{text("更换音乐库、导航和播放器控件的界面风格。", "Change the appearance of your library, navigation and player controls.")}</p>
       </div>
@@ -70,7 +69,7 @@ export default function ThemeSettingsPage({ language, onManagePlugins }: {
       {[{ ref: null, name: text("NanoMusic 默认", "NanoMusic Default"), source: text("内置主题", "Built-in"), accent: undefined }, ...themes].map(({ ref, name, source, accent }) => {
         const active = ref ? ref.packageId === activeSkin?.packageId && ref.id === activeSkin.id : !activeSkin;
         const unavailable = ref && !available(ref);
-        return <button key={ref ? `${ref.packageId}/${ref.id}` : "default"} className="interface-theme-card" style={interfaceThemeStyle(accent ?? "#a587f7")}
+        return <button key={ref ? `${ref.packageId}/${ref.id}` : "default"} className="interface-theme-card" style={interfaceThemeStyle(accent ?? "#8a6ee8")}
           aria-pressed={active} disabled={busy || manager.snapshot.readOnly || Boolean(unavailable)} onClick={() => { if (!active || !ref && selection.skin) void apply(ref); }}>
           <span className="interface-theme-preview" aria-hidden="true">
             <i /><span><i /><i /><i /></span><PlayerIcon name="play" />

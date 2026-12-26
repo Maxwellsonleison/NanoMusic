@@ -134,15 +134,12 @@ export default function AppUpdateSection({ language, fallbackVersion }: Props) {
               <strong>{t("updates.autoCheck")}</strong>
               <small>{t("updates.autoCheckDesc")}</small>
             </span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={autoCheck}
-              className={`toggle${autoCheck ? " active" : ""}`}
-              onClick={() => toggleAutoCheck(!autoCheck)}
-            >
-              <span />
-            </button>
+            <input
+              type="checkbox"
+              className="setting-toggle"
+              checked={autoCheck}
+              onChange={(event) => toggleAutoCheck(event.target.checked)}
+            />
           </label>
 
           <div className="setting-row app-update-actions-row">

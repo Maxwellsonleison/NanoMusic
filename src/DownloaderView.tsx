@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import PlayerIcon from "./PlayerIcon";
 import { isTauriRuntime } from "./lib/nativeDialog";
 import { runtimePlatform } from "./lib/platform";
 import { useTranslation } from "./i18n";
@@ -96,18 +97,18 @@ export default function DownloaderView({ language, onOpenPlugins }: { language: 
         </p>}
       </section>;
     }
-    if (mediaMode) return <>
-      <div className="plugin-audio-controls">
-        <button className="secondary-button" aria-pressed={!pluginDownloads} onClick={() => setPluginDownloads(false)}>
-          {language === "en" ? "Legacy Bilibili history" : "旧版 Bilibili 记录"}
-        </button>
-        <button className="secondary-button" aria-pressed={pluginDownloads} onClick={() => setPluginDownloads(true)}>
+    if (mediaMode) return <div className="downloader-shell">
+      <div className="downloader-mode-switch" role="group" aria-label={t("downloader.title")}>
+        <button className={pluginDownloads ? "active" : ""} aria-pressed={pluginDownloads} onClick={() => setPluginDownloads(true)}>
           {language === "en" ? "Plugin audio downloads" : "插件音频下载"}
+        </button>
+        <button className={!pluginDownloads ? "active" : ""} aria-pressed={!pluginDownloads} onClick={() => setPluginDownloads(false)}>
+          {language === "en" ? "Legacy Bilibili history" : "旧版 Bilibili 记录"}
         </button>
       </div>
       {pluginDownloads ? <Suspense fallback={null}><PluginAudioDownloads language={language} onOpenPlugins={onOpenPlugins} /></Suspense>
         : <BilibiliHistoryArchive language={language} />}
-    </>;
+    </div>;
   }
   return <BilibiliDownloader language={language} />;
 }
@@ -409,13 +410,11 @@ function BilibiliDownloader({ language }: { language: string }) {
     }
   };
 
-  const activeCount = tasks.filter((task) => task.status === "downloading" || task.status === "queued").length;
   const finishedCount = tasks.filter((task) => task.status === "completed" || task.status === "canceled").length;
 
   return <section className="downloader-page">
     <header className="downloader-hero">
       <div className="downloader-hero-title">
-        <p className="section-kicker">{t("downloader.kicker")}</p>
         <h1>{t("downloader.title")}</h1>
         <p className="downloader-subtitle">{t("downloader.subtitle")}</p>
       </div>
@@ -446,7 +445,7 @@ function BilibiliDownloader({ language }: { language: string }) {
     {video && <div className="downloader-card downloader-video-card">
       <div className="downloader-video">
         <span className="downloader-video-cover" aria-hidden="true">
-          {video.coverUrl ? <img src={video.coverUrl} alt="" /> : <i>▶</i>}
+          {video.coverUrl ? <img src={video.coverUrl} alt="" /> : <PlayerIcon name="play" />}
         </span>
         <div className="downloader-video-meta">
           <strong>{video.title}</strong>
@@ -504,7 +503,7 @@ function BilibiliDownloader({ language }: { language: string }) {
     </div>
     {tasks.length ? <div className="downloader-card downloader-queue">
       {tasks.map((task) => <div className={`downloader-task status-${task.status}`} key={task.id}>
-        <span className="downloader-task-cover" aria-hidden="true">{task.coverUrl ? <img src={task.coverUrl} alt="" /> : "♫"}</span>
+        <span className="downloader-task-cover" aria-hidden="true">{task.coverUrl ? <img src={task.coverUrl} alt="" /> : <span>{task.title.trim().slice(0, 1).toUpperCase() || "A"}</span>}</span>
         <span className="downloader-task-meta">
           <span className="downloader-task-title">
             <strong>{task.title}</strong>
@@ -552,7 +551,6 @@ function BilibiliDownloader({ language }: { language: string }) {
 
     <BilibiliHistory language={language} history={history} onReveal={revealTask} onClear={clearHistory} />
 
-    {activeCount > 0 && <div className="downloader-live-dot" aria-hidden="true" />}
     {notice && <p className="downloader-notice" role="status">{notice}</p>}
   </section>;
 }

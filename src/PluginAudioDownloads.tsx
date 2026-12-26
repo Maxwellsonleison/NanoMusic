@@ -311,43 +311,43 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
   };
 
   return <section className="downloader-page plugin-audio-page">
-    <header><h1>{t("插件音频下载", "Plugin audio downloads")}</h1>
+    <header className="plugin-audio-header"><h1>{t("插件音频下载", "Plugin audio downloads")}</h1>
       <p>{t("选择已启用的音频来源，解析并确认要保存的条目。", "Choose an enabled source, resolve a link, and confirm the tracks to save.")}</p></header>
     <section className="extension-surface plugin-audio-box">
-      {recovery && <div className="plugin-audio-controls">
+      {recovery && <div className="plugin-audio-controls plugin-audio-recovery">
         <p>{t("重新解析", "Resolve again")} · {recovery.title} · {t("请重新输入原链接或编号。确认后创建新任务并保留旧进度。", "Enter the original link or ID. Confirmation creates a new task and preserves the old progress.")}</p>
         <button className="secondary-button" onClick={() => { clear(); setRecovery(undefined); setInput(""); }}>{t("退出重新解析", "Exit recovery")}</button>
       </div>}
       {sources.length || recovery ? <div className="plugin-audio-controls">
-        {!recovery && <label>{t("音频来源", "Audio source")} <select value={source?.key ?? ""} onChange={event => { clear(); setSourceKey(event.target.value); }}>
+        {!recovery && <label className="plugin-audio-source-label"><span>{t("音频来源", "Audio source")}</span><select value={source?.key ?? ""} onChange={event => { clear(); setSourceKey(event.target.value); }}>
           <option value="">{t("请选择来源", "Choose a source")}</option>
           {sources.map(entry => <option key={entry.key} value={entry.key}>{entry.name}</option>)}
         </select></label>}
         <input ref={inputRef} aria-label={t("媒体链接或编号", "Media link or ID")} value={input} maxLength={2048}
           onChange={event => { clear(); setInput(event.target.value); }} placeholder={t("粘贴链接或输入编号", "Paste a link or enter an ID")} />
         <button className="primary-button" disabled={busy || !scope || !input.trim()} onClick={() => void resolve(false)}>{t("解析", "Resolve")}</button>
-      </div> : <div className="plugin-audio-controls">
+      </div> : <div className="plugin-audio-empty-source">
         <p>{t("请先在插件管理中安装并启用一个音频来源。", "Install and enable an audio source in Plugin Manager.")}</p>
         <button className="secondary-button" onClick={onOpenPlugins}>{t("打开插件管理", "Open Plugin Manager")}</button>
       </div>}
-      {items.length > 0 && <p>{t(
+      {items.length > 0 && <p className="plugin-audio-hint">{t(
         `解析结果自查询开始保留 ${limits.queryTtlSecs / 60} 分钟。`,
         `Results are kept for ${limits.queryTtlSecs / 60} minutes from the start of the lookup.`,
       )}</p>}
       {items.map(item => <div key={item.id} className="plugin-audio-row">
-        <label><input type="checkbox" checked={Boolean(choices[item.id])}
+        <label className="plugin-audio-row-main"><input type="checkbox" checked={Boolean(choices[item.id])}
           disabled={selectionLocked || !choices[item.id] && selected.length >= limits.downloadBatch} onChange={event => {
             const next = { ...choices };
             if (event.target.checked) next[item.id] = item.qualities[0].id;
             else delete next[item.id];
             setChoices(next);
-          }} /> {item.title} {item.artist && `· ${item.artist}`}</label>
+          }} /><span><strong>{item.title}</strong>{item.artist && <small>{item.artist}</small>}</span></label>
         <select aria-label={t("音质", "Quality")} value={choices[item.id] ?? item.qualities[0].id} disabled={!choices[item.id] || selectionLocked}
           onChange={event => setChoices({ ...choices, [item.id]: event.target.value })}>
           {item.qualities.map(quality => <option key={quality.id} value={quality.id}>{quality.label} · {quality.format}</option>)}
         </select>
       </div>)}
-      <div className="plugin-audio-controls">
+      {(items.length > 0 || hasMore) && <div className="plugin-audio-controls">
         {items.length > 0 && <button className="secondary-button" disabled={selectionLocked}
           onClick={() => {
             const bounded = items.slice(0, limits.downloadBatch);
@@ -357,7 +357,7 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
             : t("全选已解析条目", "Select all resolved items")}</button>}
         {hasMore && <button className="secondary-button" disabled={selectionLocked} onClick={() => void resolve(true)}>{t("加载更多", "Load more")}</button>}
         {items.length > 0 && <button className="secondary-button" disabled={selectionLocked || !selected.length} onClick={() => void propose()}>{t("选择目录并审核", "Choose folder and review")} · {selected.length}</button>}
-      </div>
+      </div>}
       {review && <section className="plugin-audio-review">
         <h3>{t("确认下载", "Confirm download")}</h3><p>{review.directory}</p>
         <ul>{review.items.map((item, index) => <li key={index}>{item.title} · {item.quality.label} · {item.quality.format}</li>)}</ul>
@@ -366,13 +366,15 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
           <button className="primary-button" disabled={busy} onClick={() => void confirm()}>{t("确认并开始", "Confirm and start")}</button>
         </div>
       </section>}
-      {notice && <p role="status">{notice}</p>}
+      {notice && <p className="extension-notice" role="status">{notice}</p>}
     </section>
     <section className="extension-surface plugin-audio-box">
-      <h2>{t("下载任务", "Download tasks")}</h2>
-      {selectedTasks.length > 0 && <button className="secondary-button" disabled={busy}
-        onClick={() => void continueSelected()}>{t("继续选中任务", "Continue selected tasks")} · {selectedTasks.length}</button>}
-      {continueResults.length > 0 && <div role="status">
+      <div className="plugin-audio-section-head">
+        <h2>{t("下载任务", "Download tasks")}</h2>
+        {selectedTasks.length > 0 && <button className="secondary-button" disabled={busy}
+          onClick={() => void continueSelected()}>{t("继续选中任务", "Continue selected tasks")} · {selectedTasks.length}</button>}
+      </div>
+      {continueResults.length > 0 && <div className="extension-notice" role="status">
         <p>{t("已受理", "Accepted")} · {continueResults.filter(result => result.accepted).length} / {continueResults.length}</p>
         {continueResults.filter(result => !result.accepted).map(result => <p key={result.id}>
           {tasks.find(task => task.id === result.id)?.title ?? result.id} · {result.error?.message}
@@ -383,11 +385,13 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
         <p>{discardChoice.keepFiles
           ? t("仅移除此任务记录，现有文件留在下载目录。", "Remove the task record and keep files in the download folder.")
           : t("移除任务记录，并删除宿主能验证归属的临时文件。", "Remove the task and delete temporary files the app can verify belong to it.")}</p>
-        <button className="primary-button" disabled={busy} onClick={() => void discardTask()}>{t("确认移除", "Remove task")}</button>
-        <button className="secondary-button" disabled={busy} onClick={() => setDiscardChoice(undefined)}>{t("取消移除", "Cancel removal")}</button>
+        <div className="plugin-audio-controls">
+          <button className="primary-button" disabled={busy} onClick={() => void discardTask()}>{t("确认移除", "Remove task")}</button>
+          <button className="secondary-button" disabled={busy} onClick={() => setDiscardChoice(undefined)}>{t("取消移除", "Cancel removal")}</button>
+        </div>
       </section>}
       {taskRows.map(task => <div className="plugin-audio-row" key={task.id}>
-        <div>{canContinue(task) && <input type="checkbox" checked={checkedTasks.has(task.id)}
+        <div className="plugin-audio-row-main">{canContinue(task) && <input type="checkbox" checked={checkedTasks.has(task.id)}
           disabled={busy} aria-label={t(`选择暂停任务 ${task.title}`, `Select paused task ${task.title}`)}
           onChange={event => {
             const checked = event.target.checked;
@@ -397,32 +401,34 @@ export default function PluginAudioDownloads({ language, onOpenPlugins }: { lang
               return next;
             });
           }} />}
-        <strong>{task.title}</strong><p>{status[task.state] ?? task.state} · {task.quality.label}
+        <div><strong>{task.title}</strong><p>{status[task.state] ?? task.state} · {task.quality.label}
           {task.replacementFor && ` · ${t("重新确认的下载", "Reconfirmed download")}`}
           {task.total ? ` · ${Math.floor(100 * task.downloaded / task.total)}%` : ""}
           {task.sourceMissing && task.state !== "completed" && ` · ${t("来源已卸载", "Source uninstalled")}`}
-          {task.reason && ` · ${reason[task.reason] ?? task.reason}`}</p></div>
-        {["queued", "preparing", "transferring"].includes(task.state) && <button className="secondary-button" disabled={busy}
-          onClick={() => void perform(() => request("audioPause", { id: task.id }))}>{t("暂停", "Pause")}</button>}
-        {canContinue(task) && <button className="secondary-button" disabled={busy}
-          onClick={() => void perform(() => request("audioContinue", { id: task.id }))}>{t("继续", "Continue")}</button>}
-        {task.state === "attention" && task.reason === "PUBLICATION_CONFLICT" && <button className="secondary-button" disabled={busy}
-          onClick={() => void perform(() => request("audioContinue", { id: task.id }))}>{t("重试保存", "Retry saving")}</button>}
-        {needsRecovery(task) && <button className="secondary-button" disabled={busy}
-          onClick={() => startRecovery(task)}>{t("重新解析", "Resolve again")}</button>}
-        {task.discardable && <button className="secondary-button" disabled={busy}
-          onClick={() => setDiscardChoice({ task, keepFiles: false })}>{task.reason === "DISCARD_BLOCKED"
-            ? t("重试清理", "Retry cleanup") : t("移除暂停任务", "Remove paused task")}</button>}
-        {task.state === "attention" && ["DISCARD_BLOCKED", "PUBLICATION_CONFLICT"].includes(task.reason ?? "") && <button className="secondary-button" disabled={busy}
-          onClick={() => setDiscardChoice({ task, keepFiles: true })}>{t("只移除记录", "Remove record only")}</button>}
-        {task.state === "completed" && task.savedPath && <button className="secondary-button" disabled={busy || imported.has(task.id)}
-          onClick={() => void importAudio(task)}>{imported.has(task.id) ? t("已入库", "Imported") : t("加入音乐库", "Add to library")}</button>}
+          {task.reason && ` · ${reason[task.reason] ?? task.reason}`}</p></div></div>
+        <div className="plugin-audio-row-actions">
+          {["queued", "preparing", "transferring"].includes(task.state) && <button className="secondary-button" disabled={busy}
+            onClick={() => void perform(() => request("audioPause", { id: task.id }))}>{t("暂停", "Pause")}</button>}
+          {canContinue(task) && <button className="secondary-button" disabled={busy}
+            onClick={() => void perform(() => request("audioContinue", { id: task.id }))}>{t("继续", "Continue")}</button>}
+          {task.state === "attention" && task.reason === "PUBLICATION_CONFLICT" && <button className="secondary-button" disabled={busy}
+            onClick={() => void perform(() => request("audioContinue", { id: task.id }))}>{t("重试保存", "Retry saving")}</button>}
+          {needsRecovery(task) && <button className="secondary-button" disabled={busy}
+            onClick={() => startRecovery(task)}>{t("重新解析", "Resolve again")}</button>}
+          {task.discardable && <button className="secondary-button" disabled={busy}
+            onClick={() => setDiscardChoice({ task, keepFiles: false })}>{task.reason === "DISCARD_BLOCKED"
+              ? t("重试清理", "Retry cleanup") : t("移除暂停任务", "Remove paused task")}</button>}
+          {task.state === "attention" && ["DISCARD_BLOCKED", "PUBLICATION_CONFLICT"].includes(task.reason ?? "") && <button className="secondary-button" disabled={busy}
+            onClick={() => setDiscardChoice({ task, keepFiles: true })}>{t("只移除记录", "Remove record only")}</button>}
+          {task.state === "completed" && task.savedPath && <button className="secondary-button" disabled={busy || imported.has(task.id)}
+            onClick={() => void importAudio(task)}>{imported.has(task.id) ? t("已入库", "Imported") : t("加入音乐库", "Add to library")}</button>}
+        </div>
       </div>)}
-      {!tasks.length && <p>{t("暂无下载任务", "No download tasks")}</p>}
-      <div className="plugin-audio-controls">
+      {!tasks.length && <p className="plugin-audio-empty">{t("暂无下载任务", "No download tasks")}</p>}
+      {(offset > 0 || tasks.length === 64) && <div className="plugin-audio-controls">
         {offset > 0 && <button className="secondary-button" onClick={() => pageTasks(offset - 64)}>{t("上一页", "Previous")}</button>}
         {tasks.length === 64 && <button className="secondary-button" onClick={() => pageTasks(offset + 64)}>{t("下一页", "Next")}</button>}
-      </div>
+      </div>}
     </section>
   </section>;
 }

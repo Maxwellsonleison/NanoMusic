@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "./i18n";
+import PlayerIcon from "./PlayerIcon";
 import {
   dismissUpdateVersion,
   formatBytes,
@@ -82,7 +83,7 @@ export default function AppUpdateBanner({ language, update, onDismiss, onOpenSet
           {t("updates.details")}
         </button>
         <button type="button" className="app-update-banner-close" disabled={installing} aria-label={t("updates.dismiss")} title={t("updates.dismiss")} onClick={handleDismiss}>
-          ×
+          <PlayerIcon name="close" />
         </button>
       </div>
     </aside>

@@ -551,7 +551,6 @@ export default function ThemeManagerPanel({
       role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : true} aria-label={text("插件管理", "Plugin Manager")}>
       <header className="extension-page-header">
         <div>
-          <p className="section-kicker">{text("本地扩展", "Local Extensions")}</p>
           {embedded ? <h1>{text("插件管理", "Plugin Manager")}</h1> : <h2>{text("插件管理", "Plugin Manager")}</h2>}
           <p>{text("安装扩展包，管理各版本的权限、参数和启用状态。", "Install extension packages and manage permissions, settings and versions.")}</p>
         </div>
@@ -579,7 +578,6 @@ export default function ThemeManagerPanel({
           {text("安全模式已开启，当前使用默认界面和播放组件。", "Safe mode is on. Default interface and playback components are in use.")}
         </p>}
         {staged && <section className="extension-surface theme-import-review">
-          <p className="section-kicker">{text("审核导入", "Review Import")}</p>
           <h3>{themeText(staged.package.name, language)} · v{staged.package.version}</h3>
           <p>{staged.package.id} · {staged.package.author.name}</p>
           <p>{themeText(staged.package.description, language)}</p>

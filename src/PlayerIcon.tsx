@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type PlayerIconName = "home" | "queue" | "more" | "fullscreen" | "play" | "previous" | "next" | "order" | "all" | "single" | "shuffle" | "effects" | "offset" | "volume" | "muted" | "minus" | "plus" | "toTop" | "toBottom" | "locate" | "search" | "close" | "check" | "edit" | "trash" | "library" | "download" | "stats" | "settings" | "pause" | "music" | "back" | "palette" | "plugin";
+export type PlayerIconName = "home" | "queue" | "more" | "fullscreen" | "play" | "previous" | "next" | "order" | "all" | "single" | "shuffle" | "effects" | "offset" | "volume" | "muted" | "minus" | "plus" | "toTop" | "toBottom" | "locate" | "search" | "close" | "check" | "edit" | "trash" | "library" | "download" | "stats" | "settings" | "pause" | "music" | "back" | "palette" | "plugin" | "heart" | "refresh" | "chevronDown" | "chevronLeft" | "chevronRight" | "sort";
 
 const paths: Record<PlayerIconName, ReactNode> = {
   back: <path d="m15 5-7 7 7 7" />,
@@ -37,6 +37,12 @@ const paths: Record<PlayerIconName, ReactNode> = {
   edit: <path d="m14 5 5 5M4 20l5-1L20 8a2 2 0 0 0-4-4L5 15Z" />,
   trash: <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />,
   check: <path d="m5 12 4 4L19 6" />,
+  heart: <path d="M12 20S3 14.5 3 8.5a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1C21 14.5 12 20 12 20Z" />,
+  refresh: <><path d="M20 12a8 8 0 1 1-2.3-5.6L20 8.5" /><path d="M20 4v4.5h-4.5" /></>,
+  chevronDown: <path d="m6 9 6 6 6-6" />,
+  chevronLeft: <path d="m15 6-6 6 6 6" />,
+  chevronRight: <path d="m9 6 6 6-6 6" />,
+  sort: <><path d="M4 7h12M4 12h9M4 17h6" /><path d="m17 10 3-3 3 3m-3-3v10" /></>,
 };
 
 export default function PlayerIcon({ name }: { name: PlayerIconName }) {
