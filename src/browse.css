@@ -112,10 +112,11 @@
 .library-page .track-main strong { font-size: 13px; }
 
 .browse-shell .settings-page > header { margin-bottom: 20px; }
-.browse-shell .settings-group { max-width: 860px; margin: 16px 0; border-color: var(--browse-border); border-radius: var(--browse-radius); background: var(--browse-surface); }
-.browse-shell .settings-group h2 { padding: 14px 18px; font-size: 14px; font-weight: 600; }
+.browse-shell .settings-page :is(.primary-button, .secondary-button) { min-height: 32px; padding: 5px 12px; font-size: 12px; }
+.browse-shell .settings-group { max-width: 780px; margin: 0; border-color: var(--browse-border); border-radius: var(--browse-radius); background: var(--browse-surface); }
+.browse-shell .settings-group > h2 { padding: 14px 18px; font-size: 14px; font-weight: 600; }
 .browse-shell .setting-row { padding: 12px 18px; }
-.browse-shell .visual-kind-filter { border-color: var(--browse-border); border-radius: 8px; background: transparent; }
+.browse-shell .visual-kind-filter { border-color: rgba(255, 255, 255, .06); border-radius: 0; background: transparent; }
 .player-shell:not(.is-macos) .mini-player { border-radius: 10px; background: rgba(24, 25, 33, .95); box-shadow: 0 10px 28px rgba(0, 0, 0, .4); }
 
 /* Windows caption buttons float in a dedicated 36px top drag strip; keep all browse scrollports clear of it. */

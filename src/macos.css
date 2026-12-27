@@ -156,10 +156,10 @@ html:has(.player-shell.is-macos), body:has(.player-shell.is-macos) {
 .player-shell.is-macos .mac-browse-shell .library-search { display: none; }
 .player-shell.is-macos .mac-browse-shell .track-header { font-size: 11px; }
 .player-shell.is-macos .mac-browse-shell .track-row { min-height: 48px; }
-.player-shell.is-macos .mac-browse-shell .settings-page { max-width: 860px; margin: 0 auto; }
+.player-shell.is-macos .mac-browse-shell .settings-page { max-width: 1020px; margin: 0 auto; }
 .player-shell.is-macos .mac-browse-shell .settings-page > header { margin-bottom: 20px; }
 .player-shell.is-macos .mac-browse-shell .settings-group { border-color: var(--mac-border); border-radius: 10px; background: var(--mac-surface); }
-.player-shell.is-macos .mac-browse-shell .mac-performance-settings { margin: 16px 0; border-color: var(--mac-border); border-radius: 10px; background: var(--mac-surface); }
+.player-shell.is-macos .mac-browse-shell .mac-performance-settings { max-width: 780px; margin: 0; border-color: var(--mac-border); border-radius: 10px; background: var(--mac-surface); }
 .player-shell.is-macos .mac-browse-shell .settings-group h2 { font-size: 14px; font-weight: 600; }
 .player-shell.is-macos .mac-browse-shell .setting-row { padding-block: 12px; }
 .player-shell.is-macos .mac-browse-shell .setting-row strong { font-size: 13px; }
@@ -233,19 +233,21 @@ html:has(.player-shell.is-macos), body:has(.player-shell.is-macos) {
 .player-shell.is-macos .mac-settings-content { flex: 1; min-width: 0; overflow: auto; padding: 24px 28px 40px; }
 .player-shell.is-macos .mac-settings-content > header h1 { font-size: 22px; margin: 0 0 6px; letter-spacing: -.02em; }
 .player-shell.is-macos .mac-settings-content > header p { color: var(--mac-muted); font-size: 12px; margin: 0 0 20px; }
-.player-shell.is-macos .mac-settings-content .settings-page > header { display: none; }
-.player-shell.is-macos .mac-settings-content .settings-group { display: none; margin: 0 0 16px; }
+.player-shell.is-macos .mac-settings-content .settings-page > header,
+.player-shell.is-macos .mac-settings-content .settings-toc { display: none; }
+.player-shell.is-macos .mac-settings-content .settings-layout { display: block; }
+.player-shell.is-macos .mac-settings-content .settings-groups { display: block; }
+.player-shell.is-macos .mac-settings-content .settings-group { display: none; max-width: none; margin: 0 0 16px; }
 .player-shell.is-macos.mac-settings-window[data-section="general"] .settings-group[data-settings-section="general"],
 .player-shell.is-macos.mac-settings-window[data-section="library"] .settings-group[data-settings-section="library"],
 .player-shell.is-macos.mac-settings-window[data-section="visual"] .settings-group[data-settings-section="visual"],
-.player-shell.is-macos.mac-settings-window[data-section="scene"] .settings-group[data-settings-section="scene"],
 .player-shell.is-macos.mac-settings-window[data-section="network"] .settings-group[data-settings-section="network"],
 .player-shell.is-macos.mac-settings-window[data-section="about"] .settings-group[data-settings-section="about"] { display: block; }
 .player-shell.is-macos .mac-settings-error { font-size: 12px; color: #f08a9d; overflow-wrap: anywhere; }
 .player-shell.is-macos .mac-settings-content .setting-row { gap: 18px; }
 
 .player-shell.is-macos .mac-performance-settings { margin: 0 0 16px; border: 1px solid var(--mac-border); border-radius: 10px; background: var(--mac-surface); overflow: hidden; }
-.player-shell.is-macos .mac-performance-settings h2 { margin: 0; padding: 14px 18px; border-bottom: 1px solid var(--mac-border); font-size: 14px; font-weight: 600; }
+.player-shell.is-macos .mac-performance-settings h2 { margin: 0; padding: 12px 18px; border-bottom: 1px solid var(--mac-border); font-size: 14px; font-weight: 600; line-height: 1.35; }
 .player-shell.is-macos .mac-performance-settings .setting-row { margin: 0; padding: 12px 18px; }
 .player-shell.is-macos .mac-performance-status { padding: 0 18px 14px; color: var(--mac-secondary); font-size: 12px; line-height: 1.55; }
 .player-shell.is-macos .mac-performance-status p { margin: 0 0 4px; }

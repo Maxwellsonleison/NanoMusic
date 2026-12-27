@@ -35,9 +35,9 @@ export type Props = {
   themeSettings?: ReactNode;
   pluginSettings?: ReactNode;
   sceneProjectSettings?: ReactNode;
-  macSystemSettings?: ReactNode; macTrackActions?: MacTrackActions; macLayout?: boolean; macSearchQuery?: string; macAppVersion?: string; macSearchRequest?: number;
-  page: Exclude<AppPage, "player">; library: LocalTrack[]; playlists: DesktopPlaylist[]; activePlaylist?: DesktopPlaylist; activePlaylistTracks: LocalTrack[]; activeSmartCollection?: { title: string; description: string; tracks: LocalTrack[]; kind?: "favorites" | "daily" | "recent" | "artist" }; smartCollectionCovers: SmartCollectionCover; playlistCovers: PlaylistCover; homeHeroCoverUrls: string[]; artistAvatarUrls: Record<string, string>; recommendedArtists: string[]; currentTrackId?: string; playing: boolean; visualMode: string; reduceMotion: boolean; sceneAudioIntensity: SceneAudioIntensity; artistImageOnline: boolean; lastFmApiKey: string; fanartApiKey: string; hideDelay: number | null; sleepTimerMinutes: number; language: string; libraryFolders: DesktopLibraryFolder[]; libraryStatus?: string; visualLibraries: VisualLibraryFolder[]; externalVisuals: ExternalVisualResource[]; externalVisualKinds: ExternalVisualKind[]; visualLibraryStatus?: string; externalDisclaimerAccepted: boolean;
-  onNavigate: (page: AppPage) => void; onOpenPlaylist: (playlistId: number) => void; onOpenSmartCollection: (kind: "favorites" | "daily" | "recent") => void; onOpenArtist: (artist: string) => void; onOpenStats: () => void; onImport: () => void; onPlayTrack: (track: LocalTrack, sourceTracks?: LocalTrack[]) => void; onPlayPlaylistTrack: (track: LocalTrack, sourceTracks?: LocalTrack[]) => void; onPlaySmartTrack: (track: LocalTrack, sourceTracks?: LocalTrack[]) => void; onToggleFavorite: (id: string) => void; onRevealTrack?: (track: LocalTrack) => void; onUpdateTrackCover?: (track: LocalTrack) => void; onRemoveLibraryTrack?: (track: LocalTrack) => void; onCreatePlaylist: (title: string, description: string, coverPath: string | undefined, trackIds: string[]) => Promise<void>; onUpdatePlaylist: (playlistId: number, title: string, description: string, coverPath?: string) => Promise<void>; onUpdatePlaylistTracks: (playlistId: number, trackIds: string[]) => Promise<void>; onDeletePlaylist: (playlistId: number) => Promise<void>; onChoosePlaylistCover: () => Promise<string | undefined>; onVisualMode: (mode: string) => void; onReduceMotion: (value: boolean) => void; onSceneAudioIntensity: (value: SceneAudioIntensity) => void; onArtistImageOnline: (value: boolean) => void; onLastFmApiKey: (value: string) => void; onFanartApiKey: (value: string) => void; onHideDelay: (value: number | null) => void; onSleepTimer: (value: number) => void; onLanguage: (value: SupportedLanguage) => void; onAddLibraryFolder: () => void; onSyncLibrary: () => void; onRemoveLibraryFolder: (path: string) => void; onAddVisualLibrary: (kinds: ExternalVisualKind[]) => void; onSyncVisualLibraries: (kinds: ExternalVisualKind[]) => void; onRemoveVisualLibrary: (path: string) => void; onAcceptExternalDisclaimer: () => void;
+  macSystemSettings?: ReactNode; macPerformanceSettings?: ReactNode; macSceneSettings?: ReactNode; macVideoSettings?: ReactNode; macTrackActions?: MacTrackActions; macLayout?: boolean; macSearchQuery?: string; macAppVersion?: string; macSearchRequest?: number;
+  page: Exclude<AppPage, "player">; library: LocalTrack[]; playlists: DesktopPlaylist[]; activePlaylist?: DesktopPlaylist; activePlaylistTracks: LocalTrack[]; activeSmartCollection?: { title: string; description: string; tracks: LocalTrack[]; kind?: "favorites" | "daily" | "recent" | "artist" }; smartCollectionCovers: SmartCollectionCover; playlistCovers: PlaylistCover; homeHeroCoverUrls: string[]; artistAvatarUrls: Record<string, string>; recommendedArtists: string[]; currentTrackId?: string; playing: boolean; visualMode: string; wallpaperEngineEnabled: boolean; reduceMotion: boolean; sceneAudioIntensity: SceneAudioIntensity; artistImageOnline: boolean; lastFmApiKey: string; fanartApiKey: string; hideDelay: number | null; sleepTimerMinutes: number; language: string; libraryFolders: DesktopLibraryFolder[]; libraryStatus?: string; visualLibraries: VisualLibraryFolder[]; externalVisuals: ExternalVisualResource[]; externalVisualKinds: ExternalVisualKind[]; visualLibraryStatus?: string; externalDisclaimerAccepted: boolean;
+  onNavigate: (page: AppPage) => void; onOpenPlaylist: (playlistId: number) => void; onOpenSmartCollection: (kind: "favorites" | "daily" | "recent") => void; onOpenArtist: (artist: string) => void; onOpenStats: () => void; onImport: () => void; onPlayTrack: (track: LocalTrack, sourceTracks?: LocalTrack[]) => void; onPlayPlaylistTrack: (track: LocalTrack, sourceTracks?: LocalTrack[]) => void; onPlaySmartTrack: (track: LocalTrack, sourceTracks?: LocalTrack[]) => void; onToggleFavorite: (id: string) => void; onRevealTrack?: (track: LocalTrack) => void; onUpdateTrackCover?: (track: LocalTrack) => void; onRemoveLibraryTrack?: (track: LocalTrack) => void; onCreatePlaylist: (title: string, description: string, coverPath: string | undefined, trackIds: string[]) => Promise<void>; onUpdatePlaylist: (playlistId: number, title: string, description: string, coverPath?: string) => Promise<void>; onUpdatePlaylistTracks: (playlistId: number, trackIds: string[]) => Promise<void>; onDeletePlaylist: (playlistId: number) => Promise<void>; onChoosePlaylistCover: () => Promise<string | undefined>; onVisualMode: (mode: string) => void; onWallpaperEngineEnabled: (value: boolean) => void; onReduceMotion: (value: boolean) => void; onSceneAudioIntensity: (value: SceneAudioIntensity) => void; onArtistImageOnline: (value: boolean) => void; onLastFmApiKey: (value: string) => void; onFanartApiKey: (value: string) => void; onHideDelay: (value: number | null) => void; onSleepTimer: (value: number) => void; onLanguage: (value: SupportedLanguage) => void; onAddLibraryFolder: () => void; onSyncLibrary: () => void; onRemoveLibraryFolder: (path: string) => void; onAddVisualLibrary: (kinds: ExternalVisualKind[]) => void; onSyncVisualLibraries: (kinds: ExternalVisualKind[]) => void; onRemoveVisualLibrary: (path: string) => void; onAcceptExternalDisclaimer: () => void;
 };
 
 const duration = (value?: number) => !value || !Number.isFinite(value) ? "—" : `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(Math.floor(value % 60)).padStart(2, "0")}`;
@@ -504,8 +504,12 @@ function SmartCollectionView({ macLayout, macTrackActions, collection, currentTr
 
 function Toggle({ checked, onChange }: { checked: boolean; onChange: (value: boolean) => void }) { return <input className="setting-toggle" type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />; }
 
-export function Settings({ macLayout, macAppVersion, macSystemSettings, sceneProjectSettings, visualMode, reduceMotion, sceneAudioIntensity, artistImageOnline, lastFmApiKey, fanartApiKey, hideDelay, sleepTimerMinutes, language, libraryFolders, libraryStatus, visualLibraries, externalVisuals, externalVisualKinds, visualLibraryStatus, externalDisclaimerAccepted, onVisualMode, onReduceMotion, onSceneAudioIntensity, onArtistImageOnline, onLastFmApiKey, onFanartApiKey, onHideDelay, onSleepTimer, onLanguage, onAddLibraryFolder, onSyncLibrary, onRemoveLibraryFolder, onAddVisualLibrary, onSyncVisualLibraries, onRemoveVisualLibrary, onAcceptExternalDisclaimer }: Pick<Props, "macLayout" | "macAppVersion" | "macSystemSettings" | "sceneProjectSettings" | "visualMode" | "reduceMotion" | "sceneAudioIntensity" | "artistImageOnline" | "lastFmApiKey" | "fanartApiKey" | "hideDelay" | "sleepTimerMinutes" | "language" | "libraryFolders" | "libraryStatus" | "visualLibraries" | "externalVisuals" | "externalVisualKinds" | "visualLibraryStatus" | "externalDisclaimerAccepted" | "onVisualMode" | "onReduceMotion" | "onSceneAudioIntensity" | "onArtistImageOnline" | "onLastFmApiKey" | "onFanartApiKey" | "onHideDelay" | "onSleepTimer" | "onLanguage" | "onAddLibraryFolder" | "onSyncLibrary" | "onRemoveLibraryFolder" | "onAddVisualLibrary" | "onSyncVisualLibraries" | "onRemoveVisualLibrary" | "onAcceptExternalDisclaimer">) {
+export function Settings({ macLayout, macAppVersion, macSystemSettings, macPerformanceSettings, macSceneSettings, macVideoSettings, sceneProjectSettings, visualMode, wallpaperEngineEnabled, reduceMotion, sceneAudioIntensity, artistImageOnline, lastFmApiKey, fanartApiKey, hideDelay, sleepTimerMinutes, language, libraryFolders, libraryStatus, visualLibraries, externalVisuals, externalVisualKinds, visualLibraryStatus, externalDisclaimerAccepted, onVisualMode, onWallpaperEngineEnabled, onReduceMotion, onSceneAudioIntensity, onArtistImageOnline, onLastFmApiKey, onFanartApiKey, onHideDelay, onSleepTimer, onLanguage, onAddLibraryFolder, onSyncLibrary, onRemoveLibraryFolder, onAddVisualLibrary, onSyncVisualLibraries, onRemoveVisualLibrary, onAcceptExternalDisclaimer }: Pick<Props, "macLayout" | "macAppVersion" | "macSystemSettings" | "macPerformanceSettings" | "macSceneSettings" | "macVideoSettings" | "sceneProjectSettings" | "visualMode" | "wallpaperEngineEnabled" | "reduceMotion" | "sceneAudioIntensity" | "artistImageOnline" | "lastFmApiKey" | "fanartApiKey" | "hideDelay" | "sleepTimerMinutes" | "language" | "libraryFolders" | "libraryStatus" | "visualLibraries" | "externalVisuals" | "externalVisualKinds" | "visualLibraryStatus" | "externalDisclaimerAccepted" | "onVisualMode" | "onWallpaperEngineEnabled" | "onReduceMotion" | "onSceneAudioIntensity" | "onArtistImageOnline" | "onLastFmApiKey" | "onFanartApiKey" | "onHideDelay" | "onSleepTimer" | "onLanguage" | "onAddLibraryFolder" | "onSyncLibrary" | "onRemoveLibraryFolder" | "onAddVisualLibrary" | "onSyncVisualLibraries" | "onRemoveVisualLibrary" | "onAcceptExternalDisclaimer">) {
   const { t } = useTranslation(language);
+  const en = language === "en";
+  const text = (zh: string, english: string) => (en ? english : zh);
+  const pageRef = useRef<HTMLElement>(null);
+  const [activeSection, setActiveSection] = useState("general");
   const [disclaimerOpen, setDisclaimerOpen] = useState(false);
   const [sceneAssetRoots, setSceneAssetRoots] = useState<SceneAssetRoot[]>([]);
   const [visualKindDraft, setVisualKindDraft] = useState<ExternalVisualKind[]>(() => normalizeExternalVisualKinds(externalVisualKinds));
@@ -517,23 +521,306 @@ export function Settings({ macLayout, macAppVersion, macSystemSettings, scenePro
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [disclaimerOpen]);
+  useEffect(() => {
+    const root = pageRef.current;
+    const scroller = root?.closest<HTMLElement>(".browse-content");
+    if (!root || !scroller) return;
+    const onScroll = () => {
+      const groups = Array.from(root.querySelectorAll<HTMLElement>(".settings-group[data-settings-section]"));
+      if (!groups.length) return;
+      if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 8) {
+        const last = groups[groups.length - 1]?.dataset.settingsSection;
+        if (last) { setActiveSection(last); return; }
+      }
+      const top = scroller.getBoundingClientRect().top + 88;
+      let current = groups[0]?.dataset.settingsSection ?? "general";
+      for (const group of groups) {
+        if (group.getBoundingClientRect().top <= top && group.dataset.settingsSection) current = group.dataset.settingsSection;
+      }
+      setActiveSection(current);
+    };
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    return () => scroller.removeEventListener("scroll", onScroll);
+  }, []);
+  const jumpTo = (section: string) => {
+    setActiveSection(section);
+    const target = pageRef.current?.querySelector<HTMLElement>(`.settings-group[data-settings-section="${section}"]`);
+    const instant = reduceMotion || runtimePlatform() === "windows" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    target?.scrollIntoView({ behavior: instant ? "auto" : "smooth", block: "start" });
+  };
+  const tocItems = [
+    { id: "general", label: t("settings.appearance") },
+    { id: "library", label: text("音乐库", "Music Library"), count: libraryFolders.length || undefined },
+    { id: "visual", label: t("settings.visualResources"), count: wallpaperEngineEnabled && visualLibraries.length ? visualLibraries.length : undefined },
+    { id: "network", label: t("settings.network") },
+    { id: "about", label: text("关于与更新", "About & Updates") },
+  ];
   const toggleVisualKind = (kind: ExternalVisualKind) => setVisualKindDraft((current) => (
     current.includes(kind) ? current.filter((candidate) => candidate !== kind) : normalizeExternalVisualKinds([...current, kind])
   ));
   const visualKindLabel = (kind: ExternalVisualKind) => t(kind === "video" ? "settings.visualKindVideo" : kind === "scene" ? "settings.visualKindScene" : "settings.visualKindWeb");
   const requestVisualDirectory = () => externalDisclaimerAccepted ? onAddVisualLibrary(visualKindDraft) : setDisclaimerOpen(true);
   const acceptDisclaimer = () => { setDisclaimerOpen(false); onAcceptExternalDisclaimer(); onAddVisualLibrary(visualKindDraft); };
-  return <section className="settings-page"><header><h1>{t("settings.title")}</h1></header>
-    {macLayout && macSystemSettings}
-    <div className="settings-group" data-settings-section="library"><h2>{t("settings.libraryFolders")}</h2><div className="library-folder-actions"><button className="primary-button compact" onClick={onAddLibraryFolder}>{t("settings.addFolder")}</button><button className="scan-button" onClick={onSyncLibrary} aria-label={t("settings.scan")} title={t("settings.scan")}><PlayerIcon name="refresh" /></button></div>{libraryStatus && <p className="library-status" role="status">{libraryStatus}</p>}{libraryFolders.length ? <div className="folder-list">{libraryFolders.map((folder) => <div className="folder-row" key={folder.path}><span><strong>{folder.path}</strong><small>{folder.available ? t("library.folderAccessible") : t("library.folderInaccessible")}</small></span><button className="text-danger" onClick={() => onRemoveLibraryFolder(folder.path)}>{t("settings.remove")}</button></div>)}</div> : <p className="settings-empty">{t("settings.noFolders")}</p>}</div>
-    <div className="settings-group" data-settings-section="visual"><h2>{t("settings.visualResources")}</h2><label className="setting-row playback-visual-setting"><span><strong>{t("settings.visualMode")}</strong><small>{visualMode === "auto" ? t("settings.visualModeAutoDesc") : t("settings.visualModeFixedDesc")}</small></span><select value={visualMode} onChange={(event) => onVisualMode(event.target.value)}><option value="auto">{t("settings.visualModeAuto")}</option><optgroup label={t("settings.builtIn")}>{BUILT_IN_THEMES.map(({ id, labelKey }) => <option value={id} key={id}>{t(labelKey)}</option>)}</optgroup>{externalVisuals.length > 0 && <optgroup label={t("settings.thirdParty")}>{externalVisuals.map((resource) => <option value={`external:${resource.id}`} key={resource.id}>{resource.title} · {resource.kind === "web" ? "Web" : resource.kind === "scene" ? "Scene" : "Video"}</option>)}</optgroup>}</select></label><div className="library-folder-actions"><button className="primary-button compact" onClick={requestVisualDirectory} disabled={!visualKindDraft.length}>{t("settings.addVisualDirectory")}</button><button className="scan-button" onClick={() => onSyncVisualLibraries(visualKindDraft)} disabled={!visualLibraries.length} aria-label={t("settings.scanUpdate")} title={t("settings.scanUpdate")}><PlayerIcon name="refresh" /></button></div><details className="visual-kind-filter"><summary><span><strong>{t("settings.visualKinds")}</strong><small>{visualKindDraft.length ? visualKindDraft.map(visualKindLabel).join(" · ") : t("settings.visualKindsNone")}</small></span><span className="visual-kind-filter-chevron" aria-hidden="true"><PlayerIcon name="chevronDown" /></span></summary><div className="visual-kind-filter-panel">{ALL_EXTERNAL_VISUAL_KINDS.map((kind) => <label key={kind}><input type="checkbox" checked={visualKindDraft.includes(kind)} onChange={() => toggleVisualKind(kind)} /><span><strong>{visualKindLabel(kind)}</strong><small>{t(kind === "video" ? "settings.visualKindVideoDesc" : kind === "scene" ? "settings.visualKindSceneDesc" : "settings.visualKindWebDesc")}</small></span></label>)}<p>{t("settings.visualKindsHint")}</p></div></details><p className="settings-note">{t("settings.visualNote")}</p>{visualLibraryStatus && <p className="library-status" role="status">{visualLibraryStatus}</p>}{visualLibraries.length ? <div className="folder-list">{visualLibraries.map((folder) => <div className="folder-row" key={folder.path}><span><strong>{folder.path}</strong><small>{folder.available ? t("settings.visualAccessible", { count: folder.resourceCount }) : t("settings.visualInaccessible")}</small></span><button className="text-danger" onClick={() => onRemoveVisualLibrary(folder.path)}>{t("settings.remove")}</button></div>)}</div> : <p className="settings-empty">{t("settings.noVisualDirs")}</p>}</div>
-    {SCENE_DIAGNOSTICS_ENABLED && <><div className="settings-group" data-settings-section="scene"><h2>{language === "en" ? "Scene Debugging" : "Scene 调试"}</h2><label className="setting-row"><span><strong>{t("settings.sceneAudioIntensity")}</strong><small>{t("settings.sceneAudioIntensityDesc")}</small></span><select value={sceneAudioIntensity} onChange={(event) => onSceneAudioIntensity(event.target.value as SceneAudioIntensity)}><option value="off">{t("settings.sceneAudioOff")}</option><option value="subtle">{t("settings.sceneAudioSubtle")}</option><option value="balanced">{t("settings.sceneAudioBalanced")}</option><option value="strong">{t("settings.sceneAudioStrong")}</option></select></label><div className="library-folder-actions"><button className="primary-button compact" onClick={() => { void chooseSceneAssetRoot(t("settings.addSceneAssetRoot")).then((roots) => { if (roots) setSceneAssetRoots(roots); }); }}>{t("settings.addSceneAssetRoot")}</button></div><p className="settings-note">{t("settings.sceneAssetRootsNote")}</p>{sceneAssetRoots.length ? <div className="folder-list">{sceneAssetRoots.map((root) => <div className="folder-row" key={`${root.source}:${root.path}`}><span><strong>{root.path}</strong><small>{root.available ? (root.source === "we-assets" ? t("settings.sceneAssetRootAuto") : t("settings.sceneAssetRootConfigured")) : t("settings.sceneAssetRootUnavailable")}</small></span>{root.source === "user-assets" && <button className="text-danger" onClick={() => { void removeSceneAssetRoot(root.path).then(setSceneAssetRoots); }}>{t("settings.remove")}</button>}</div>)}</div> : <p className="settings-empty">{t("settings.sceneAssetRootsEmpty")}</p>}</div>{sceneProjectSettings}</>}
-    <div className="settings-group" data-settings-section="general"><h2>{t("settings.appearance")}</h2><label className="setting-row"><span><strong>{t("settings.hideControls")}</strong><small>{t("settings.hideControlsDesc")}</small></span><select value={hideDelay ?? "never"} onChange={(event) => onHideDelay(event.target.value === "never" ? null : Number(event.target.value))}><option value="never">{t("settings.hideControlsAlways")}</option><option value="3000">{t("settings.hideControls3s")}</option><option value="6000">{t("settings.hideControls6s")}</option></select></label><label className="setting-row"><span><strong>{t("settings.reduceMotion")}</strong><small>{macLayout ? t("settings.macReduceMotionDesc") : t("settings.reduceMotionDesc")}</small></span><Toggle checked={reduceMotion} onChange={onReduceMotion} /></label></div>
-    <div className="settings-group" data-settings-section="network"><h2>{t("settings.network")}</h2><label className="setting-row"><span><strong>{t("settings.onlineArtistImages")}</strong><small>{t("settings.onlineArtistImagesDesc")}</small></span><Toggle checked={artistImageOnline} onChange={onArtistImageOnline} /></label><label className="setting-row api-key-row"><span><strong>{t("settings.lastFmKey")}</strong><small>{t("settings.lastFmKeyDesc")}</small></span><input type="password" value={lastFmApiKey} onChange={(event) => onLastFmApiKey(event.target.value.trim())} placeholder={t("settings.lastFmPlaceholder")} autoComplete="off" /></label><label className="setting-row api-key-row"><span><strong>{t("settings.fanartKey")}</strong><small>{t("settings.fanartKeyDesc")}</small></span><input type="password" value={fanartApiKey} onChange={(event) => onFanartApiKey(event.target.value.trim())} placeholder={t("settings.fanartPlaceholder")} autoComplete="off" /></label></div>
-    <div className="settings-group" data-settings-section="general"><h2>{t("settings.playbackLanguage")}</h2><label className="setting-row"><span><strong>{t("settings.sleepTimer")}</strong><small>{t("settings.sleepTimerDesc")}</small></span><select value={sleepTimerMinutes} onChange={(event) => onSleepTimer(Number(event.target.value))}><option value="0">{t("settings.sleepTimerOff")}</option><option value="15">{t("settings.sleepTimer15")}</option><option value="30">{t("settings.sleepTimer30")}</option><option value="45">{t("settings.sleepTimer45")}</option><option value="60">{t("settings.sleepTimer60")}</option></select></label><label className="setting-row"><span><strong>{t("settings.language")}</strong><small>{t("settings.languageHint")}</small></span><select value={language} onChange={(event) => onLanguage(event.target.value as SupportedLanguage)}><option value="zh-CN">简体中文</option><option value="en">English</option></select></label></div>
-    <div className="settings-group" data-settings-section="about"><h2>{t("settings.about")}</h2><AppUpdateSection language={language} fallbackVersion={macAppVersion} /></div>
-    {disclaimerOpen && <div className="playlist-dialog-backdrop external-disclaimer-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDisclaimerOpen(false); }}><section className="external-disclaimer-dialog" role="alertdialog" aria-modal="true" aria-labelledby="external-disclaimer-title" aria-describedby="external-disclaimer-copy"><div className="external-disclaimer-heading"><h2 id="external-disclaimer-title">{t("settings.externalDisclaimerTitle")}</h2></div><p id="external-disclaimer-copy" className="external-disclaimer-copy">{t("settings.externalDisclaimerText")}</p><p className="external-disclaimer-detail">{t("settings.externalDisclaimerDetail")}</p><footer><button className="secondary-button" onClick={() => setDisclaimerOpen(false)}>{t("settings.cancel")}</button><button className="primary-button compact" autoFocus onClick={acceptDisclaimer}>{t("settings.acknowledgeContinue")}</button></footer></section></div>}
-  </section>;
+
+  return (
+    <section ref={pageRef} className="settings-page">
+      <header className="settings-header">
+        <h1>{t("settings.title")}</h1>
+        <p>{text("管理播放行为、本地曲库、视觉资源与版本更新。", "Manage playback, local libraries, visual resources, and updates.")}</p>
+      </header>
+      <div className="settings-layout">
+        <nav className="settings-toc" aria-label={text("设置分区", "Settings sections")}>
+          {tocItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={activeSection === item.id ? "active" : ""}
+              aria-current={activeSection === item.id ? "location" : undefined}
+              onClick={() => jumpTo(item.id)}
+            >
+              <span>{item.label}</span>
+              {item.count !== undefined && <small>{item.count}</small>}
+            </button>
+          ))}
+        </nav>
+
+        <div className="settings-groups">
+          {macLayout && macSystemSettings}
+
+          <div className="settings-group" data-settings-section="general">
+            <div className="settings-group-header">
+              <h2>{t("settings.appearance")}</h2>
+            </div>
+            <label className="setting-row">
+              <span><strong>{t("settings.hideControls")}</strong><small>{t("settings.hideControlsDesc")}</small></span>
+              <select value={hideDelay ?? "never"} onChange={(event) => onHideDelay(event.target.value === "never" ? null : Number(event.target.value))}>
+                <option value="never">{t("settings.hideControlsAlways")}</option>
+                <option value="3000">{t("settings.hideControls3s")}</option>
+                <option value="6000">{t("settings.hideControls6s")}</option>
+              </select>
+            </label>
+            <label className="setting-row">
+              <span><strong>{t("settings.sleepTimer")}</strong><small>{t("settings.sleepTimerDesc")}</small></span>
+              <select value={sleepTimerMinutes} onChange={(event) => onSleepTimer(Number(event.target.value))}>
+                <option value="0">{t("settings.sleepTimerOff")}</option>
+                <option value="15">{t("settings.sleepTimer15")}</option>
+                <option value="30">{t("settings.sleepTimer30")}</option>
+                <option value="45">{t("settings.sleepTimer45")}</option>
+                <option value="60">{t("settings.sleepTimer60")}</option>
+              </select>
+            </label>
+            <label className="setting-row">
+              <span><strong>{t("settings.reduceMotion")}</strong><small>{macLayout ? t("settings.macReduceMotionDesc") : t("settings.reduceMotionDesc")}</small></span>
+              <Toggle checked={reduceMotion} onChange={onReduceMotion} />
+            </label>
+            <label className="setting-row">
+              <span><strong>{t("settings.language")}</strong><small>{t("settings.languageHint")}</small></span>
+              <select value={language} onChange={(event) => onLanguage(event.target.value as SupportedLanguage)}>
+                <option value="zh-CN">简体中文</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+          </div>
+          {macLayout && macPerformanceSettings}
+
+          <div className="settings-group" data-settings-section="library">
+            <div className="settings-group-header">
+              <div>
+                <h2>{t("settings.libraryFolders")}</h2>
+                {libraryFolders.length > 0 && <small>{text(`已添加 ${libraryFolders.length} 个目录`, `${libraryFolders.length} folders linked`)}</small>}
+              </div>
+              <div className="library-folder-actions">
+                <button className="primary-button compact" onClick={onAddLibraryFolder}>{t("settings.addFolder")}</button>
+                <button className="scan-button" onClick={onSyncLibrary} aria-label={t("settings.scan")} title={t("settings.scan")}><PlayerIcon name="refresh" /></button>
+              </div>
+            </div>
+            {libraryStatus && <p className="library-status" role="status">{libraryStatus}</p>}
+            {libraryFolders.length ? (
+              <div className="folder-list">
+                {libraryFolders.map((folder) => (
+                  <div className="folder-row" key={folder.path}>
+                    <span>
+                      <strong>{folder.path}</strong>
+                      <small>{folder.available ? t("library.folderAccessible") : t("library.folderInaccessible")}</small>
+                    </span>
+                    <button className="text-danger" onClick={() => onRemoveLibraryFolder(folder.path)}>{t("settings.remove")}</button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="settings-empty">{t("settings.noFolders")}</p>
+            )}
+          </div>
+
+          <div className="settings-group" data-settings-section="visual">
+            <div className="settings-group-header">
+              <h2>{t("settings.visualResources")}</h2>
+            </div>
+            {(() => {
+              const externalVisualSuspended = !wallpaperEngineEnabled && visualMode.startsWith("external:");
+              const displayedVisualMode = externalVisualSuspended ? "spatial" : visualMode;
+              return (
+                <label className="setting-row playback-visual-setting">
+                  <span>
+                    <strong>{t("settings.visualMode")}</strong>
+                    <small>{externalVisualSuspended ? t("settings.visualModeFallbackDesc") : visualMode === "auto" ? t("settings.visualModeAutoDesc") : t("settings.visualModeFixedDesc")}</small>
+                  </span>
+                  <select value={displayedVisualMode} onChange={(event) => onVisualMode(event.target.value)}>
+                    <option value="auto">{t("settings.visualModeAuto")}</option>
+                    <optgroup label={t("settings.builtIn")}>{BUILT_IN_THEMES.map(({ id, labelKey }) => <option value={id} key={id}>{t(labelKey)}</option>)}</optgroup>
+                    {wallpaperEngineEnabled && externalVisuals.length > 0 && <optgroup label={t("settings.thirdParty")}>{externalVisuals.map((resource) => <option value={`external:${resource.id}`} key={resource.id}>{resource.title} · {resource.kind === "web" ? "Web" : resource.kind === "scene" ? "Scene" : "Video"}</option>)}</optgroup>}
+                  </select>
+                </label>
+              );
+            })()}
+            <label className="setting-row wallpaper-engine-setting">
+              <span>
+                <strong>{t("settings.wallpaperEngineCompat")}</strong>
+                <small>
+                  {t("settings.wallpaperEngineCompatDesc")}
+                  {!wallpaperEngineEnabled && visualLibraries.length > 0 ? text(`（已保留 ${visualLibraries.length} 个资源目录）`, ` (${visualLibraries.length} saved folders preserved)`) : ""}
+                </small>
+              </span>
+              <Toggle checked={wallpaperEngineEnabled} onChange={onWallpaperEngineEnabled} />
+            </label>
+            {wallpaperEngineEnabled && (
+              <div className="we-compat-panel">
+                <div className="settings-subsection-header">
+                  <div>
+                    <h3>{text("Wallpaper Engine 资源目录", "Wallpaper Engine Resource Folders")}</h3>
+                    <small>{visualLibraries.length ? text(`已添加 ${visualLibraries.length} 个资源目录`, `${visualLibraries.length} resource folders`) : text("支持 Video、Web 与 Scene 本地资源包", "Supports local Video, Web, and Scene packages")}</small>
+                  </div>
+                  <div className="library-folder-actions">
+                    <button className="secondary-button" onClick={requestVisualDirectory} disabled={!visualKindDraft.length}>{t("settings.addVisualDirectory")}</button>
+                    <button className="scan-button" onClick={() => onSyncVisualLibraries(visualKindDraft)} disabled={!visualLibraries.length} aria-label={t("settings.scanUpdate")} title={t("settings.scanUpdate")}><PlayerIcon name="refresh" /></button>
+                  </div>
+                </div>
+                <details className="visual-kind-filter">
+                  <summary>
+                    <strong>{t("settings.visualKinds")}</strong>
+                    <span className="visual-kind-summary-right">
+                      <span className="visual-kind-pills">
+                        {visualKindDraft.length ? visualKindDraft.map((kind) => <span className="visual-kind-pill" key={kind}>{visualKindLabel(kind)}</span>) : <span className="visual-kind-pill is-empty">{t("settings.visualKindsNone")}</span>}
+                      </span>
+                      <span className="visual-kind-filter-chevron" aria-hidden="true"><PlayerIcon name="chevronDown" /></span>
+                    </span>
+                  </summary>
+                  <div className="visual-kind-filter-panel">
+                    {ALL_EXTERNAL_VISUAL_KINDS.map((kind) => {
+                      const checked = visualKindDraft.includes(kind);
+                      return (
+                        <label key={kind} className={`visual-kind-option${checked ? " is-checked" : ""}`}>
+                          <input type="checkbox" checked={checked} onChange={() => toggleVisualKind(kind)} />
+                          <span>
+                            <strong>{visualKindLabel(kind)}</strong>
+                            <small>{t(kind === "video" ? "settings.visualKindVideoDesc" : kind === "scene" ? "settings.visualKindSceneDesc" : "settings.visualKindWebDesc")}</small>
+                          </span>
+                        </label>
+                      );
+                    })}
+                    <p>{t("settings.visualKindsHint")}</p>
+                  </div>
+                </details>
+                <p className="settings-note">{t("settings.visualNote")}</p>
+                {visualLibraryStatus && <p className="library-status" role="status">{visualLibraryStatus}</p>}
+                {visualLibraries.length ? (
+                  <div className="folder-list">
+                    {visualLibraries.map((folder) => (
+                      <div className="folder-row" key={folder.path}>
+                        <span>
+                          <strong>{folder.path}</strong>
+                          <small>{folder.available ? t("settings.visualAccessible", { count: folder.resourceCount }) : t("settings.visualInaccessible")}</small>
+                        </span>
+                        <button className="text-danger" onClick={() => onRemoveVisualLibrary(folder.path)}>{t("settings.remove")}</button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="settings-empty">{t("settings.noVisualDirs")}</p>
+                )}
+                <div className="we-scene-options">
+                  <label className="setting-row">
+                    <span><strong>{t("settings.sceneAudioIntensity")}</strong><small>{t("settings.sceneAudioIntensityDesc")}</small></span>
+                    <select value={sceneAudioIntensity} onChange={(event) => onSceneAudioIntensity(event.target.value as SceneAudioIntensity)}>
+                      <option value="off">{t("settings.sceneAudioOff")}</option>
+                      <option value="subtle">{t("settings.sceneAudioSubtle")}</option>
+                      <option value="balanced">{t("settings.sceneAudioBalanced")}</option>
+                      <option value="strong">{t("settings.sceneAudioStrong")}</option>
+                    </select>
+                  </label>
+                  {macLayout && macSceneSettings}
+                  {macLayout && macVideoSettings}
+                </div>
+                {SCENE_DIAGNOSTICS_ENABLED && (
+                  <div className="we-scene-debug">
+                    <div className="settings-subsection-header">
+                      <div>
+                        <h3>{t("settings.sceneAssetRoots")}</h3>
+                        <small>{text("开发调试 · 自动或手动指定 Wallpaper Engine assets 目录", "Diagnostics · Auto-detected or custom Wallpaper Engine assets root")}</small>
+                      </div>
+                      <div className="library-folder-actions">
+                        <button className="secondary-button" onClick={() => { void chooseSceneAssetRoot(t("settings.addSceneAssetRoot")).then((roots) => { if (roots) setSceneAssetRoots(roots); }); }}>{t("settings.addSceneAssetRoot")}</button>
+                      </div>
+                    </div>
+                    <p className="settings-note">{t("settings.sceneAssetRootsNote")}</p>
+                    {sceneAssetRoots.length ? (
+                      <div className="folder-list">
+                        {sceneAssetRoots.map((root) => (
+                          <div className="folder-row" key={`${root.source}:${root.path}`}>
+                            <span>
+                              <strong>{root.path}</strong>
+                              <small>{root.available ? (root.source === "we-assets" ? t("settings.sceneAssetRootAuto") : t("settings.sceneAssetRootConfigured")) : t("settings.sceneAssetRootUnavailable")}</small>
+                            </span>
+                            {root.source === "user-assets" && <button className="text-danger" onClick={() => { void removeSceneAssetRoot(root.path).then(setSceneAssetRoots); }}>{t("settings.remove")}</button>}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="settings-empty">{t("settings.sceneAssetRootsEmpty")}</p>
+                    )}
+                    {sceneProjectSettings}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="settings-group" data-settings-section="network">
+            <div className="settings-group-header">
+              <h2>{t("settings.network")}</h2>
+            </div>
+            <label className="setting-row">
+              <span><strong>{t("settings.onlineArtistImages")}</strong><small>{t("settings.onlineArtistImagesDesc")}</small></span>
+              <Toggle checked={artistImageOnline} onChange={onArtistImageOnline} />
+            </label>
+            <label className={`setting-row api-key-row${artistImageOnline ? "" : " is-muted"}`}>
+              <span>
+                <strong>{t("settings.lastFmKey")}</strong>
+                <small>{t("settings.lastFmKeyDesc")}{!artistImageOnline ? text("（开启上方开关后生效）", " (active when online lookup is enabled)") : ""}</small>
+              </span>
+              <input type="password" value={lastFmApiKey} onChange={(event) => onLastFmApiKey(event.target.value.trim())} placeholder={t("settings.lastFmPlaceholder")} autoComplete="off" />
+            </label>
+            <label className={`setting-row api-key-row${artistImageOnline ? "" : " is-muted"}`}>
+              <span>
+                <strong>{t("settings.fanartKey")}</strong>
+                <small>{t("settings.fanartKeyDesc")}{!artistImageOnline ? text("（开启上方开关后生效）", " (active when online lookup is enabled)") : ""}</small>
+              </span>
+              <input type="password" value={fanartApiKey} onChange={(event) => onFanartApiKey(event.target.value.trim())} placeholder={t("settings.fanartPlaceholder")} autoComplete="off" />
+            </label>
+          </div>
+
+          <div className="settings-group" data-settings-section="about">
+            <div className="settings-group-header">
+              <h2>{t("settings.about")}</h2>
+            </div>
+            <AppUpdateSection language={language} fallbackVersion={macAppVersion} />
+          </div>
+        </div>
+      </div>
+
+      {disclaimerOpen && <div className="playlist-dialog-backdrop external-disclaimer-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDisclaimerOpen(false); }}><section className="external-disclaimer-dialog" role="alertdialog" aria-modal="true" aria-labelledby="external-disclaimer-title" aria-describedby="external-disclaimer-copy"><div className="external-disclaimer-heading"><h2 id="external-disclaimer-title">{t("settings.externalDisclaimerTitle")}</h2></div><p id="external-disclaimer-copy" className="external-disclaimer-copy">{t("settings.externalDisclaimerText")}</p><p className="external-disclaimer-detail">{t("settings.externalDisclaimerDetail")}</p><footer><button className="secondary-button" onClick={() => setDisclaimerOpen(false)}>{t("settings.cancel")}</button><button className="primary-button compact" autoFocus onClick={acceptDisclaimer}>{t("settings.acknowledgeContinue")}</button></footer></section></div>}
+    </section>
+  );
 }
 
 function ListFloatNavigator({ visible, canLocate, language, onTop, onLocate, onBottom }: { visible: boolean; canLocate: boolean; language: string; onTop: () => void; onLocate: () => void; onBottom: () => void }) {
@@ -544,7 +831,7 @@ function ListFloatNavigator({ visible, canLocate, language, onTop, onLocate, onB
 
 export default function BrowseViews(props: Props) {
   activeTrackActions = { onRevealTrack: props.onRevealTrack, onUpdateTrackCover: props.onUpdateTrackCover, onRemoveLibraryTrack: props.onRemoveLibraryTrack };
-  const { page, library, playlists, activePlaylist, activePlaylistTracks, activeSmartCollection, smartCollectionCovers, playlistCovers, homeHeroCoverUrls, currentTrackId, playing, visualMode, reduceMotion, hideDelay, sleepTimerMinutes, language, libraryFolders, libraryStatus, visualLibraries, externalVisuals, externalVisualKinds, visualLibraryStatus, externalDisclaimerAccepted, onNavigate, onOpenPlaylist, onOpenSmartCollection, onOpenStats, onImport, onPlayTrack, onToggleFavorite, onCreatePlaylist, onChoosePlaylistCover, onVisualMode, onReduceMotion, onHideDelay, onSleepTimer, onLanguage, onAddLibraryFolder, onSyncLibrary, onRemoveLibraryFolder, onAddVisualLibrary, onSyncVisualLibraries, onRemoveVisualLibrary, onAcceptExternalDisclaimer } = props;
+  const { page, library, playlists, activePlaylist, activePlaylistTracks, activeSmartCollection, smartCollectionCovers, playlistCovers, homeHeroCoverUrls, currentTrackId, playing, visualMode, wallpaperEngineEnabled, reduceMotion, hideDelay, sleepTimerMinutes, language, libraryFolders, libraryStatus, visualLibraries, externalVisuals, externalVisualKinds, visualLibraryStatus, externalDisclaimerAccepted, onNavigate, onOpenPlaylist, onOpenSmartCollection, onOpenStats, onImport, onPlayTrack, onToggleFavorite, onCreatePlaylist, onChoosePlaylistCover, onVisualMode, onWallpaperEngineEnabled, onReduceMotion, onHideDelay, onSleepTimer, onLanguage, onAddLibraryFolder, onSyncLibrary, onRemoveLibraryFolder, onAddVisualLibrary, onSyncVisualLibraries, onRemoveVisualLibrary, onAcceptExternalDisclaimer } = props;
   const { artistImageOnline, lastFmApiKey, fanartApiKey, onArtistImageOnline, onLastFmApiKey, onFanartApiKey } = props;
   const contentRef = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -606,5 +893,5 @@ export default function BrowseViews(props: Props) {
     }
   };
   const onLocate = locateCurrent;
-  return <section className={`browse-shell${["list", "playlist", "smart"].includes(page) ? " is-track-page" : ""}`}>{!props.macLayout && <Nav page={page} onNavigate={onNavigate} language={language} />}<main ref={contentRef} className="browse-content">{page === "home" && <Home onContinueListening={props.onContinueListening} currentTrackId={currentTrackId} macLayout={props.macLayout} library={library} playlists={playlists} smartCollectionCovers={smartCollectionCovers} playlistCovers={playlistCovers} homeHeroCoverUrls={homeHeroCoverUrls} artistAvatarUrls={props.artistAvatarUrls} recommendedArtists={props.recommendedArtists} language={language} onImport={onImport} onNavigate={onNavigate} onOpenPlaylist={onOpenPlaylist} onOpenSmartCollection={onOpenSmartCollection} onOpenStats={onOpenStats} onOpenArtist={props.onOpenArtist} onPlayTrack={onPlayTrack} onToggleFavorite={onToggleFavorite} onCreatePlaylist={onCreatePlaylist} onChoosePlaylistCover={onChoosePlaylistCover} />}{page === "list" && <List macLayout={props.macLayout} macTrackActions={props.macTrackActions} macSearchQuery={props.macSearchQuery} library={library} currentTrackId={currentTrackId} playing={playing} language={language} onImport={onImport} onPlayTrack={onPlayTrack} onToggleFavorite={onToggleFavorite} />}{page === "playlist" && <PlaylistView macLayout={props.macLayout} macTrackActions={props.macTrackActions} playlist={activePlaylist} tracks={activePlaylistTracks} library={library} currentTrackId={currentTrackId} playing={playing} language={language} onBack={() => onNavigate("home")} onPlayTrack={props.onPlayPlaylistTrack} onToggleFavorite={onToggleFavorite} onUpdatePlaylist={props.onUpdatePlaylist} onUpdatePlaylistTracks={props.onUpdatePlaylistTracks} onDeletePlaylist={props.onDeletePlaylist} onChoosePlaylistCover={onChoosePlaylistCover} />}{page === "smart" && <SmartCollectionView macLayout={props.macLayout} macTrackActions={props.macTrackActions} collection={activeSmartCollection} currentTrackId={currentTrackId} playing={playing} language={language} onBack={() => onNavigate("home")} onPlayTrack={props.onPlaySmartTrack} onToggleFavorite={onToggleFavorite} />}{page === "external" && props.externalFileActions && <ExternalFilesView library={library} language={language} actions={props.externalFileActions} currentTrackId={currentTrackId} playing={playing} onPlay={onPlayTrack} />}{page === "stats" && <StatsView library={library} language={language} currentTrackId={currentTrackId} playing={playing} onPlayTrack={onPlayTrack} onBack={() => onNavigate("home")} />}{page === "downloader" && <DownloaderView language={language} onOpenPlugins={() => onNavigate("plugins")} />}{page === "themes" && props.themeSettings}{page === "plugins" && props.pluginSettings}{page === "settings" && <Settings macLayout={props.macLayout} macAppVersion={props.macAppVersion} macSystemSettings={props.macSystemSettings} sceneProjectSettings={props.sceneProjectSettings} visualMode={visualMode} reduceMotion={reduceMotion} sceneAudioIntensity={props.sceneAudioIntensity} artistImageOnline={artistImageOnline} lastFmApiKey={lastFmApiKey} fanartApiKey={fanartApiKey} hideDelay={hideDelay} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} visualLibraries={visualLibraries} externalVisuals={externalVisuals} externalVisualKinds={externalVisualKinds} visualLibraryStatus={visualLibraryStatus} externalDisclaimerAccepted={externalDisclaimerAccepted} onVisualMode={onVisualMode} onReduceMotion={onReduceMotion} onSceneAudioIntensity={props.onSceneAudioIntensity} onArtistImageOnline={onArtistImageOnline} onLastFmApiKey={onLastFmApiKey} onFanartApiKey={onFanartApiKey} onHideDelay={onHideDelay} onSleepTimer={onSleepTimer} onLanguage={onLanguage} onAddLibraryFolder={onAddLibraryFolder} onSyncLibrary={onSyncLibrary} onRemoveLibraryFolder={onRemoveLibraryFolder} onAddVisualLibrary={onAddVisualLibrary} onSyncVisualLibraries={onSyncVisualLibraries} onRemoveVisualLibrary={onRemoveVisualLibrary} onAcceptExternalDisclaimer={onAcceptExternalDisclaimer} />}</main><ListFloatNavigator visible={showNavigator} canLocate={canLocate} language={language} onTop={() => scrollTo(0)} onLocate={onLocate} onBottom={() => scrollTo(scrollContainer()?.scrollHeight ?? 0)} /></section>;
+  return <section className={`browse-shell${["list", "playlist", "smart"].includes(page) ? " is-track-page" : ""}`}>{!props.macLayout && <Nav page={page} onNavigate={onNavigate} language={language} />}<main ref={contentRef} className="browse-content">{page === "home" && <Home onContinueListening={props.onContinueListening} currentTrackId={currentTrackId} macLayout={props.macLayout} library={library} playlists={playlists} smartCollectionCovers={smartCollectionCovers} playlistCovers={playlistCovers} homeHeroCoverUrls={homeHeroCoverUrls} artistAvatarUrls={props.artistAvatarUrls} recommendedArtists={props.recommendedArtists} language={language} onImport={onImport} onNavigate={onNavigate} onOpenPlaylist={onOpenPlaylist} onOpenSmartCollection={onOpenSmartCollection} onOpenStats={onOpenStats} onOpenArtist={props.onOpenArtist} onPlayTrack={onPlayTrack} onToggleFavorite={onToggleFavorite} onCreatePlaylist={onCreatePlaylist} onChoosePlaylistCover={onChoosePlaylistCover} />}{page === "list" && <List macLayout={props.macLayout} macTrackActions={props.macTrackActions} macSearchQuery={props.macSearchQuery} library={library} currentTrackId={currentTrackId} playing={playing} language={language} onImport={onImport} onPlayTrack={onPlayTrack} onToggleFavorite={onToggleFavorite} />}{page === "playlist" && <PlaylistView macLayout={props.macLayout} macTrackActions={props.macTrackActions} playlist={activePlaylist} tracks={activePlaylistTracks} library={library} currentTrackId={currentTrackId} playing={playing} language={language} onBack={() => onNavigate("home")} onPlayTrack={props.onPlayPlaylistTrack} onToggleFavorite={onToggleFavorite} onUpdatePlaylist={props.onUpdatePlaylist} onUpdatePlaylistTracks={props.onUpdatePlaylistTracks} onDeletePlaylist={props.onDeletePlaylist} onChoosePlaylistCover={onChoosePlaylistCover} />}{page === "smart" && <SmartCollectionView macLayout={props.macLayout} macTrackActions={props.macTrackActions} collection={activeSmartCollection} currentTrackId={currentTrackId} playing={playing} language={language} onBack={() => onNavigate("home")} onPlayTrack={props.onPlaySmartTrack} onToggleFavorite={onToggleFavorite} />}{page === "external" && props.externalFileActions && <ExternalFilesView library={library} language={language} actions={props.externalFileActions} currentTrackId={currentTrackId} playing={playing} onPlay={onPlayTrack} />}{page === "stats" && <StatsView library={library} language={language} currentTrackId={currentTrackId} playing={playing} onPlayTrack={onPlayTrack} onBack={() => onNavigate("home")} />}{page === "downloader" && <DownloaderView language={language} onOpenPlugins={() => onNavigate("plugins")} />}{page === "themes" && props.themeSettings}{page === "plugins" && props.pluginSettings}{page === "settings" && <Settings macLayout={props.macLayout} macAppVersion={props.macAppVersion} macSystemSettings={props.macSystemSettings} macPerformanceSettings={props.macPerformanceSettings} macSceneSettings={props.macSceneSettings} macVideoSettings={props.macVideoSettings} sceneProjectSettings={props.sceneProjectSettings} visualMode={visualMode} wallpaperEngineEnabled={wallpaperEngineEnabled} reduceMotion={reduceMotion} sceneAudioIntensity={props.sceneAudioIntensity} artistImageOnline={artistImageOnline} lastFmApiKey={lastFmApiKey} fanartApiKey={fanartApiKey} hideDelay={hideDelay} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} visualLibraries={visualLibraries} externalVisuals={externalVisuals} externalVisualKinds={externalVisualKinds} visualLibraryStatus={visualLibraryStatus} externalDisclaimerAccepted={externalDisclaimerAccepted} onVisualMode={onVisualMode} onWallpaperEngineEnabled={onWallpaperEngineEnabled} onReduceMotion={onReduceMotion} onSceneAudioIntensity={props.onSceneAudioIntensity} onArtistImageOnline={onArtistImageOnline} onLastFmApiKey={onLastFmApiKey} onFanartApiKey={onFanartApiKey} onHideDelay={onHideDelay} onSleepTimer={onSleepTimer} onLanguage={onLanguage} onAddLibraryFolder={onAddLibraryFolder} onSyncLibrary={onSyncLibrary} onRemoveLibraryFolder={onRemoveLibraryFolder} onAddVisualLibrary={onAddVisualLibrary} onSyncVisualLibraries={onSyncVisualLibraries} onRemoveVisualLibrary={onRemoveVisualLibrary} onAcceptExternalDisclaimer={onAcceptExternalDisclaimer} />}</main><ListFloatNavigator visible={showNavigator} canLocate={canLocate} language={language} onTop={() => scrollTo(0)} onLocate={onLocate} onBottom={() => scrollTo(scrollContainer()?.scrollHeight ?? 0)} /></section>;
 }
