@@ -35,7 +35,7 @@ export default function MacBrowseViews(props: Props) {
   const items: { id: AppPage; label: string; icon: MacIconName }[] = [
     { id: "home", label: t("nav.home"), icon: "home" },
     { id: "list", label: t("nav.list"), icon: "music" },
-    { id: "downloader", label: t("nav.downloader"), icon: "download" },
+    ...((props.showDownloader || props.page === "downloader") ? [{ id: "downloader" as const, label: t("nav.downloader"), icon: "download" as const }] : []),
     { id: "stats", label: t("nav.stats"), icon: "chart" },
     ...(props.externalFileActions ? [{ id: "external" as const, label: text("外部打开", "Opened files"), icon: "music" as const }] : []),
     { id: "themes", label: text("界面主题", "Interface Themes"), icon: "palette" },

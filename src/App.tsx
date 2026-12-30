@@ -12,6 +12,7 @@ import { normalizeSceneRenderScale, type SceneRenderScale } from "./lib/scene/sc
 import { themeManager } from "./extensions/manager/themeManager";
 import ThemeSettingsPage from "./ThemeSettingsPage";
 import ThemeManagerPanel from "./extensions/manager/ThemeManagerPanel";
+import { hasEnabledDownloadPlugin } from "./extensions/builtin/internalPlugins";
 import { SCENE_DIAGNOSTICS_ENABLED } from "./lib/scene/sceneDiagnostics";
 import SceneProjectSettings from "./themes/SceneProjectSettings";
 import { controlAppearance, interfaceThemeAccent, interfaceThemeStyle } from "./extensions/adapters/controlAppearance";
@@ -1210,8 +1211,20 @@ export default function App() {
   useEffect(() => {
     if (!isTauriRuntime()) return;
     const initial = window.setTimeout(() => { void syncLibrary(true); }, 3000);
-    return () => window.clearTimeout(initial);
-  }, []);
+    let syncDebounce: number | undefined;
+    const onLibrarySyncRequested = () => {
+      window.clearTimeout(syncDebounce);
+      syncDebounce = window.setTimeout(() => {
+        void syncLibrary(true);
+      }, 1200);
+    };
+    window.addEventListener("nanomusic:library-sync-requested", onLibrarySyncRequested);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearTimeout(syncDebounce);
+      window.removeEventListener("nanomusic:library-sync-requested", onLibrarySyncRequested);
+    };
+  }, [desktopPlatform?.platform]);
 
   const removeLibraryFolder = async (directory: string) => {
     if (!isTauriRuntime()) return;
@@ -2283,6 +2296,7 @@ export default function App() {
       {page !== "player" && <>
         <BrowseComponent themeSettings={<ThemeSettingsPage language={language} onManagePlugins={() => { void navigateToPage("plugins"); }} />}
           pluginSettings={<section className="settings-page plugin-settings-page"><ThemeManagerPanel language={language} lyricsBlocked={!pluginLyricsAllowed} embedded /></section>}
+          showDownloader={hasEnabledDownloadPlugin(themeSnapshot)}
           sceneProjectSettings={SCENE_DIAGNOSTICS_ENABLED && <SceneProjectSettings embedded language={language} resource={visualSelection.visual.source === "external" ? visualSelection.visual.resource : undefined} />}
           externalFileActions={externalFileActions} macPerformanceSettings={isMac ? <MacPerformanceSettings snapshot={macSettingsSnapshot} onChange={setMacRenderMode} /> : undefined} macSceneSettings={isMac ? <MacSceneRenderSettings embedded snapshot={macSettingsSnapshot} onChange={setMacSceneRenderScale} /> : undefined} macVideoSettings={isMac ? <MacVideoCompatibilitySettings embedded snapshot={macSettingsSnapshot} onChange={setMacVideoCompatibilityEnabled} /> : undefined} macTrackActions={macTrackActions} macSearchRequest={macSearchRequest} page={page} library={library} playlists={playlists} activePlaylist={activePlaylist} activePlaylistTracks={activePlaylistTracks} activeSmartCollection={activeSmartCollectionView} smartCollectionCovers={smartCollectionCovers} playlistCovers={playlistCovers} homeHeroCoverUrls={homeHeroCoverIds.flatMap((id) => { const coverUrl = library.find((track) => track.id === id)?.coverUrl; return coverUrl ? [coverUrl] : []; })} artistAvatarUrls={artistAvatarUrls} recommendedArtists={artistRecommendations} currentTrackId={activeTrackId} playing={playing} visualMode={visualMode} wallpaperEngineEnabled={wallpaperEngineEnabled} reduceMotion={reduceMotion} sceneAudioIntensity={sceneAudioIntensity} artistImageOnline={artistImageOnline} lastFmApiKey={lastFmApiKey} fanartApiKey={fanartApiKey} hideDelay={hideDelay} sleepTimerMinutes={sleepTimerMinutes} language={language} libraryFolders={libraryFolders} libraryStatus={libraryStatus} visualLibraries={visualLibraries} externalVisuals={externalVisuals} externalVisualKinds={externalVisualKinds} visualLibraryStatus={visualLibraryStatus} externalDisclaimerAccepted={externalDisclaimerAccepted} onNavigate={destination => { void navigateToPage(destination); }} onOpenPlaylist={(playlistId) => { void openPlaylist(playlistId); }} onOpenSmartCollection={(kind) => { void openSmartCollection(kind); }} onOpenStats={() => setPage("stats")} onOpenArtist={openArtistCollection} onImport={() => { void importMusic(); }} onContinueListening={continueListening} onPlayTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? library); }} onPlayPlaylistTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activePlaylistTracks); }} onPlaySmartTrack={(selected, sourceTracks) => { void playTrack(selected, sourceTracks ?? activeSmartCollectionTracks); }} onToggleFavorite={toggleFavorite} onRevealTrack={revealTrack} onUpdateTrackCover={(track) => { void updateTrackCover(track); }} onRemoveLibraryTrack={removeLibraryTrack} onCreatePlaylist={(title, description, cover, trackIds) => createPlaylist(title, description, cover, trackIds)} onUpdatePlaylist={updatePlaylist} onUpdatePlaylistTracks={updatePlaylistTracks} onDeletePlaylist={removePlaylist} onChoosePlaylistCover={pickPlaylistCover} onVisualMode={(mode) => switchVisualMode(mode as VisualMode)} onWallpaperEngineEnabled={setWallpaperEngineEnabled} onReduceMotion={setReduceMotion} onSceneAudioIntensity={setSceneAudioIntensity} onArtistImageOnline={setArtistImageOnline} onLastFmApiKey={setLastFmApiKey} onFanartApiKey={setFanartApiKey} onHideDelay={setHideDelay} onSleepTimer={changeSleepTimer} onLanguage={setLanguage} onAddLibraryFolder={() => { void importMusic(); }} onSyncLibrary={() => { void syncLibrary(); }} onRemoveLibraryFolder={(directory) => { void removeLibraryFolder(directory); }} onAddVisualLibrary={(kinds) => { void addVisualLibrary(kinds); }} onSyncVisualLibraries={(kinds) => { void refreshVisualLibraries(kinds); }} onRemoveVisualLibrary={(directory) => { void deleteVisualLibrary(directory); }} onAcceptExternalDisclaimer={() => { setExternalDisclaimerAccepted(true); void writePreference("externalDisclaimerAccepted", true); }} />
         {hasAudio && <div className="mini-player" role="button" tabIndex={0} onClick={restorePlayerFromDock} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); restorePlayerFromDock(); } }}>

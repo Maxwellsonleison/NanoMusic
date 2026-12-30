@@ -64,7 +64,7 @@ export type ManagerSnapshot = {
   };
   reports: Record<string, InspectedThemePackage>;
   readOnly: boolean;
-  runtime?: { instances: number; staging: number; updating?: string[]; deferredRecovery?: string[]; stopping?: string[]; pluginMediaAndUpdates?: boolean; bundledBilibiliPackage?: string | null };
+  runtime?: { instances: number; staging: number; updating?: string[]; deferredRecovery?: string[]; stopping?: string[]; pluginMediaAndUpdates?: boolean; bundledBilibiliPackage?: string | null; storageDir?: string | null };
 };
 export const emptySnapshot = (): ManagerSnapshot => ({
   state: {
@@ -226,6 +226,37 @@ export class ThemeManager {
       }).catch(() => undefined);
       await this.run(async () => {
         await this.request("snapshot");
+        // Seed bundled internal plugins once on first launch; users can still
+        // disable or uninstall them permanently afterward.
+        const bundledId = this.snapshot.runtime?.bundledBilibiliPackage;
+        if (bundledId && !this.snapshot.readOnly) {
+          const saved = await readPreference<string[]>("builtinPluginsSeeded").catch(() => undefined);
+          const seeded = Array.isArray(saved) ? saved.filter((item): item is string => typeof item === "string") : [];
+          if (!seeded.includes(bundledId)) {
+            try {
+              if (!this.snapshot.state.packages.some((entry) => entry.id === bundledId)) {
+                const inspected = await this.transport({ op: "inspectBundledBilibili" }) as {
+                  ticket: string;
+                  report: InspectedThemePackage;
+                };
+                const installed = await this.request("install", { ticket: inspected.ticket });
+                const entry = installed.state.packages.find((item) => item.id === bundledId);
+                const plugin = inspected.report.plugin;
+                if (entry?.current && plugin && !installed.state.safeMode) {
+                  await this.request("sourceEnable", {
+                    id: bundledId,
+                    digest: entry.current,
+                    domains: plugin.networkDomains ?? [],
+                    mediaDelivery: plugin.mediaDelivery ?? [],
+                  }).catch(() => undefined);
+                }
+              }
+              await writePreference("builtinPluginsSeeded", [...seeded, bundledId]).catch(() => undefined);
+            } catch {
+              // Keep the built-in plugin available for manual installation if seeding fails.
+            }
+          }
+        }
         // Legacy selections and background preferences remain untouched. Only
         // an explicit new plugin choice replaces the repository selection.
       });
@@ -266,6 +297,7 @@ export class ThemeManager {
         ticket: string;
         report: InspectedThemePackage;
         repair?: boolean;
+        iconDataUrl?: string | null;
       };
       try {
         return { ...result, package: validate(result.report) };
@@ -274,6 +306,9 @@ export class ThemeManager {
         throw error;
       }
     });
+  }
+  revealStorage() {
+    return this.run(() => this.transport({ op: "revealStorage" }));
   }
   async interfaceImage(id: string, digest: string, themeId?: string, signal?: AbortSignal) {
     const value = await this.transport({ op: "interfaceImage", id, digest, themeId });
