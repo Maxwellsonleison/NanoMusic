@@ -57,6 +57,7 @@ impl Fixture {
                         label: "Standard".into(),
                         format: Format::M4a,
                     },
+                    filename: None,
                 })
                 .collect(),
         }
@@ -1149,6 +1150,7 @@ async fn package_resolve_review_and_confirm_preserve_host_authority() {
             .map(|item| Selection {
                 item_id: item["id"].as_str().unwrap().into(),
                 quality_id: "normal".into(),
+                filename: None,
             })
             .collect()
     };
@@ -1327,6 +1329,7 @@ async fn background_audio_fault_publishes_source_state_and_keeps_the_static_them
     let selected = page["items"].as_array().unwrap().iter().map(|item| Selection {
         item_id: item["id"].as_str().unwrap().into(),
         quality_id: "standard".into(),
+        filename: None,
     }).collect();
     let review = repo.propose_audio_batch(query, selected, &fixture.0).unwrap();
     let ids = repo.confirm_audio_batch("faults", review["proof"].as_str().unwrap()).unwrap();
@@ -1396,6 +1399,7 @@ async fn background_audio_fault_publishes_source_state_and_keeps_the_static_them
         let selection = Selection {
             item_id: page["items"][0]["id"].as_str().unwrap().into(),
             quality_id: "standard".into(),
+            filename: None,
         };
         let review = repo.propose_audio_batch(query, vec![selection], &root)?;
         let proof = review["proof"].as_str().unwrap();
@@ -1511,6 +1515,7 @@ async fn live_bilibili_package_resolves_and_publishes_m4a() {
             vec![Selection {
                 item_id: item["id"].as_str().unwrap().into(),
                 quality_id: qualities.last().unwrap()["id"].as_str().unwrap().into(),
+                filename: None,
             }],
             &fixture.0,
         )
@@ -1610,6 +1615,7 @@ async fn live_driver_pauses_real_io_and_resumes_verified_prefix() {
             vec![Selection {
                 item_id: page["items"][0]["id"].as_str().unwrap().into(),
                 quality_id: "original".into(),
+                filename: None,
             }],
             &fixture.0,
         )
@@ -1757,4 +1763,38 @@ async fn live_driver_pauses_real_io_and_resumes_verified_prefix() {
     assert_eq!(task.state, State::Completed, "{:?}", task.reason);
     assert_eq!(task.downloaded, fs::metadata(&output).unwrap().len());
     assert!(!part.exists());
+}
+
+#[test]
+fn clean_filenames_preserve_titles_deduplicate_and_clear_completed_preserves_paused() {
+    let fixture = Fixture::new();
+    let long_title = "【任然歌曲全集】最神秘的歌者任然 最高音质 144首音乐合集 · 001. 任然-飞鸟和蝉";
+    assert_eq!(ledger::sanitize_filename_stem(long_title), long_title);
+    assert_eq!(ledger::sanitize_filename_stem("任然/飞鸟:和*蝉?"), "任然 飞鸟 和 蝉");
+    assert_eq!(ledger::sanitize_filename_stem("CON"), "_CON");
+    assert_eq!(ledger::sanitize_filename_stem("   ...   "), "Audio");
+
+    let mut used = std::collections::HashSet::new();
+    let first = ledger::allocate_unique_filename(&fixture.0, "任然-飞鸟和蝉", "m4a", &mut used);
+    assert_eq!(first, "任然-飞鸟和蝉");
+    fs::write(fixture.0.join("任然-飞鸟和蝉.m4a"), b"audio").unwrap();
+    let second = ledger::allocate_unique_filename(&fixture.0, "任然-飞鸟和蝉", "m4a", &mut used);
+    assert_eq!(second, "任然-飞鸟和蝉 (2)");
+
+    let mut db = fixture.database();
+    let mut plan = fixture.plan(2);
+    plan.items[0].filename = Some("任然-飞鸟和蝉".into());
+    let proof = propose(&db, &plan).unwrap();
+    let ids = confirm(&mut db, "clean-names", &proof, |_| true).unwrap();
+    let first_task = task(&db, &ids[0]).unwrap();
+    let (_, first_output) = first_task.spec.paths().unwrap();
+    assert_eq!(
+        first_output.file_name().and_then(|name| name.to_str()),
+        Some("任然-飞鸟和蝉.m4a")
+    );
+    db.execute("UPDATE audio_tasks SET state='completed' WHERE id=?1", [&ids[0]]).unwrap();
+    db.execute("UPDATE audio_tasks SET state='paused' WHERE id=?1", [&ids[1]]).unwrap();
+    assert_eq!(ledger::clear_completed(&mut db, None).unwrap(), 1);
+    assert!(task(&db, &ids[0]).is_err());
+    assert_eq!(task(&db, &ids[1]).unwrap().state, State::Paused);
 }

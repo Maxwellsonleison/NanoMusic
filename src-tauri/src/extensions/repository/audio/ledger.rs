@@ -18,7 +18,7 @@ use std::{
 pub(crate) use crate::extensions::plugin::AudioFormat as Format;
 
 impl Format {
-    fn extension(self) -> &'static str {
+    pub(crate) fn extension(self) -> &'static str {
         match self {
             Self::M4a => "m4a",
             Self::Mp3 => "mp3",
@@ -146,6 +146,8 @@ pub(crate) struct ApprovedItem {
     pub artist: String,
     pub source_data: Value,
     pub quality: Quality,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub filename: Option<String>,
 }
 
 impl ApprovedItem {
@@ -161,8 +163,105 @@ impl ApprovedItem {
             artist: item.artist.clone(),
             source_data: item.source_data.clone(),
             quality: quality.clone(),
+            filename: None,
         })
     }
+}
+
+pub(crate) fn sanitize_filename_stem(raw: &str) -> String {
+    let mut cleaned = String::new();
+    let mut last_space = false;
+    for ch in raw.chars() {
+        if ch.is_control() || matches!(ch, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') {
+            if !last_space && !cleaned.is_empty() {
+                cleaned.push(' ');
+                last_space = true;
+            }
+            continue;
+        }
+        if ch.is_whitespace() {
+            if !last_space && !cleaned.is_empty() {
+                cleaned.push(' ');
+                last_space = true;
+            }
+            continue;
+        }
+        cleaned.push(ch);
+        last_space = false;
+    }
+    let trimmed = cleaned.trim_matches(|c: char| c.is_whitespace() || c == '.');
+    let mut bounded = String::new();
+    for ch in trimmed.chars() {
+        if bounded.len() + ch.len_utf8() > 180 {
+            break;
+        }
+        bounded.push(ch);
+    }
+    let stem = bounded.trim_matches(|c: char| c.is_whitespace() || c == '.');
+    if stem.is_empty() {
+        return "Audio".to_owned();
+    }
+    let upper = stem.to_ascii_uppercase();
+    let reserved = matches!(
+        upper.as_str(),
+        "CON" | "PRN" | "AUX" | "NUL"
+            | "COM1" | "COM2" | "COM3" | "COM4" | "COM5" | "COM6" | "COM7" | "COM8" | "COM9"
+            | "LPT1" | "LPT2" | "LPT3" | "LPT4" | "LPT5" | "LPT6" | "LPT7" | "LPT8" | "LPT9"
+    );
+    if reserved {
+        format!("_{stem}")
+    } else {
+        stem.to_owned()
+    }
+}
+
+pub(crate) fn booked_filenames(db: &Connection, directory: &Path) -> HashSet<String> {
+    let mut used = HashSet::new();
+    let Ok(mut stmt) = db.prepare("SELECT spec FROM audio_tasks WHERE state != 'completed'") else {
+        return used;
+    };
+    let Ok(rows) = stmt.query_map([], |row| row.get::<_, String>(0)) else {
+        return used;
+    };
+    for raw in rows.flatten() {
+        if let Ok(spec) = serde_json::from_str::<TaskSpec>(&raw) {
+            if spec.directory.display() == directory {
+                if let Some(stem) = spec.item.filename.as_deref() {
+                    let ext = spec.item.quality.format.extension();
+                    used.insert(format!("{}.{ext}", sanitize_filename_stem(stem)).to_lowercase());
+                }
+            }
+        }
+    }
+    used
+}
+
+pub(crate) fn allocate_unique_filename(
+    directory: &Path,
+    desired: &str,
+    ext: &str,
+    used: &mut HashSet<String>,
+) -> String {
+    let base = sanitize_filename_stem(desired);
+    let candidate_free = |stem: &str, used: &HashSet<String>| {
+        let filename = format!("{stem}.{ext}");
+        let key = filename.to_lowercase();
+        !used.contains(&key) && !directory.join(&filename).exists()
+    };
+    if candidate_free(&base, used) {
+        used.insert(format!("{base}.{ext}").to_lowercase());
+        return base;
+    }
+    for index in 2u32..10000 {
+        let candidate = format!("{base} ({index})");
+        if candidate_free(&candidate, used) {
+            used.insert(format!("{candidate}.{ext}").to_lowercase());
+            return candidate;
+        }
+    }
+    let fallback = format!("{base} - {}", now().unwrap_or(0));
+    used.insert(format!("{fallback}.{ext}").to_lowercase());
+    fallback
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -211,24 +310,34 @@ impl TaskSpec {
         if self.id.len() != 64 || !self.id.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err(fault("INTEGRITY_ERROR", "task", "invalid task identity"));
         }
-        let title: String = self
-            .item
-            .title
-            .chars()
-            .filter(|c| {
-                !c.is_control()
-                    && !matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|')
-            })
-            .take(40)
-            .collect();
-        let title = title.trim_matches(|c: char| c.is_whitespace() || c == '.');
-        let title = if title.is_empty() { "Audio" } else { title };
         let part = directory.join(format!(".nanomusic-{}.part", self.id));
-        let final_path = directory.join(format!(
-            "{title} - {}.{}",
-            self.id,
-            self.item.quality.format.extension()
-        ));
+        let final_path = if let Some(stem) = self
+            .item
+            .filename
+            .as_deref()
+            .map(sanitize_filename_stem)
+            .filter(|value| !value.is_empty())
+        {
+            directory.join(format!("{stem}.{}", self.item.quality.format.extension()))
+        } else {
+            let title: String = self
+                .item
+                .title
+                .chars()
+                .filter(|c| {
+                    !c.is_control()
+                        && !matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|')
+                })
+                .take(40)
+                .collect();
+            let title = title.trim_matches(|c: char| c.is_whitespace() || c == '.');
+            let title = if title.is_empty() { "Audio" } else { title };
+            directory.join(format!(
+                "{title} - {}.{}",
+                self.id,
+                self.item.quality.format.extension()
+            ))
+        };
         Ok((part, final_path))
     }
 }
@@ -700,6 +809,7 @@ pub(crate) fn list(db: &Connection, offset: u32) -> Result<Value> {
             "discardable": task.publication.is_none() && (task.state == State::Paused
                 || task.reason.as_deref() == Some("DISCARD_BLOCKED")),
             "title": task.spec.item.title, "artist": task.spec.item.artist, "quality": task.spec.item.quality,
+            "filename": task.spec.item.filename.as_deref().map(|stem| format!("{stem}.{}", task.spec.item.quality.format.extension())),
             "state": task.state, "reason": task.reason, "downloaded": task.downloaded, "total": task.total,
             "directory": task.spec.directory.display(),
             "savedPath": (task.state == State::Completed).then(|| task.spec.completed_path().ok()).flatten(),
@@ -1240,6 +1350,36 @@ fn retire_task(db: &mut Connection, id: &str, reason: &str) -> Result<()> {
             .map_err(storage)?,
     )?;
     tx.commit().map_err(storage)
+}
+
+pub(crate) fn clear_completed(db: &mut Connection, id: Option<&str>) -> Result<usize> {
+    let tx = db.transaction().map_err(storage)?;
+    let removed = if let Some(task_id) = id {
+        tx.execute(
+            "INSERT OR IGNORE INTO audio_retired_tasks(id,operation_id,position)
+             SELECT id,operation_id,position FROM audio_tasks
+             WHERE id=?1 AND state='completed'",
+            [task_id],
+        )
+        .map_err(storage)?;
+        tx.execute(
+            "DELETE FROM audio_tasks WHERE id=?1 AND state='completed'",
+            [task_id],
+        )
+        .map_err(storage)?
+    } else {
+        tx.execute(
+            "INSERT OR IGNORE INTO audio_retired_tasks(id,operation_id,position)
+             SELECT id,operation_id,position FROM audio_tasks
+             WHERE state='completed'",
+            [],
+        )
+        .map_err(storage)?;
+        tx.execute("DELETE FROM audio_tasks WHERE state='completed'", [])
+            .map_err(storage)?
+    };
+    tx.commit().map_err(storage)?;
+    Ok(removed)
 }
 
 pub(crate) fn recover_discards(db: &mut Connection) -> Result<()> {

@@ -133,6 +133,7 @@ struct Instance {
 }
 pub struct Repository {
     db: Connection,
+    storage_dir: Option<std::path::PathBuf>,
     pub state: StoreState,
     stages: HashMap<String, Stage>,
     instances: HashMap<String, Instance>,
@@ -215,6 +216,7 @@ impl Repository {
         }
         let mut this = Self {
             db,
+            storage_dir: path.parent().map(Path::to_path_buf),
             state,
             stages: HashMap::new(),
             instances: HashMap::new(),
@@ -604,8 +606,12 @@ impl Repository {
             "deferredRecovery":deferred_recovery,
             "stopping":stopping,
             "pluginMediaAndUpdates":super::plugin_media_and_updates_available(),
-            "bundledBilibiliPackage":super::plugin_media_and_updates_available().then_some(super::package::BUNDLED_BILIBILI_ID)
+            "bundledBilibiliPackage":super::plugin_media_and_updates_available().then_some(super::package::BUNDLED_BILIBILI_ID),
+            "storageDir":self.storage_dir.as_ref().map(|path| path.to_string_lossy().into_owned())
         }})
+    }
+    pub fn storage_dir(&self) -> Option<&Path> {
+        self.storage_dir.as_deref()
     }
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     fn package_stopping(&self, id: &str) -> bool {
@@ -711,6 +717,21 @@ impl Repository {
         };
         let ticket = nonce()?;
         let report = package.report.clone();
+        let icon_data_url = package.report.plugin.as_ref().and_then(|plugin| {
+            let file = package.report.files.iter().find(|f| f.path == plugin.icon)?;
+            if file.size > 512 * 1024
+                || !matches!(file.mime.as_str(), "image/png" | "image/webp" | "image/jpeg")
+            {
+                return None;
+            }
+            let bytes = package.content.get(&file.path)?;
+            use base64::Engine;
+            Some(format!(
+                "data:{};base64,{}",
+                file.mime,
+                base64::engine::general_purpose::STANDARD.encode(bytes.as_slice())
+            ))
+        });
         self.stages.insert(
             ticket.clone(),
             Stage {
@@ -721,7 +742,7 @@ impl Repository {
             },
         );
         checkpoint("staged");
-        Ok(json!({"ticket":ticket,"report":report,"repair":repair}))
+        Ok(json!({"ticket":ticket,"report":report,"repair":repair,"iconDataUrl":icon_data_url}))
     }
     pub fn discard(&mut self, ticket: &str) {
         self.stages.remove(ticket);
