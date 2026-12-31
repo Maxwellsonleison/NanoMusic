@@ -8,7 +8,7 @@
 .yr-footer { grid-row: 3; }
 .yr-stage { grid-row: 2; z-index: 1; overflow-x: hidden; min-width: 0; }
 .yr-sheet.yr-night { --cue: 1.94s; }
-.yr-sheet.yr-loop { --cue: 1.43s; }
+.yr-sheet.yr-loop { --cue: .62s; overflow: clip; }
 .yr-sheet.yr-song { --cue: 1s; }
 .yr-sheet.yr-cover { --cue: .92s; }
 .yr-sheet.yr-summary { --cue: 2.22s; }
@@ -17,7 +17,11 @@
 .yr-footer nav button { position: relative; }
 .yr-clock {
   position: absolute; left: 10%; width: 80%; height: 4px; border-radius: 4px;
-  background: currentColor; transform-origin: left; animation: yr-grow linear both paused;
+  background: currentColor; transform-origin: left; animation: yr-progress linear both paused;
+}
+@keyframes yr-progress {
+  from { transform: scaleX(var(--from, 0)); }
+  to { transform: scaleX(var(--to, 1)); }
 }
 .yr-clock[data-running="true"] { animation-play-state: running; }
 .yr-clock[data-running="false"] { visibility: hidden; }
@@ -256,58 +260,131 @@
 
 /* A real hinge at the top of the selected date. The same album appears
    reflected in the grid once the card has stood up. */
+.yr-loop-picks {
+  display: flex; justify-content: center; gap: 14px; margin-top: 8px;
+  animation: yr-rise .6s .45s backwards;
+}
+.yr-dialog .yr-loop-picks button {
+  width: clamp(44px, 6.2vh, 60px); aspect-ratio: 1; border-radius: 10px;
+  box-shadow: 0 4px 10px #49273e20; transition: transform .28s var(--ease), box-shadow .28s;
+}
+.yr-loop-picks button:hover { transform: translateY(-3px); }
+.yr-dialog .yr-loop-picks button[aria-pressed=true] {
+  transform: translateY(-4px); box-shadow: 0 0 0 3px #fff5f5, 0 0 0 5px var(--accent), 0 8px 16px #4a214c33;
+}
+.yr-loop-picks .yr-art span { font-size: 20px; }
+.yr-loop-caption[data-moving=true] { animation: yr-caption-away .31s ease-in both; }
+@keyframes yr-caption-away { to { opacity: 0; transform: translateY(-12px); } }
 .yr-diorama {
+  --travel: 1.68s cubic-bezier(.42,.03,.19,1);
+  pointer-events: none;
   --cell: min(18vw, 27vh, 260px); position: relative; width: 100%; height: min(47vh, 40vw, 480px);
   perspective: 1050px; perspective-origin: 50% 22%; isolation: isolate; overflow: hidden;
   mask-image: radial-gradient(ellipse 56% 54%, #000 56%, transparent);
   -webkit-mask-image: radial-gradient(ellipse 56% 54%, #000 56%, transparent);
 }
-.yr-floor {
-  position: absolute; left: 50%; top: 75%; width: calc(7 * var(--cell)); height: calc(5 * var(--cell));
-  margin: calc(-2.5 * var(--cell)) 0 0 calc(-3.5 * var(--cell));
-  display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(5, 1fr);
-  transform-style: preserve-3d; transform: rotateX(60deg) rotateZ(13deg);
-  background: #ffe8f3; animation: yr-find-day 1.14s .19s var(--ease) backwards;
+/* During the pan, let the paper fill the space vacated by the caption.
+   Keep the lens anchored above the selected cover as the mask recedes. */
+@media (min-width: 741px) {
+  .yr-diorama {
+    width: 200%; margin-left: -100%; perspective-origin: 75% 22%;
+    mask-position: right center; mask-size: 50% 100%; mask-repeat: no-repeat;
+    transition: mask-size .75s ease-in-out;
+  }
+  .yr-diorama[data-moving=true] { mask-size: 99% 100%; }
+  .yr-diorama .yr-floor { left: 75%; }
 }
-.yr-floor > div { position: relative; border: 1px solid #61355545; transform-style: preserve-3d; }
-.yr-floor span { position: absolute; right: 6%; top: 4%; font-size: calc(var(--cell) * .125); color: #56294a96; }
-.yr-today { background: linear-gradient(#4f244c55, #92648c10); }
+.yr-floor {
+  position: absolute; left: 50%; top: 75%; width: var(--cell); height: var(--cell);
+  margin: calc(-.5 * var(--cell)) 0 0 calc(-.5 * var(--cell));
+  transform-style: preserve-3d; transform: rotateX(60deg) rotateY(0deg) rotateZ(13deg);
+  transition: top var(--travel), transform var(--travel), scale .74s ease-in-out;
+  animation: yr-find-day .88s var(--ease) backwards;
+}
+.yr-diorama[data-moving=true] .yr-floor { scale: .84; }
+.yr-map, .yr-location {
+  position: absolute; inset: 0; transform-style: preserve-3d;
+  transform: translate3d(calc(var(--x) * 100%),calc(var(--y) * 100%),0);
+}
+.yr-map {
+  transform: translate3d(calc(var(--x) * -100%),calc(var(--y) * -100%),0);
+  transition: transform var(--travel);
+}
+/* Keep the grid continuous while the perspective changes. Only the date
+   labels fade, so even unrelated calendar weeks meet without a seam. */
+.yr-map::before {
+  content: ""; position: absolute; inset: -800% -400% -400% -1300%;
+  background: linear-gradient(to right,#61355545 1px,transparent 2px) 0 0 / var(--cell) var(--cell),
+    linear-gradient(#61355545 1px,transparent 2px) 0 0 / var(--cell) var(--cell),
+    linear-gradient(124deg,#e6dcff 24%,#fff1dc 37%,#ffe5f4 43%,#f7e7f5 53%,#ffe8f3 70%);
+}
+.yr-dates {
+  position: absolute; inset: -200% -300%; display: grid;
+  grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(5, 1fr);
+  opacity: 0; transition: opacity .38s .16s;
+}
+.yr-location[data-target=true] .yr-dates { opacity: 1; transition: opacity .54s .56s; }
+.yr-dates span { text-align: right; padding: 4% 6%; font-size: calc(var(--cell) * .125); color: #56294a96; }
+.yr-today {
+  position: absolute; inset: 1px; transform-style: preserve-3d;
+  background: linear-gradient(#4f244c55, #92648c10);
+}
+.yr-calendar-light {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(113deg,transparent 25%,#fff8de55,transparent 75%);
+  animation: yr-cross-paper 1.05s ease-in-out both;
+}
+@keyframes yr-cross-paper {
+  from { opacity: 0; transform: translateX(-72%); }
+  55% { opacity: .85; }
+  to { opacity: 0; transform: translateX(72%); }
+}
+.yr-today .yr-art span { font-size: calc(var(--cell) * .34); }
 .yr-echo, .yr-leaf, .yr-leaf > div { position: absolute; inset: 0; }
-.yr-echo { opacity: .32; mask-image: linear-gradient(#000, transparent); -webkit-mask-image: linear-gradient(#000, transparent); animation: yr-fade .6s 1.55s backwards; }
+.yr-echo { opacity: .32; mask-image: linear-gradient(#000, transparent); -webkit-mask-image: linear-gradient(#000, transparent); animation: yr-fade .6s 1s backwards; }
 .yr-echo .yr-art { transform: scaleY(-1); }
-.yr-leaf { transform-style: preserve-3d; transform-origin: top; transform: rotateX(114deg); animation: yr-unfold 1.08s 1.02s cubic-bezier(.32,.01,.13,1.18) backwards; }
+.yr-leaf { transform-style: preserve-3d; transform-origin: top; transform: rotateX(114deg); animation: yr-unfold .92s .53s cubic-bezier(.32,.01,.13,1.18) backwards; }
 .yr-leaf > div { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .yr-leaf .yr-art { transform: rotateX(180deg); box-shadow: 0 -5px 24px #360d3326; }
 .yr-leaf > div:last-child { display: grid; place-items: center; font-size: calc(var(--cell) * .43); color: var(--accent); background: linear-gradient(#f8cedd,#fff1f6); }
-@keyframes yr-find-day { from { transform: translate3d(-30%, 15%, -480px) rotateX(30deg) rotateZ(-19deg); } }
+@keyframes yr-find-day { from { transform: translate3d(-189%, 60%, -400px) rotateX(30deg) rotateZ(-19deg); } }
 @keyframes yr-unfold { from { transform: rotateX(0deg); } }
 @keyframes yr-fade { from { opacity: 0; } }
 
-/* The support points follow the quadratic chain. The charms hang from
-   their top joints, with a damped swing followed by a small idle arc. */
-.yr-chain {
-  position: relative; width: min(100%, 42vh, 385px); aspect-ratio: 1.5;
-  margin-top: 20px; animation: yr-drop .95s .26s var(--ease) backwards;
+/* A concertina of short leaves in front of the second sleeve. */
+.yr-diorama[data-view=stack] .yr-floor {
+  transform: rotateX(57deg) rotateY(0deg) rotateZ(-18deg);
 }
-.yr-chain svg { width: 100%; position: absolute; inset: 0; overflow: visible; stroke: #b77846; stroke-width: 3; stroke-dasharray: 4 1; filter: drop-shadow(0 2px 1px #80482150); }
-.yr-pendant { position: absolute; left: 50%; top: 32%; width: 29%; transform-origin: top; margin-left: -14.5%; animation: yr-settle 2.5s calc(.25s + var(--i) * .09s) ease-out backwards; }
-.yr-pendant:nth-child(n+3) { width: 19%; margin-left: -9.5%; top: 26%; }
-.yr-pendant:nth-child(3) { left: 29%; }
-.yr-pendant:nth-child(4) { left: 71%; }
-.yr-pendant:nth-child(5) { left: 10%; top: 12.5%; }
-.yr-pendant:nth-child(6) { left: 90%; top: 12.5%; }
-.yr-pendant > div { transform-origin: 50% 0; animation: yr-pendulum calc(2.15s + var(--i) * .16s) ease-in-out infinite alternate; }
-.yr-pendant > div::before { content: ""; display: block; width: 3px; height: 0; padding-top: 40%; margin: auto; background: repeating-linear-gradient(#b47a45 0 3px,#ffefc9 3px 5px); }
-.yr-pendant:nth-child(2) > div::before { padding-top: 50%; }
-.yr-gold {
-  position: relative; padding: 7%; border-radius: 50%; box-shadow: 0 5px 10px #512b373d;
-  background: conic-gradient(#bd7548,#ffedaf,#a75d33,#fff3c3,#c5794f,#ffe9aa,#bd7548);
+.yr-paper {
+  position: absolute; inset: calc(40% + var(--i) * 15%) 0 auto; height: 29%;
+  transform-origin: top; transform: rotateX(105deg);
+  background: linear-gradient(#f2d9e7, #fff8fb); border: 1px solid #bd93a150;
+  box-shadow: 0 3px 10px #69214424; display: grid; place-items: center;
+  animation: yr-unfold .6s calc(.32s + (4 - var(--i)) * .065s) var(--ease) backwards;
 }
-.yr-gold b { position: absolute; top: -4%; right: 3%; color: #704626; background: #fff0c7; border-radius: 50%; width: 20px; line-height: 20px; font-size: 11px; text-align: center; }
-.yr-gold .yr-art span { font-size: 20px; }
-@keyframes yr-drop { from { transform: translateY(-140%) rotate(-9deg); opacity: 0; } }
-@keyframes yr-settle { 0% { transform: rotate(-43deg); } 26% { transform: rotate(19deg); } 53% { transform: rotate(-11deg); } 78% { transform: rotate(5deg); } to { transform: none; } }
-@keyframes yr-pendulum { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.yr-paper b {
+  transform: scaleY(-1); font-size: calc(var(--cell) * .087); font-style: italic; color: #793a61;
+  max-width: 85%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* The last date faces the camera, with two hinged window frames. */
+.yr-diorama[data-view=window] .yr-floor {
+  top: 50%; transform: rotateX(11deg) rotateY(-24deg) rotateZ(-7deg);
+}
+.yr-shutters {
+  position: absolute; inset: 0; transform-style: preserve-3d; box-shadow: 12px 15px 24px #7a3f6533;
+  animation: yr-fade .32s .33s backwards;
+}
+.yr-shutters i {
+  position: absolute; inset: 0 50% 0 0; transform-origin: left; transform: rotateY(-124deg);
+  border: calc(var(--cell) * .038) solid #fffaf0;
+  background: linear-gradient(90deg, transparent 46%, #fffaf0 46% 54%, transparent 54%),
+    linear-gradient(transparent 31%, #fffaf0 31% 35%, transparent 35% 65%, #fffaf0 65% 69%, transparent 69%), #fff6e632;
+  box-shadow: 0 0 0 1px #b78b723d; animation: yr-open-window .95s .52s var(--ease) backwards;
+}
+.yr-shutters i:last-child { inset-inline: 50% 0; transform-origin: right; transform: rotateY(124deg); animation-delay: .61s; }
+@keyframes yr-open-window { from { transform: rotateY(0deg); } }
+
 .yr-sleeves { position: relative; width: min(33vw, 37vh, 340px); height: min(30vh, 280px); margin: 8px auto 0; }
 .yr-sleeves > div {
   position: absolute; top: calc(var(--i) * 16%); left: 29%; width: 46%; z-index: calc(6 - var(--i));
@@ -414,7 +491,7 @@
   .yr-header .yr-tools { gap: 2px; }
   .yr-header > div { gap: 2px; }
   .yr-footer > button:last-child { white-space: nowrap; }
-  .yr-turntable, .yr-window, .yr-diorama { grid-row: 1; width: min(61vw, 29vh); justify-self: center; }
+  .yr-turntable, .yr-window { grid-row: 1; width: min(61vw, 29vh); justify-self: center; }
   .yr-orbit { grid-row: 1; width: min(99vw, 41vh); }
   .yr-sheet.yr-time .yr-scene { gap: clamp(26px, 4vh, 40px); }
   .yr-sheet.yr-time .yr-copy { text-align: center; }
@@ -425,8 +502,11 @@
   @keyframes yr-file-record { to { transform: translate(28%, 70%) scale(.43) rotate(20deg); } }
   .yr-lead b { font-size: min(2.8vw, 1.2vh); }
   .yr-turntable { width: min(78vw, 37vh); margin: max(-8.5vw,-4vh); }
-  .yr-diorama { --cell: min(38vw, 18vh); height: min(74vw, 33vh); width: 100%; }
-  .yr-chain { width: min(55vw, 26vh); margin: 12px auto 0; }
+  .yr-calendar-scene { grid-row: 1; }
+  .yr-sheet.yr-loop .yr-scene { gap: 14px; }
+  .yr-diorama { --cell: min(38vw, 16vh); height: min(74vw, 29vh); }
+  .yr-loop-picks { margin-top: 2px; }
+  .yr-sheet.yr-loop .yr-action { margin-top: 8px; }
   .yr-sleeves { width: min(48vw, 22vh); height: min(40vw, 18vh); margin: 0 auto; }
   .yr-sheet.yr-playlist .yr-scene {
     --record: min(26vw, 14vh);
@@ -449,6 +529,16 @@
   .yr-header > span { font-size: 10px; }
   .yr-header > div:not(.yr-tools) button { width: 30px; }
 }
+@media (max-width: 740px) and (max-height: 820px) {
+  .yr-sheet.yr-loop .yr-stage { padding-block: 2px; }
+  .yr-sheet.yr-loop .yr-frame h1 { margin-bottom: 4px; }
+  .yr-sheet.yr-loop .yr-scene { gap: 8px; }
+  .yr-sheet.yr-loop .yr-diorama { --cell: 14vh; height: 25vh; }
+  .yr-sheet.yr-loop .yr-number { font-size: 8vh; }
+  .yr-sheet.yr-loop .yr-copy h2 { font-size: 25px; }
+  .yr-sheet.yr-loop .yr-copy p { margin: 5px 0; font-size: 14px; }
+  .yr-sheet.yr-loop .yr-action { margin-top: 4px; }
+}
 @media (max-width: 740px) and (max-height: 740px) {
   .yr-sheet.yr-time .yr-stage { padding-block: 0; }
   .yr-sheet.yr-time .yr-frame h1 { margin-bottom: 4px; }
@@ -467,11 +557,6 @@
 .yr-still .yr-digits { display: none; }
 
 .yr-row[aria-current=true] { background: #ffffff54; }
-.yr-music span { display: none; }
-@media (min-width: 741px) {
-  .yr-header .yr-music:has(span) { width: auto; padding-inline: 12px; }
-  .yr-music span { display: block; max-width: min(14vw, 175px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-}
 @media (max-width: 360px) {
   .yr-header { grid-template-columns: auto 1fr auto; }
 }

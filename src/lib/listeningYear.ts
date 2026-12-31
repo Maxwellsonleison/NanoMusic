@@ -41,7 +41,7 @@ export function summarizeYear(rows: YearTrack[]) {
   const seasons: (Count & { song: Song } | undefined)[] = Array(4).fill(undefined);
   const days = new Map<number, Day>();
   let estimated = 0;
-  let loop: (Day & { song: Song }) | undefined;
+  const loops: (Day & { song: Song })[] = [];
   let night: Moment | undefined;
   let latestClock = -1;
   const total = bucket();
@@ -99,12 +99,13 @@ export function summarizeYear(rows: YearTrack[]) {
 
     const monthly = new Map<number, Count>();
     const seasonal = new Map<number, Count>();
+    let bestDay: Day | undefined;
     for (const day of daily.values()) {
       const sum = days.get(day.stamp) ?? { ...bucket(), stamp: day.stamp };
       sum.ms += day.ms;
       sum.plays += day.plays;
       days.set(day.stamp, sum);
-      if (day.plays > 1 && (!loop || byPlays(day, loop) < 0)) loop = { ...day, song };
+      if (day.plays > 1 && (!bestDay || byPlays(day, bestDay) < 0)) bestDay = day;
       const m = new Date(day.stamp).getMonth();
       const season = Math.floor(((m + 10) % 12) / 3); // Mar–May, Jun–Aug, Sep–Nov, Dec/Jan/Feb
       const monthCount = monthly.get(m) ?? bucket();
@@ -116,6 +117,7 @@ export function summarizeYear(rows: YearTrack[]) {
       monthly.set(m, monthCount);
       seasonal.set(season, seasonCount);
     }
+    if (bestDay) loops.push({ ...bestDay, song });
     if (known(artist)) {
       for (const [m, count] of monthly) group(months[m].artists, artist, artist, song, count);
     }
@@ -133,9 +135,10 @@ export function summarizeYear(rows: YearTrack[]) {
     const d = new Date(day.stamp);
     expected = d.setDate(d.getDate() + 1);
   }
+  loops.sort(byPlays);
   return {
     ...total, estimated, days: active.length, first: active[0]?.stamp, last: active.at(-1)?.stamp,
-    streak, peak: active.sort(byTime)[0], loop, night, seasons,
+    streak, peak: active.sort(byTime)[0], loop: loops.at(0), loops: loops.slice(0, 3), night, seasons,
     songs: songs.sort(byPlays),
     artists: [...artists.values()].sort(byTime),
     albums: [...albums.values()].sort(byTime),

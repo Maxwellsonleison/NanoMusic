@@ -138,7 +138,99 @@ test("report can display explicit compilation credits without editing library me
   assert.equal(report.albums.length, 0);
 });
 
-import { missingYears, packYear, unpackYear, scheduleAnnualArchives } from "../src/lib/annualArchive.ts";
+import { latestReportYear, loadYear, missingYears, packYear, unpackYear, scheduleAnnualArchives } from "../src/lib/annualArchive.ts";
+
+test("annual reports open at local midnight on December 15 and remain available after New Year", () => {
+  for (const year of [2027, 2028]) {
+    const opening = new Date(year, 11, 15);
+    assert.equal(latestReportYear(new Date(+opening - 1)), year - 1);
+    assert.equal(latestReportYear(opening), year);
+    assert.equal(latestReportYear(new Date(year, 11, 31, 23, 59)), year);
+    assert.equal(latestReportYear(new Date(year + 1, 0, 1)), year);
+    assert.equal(latestReportYear(new Date(year + 1, 5, 15)), year);
+    assert.deepEqual(missingYears(+new Date(year, 0, 1), [], +opening), []);
+  }
+});
+
+test("unreleased reports skip history reads, past reports use archives and December reports stay live", async () => {
+  const old = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const reads: number[] = [];
+  const invoke = async (cmd: string, args: { endMs: number; request: { year: number } }) => {
+    if (cmd === "annual_archive") {
+      reads.push(args.request.year);
+      return packYear(summarizeYear([]));
+    }
+    assert.equal(cmd, "get_listening_year");
+    reads.push(args.endMs);
+    return [];
+  };
+  Object.defineProperty(globalThis, "window", { value: { __TAURI_INTERNALS__: { invoke } }, configurable: true });
+  try {
+    const before = new Date(2027, 11, 14, 23, 59);
+    const opening = new Date(2027, 11, 15);
+    const later = new Date(2027, 11, 29);
+    await assert.rejects(loadYear(2027, before), RangeError);
+    await assert.rejects(loadYear(2028, opening), RangeError);
+    assert.deepEqual(reads, []);
+    await loadYear(2026, before);
+    await loadYear(2027, opening);
+    await loadYear(2027, later);
+    await loadYear(2027, new Date(2028, 0, 1));
+    assert.deepEqual(reads, [2026, +opening, +later, 2027]);
+  } finally {
+    if (old) Object.defineProperty(globalThis, "window", old);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
+});
+
+test("repeat days rank one peak per song, allowing multiple songs on a single date", () => {
+  const a = +new Date(2026, 0, 1), b = +new Date(2026, 0, 2);
+  const report = summarizeYear([
+    song("A", { plays: [[a, 0], [a+1, 0], [a+2, 0], [b, 0], [b+1, 0], [b+2, 0], [b+3, 0]] }),
+    song("B", { plays: [[b, 0], [b+1, 0]], segments: [[b, b+500]] }),
+    song("C", { plays: [[a, 0], [a+1, 0], [b, 0], [b+1, 0]], segments: [[b, b+600]] }),
+    song("D", { plays: [[a, 1], [a+1, 1]] }),
+    song("E", { plays: [[b, 8000]] }),
+  ]);
+  assert.equal(report.loop, report.loops[0]);
+  assert.deepEqual(report.loops.map(d => [d.song.path, d.stamp, d.plays]), [
+    ["A", b, 4], ["C", b, 2], ["B", b, 2],
+  ]);
+  const restored = unpackYear(packYear(report));
+  assert.deepEqual(restored, report);
+  assert.equal(restored.loop, restored.loops[0]);
+  for (const day of restored.loops) assert.ok(restored.songs.includes(day.song));
+  assert.deepEqual(summarizeYear([song("solo", { plays: [[a, 0], [b, 0]] })]).loops, []);
+});
+
+test("legacy archives can show matching repeat days without rewriting saved songs", async () => {
+  const year = new Date().getFullYear() - 1;
+  const day = +new Date(year, 1, 1);
+  const rows = [1, 2, 3].map(id => song(String(id), {
+    historyId: id, plays: [[day, 100], [day+1, 100-id]],
+  }));
+  const snapshot = packYear(summarizeYear(rows));
+  delete snapshot.loops;
+  assert.equal(unpackYear(snapshot).loops.length, 1);
+  const old = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const invoke = async (cmd: string) => cmd === "annual_archive" ? snapshot : rows;
+  Object.defineProperty(globalThis, "window", { value: { __TAURI_INTERNALS__: { invoke } }, configurable: true });
+  try {
+    rows[1].title = "updated";
+    const report = await loadYear(year);
+    assert.equal(report.loops.length, 3);
+    assert.equal(report.loops[1].song, report.songs[1]);
+    assert.equal(report.loops[1].song.title, "2");
+    assert.equal(snapshot.loops, undefined);
+    rows[0].plays.push([day+3, 120]);
+    const changed = await loadYear(year);
+    assert.deepEqual(changed.loops, [changed.loop]);
+    assert.equal(changed.loop?.plays, 2);
+  } finally {
+    if (old) Object.defineProperty(globalThis, "window", old);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
+});
 
 test("session spans pauses and report previews, and only a real switch is skipped", () => {
   let now = 100;

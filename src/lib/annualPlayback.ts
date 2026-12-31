@@ -11,7 +11,7 @@ export function chapterQueue(report: ListeningYear, chapter: string, local: Map<
   const ranked = report.songs.slice(0, 50).map(song => annualTrack(song, local)).filter((t): t is LocalTrack => !!t);
   const features: Record<string, Song | undefined> = {
     loop: report.loop?.song, song: report.songs[0], night: report.night?.song,
-    artist: report.artists[0]?.song, album: report.albums[0]?.song,
+    artist: report.artists[0]?.song, artists: report.artists[0]?.song, album: report.albums[0]?.song,
     seasons: report.seasons.find(Boolean)?.song,
     months: report.months.filter(m => m.winner).sort((a, b) => b.ms - a.ms)[0]?.winner?.song,
   };

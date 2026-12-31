@@ -51,6 +51,18 @@ test("annual music follows featured tracks, filters missing audio and leaves ran
   assert.deepEqual(report.songs.map(s => s.path), [b.id,c.id,d.id]);
 });
 
+test("the artist reveal and chart keep the same artist cue even when the top song differs", () => {
+  const day = +new Date(2026, 1, 1, 10);
+  const report = summarizeYear([
+    { path: b.id, artist: b.artist, title: b.title, plays: [[day, 10], [day+10, 10]], segments: [] },
+    { path: c.id, artist: c.artist, title: c.title, plays: [[day+30, 100]], segments: [] },
+  ]);
+  const local = new Map([b,c].map(item => [item.id, item]));
+  assert.equal(chapterQueue(report, "artist", local)[0], c);
+  assert.deepEqual(chapterQueue(report, "artists", local), chapterQueue(report, "artist", local));
+  assert.equal(chapterQueue(report, "song", local)[0], b);
+});
+
 test("switches at zero gain, continues identical tracks and restores the interrupted queue", async t => {
   const { session, gains, loads, starts, host } = fixture(t);
   await session.cue([b,c]);

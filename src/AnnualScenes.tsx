@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { Song } from "./lib/listeningYear";
+import type { ListeningYear, Song } from "./lib/listeningYear";
 
 export type Artwork = (song: Song) => ReactNode;
 export const order = (i: number) => ({ "--i": i } as CSSProperties);
@@ -55,19 +55,45 @@ export function Turntable({ song, art }: { song: Song; art: Artwork }) {
   </div>;
 }
 
-export function CalendarPopUp({ stamp, song, art }: { stamp: number; song: Song; art: Artwork }) {
+// Each shot has its own local date labels on one continuous sheet of paper.
+// The spacing is camera travel, not a date delta (two songs can share a day).
+const stops = [
+  { view: "leaf", x: 0, y: 0 },
+  { view: "stack", x: -5, y: 0 },
+  { view: "window", x: -5, y: -4 },
+];
+const position = ({ x, y }: typeof stops[number]) => ({ "--x": x, "--y": y } as CSSProperties);
+
+function CalendarDates({ stamp }: { stamp: number }) {
   const date = new Date(stamp);
-  return <div className="yr-diorama" aria-hidden="true">
+  return <div className="yr-dates">
+    {Array.from({ length: 35 }, (_, i) => {
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + i - 17);
+      return <span key={i}>{d.getDate()}</span>;
+    })}
+  </div>;
+}
+
+export function CalendarPopUp({ loops, art, target, displayed, onLand }: {
+  loops: ListeningYear["loops"]; art: Artwork; target: number; displayed: number; onLand: () => void;
+}) {
+  return <div className="yr-diorama" data-view={stops[target].view} data-moving={displayed !== target} aria-hidden="true">
     <div className="yr-floor">
-      {Array.from({ length: 35 }, (_, i) => {
-        const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + i - 17);
-        return <div key={i} className={i === 17 ? "yr-today" : ""}>
-          <span>{d.getDate()}</span>
-          {i === 17 && <><div className="yr-echo">{art(song)}</div>
-            <div className="yr-leaf">{art(song)}<div>{date.getDate()}</div></div></>}
-        </div>;
-      })}
+      <div className="yr-map" style={position(stops[target])}>
+        {loops.map(({ song, stamp }, i) => <div className="yr-location" key={i} style={position(stops[i])} data-target={target === i}>
+          <CalendarDates stamp={stamp} />
+          {displayed === i && <div className="yr-today">
+            {i === 2 ? <div className="yr-shutters">{art(song)}<i /><i /></div> : <>
+              <div className="yr-echo">{art(song)}</div>
+              <div className="yr-leaf">{art(song)}<div>{new Date(stamp).getDate()}</div></div>
+              {i === 1 && Array.from({ length: 5 }, (_, n) =>
+                <div className="yr-paper" key={n} style={order(n)}>{n === 4 && <b>{song.title}</b>}</div>)}
+            </>}
+          </div>}
+        </div>)}
+      </div>
     </div>
+    {displayed !== target && <div className="yr-calendar-light" key={target} onAnimationEnd={onLand} />}
   </div>;
 }
 
@@ -82,6 +108,67 @@ export function NightWindow({ song, art }: { song: Song; art: Artwork }) {
   </div>;
 }
 
+export function ArtistIntro({ year, songs, art, prompt, onFinish }: {
+  year: number; songs: Song[]; art: Artwork; prompt: string; onFinish: () => void;
+}) {
+  return <div className="yr-curtain-call" aria-hidden="true" onAnimationEnd={event => {
+    if (event.target === event.currentTarget) onFinish();
+  }}>
+    <div className="yr-invitation">
+      <b>NanoMusic · {year}</b>
+      <svg viewBox="0 0 160 150" fill="none">
+        <defs>
+          <linearGradient id="yr-brass" x2=".4" y2="1">
+            <stop stopColor="#fff9be"/><stop offset=".22" stopColor="#b37137"/><stop offset=".46" stopColor="#fff4b9"/>
+            <stop offset=".65" stopColor="#94512e"/><stop offset=".87" stopColor="#ffe4a3"/><stop offset="1" stopColor="#ae6a3c"/>
+          </linearGradient>
+        </defs>
+        <path stroke="url(#yr-brass)" strokeWidth="8" d="M80 136C68 108 14 96 14 54C14 15 59 4 80 35C101 4 146 15 146 54C146 96 92 108 80 136Z"/>
+        <path fill="url(#yr-brass)" d="M80 31Q83 63 137 66Q83 68 80 130Q77 68 23 66Q77 63 80 31"/>
+      </svg>
+      <strong>{prompt}</strong>
+    </div>
+    <div className="yr-marquee">
+      <div className="yr-stage-lights"><i/><i/><i/><i/></div>
+      <div className="yr-casting-frame"><div className="yr-casting">
+        {songs.slice(1).reverse().map((song, i) =>
+          <div className="yr-candidate" key={i} style={order(i)}>{art(song)}</div>)}
+        {songs.length > 2 && <div className="yr-runner">{art(songs[2])}</div>}
+        <div className="yr-winner">{art(songs[0])}</div>
+      </div></div>
+    </div>
+  </div>;
+}
+
+function Laurel() {
+  return <svg aria-hidden="true" viewBox="0 0 36 84" fill="currentColor">
+    <path d="M32 80Q-9 41 32 4Q-5 41 32 80"/>
+    {[0, 1, 2, 3, 4].map(i => <path key={i} transform={`translate(${12 + (i-2)**2 * 2.4} ${17 + i * 12}) rotate(${(i-2)*-16})`}
+      d="M0 0Q-11 -3 -9 -14Q-1 -10 0 0M0 4Q2 -6 10 -8Q9 1 0 4"/>)}
+  </svg>;
+}
+
+export function ArtistAward({ year, artist, portrait, duration, plays, tracks, t }: {
+  year: number; artist: ListeningYear["artists"][number]; portrait: ReactNode;
+  duration: string; plays: string; tracks: string; t: (zh: string, en: string) => string;
+}) {
+  return <>
+    <div className="yr-portrait" aria-hidden="true">
+      {portrait}
+      <i/><i/><i/>
+    </div>
+    <div className="yr-award">
+      <div className="yr-laurels"><Laurel/><h2 title={artist.name} data-long={Array.from(artist.name).length > 8}>{artist.name}</h2><Laurel/></div>
+      <p>{t("这一年，陪伴你", "Together for")} <strong><Reels value={duration}/></strong></p>
+      <div className="yr-award-stats">
+        <div><small>{t("全年播放", "Plays")}</small><strong><Reels value={plays}/></strong></div>
+        <div><small>{t("听过的歌曲", "Songs heard")}</small><strong><Reels value={tracks}/></strong></div>
+        <div className="yr-gem" aria-hidden="true"><b>✦</b>{year}<span>{t("年度歌手", "TOP ARTIST")}</span></div>
+      </div>
+    </div>
+  </>;
+}
+
 export function RankingArt({ songs, art, artist }: { songs: Song[]; art: Artwork; artist: boolean }) {
   if (!artist) return <div className="yr-sleeves" aria-hidden="true">
     {songs.map((song, i) => <div key={song.path} style={order(i)}>{art(song)}</div>)}
@@ -89,7 +176,7 @@ export function RankingArt({ songs, art, artist }: { songs: Song[]; art: Artwork
   return <div className="yr-chain" aria-hidden="true">
     <svg viewBox="0 0 320 80" fill="none"><path d="M0 4Q160 132 320 4" /></svg>
     {songs.map((song, i) => <div className="yr-pendant" key={song.path} style={order(i)}>
-      <div><div className="yr-gold">{art(song)}<b>{i + 1}</b></div></div>
+      <div><div className="yr-gold">{art(song)}<b><span>TOP </span>{i + 1}</b></div></div>
     </div>)}
   </div>;
 }

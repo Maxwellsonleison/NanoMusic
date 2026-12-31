@@ -35,7 +35,10 @@ export function unpackYear(snapshot: unknown): ListeningYear {
     if (!song) throw new Error("Invalid archived song");
     item.song = song;
   };
-  resolve(report.loop);
+  // Early v1 snapshots only stored the winning day.
+  report.loops ??= report.loop ? [report.loop] : [];
+  report.loops.forEach(resolve);
+  report.loop = report.loops.at(0);
   resolve(report.night);
   report.artists.forEach(resolve);
   report.albums.forEach(resolve);
@@ -49,14 +52,48 @@ export function unpackYear(snapshot: unknown): ListeningYear {
 
 const archive = <T>(request: Record<string, unknown>) => invoke<T>("annual_archive", { request });
 
-export async function loadYear(year: number) {
-  if (year < new Date().getFullYear()) {
+// Keep the frozen winner, metadata and artwork. Only fill missing places
+// when the local history still matches the archived dates and totals.
+async function completeLegacyLoops(report: ListeningYear, year: number) {
+  const winner = report.loop;
+  if (!winner) return;
+  const live = summarizeYear(await getListeningYear(yearRange(year)));
+  if (live.loop?.song.historyId !== winner.song.historyId || live.loop?.stamp !== winner.stamp ||
+      live.loop.plays !== winner.plays || live.loop.ms !== winner.ms) return;
+  const archived = new Map(report.songs.map(song => [song.historyId, song]));
+  for (const day of live.loops.slice(1)) {
+    const song = archived.get(day.song.historyId);
+    if (song && song.historyId != null && song.plays === day.song.plays &&
+        song.ms === day.song.ms && song.first === day.song.first) {
+      report.loops.push({ ...day, song });
+    }
+  }
+}
+
+// The live report opens in December. Only completed years are archived.
+export const REPORT_OPEN_DAY = 15;
+
+export function latestReportYear(now: Date) {
+  const year = now.getFullYear();
+  return now.getMonth() === 11 && now.getDate() >= REPORT_OPEN_DAY ? year : year - 1;
+}
+
+export async function loadYear(year: number, now = new Date()) {
+  if (year > latestReportYear(now)) throw new RangeError("Annual report is not available yet");
+  if (year < now.getFullYear()) {
     try {
-      const saved = await archive<unknown>({ action: "read", year });
-      if (saved) return unpackYear(saved);
+      const saved = await archive<{ loops?: unknown } | null>({ action: "read", year });
+      if (saved) {
+        const report = unpackYear(saved);
+        if (!saved.loops) {
+          try { await completeLegacyLoops(report, year); }
+          catch (error) { console.warn("Using archived repeat day", error); }
+        }
+        return report;
+      }
     } catch (error) { console.warn("Annual snapshot unavailable", error); }
   }
-  return summarizeYear(await getListeningYear(yearRange(year)));
+  return summarizeYear(await getListeningYear(yearRange(year, now.getTime())));
 }
 
 export function missingYears(first: number | null, saved: number[], now: number) {

@@ -1,0 +1,249 @@
+/* The invitation, dark stage and winning portrait share one clock. The end
+   of the curtain animation hands the soundtrack to the artist chapter. */
+.yr-artist, .yr-artists {
+  --heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 94C42 88 3 60 3 33C3 6 32 -1 50 17C68 -1 97 6 97 33C97 60 58 88 50 94Z'/%3E%3C/svg%3E");
+}
+.yr-artist {
+  --ink: #392237; --accent: #9b413f; --wash: #fff0f0; --sky: #ffc4d6; --glow: #dbcdff;
+}
+.yr-sheet.yr-artist {
+  --cue: 5.95s;
+  background: radial-gradient(ellipse at 27% 62%, #a3ecff, transparent 43%),
+    radial-gradient(ellipse at 20% 8%, #ffbcd1, transparent 56%),
+    radial-gradient(ellipse at 85% 78%, #ded1ff, transparent 57%), #fff3ee;
+}
+.yr-dialog[data-back=false] .yr-leaving:has(+ .yr-artist) { animation-name: yr-dissolve; }
+.yr-dialog[data-back=false] .yr-leaving + .yr-artist { animation-name: yr-fade; }
+.yr-dialog .yr-tools .yr-skip { width: auto; padding: 0 12px; }
+.yr-dialog[data-revealing=true] :is(.yr-header,.yr-footer) { animation: yr-house-lights 4.8s linear both; }
+@keyframes yr-house-lights {
+  0%, 31%, 100% { color: var(--ink); }
+  40%, 90% { color: #fff7e7; }
+}
+.yr-curtain-call {
+  position: absolute; z-index: 3; inset: 0; overflow: hidden; pointer-events: none;
+  background: radial-gradient(ellipse at 34% 23%, #fff9f0, transparent 40%),
+    linear-gradient(145deg,#ffd5e5,#e2dbff 44%,#cceaff 61%,#ffdaeb);
+  animation: yr-unveil 4.8s linear both;
+}
+@keyframes yr-unveil { 0%, 94% { opacity: 1; } to { opacity: 0; } }
+.yr-invitation, .yr-marquee { position: absolute; inset: 0; display: grid; place-items: center; }
+.yr-invitation { align-content: center; gap: 3vh; animation: yr-invite 1.95s both; }
+.yr-invitation b { text-transform: uppercase; letter-spacing: .26em; font-size: clamp(11px, 1.8vh, 18px); color: #855c39; }
+.yr-invitation strong { font-size: clamp(18px, 3.4vh, 32px); text-align: center; padding: 0 6vw; text-wrap: balance; }
+.yr-invitation svg { width: min(32vh, 54vw, 300px); filter: drop-shadow(0 2px 1px #78452880) drop-shadow(0 8px 14px #aa6f4340); }
+@keyframes yr-invite {
+  from { opacity: 0; transform: scale(.72); }
+  37% { opacity: 1; }
+  80% { transform: scale(1); opacity: 1; }
+  to { transform: scale(1.09); opacity: 0; }
+}
+.yr-marquee {
+  background: radial-gradient(ellipse at 50% 56%,#301c36, transparent 52%), #0c0811;
+  animation: yr-fade .38s 1.53s both;
+}
+.yr-marquee::before, .yr-marquee::after { content: ""; position: absolute; inset: 0; }
+.yr-marquee::before {
+  background: radial-gradient(circle, #fff3b9 0 1px, transparent 1.5px) 15px 18px / 151px 117px,
+    radial-gradient(circle, #ffdeab99 0 .8px, transparent 1.3px) 0 0 / 73px 83px;
+  opacity: .42; animation: yr-starlight 3s ease-in-out 1.65s both;
+}
+.yr-marquee::after { background: #fff4f6; animation: yr-fade .32s 4.35s both; }
+.yr-casting-frame {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  mask-image: linear-gradient(transparent, #000 15% 85%, transparent);
+}
+@keyframes yr-starlight { from { opacity: .08; transform: translateY(36px); } to { transform: translateY(-45px); } }
+.yr-stage-lights { position: absolute; inset: 0; }
+.yr-stage-lights i {
+  position: absolute; width: 75%; height: 1px; top: 12%; right: -22%; transform: rotate(32deg);
+  background: linear-gradient(90deg,transparent,#c17e39 46%,#fff6b7,#cf8842 54%,transparent);
+  box-shadow: 0 0 28px 3px #ec933340;
+}
+.yr-stage-lights i::before {
+  content: ""; position: absolute; inset: -16px 27%;
+  background: radial-gradient(ellipse, #fff7a4aa, #fa92182e 20%,transparent 70%);
+}
+.yr-stage-lights i:nth-child(2) { top: 88%; left: -22%; }
+.yr-stage-lights i:nth-child(3) { top: 15%; left: -26%; transform: rotate(-32deg); opacity: .45; }
+.yr-stage-lights i:nth-child(4) { top: 85%; right: -26%; transform: rotate(-32deg); opacity: .45; }
+.yr-casting { position: relative; width: min(71vw, 46vh, 460px); aspect-ratio: 1; perspective: 1000px; }
+.yr-casting::after {
+  content: ""; position: absolute; inset: 100% -20% -20%;
+  background: radial-gradient(ellipse, #fff3c295, #cf8b6d30 35%,transparent 68%);
+  animation: yr-fade 1.1s 2.5s backwards;
+}
+.yr-casting > div {
+  position: absolute; inset: 0; border-radius: 8%; box-shadow: 0 16px 48px #0009;
+  animation: yr-audition .77s calc(1.92s + var(--i) * .21s) linear both;
+}
+.yr-casting .yr-candidate:has(+ :is(.yr-runner,.yr-winner)) { animation: yr-second 1.04s 2.77s both; }
+.yr-casting .yr-runner { animation: yr-above .72s 3.12s var(--ease) both; }
+.yr-casting .yr-winner { animation: yr-spotlight 1.54s 3.05s both; }
+.yr-casting .yr-winner:only-child { animation-duration: 2.52s; animation-delay: 2.07s; }
+@keyframes yr-audition {
+  from { transform: translateY(-170%) rotateX(38deg) scale(.58); opacity: 0; }
+  50% { transform: none; opacity: 1; }
+  to { transform: translateY(170%) rotateX(-38deg) scale(.58); opacity: 0; }
+}
+@keyframes yr-second {
+  from { transform: translateY(-170%) scale(.6); opacity: 0; }
+  36% { transform: none; opacity: 1; }
+  to { transform: translateY(118%) rotateX(-28deg) scale(.78); opacity: .45; }
+}
+@keyframes yr-above {
+  from { transform: translateY(-200%) scale(.54); opacity: 0; }
+  to { transform: translateY(-118%) rotateX(28deg) scale(.78); opacity: .45; }
+}
+@keyframes yr-spotlight {
+  0% { transform: translateY(-168%) rotateX(30deg) scale(.62); opacity: 0; }
+  46%, 73% { transform: none; opacity: 1; border-radius: 8%; }
+  100% { transform: scale(1.46); border-radius: 0; }
+}
+
+/* Award layout. The photo starts under the central flash and settles
+   into the left column, or above the name on narrow displays. */
+.yr-artist .yr-frame { width: min(100%, 1080px); }
+.yr-artist .yr-frame h1 { animation-delay: 5.05s; }
+.yr-sheet.yr-artist .yr-scene { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0; }
+.yr-portrait {
+  position: relative; width: min(38vw,49vh,470px); aspect-ratio: 1; justify-self: center;
+  animation: yr-heart-arrival 1.06s 4.72s var(--ease) backwards;
+}
+.yr-portrait::before, .yr-portrait::after {
+  content: ""; position: absolute; inset: -5%; background: #fff;
+  mask: var(--heart) center/contain no-repeat;
+}
+.yr-portrait::after {
+  inset: -2%;
+  background: radial-gradient(ellipse at center, transparent 42%, #ffffff2e 70%, #fff 95%);
+}
+.yr-portrait { filter: drop-shadow(0 0 10px white) drop-shadow(0 0 24px #fff); }
+.yr-portrait .yr-art { mask: var(--heart) center/contain no-repeat; animation: yr-heart-mask .8s 4.77s var(--ease) backwards; }
+.yr-portrait .yr-art span { font-size: min(13vw, 17vh); }
+.yr-portrait i {
+  position: absolute; width: 10%; aspect-ratio: 1; background: #fff;
+  clip-path: polygon(50% 0,59% 39%,100% 50%,59% 59%,50% 100%,41% 59%,0 50%,41% 39%);
+  left: 4%; top: 16%; animation: yr-glint 2.3s 5.3s infinite alternate both;
+}
+.yr-portrait i:nth-of-type(2) { left: 79%; top: 68%; width: 13%; animation-delay: 5.85s; }
+.yr-portrait i:last-child { left: 91%; top: 64%; width: 5%; animation-delay: 6.1s; }
+@keyframes yr-glint { from { transform: scale(.28) rotate(-35deg); opacity: .2; } 60%,to { transform: none; opacity: 1; } }
+@keyframes yr-heart-mask { from { mask-size: 210%; } to { mask-size: 100%; } }
+@keyframes yr-heart-arrival { from { transform: translate(min(21.5vw,270px),-3vh) scale(1.34); } }
+.yr-award { text-align: center; }
+.yr-laurels { display: flex; align-items: center; justify-content: center; gap: 1vw; color: var(--accent); animation: yr-rise .8s 5.4s var(--ease) backwards; }
+.yr-laurels svg { width: min(3vw, 4vh); flex: none; }
+.yr-laurels svg:last-child { transform: scaleX(-1); }
+.yr-laurels h2 { font-size: clamp(36px, 5.8vw, 80px); line-height: 1.12; }
+.yr-laurels h2[data-long=true] { font-size: clamp(24px, 3.4vw, 46px); }
+.yr-award p { animation: yr-rise .62s 5.85s backwards; }
+.yr-award p strong { color: var(--accent); }
+.yr-award-stats {
+  position: relative; width: min(94%, 440px); margin: 4vh auto 0; padding: 2vh 0; text-align: left;
+  display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; border-top: 1px solid var(--fine);
+  animation: yr-stat-line .5s 7.25s backwards;
+}
+@keyframes yr-stat-line { from { border-color: transparent; } }
+.yr-award-stats > div:not(.yr-gem) { --cue: 7.45s; animation: yr-rise .64s 7.37s backwards; }
+.yr-award-stats strong { margin-top: 4px; display: block; color: var(--accent); font-size: clamp(24px, 3vw, 44px); letter-spacing: -.04em; }
+.yr-gem {
+  width: min(10vw,14vh,134px); aspect-ratio: .92; clip-path: polygon(50% 0,95% 24%,95% 76%,50% 100%,5% 76%,5% 24%);
+  position: relative; isolation: isolate; display: grid; justify-items: center; align-content: center;
+  font-size: clamp(13px,1.4vw,21px); font-weight: 780; color: #5b527e; line-height: 1.35;
+  background: repeating-conic-gradient(from 12deg, #86b4ea 0deg,#e3eaff 8deg,#fff 16deg,#c6b2ee 23deg,#99deff 30deg);
+  animation: yr-pin 1.65s 6.15s var(--ease) backwards;
+}
+.yr-gem::before, .yr-gem::after { content: ""; position: absolute; inset: 5%; z-index: -1; clip-path: inherit; }
+.yr-gem::before { background: linear-gradient(145deg,white,#93bcf2 40%,white 52%,#a088d0); }
+.yr-gem::after { inset: 9%; background: linear-gradient(145deg,#c3eeff,#f9efff 42%,#fff7eb 58%,#b9dcff); }
+.yr-gem b { font-size: 1.2em; color: #aa7b50; }
+.yr-gem span { font-size: .65em; }
+@keyframes yr-pin {
+  from { opacity: 0; transform: translateX(-130%) scale(.45) rotate(-32deg); }
+  36%, 64% { opacity: 1; transform: translateX(-130%) scale(1.32); }
+}
+.yr-sheet[data-instant=true] .yr-frame * { animation: none !important; }
+.yr-sheet[data-instant=true] .yr-value { opacity: 1; }
+.yr-sheet[data-instant=true] .yr-digits { display: none; }
+
+/* The award slides up to make room for the swinging chart. */
+.yr-artists { --ink: #272440; --accent: #824a51; --wash: #eeeaff; --glow: #ffd8e6; --sky: #a7dbff; }
+.yr-deck:has(> .yr-artist):has(> .yr-artists) { --cut: .82s; }
+.yr-artist.yr-leaving:has(+ .yr-artists) .yr-stage { animation: yr-fade .42s ease-in reverse both; }
+.yr-artists .yr-copy { text-align: center; }
+/* The hanging points follow the quadratic chain. Each heart swings
+   from its own joint, with a separate, damped entry rotation. */
+.yr-chain {
+  position: relative; width: min(94%, 54vh, 465px); margin: 0 auto; aspect-ratio: 1.27;
+  animation: yr-drop .98s .56s var(--ease) backwards;
+}
+.yr-chain svg {
+  position: absolute; inset: 0; width: 100%; overflow: visible; stroke: #b77846;
+  stroke-width: 4; stroke-dasharray: 4 1; filter: drop-shadow(0 2px 1px #80482150);
+}
+.yr-pendant {
+  position: absolute; top: 22%; width: 19%; margin-left: -9.5%; transform-origin: top;
+  animation: yr-settle 2.5s calc(.48s + var(--i) * .09s) ease-out backwards;
+}
+.yr-pendant:nth-child(2) { left: 50%; top: 27%; width: 35%; margin-left: -17.5%; z-index: 1; }
+.yr-pendant:nth-child(3) { left: 29%; }
+.yr-pendant:nth-child(4) { left: 71%; }
+.yr-pendant:nth-child(5) { left: 10%; top: 10.5%; }
+.yr-pendant:nth-child(6) { left: 90%; top: 10.5%; }
+.yr-pendant > div {
+  transform-origin: 50% 0;
+  animation: yr-pendulum calc(2.15s + var(--i) * .16s) ease-in-out infinite alternate;
+}
+.yr-pendant > div::before {
+  content: ""; display: block; width: 3px; padding-top: 62%; margin: 0 auto -13%;
+  background: repeating-linear-gradient(#aa653f 0 2px,#ffe2af 2px 4px);
+}
+.yr-pendant:nth-child(2) > div::before { padding-top: 77%; }
+.yr-gold { position: relative; padding: 7%; filter: drop-shadow(0 6px 4px #82402733); }
+.yr-gold b { position: absolute; color: #704626; background: #fff0c7; white-space: nowrap; }
+.yr-gold .yr-art span { font-size: 20px; }
+@keyframes yr-drop { from { transform: translateY(-64%) rotate(-9deg); opacity: 0; } }
+@keyframes yr-settle { 0% { transform: rotate(-43deg); } 26% { transform: rotate(19deg); } 53% { transform: rotate(-11deg); } 78% { transform: rotate(5deg); } to { transform: none; } }
+@keyframes yr-pendulum { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.yr-gold::before, .yr-gold::after, .yr-gold .yr-art { mask: var(--heart) center/contain no-repeat; }
+.yr-gold::before, .yr-gold::after { content: ""; position: absolute; inset: -4%; z-index: -1; }
+.yr-gold::before { background: conic-gradient(#ae6a37,#fff3bd,#d38556,#fff1be,#ac6235,#ffd1ad,#aa5840,#fff4d1,#b06741); }
+.yr-gold::after { inset: 1%; background: repeating-conic-gradient(#fff9d2 0deg 2deg, #cd9075 4deg 6deg); }
+.yr-artists .yr-gold b {
+  top: 9%; right: -4%; border: 1px solid #ce936e; border-radius: 50%;
+  line-height: 1.7; padding: 0 .55em; font-size: clamp(8px,.9vw,12px); transform: rotate(24deg);
+}
+.yr-artists .yr-pendant:nth-child(even) b { right: auto; left: -4%; transform: rotate(-24deg); }
+.yr-sheet.yr-artists .yr-row { animation-delay: calc(.84s + var(--i) * .12s); }
+.yr-sheet.yr-artists .yr-ranks { animation: yr-fade .36s .82s backwards; }
+.yr-sheet.yr-artists .yr-stage, .yr-sheet.yr-artist .yr-stage { scrollbar-width: none; }
+.yr-sheet.yr-artists .yr-stage::-webkit-scrollbar, .yr-sheet.yr-artist .yr-stage::-webkit-scrollbar { display: none; }
+
+@media (max-width:740px) {
+  .yr-dialog .yr-tools .yr-skip { position: absolute; left: 14px; padding: 0 10px; font-size: 12px; }
+  .yr-dialog[data-revealing=true] .yr-header > span { visibility: hidden; }
+  .yr-sheet.yr-artist .yr-scene { grid-template-columns: minmax(0,1fr); gap: 2.2vh; }
+  .yr-portrait { width: min(72vw, 34vh); animation-name: yr-heart-above; }
+  @keyframes yr-heart-above { from { transform: translateY(14vh) scale(1.28); } }
+  .yr-laurels { gap: 2.6vw; }
+  .yr-laurels svg { width: min(6vw, 2.8vh); }
+  .yr-laurels h2 { font-size: min(10vw,5.4vh); }
+  .yr-laurels h2[data-long=true] { font-size: min(7vw,4vh); }
+  .yr-award-stats { width: 95%; margin-top: 2vh; padding-block: 1.4vh; }
+  .yr-gem { width: min(24vw,12.5vh); }
+  .yr-sheet.yr-artists .yr-scene { gap: 1.8vh; }
+  .yr-artists .yr-chain { width: min(78vw, 36vh); }
+  .yr-artists .yr-pendant:not(:nth-child(2)) b { top: 0; padding: 0; width: 14px; text-align: center; }
+  .yr-artists .yr-pendant:not(:nth-child(2)) b span { display: none; }
+  .yr-artists .yr-copy p { margin: 0; font-size: 14px; }
+  .yr-dialog .yr-artists .yr-row { grid-template-columns: 19px min(9vw,4.5vh) minmax(0,1fr) auto; gap: 8px; padding: 0 2px; height: clamp(39px,6vh,62px); }
+  .yr-artists .yr-row strong { margin: 0; }
+  .yr-artists .yr-row small { font-size: 11px; }
+}
+@media (max-width:740px) and (max-height:740px) {
+  .yr-artists .yr-chain { width: 30vh; }
+  .yr-sheet:is(.yr-artists,.yr-artist) .yr-stage { padding-block: 3px; }
+  .yr-sheet:is(.yr-artists,.yr-artist) .yr-frame h1 { margin-bottom: 6px; }
+  .yr-sheet.yr-artist .yr-award p { margin: 5px 0; }
+}

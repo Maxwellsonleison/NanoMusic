@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "./i18n";
 import { desktopMediaUrl, getDesktopPlaybackStats, type DesktopPlaybackStats } from "./lib/desktopLibrary";
 import { rankedItems, reviewRange, type ReviewPeriod } from "./lib/listeningReview";
+import { latestReportYear, REPORT_OPEN_DAY } from "./lib/annualArchive";
 import PlayerIcon from "./PlayerIcon";
 import NowPlayingIcon from "./NowPlayingIcon";
 import AnnualReport from "./AnnualReport";
@@ -25,9 +26,9 @@ function Artwork({ title, url, small = false }: { title: string; url?: string; s
   </div>;
 }
 
-type Props = Pick<BrowseProps, "annualPlayback" | "onCreatePlaylist" | "reduceMotion"> & { library: LocalTrack[]; language: string; currentTrackId?: string; playing?: boolean; onPlayTrack: (track: LocalTrack, sourceTracks?: LocalTrack[]) => void; onBack: () => void };
+type Props = Pick<BrowseProps, "artistAvatarUrls" | "annualPlayback" | "onCreatePlaylist" | "reduceMotion"> & { library: LocalTrack[]; language: string; currentTrackId?: string; playing?: boolean; onPlayTrack: (track: LocalTrack, sourceTracks?: LocalTrack[]) => void; onBack: () => void };
 
-export default function StatsView({ annualPlayback, library, language, currentTrackId, playing, onPlayTrack, onBack, onCreatePlaylist, reduceMotion }: Props) {
+export default function StatsView({ artistAvatarUrls, annualPlayback, library, language, currentTrackId, playing, onPlayTrack, onBack, onCreatePlaylist, reduceMotion }: Props) {
   const { t } = useTranslation(language);
   const c = copy[language === "en" ? "en" : "zh-CN"];
   const locale = language === "en" ? "en-US" : "zh-CN";
@@ -35,6 +36,7 @@ export default function StatsView({ annualPlayback, library, language, currentTr
   const [period, setPeriod] = useState<ReviewPeriod>("week");
   const [offset, setOffset] = useState(0);
   const [clock, setClock] = useState(() => new Date());
+  const reportYear = latestReportYear(clock);
   const [revision, setRevision] = useState(0);
   const [metric, setMetric] = useState<"plays" | "time">("time");
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
@@ -129,10 +131,15 @@ export default function StatsView({ annualPlayback, library, language, currentTr
       </div>
     </header>
     <button className="yr-entry" onClick={() => setAnnual(true)} aria-haspopup="dialog">
-      <PlayerIcon name="music" /><strong>{clock.getFullYear()} · {language === "en" ? "Your year in music" : "年度听歌报告"}</strong>
+      <PlayerIcon name="music" />
+      <strong>{reportYear} · {language === "en" ? "Your year in music" : "年度听歌报告"}
+        {reportYear < clock.getFullYear() && <small>{language === "en"
+          ? `The ${clock.getFullYear()} report opens Dec ${REPORT_OPEN_DAY}`
+          : `${clock.getFullYear()} 年报告将于 12 月 ${REPORT_OPEN_DAY} 日开放`}</small>}
+      </strong>
       <span>{language === "en" ? "View report" : "查看报告"}</span><PlayerIcon name="chevronRight" />
     </button>
-    {annual && <AnnualReport library={library} annualPlayback={annualPlayback} currentTrackId={currentTrackId} playing={!!playing} language={language} onCreatePlaylist={onCreatePlaylist} reduceMotion={reduceMotion} onClose={() => setAnnual(false)} />}
+    {annual && <AnnualReport artistAvatarUrls={artistAvatarUrls} library={library} annualPlayback={annualPlayback} currentTrackId={currentTrackId} playing={!!playing} language={language} onCreatePlaylist={onCreatePlaylist} reduceMotion={reduceMotion} onClose={() => setAnnual(false)} />}
     {error === requestKey ? <div className="empty-card large" role="alert"><strong>{c.error}</strong><button className="secondary-button" onClick={() => setRevision(n => n + 1)}>{c.retry}</button></div>
       : !stats ? <div className="empty-card large" role="status">{c.loading}</div>
       : !hasHistory ? <div className="review-empty empty-card large"><strong>{t("stats.empty")}</strong><span>{t("stats.emptyDesc")}</span></div>

@@ -2,15 +2,16 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom";
 import { desktopMediaUrl } from "./lib/desktopLibrary";
 import { annualTrack, chapterQueue } from "./lib/annualPlayback";
-import { loadYear } from "./lib/annualArchive";
+import { latestReportYear, loadYear } from "./lib/annualArchive";
 import type { ListeningYear, Song } from "./lib/listeningYear";
 import type { Props as BrowseProps } from "./BrowseViews";
 import PlayerIcon from "./PlayerIcon";
-import { CalendarPopUp, DiscTrain, FilmTunnel, Finale, NightWindow, Overture, RankingArt, Reels, Turntable, order } from "./AnnualScenes";
+import { ArtistIntro, ArtistAward, CalendarPopUp, DiscTrain, FilmTunnel, Finale, NightWindow, Overture, RankingArt, Reels, Turntable, order } from "./AnnualScenes";
 import "./annualReport.css";
 import "./annualMotion.css";
+import "./annualArtist.css";
 
-type Props = Pick<BrowseProps, "library" | "annualPlayback" | "currentTrackId" | "playing" | "onCreatePlaylist" | "reduceMotion"> & {
+type Props = Pick<BrowseProps, "library" | "artistAvatarUrls" | "annualPlayback" | "currentTrackId" | "playing" | "onCreatePlaylist" | "reduceMotion"> & {
   language: string;
   onClose: () => void;
 };
@@ -22,7 +23,8 @@ function chapters(r: ListeningYear, t: Translate) {
     { id: "time", name: t("有音乐的日子", "Days with music") },
     { id: "months", name: t("听歌月历", "Month by month") },
     ...(r.loop ? [{ id: "loop", name: t("单曲循环日", "On repeat") }] : []),
-    ...(r.artists.length ? [{ id: "artist", name: t("年度歌手", "Top artists") }] : []),
+    ...(r.artists.length ? [{ id: "artist", name: t("年度歌手", "Artist of the year") }] : []),
+    ...(r.artists.length > 1 ? [{ id: "artists", name: t("年度歌手榜", "Top artists") }] : []),
     { id: "song", name: t("年度歌曲", "Song of the year") },
     { id: "playlist", name: t("年度歌单", "Your playlist") },
     ...(r.albums.length ? [{ id: "album", name: t("年度专辑", "Top albums") }] : []),
@@ -32,19 +34,23 @@ function chapters(r: ListeningYear, t: Translate) {
   ];
 }
 
-function Cover({ song, url }: { song: Song; url?: string }) {
+function Cover({ song, url, portrait }: { song: Song; url?: string; portrait?: string }) {
+  const [brokenPortrait, setBrokenPortrait] = useState<string>();
   const [failed, setFailed] = useState<string>();
-  const hue = Array.from(song.title).reduce((n, c) => (n * 31 + c.codePointAt(0)!) % 360, 17);
+  const label = portrait !== undefined ? song.artist.trim() : song.title;
+  const hue = Array.from(label).reduce((n, c) => (n * 31 + c.codePointAt(0)!) % 360, 17);
   return <div className="yr-art" style={{ "--hue": hue } as CSSProperties} aria-hidden="true">
-    {url && failed !== url ? <img src={url} alt="" draggable={false} onError={() => setFailed(url)} /> : <span>{Array.from(song.title)[0]}</span>}
+    {portrait && brokenPortrait !== portrait ? <img src={portrait} alt="" draggable={false} onError={() => setBrokenPortrait(portrait)} />
+      : url && failed !== url ? <img src={url} alt="" draggable={false} onError={() => setFailed(url)} /> : <span>{Array.from(label)[0]}</span>}
   </div>;
 }
 
-export default function AnnualReport({ library, annualPlayback, currentTrackId, playing, onCreatePlaylist, reduceMotion, language, onClose }: Props) {
+export default function AnnualReport({ library, artistAvatarUrls, annualPlayback, currentTrackId, playing, onCreatePlaylist, reduceMotion, language, onClose }: Props) {
   const t: Translate = (zh, en) => language === "en" ? en : zh;
   const locale = t("zh-CN", "en-US");
-  const currentYear = new Date().getFullYear();
-  const [year, setYear] = useState(currentYear);
+  const now = new Date();
+  const latestYear = latestReportYear(now);
+  const [year, setYear] = useState(latestYear);
   const [reload, setReload] = useState(0);
   const [report, setReport] = useState<ListeningYear>();
   const [error, setError] = useState(false);
@@ -52,6 +58,9 @@ export default function AnnualReport({ library, annualPlayback, currentTrackId, 
   const [outgoing, setOutgoing] = useState<number | null>(null);
   const [music, setMusic] = useState(true);
   const [choice, setChoice] = useState<Song>();
+  const [loopIndex, setLoopIndex] = useState(0);
+  const [landedLoop, setLandedLoop] = useState(0);
+  const [intro, setIntro] = useState<"playing" | "done" | "skip">("skip");
   const [auto, setAuto] = useState(false);
   const [hidden, setHidden] = useState(document.hidden);
   const [systemStill, setSystemStill] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -74,8 +83,11 @@ export default function AnnualReport({ library, annualPlayback, currentTrackId, 
     };
   }, []);
   useEffect(() => {
-    if (still) { setAuto(false); setOutgoing(null); }
+    if (still) { setAuto(false); setOutgoing(null); setIntro("skip"); }
   }, [still]);
+  useEffect(() => {
+    if (still) setLandedLoop(loopIndex);
+  }, [still, loopIndex]);
   useEffect(() => {
     const el = dialog.current!;
     el.showModal();
@@ -91,21 +103,45 @@ export default function AnnualReport({ library, annualPlayback, currentTrackId, 
 
   const pages = report?.songs.length ? chapters(report, t) : [];
   const page = pages[index];
-  const soundtrack = useMemo(() => report && page ? chapterQueue(report, page.id, local, choice) : [],
-    [report, page?.id, local, choice]);
-  const current = music && playing && soundtrack.find(track => track.id === currentTrackId);
-  const nowPlaying = current && report?.songs.find(song => song.path === current.nativePath);
+  const revealing = page?.id === "artist" && intro === "playing" && !still;
+  const loopCount = page?.id === "loop" ? report?.loops.length ?? 0 : 0;
+  const displayedLoop = still ? loopIndex : landedLoop;
+  const featured = loopCount ? report?.loops[displayedLoop]?.song : choice;
+  const soundtrack = useMemo(() => report && page ? chapterQueue(report, page.id, local, featured) : [],
+    [report, page?.id, local, featured]);
+  const previousCue = useRef(soundtrack);
+  const musicPlaying = music && playing;
+  const current = musicPlaying && soundtrack.find(track => track.id === currentTrackId);
+  const nowPlaying = !revealing && current && report?.songs.find(song => song.path === current.nativePath);
   // Library enrichment can replace a track object without changing the cue.
   const cueId = soundtrack[0]?.id;
   useEffect(() => {
+    // Keep the preceding cue until the winning portrait lands.
+    if (!revealing) previousCue.current = soundtrack;
+    if (revealing && music) return;
     void annualPlayback.cue(music ? soundtrack : []);
-  }, [annualPlayback, music, report, page?.id, cueId, choice]);
+  }, [annualPlayback, music, report, page?.id, cueId, choice, revealing]);
+  const toggleMusic = () => {
+    if (musicPlaying) {
+      setMusic(false);
+      return;
+    }
+    // During the reveal, resume the preceding chapter without giving away the winner.
+    if (revealing || music) void annualPlayback.cue(revealing ? previousCue.current : soundtrack);
+    setMusic(true);
+  };
   useEffect(() => () => { void annualPlayback.close(); }, [annualPlayback]);
   const last = index === pages.length - 1;
   const go = (n: number, continuous = false) => {
     if (n < 0 || n >= pages.length || n === index) return;
+    // Inerting a focused cover would otherwise send arrow keys to the body.
+    if (dialog.current?.querySelector(".yr-entering")?.contains(document.activeElement)) {
+      dialog.current.focus({ preventScroll: true });
+    }
     setOutgoing(still ? null : index);
     setAuto(continuous && !still && n < pages.length - 1);
+    if (pages[n].id === "loop") { setLoopIndex(0); setLandedLoop(0); }
+    if (pages[n].id === "artist") setIntro(still || n < index ? "skip" : "playing");
     setChoice(undefined);
     setIndex(n);
     setExpanded(false);
@@ -129,11 +165,13 @@ export default function AnnualReport({ library, annualPlayback, currentTrackId, 
     if (!m) return ms && ms < 1000 ? t("不足 1 秒", "<1s") : Math.floor(ms / 1000) + t(" 秒", "s");
     return (m >= 60 ? Math.floor(m / 60) + t(" 小时 ", "h ") : "") + m % 60 + t(" 分钟", "m");
   };
-  const art = (song: Song) => {
+  const coverUrl = (song: Song) => {
     const cached = song.coverPath ? desktopMediaUrl(song.coverPath) : undefined;
     const live = local.get(song.path)?.coverUrl;
-    return <Cover song={song} url={year < currentYear ? cached || live : live || cached} />;
+    return year < now.getFullYear() ? cached || live : live || cached;
   };
+  const art = (song: Song) => <Cover song={song} url={coverUrl(song)} />;
+  const portrait = (song: Song) => <Cover song={song} portrait={artistAvatarUrls?.[song.artist.trim()] ?? ""} url={coverUrl(song)} />;
   // Use real sleeves for the opening montage even if a top track has no artwork.
   const montage = useMemo(() => {
     const songs = report?.songs ?? [];
@@ -216,36 +254,64 @@ export default function AnnualReport({ library, annualPlayback, currentTrackId, 
           </div>)}</div>
         </>;
       }
-      case "loop":
+      case "loop": {
+        const { stamp, song, plays } = r.loops[displayedLoop];
+        const moving = displayedLoop !== loopIndex;
+        return <>
+          <div className="yr-loop-caption" data-moving={moving} inert={moving}>
+            <div className="yr-copy" key={displayedLoop}>
+              <p>{date(stamp)}{t("，这首歌播放了", " · On repeat")}</p>
+              <div className="yr-number"><Reels value={number(plays)} /> <small>{t("次", "plays")}</small></div>
+              {title(song)}
+              {listen(song)}
+            </div>
+          </div>
+          <div className="yr-calendar-scene">
+            <CalendarPopUp loops={r.loops} art={art} target={loopIndex} displayed={displayedLoop}
+              onLand={() => { if (loopCount) setLandedLoop(loopIndex); }} />
+            {r.loops.length > 1 && <div className="yr-loop-picks" role="group" aria-label={t("切换循环歌曲", "Choose a repeated song")}>
+              {r.loops.map((item, i) => {
+                const label = `${item.song.title} · ${item.song.artist} · ${date(item.stamp)} · ${count(item.plays)}`;
+                return <button key={i} aria-label={label} title={label} aria-pressed={i === loopIndex}
+                  onClick={() => { setAuto(false); setLoopIndex(i); }}>
+                  {art(item.song)}
+                </button>;
+              })}
+            </div>}
+          </div>
+        </>;
+      }
       case "night":
       case "song": {
-        const loop = page.id === "loop" ? r.loop : undefined;
         const night = page.id === "night" ? r.night : undefined;
-        const song = loop?.song ?? night?.song ?? champion;
+        const song = night?.song ?? champion;
         return <>
           <div className="yr-copy">
-            {loop && <><p>{date(loop.stamp)}{t("，这首歌播放了", " · On repeat")}</p><div className="yr-number"><Reels value={number(loop.plays)} /> <small>{t("次", "plays")}</small></div></>}
             {night && <><p>{date(night.stamp)} · {t("凌晨", "After midnight")}</p><div className="yr-number"><Reels value={new Date(night.stamp).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} /></div></>}
             {title(song)}
             {night ? <p className="yr-note">{t("在零点到清晨五点的播放记录里，这首歌开始得最晚。", "Your latest start between midnight and 5 am.")}</p>
-              : !loop && <><p><Reels value={count(song.plays)} /> · {duration(song.ms)}</p><p className="yr-note">{t("年内最早收听记录", "First heard this year")} · {date(song.first)}</p></>}
+              : <><p><Reels value={count(song.plays)} /> · {duration(song.ms)}</p><p className="yr-note">{t("年内最早收听记录", "First heard this year")} · {date(song.first)}</p></>}
             {listen(song)}
           </div>
-          {loop ? <CalendarPopUp stamp={loop.stamp} song={song} art={art} />
-            : night ? <NightWindow song={song} art={art} /> : <Turntable song={song} art={art} />}
+          {night ? <NightWindow song={song} art={art} /> : <Turntable song={song} art={art} />}
         </>;
       }
       case "artist":
+        return <ArtistAward year={year} artist={artist} portrait={portrait(artist.song)}
+          duration={duration(artist.ms)} plays={number(artist.plays)} tracks={number(artist.size)} t={t} />;
+      case "artists":
       case "album": {
-        const isArtist = page.id === "artist";
+        const isArtist = page.id === "artists";
         const groups = isArtist ? r.artists : r.albums;
         const first = groups[0];
         return <>
-          <div className="yr-copy"><p>{isArtist ? t(`听过 ${groups.length} 位歌手，陪你最久的是`, `Your most listened to of ${groups.length} artists`) : t("听得最久的专辑", "Your most played album by time")}</p>
-            <h2 title={first.name}>{first.name}</h2>
-            {!isArtist && <p className="yr-sub">{first.song.artist}</p>}
-            <p>{duration(first.ms)} · {count(first.plays)}</p>
-            <RankingArt artist={isArtist} songs={groups.slice(0, 5).map(g => g.song)} art={art} />
+          <div className="yr-copy">
+            {isArtist ? <p>{t(`这一年，你听过 ${number(groups.length)} 位歌手`, `${number(groups.length)} artists in your year`)}</p>
+              : <><p>{t("听得最久的专辑", "Your most played album by time")}</p>
+                <h2 title={first.name}>{first.name}</h2>
+                <p className="yr-sub">{first.song.artist}</p>
+                <p>{duration(first.ms)} · {count(first.plays)}</p></>}
+            <RankingArt artist={isArtist} songs={groups.slice(0, 5).map(g => g.song)} art={isArtist ? portrait : art} />
           </div>
           <div className="yr-ranks">{groups.slice(0, 5).map((g, i) => <div className="yr-row" key={i} style={order(i)}>
             <small>0{i + 1}</small>{art(g.song)}<div><strong title={g.name}>{g.name}</strong><small>{isArtist ? g.song.title : g.song.artist}</small></div><small>{duration(g.ms)}</small>
@@ -296,7 +362,7 @@ export default function AnnualReport({ library, annualPlayback, currentTrackId, 
   function sheet(n: number, leaving: boolean) {
     const chapter = pages[n];
     return <div key={n} className={`yr-sheet yr-${chapter?.id ?? "empty"} ${leaving ? "yr-leaving" : "yr-entering"}`}
-      inert={leaving} aria-hidden={leaving}
+      inert={leaving} aria-hidden={leaving} data-instant={chapter?.id === "artist" && intro === "skip"}
       onAnimationEnd={e => {
         if (leaving && e.target === e.currentTarget && (e.animationName === "yr-depart" || e.animationName === "yr-dissolve")) setOutgoing(null);
       }}>
@@ -326,15 +392,18 @@ export default function AnnualReport({ library, annualPlayback, currentTrackId, 
         </div>}
       </div>
       {!still && report && chapter?.id === "cover" && <Overture songs={montage} art={art} />}
+      {report && chapter?.id === "artist" && intro === "playing" && !still &&
+        <ArtistIntro year={year} songs={report.artists.slice(0, 6).map(a => a.song)} art={portrait}
+          prompt={t("这一年，谁陪你最久？", "Who kept you company the longest?")}
+          onFinish={() => { if (!leaving) setIntro("done"); }} />}
       {!still && report && chapter?.id === "seasons" && <FilmTunnel songs={montage} art={art} />}
       {!still && chapter?.id === "summary" && <Finale year={year} />}
     </div>;
   }
 
-  const musicLabel = music ? t("关闭报告配乐", "Turn off music") : t("开启报告配乐", "Turn on music");
-  const autoLabel = auto ? t("暂停自动翻页", "Pause slideshow") : t("自动翻页", "Start slideshow");
+  const musicLabel = musicPlaying ? t("暂停报告配乐", "Pause report music") : t("播放报告配乐", "Play report music");
   return createPortal(<dialog className={`yr-dialog yr-${page?.id ?? "empty"}${still ? " yr-still" : ""}`} ref={dialog}
-    data-back={outgoing !== null && outgoing > index} data-hidden={hidden}
+    data-back={outgoing !== null && outgoing > index} data-hidden={hidden} data-revealing={revealing}
     aria-label={t("年度听歌报告", "Year in music")} onCancel={e => { e.preventDefault(); onClose(); }}
     onKeyDown={e => {
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
@@ -347,16 +416,13 @@ export default function AnnualReport({ library, annualPlayback, currentTrackId, 
       <div>
         <button aria-label={t("上一年", "Previous year")} disabled={year <= 1971} onClick={() => load(year - 1)}><PlayerIcon name="chevronLeft" /></button>
         {year}
-        <button aria-label={t("下一年", "Next year")} disabled={year >= currentYear} onClick={() => load(year + 1)}><PlayerIcon name="chevronRight" /></button>
+        <button aria-label={t("下一年", "Next year")} disabled={year >= latestYear} onClick={() => load(year + 1)}><PlayerIcon name="chevronRight" /></button>
       </div>
       <div className="yr-tools">
-        {soundtrack.length > 0 && <button className="yr-music" aria-pressed={music} aria-label={musicLabel}
-          title={nowPlaying ? `${musicLabel} · ${nowPlaying.title} — ${nowPlaying.artist}` : musicLabel} onClick={() => setMusic(!music)}>
-          <PlayerIcon name={music ? "volume" : "muted"} />
-          {nowPlaying && <span>{nowPlaying.title}</span>}
-        </button>}
-        {page && !still && !last && <button aria-label={autoLabel} title={autoLabel} aria-pressed={auto} onClick={() => setAuto(!auto)}>
-          <PlayerIcon name={auto ? "pause" : "play"} />
+        {revealing && <button className="yr-skip" onClick={() => setIntro("skip")}>{t("跳过", "Skip")}</button>}
+        {soundtrack.length > 0 && <button className="yr-music" aria-label={musicLabel}
+          title={nowPlaying ? `${musicLabel} · ${nowPlaying.title} — ${nowPlaying.artist}` : musicLabel} onClick={toggleMusic}>
+          <PlayerIcon name={musicPlaying ? "pause" : "play"} />
         </button>}
         <button aria-label={t("关闭报告", "Close report")} onClick={onClose}><PlayerIcon name="close" /></button>
       </div>
@@ -367,11 +433,20 @@ export default function AnnualReport({ library, annualPlayback, currentTrackId, 
     </div>
     {page && <footer className="yr-footer">
       <button disabled={index === 0} onClick={() => go(index - 1)} aria-label={t("上一页", "Previous")}><PlayerIcon name="chevronLeft" /></button>
+      {!still && !last && <button className="yr-auto" role="switch" aria-checked={auto} onClick={() => setAuto(!auto)}>
+        <span aria-hidden="true" />{t("自动翻页", "Auto-advance")}
+      </button>}
       <nav aria-label={t("报告目录", "Chapters")}>{pages.map((item, n) => <button key={item.id} title={item.name} aria-label={item.name}
         aria-current={index === n ? "step" : undefined} onClick={() => go(n)}>
-        {index === n && !last && !still && <span className="yr-clock" data-running={auto}
-          style={{ animationDuration: item.id === "playlist" ? "12s" : item.id === "cover" ? "5s" : "8s" }}
-          onAnimationEnd={() => { if (auto) go(index + 1, true); }} />}
+        {index === n && !last && !still && <span key={loopIndex} className="yr-clock" data-running={auto}
+          style={loopCount > 1 ? {
+            animationDuration: "6s", "--from": loopIndex / loopCount, "--to": (loopIndex + 1) / loopCount,
+          } as CSSProperties : { animationDuration: item.id === "playlist" || item.id === "artist" ? "12s" : item.id === "cover" ? "5s" : "8s" }}
+          onAnimationEnd={() => {
+            if (!auto) return;
+            if (loopIndex + 1 < loopCount) setLoopIndex(loopIndex + 1);
+            else go(index + 1, true);
+          }} />}
       </button>)}</nav>
       <button onClick={() => last ? onClose() : go(index + 1)}>{last ? t("完成", "Done") : t("下一页", "Next")}<PlayerIcon name="chevronRight" /></button>
     </footer>}
