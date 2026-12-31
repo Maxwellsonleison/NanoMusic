@@ -302,8 +302,8 @@ export default {
   // Playlist / smart collection shared
   "collection.notFound": "未找到歌单",
   "collection.backToHome": "← 返回主页",
-  "collection.play": "▶ 播放歌单",
-  "collection.playCollection": "▶ 播放歌单",
+  "collection.play": "播放歌单",
+  "collection.playCollection": "播放歌单",
   "collection.songsCount": "{{count}} 首歌曲",
   "collection.noSongs": "这里还没有歌曲",
   "collection.noFavorites": "点击歌曲右侧的心形图标，将歌曲加入收藏。",

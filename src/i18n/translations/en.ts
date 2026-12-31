@@ -302,8 +302,8 @@ export default {
   // Playlist / smart collection shared
   "collection.notFound": "Playlist not found",
   "collection.backToHome": "← Back to Home",
-  "collection.play": "▶ Play Playlist",
-  "collection.playCollection": "▶ Play Playlist",
+  "collection.play": "Play Playlist",
+  "collection.playCollection": "Play Playlist",
   "collection.songsCount": "{{count}} songs",
   "collection.noSongs": "No songs here yet",
   "collection.noFavorites": "Tap the heart next to a song to add it to favorites.",

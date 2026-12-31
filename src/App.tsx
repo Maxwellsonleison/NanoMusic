@@ -15,7 +15,7 @@ import ThemeManagerPanel from "./extensions/manager/ThemeManagerPanel";
 import { hasEnabledDownloadPlugin } from "./extensions/builtin/internalPlugins";
 import { SCENE_DIAGNOSTICS_ENABLED } from "./lib/scene/sceneDiagnostics";
 import SceneProjectSettings from "./themes/SceneProjectSettings";
-import { controlAppearance, interfaceThemeAccent, interfaceThemeStyle } from "./extensions/adapters/controlAppearance";
+import { controlAppearance, interfaceThemeAccent, interfaceThemeAppearance, interfaceThemeStyle } from "./extensions/adapters/controlAppearance";
 import { InstalledThemeHost } from "./extensions/host/InstalledThemeHost";
 import { openMacExternalFiles, takeMacExternalOpens, relocateMacExternalFile, MAC_AUDIO_EXTENSIONS, type MacExternalOpenResult } from "./lib/macExternalFiles";
 import { useMacVideoCompatibility } from "./lib/useMacVideoCompatibility";
@@ -385,7 +385,16 @@ export default function App() {
       return track ? [track] : [];
     });
   }, [activeSmartCollection, library, tracksById]);
-  const activeSmartCollectionView = activeSmartCollection ? { ...activeSmartCollection, tracks: activeSmartCollectionTracks } : undefined;
+  const activeSmartCollectionCoverUrl = activeSmartCollection
+    ? activeSmartCollection.kind === "artist"
+      ? (artistAvatarUrls[activeSmartCollection.artist ?? activeSmartCollection.title]
+        ?? activeSmartCollectionTracks.find((track) => track.coverUrl)?.coverUrl)
+      : (smartCollectionCovers[activeSmartCollection.kind]
+        ?? activeSmartCollectionTracks.find((track) => track.coverUrl)?.coverUrl)
+    : undefined;
+  const activeSmartCollectionView = activeSmartCollection
+    ? { ...activeSmartCollection, tracks: activeSmartCollectionTracks, coverUrl: activeSmartCollectionCoverUrl }
+    : undefined;
   const [sleepTimerMinutes, setSleepTimerMinutes] = useState(0);
 
   const filteredExternalVisuals = useMemo(() => {
@@ -1874,6 +1883,7 @@ export default function App() {
   const controlSkin = installedSkin ? installedSkin.package.coexistence?.skins.get(desiredTheme.skin!.id) : undefined;
   const interfacePlugin = desiredTheme.enabled.skin ? themeManager.availableInterfaceTheme(desiredTheme.skin) : undefined;
   const interfaceTheme = interfacePlugin?.theme;
+  const interfaceAppearance = interfaceThemeAppearance(interfaceTheme);
   const interfaceBackground = useInterfaceImage(
     interfaceTheme?.background ? desiredTheme.skin?.packageId : undefined,
     interfacePlugin?.digest,
@@ -2217,7 +2227,7 @@ export default function App() {
   ) : null;
 
   return (
-    <main className={shellClassName} style={interfaceThemeStyle(themeAccent, interfaceTheme, interfaceBackground)} data-interface-font={interfaceTheme?.font} data-interface-text={interfaceTheme?.textSize} data-interface-radius={interfaceTheme?.radius} data-interface-spacing={interfaceTheme?.spacing} data-interface-theme={themeAccent ? true : undefined} data-plugin-controls-active={controlSkin ? true : undefined} data-platform={desktopPlatform?.platform} data-windows-version={desktopPlatform?.version} onContextMenu={(event) => event.preventDefault()} onMouseDown={handleWindowDragStart} onPointerMove={revealPointerActivity} onPointerDown={revealPointerActivity}>
+    <main className={shellClassName} style={interfaceThemeStyle(themeAccent, interfaceTheme, interfaceBackground)} data-interface-font={interfaceTheme?.font} data-interface-text={interfaceTheme?.textSize} data-interface-radius={interfaceTheme?.radius} data-interface-spacing={interfaceTheme?.spacing} data-interface-appearance={interfaceAppearance} data-interface-theme={themeAccent ? true : undefined} data-plugin-controls-active={controlSkin ? true : undefined} data-platform={desktopPlatform?.platform} data-windows-version={desktopPlatform?.version} onContextMenu={(event) => event.preventDefault()} onMouseDown={handleWindowDragStart} onPointerMove={revealPointerActivity} onPointerDown={revealPointerActivity}>
       {desktopPlatform?.isWindows && <WindowControls platform={desktopPlatform} language={language} />}
       <video ref={videoRef} className={(page === "player" || playerTransition === "minimizing") && activeIsVideo ? `video-player ${playerTransition === "idle" ? "" : `is-${playerTransition}`}` : "video-player is-hidden"} preload="metadata" playsInline onPlay={onVideoPlay} onPause={onVideoPause} onError={() => { if (videoRef.current) mediaErrorHandlerRef.current(videoRef.current); }} onLoadedMetadata={onVideoMetadata} onEnded={onVideoEnded} onSeeking={onVideoSeeking} onSeeked={onVideoSeeking} />
       {(page === "player" || playerTransition === "minimizing") && <section className={`player-page-layer ${playerTransition === "idle" ? "" : `is-${playerTransition}`}`}>

@@ -11,6 +11,31 @@
   --interface-base: color-mix(in srgb, var(--interface-theme-accent) 13%, #0f1014);
   --interface-chrome: color-mix(in srgb, var(--interface-theme-accent) 18%, #13141a);
   --interface-panel: color-mix(in srgb, var(--interface-theme-accent) 13%, #1a1c24);
+  --nm-bg: var(--interface-base);
+  --nm-chrome: var(--interface-chrome);
+  --nm-surface: var(--interface-panel);
+  --nm-surface-hover: color-mix(in srgb, var(--interface-panel) 88%, white);
+  --nm-accent: var(--interface-theme-accent);
+  --nm-accent-hover: color-mix(in srgb, var(--interface-theme-accent) 84%, white);
+  --nm-accent-soft: var(--interface-wash);
+  --nm-accent-ink: var(--interface-highlight);
+}
+.player-shell[data-interface-theme] .browse-shell {
+  --browse-bg: var(--interface-base);
+  --browse-chrome: var(--interface-chrome);
+  --browse-surface: var(--interface-panel);
+  --browse-surface-hover: color-mix(in srgb, var(--interface-panel) 88%, white);
+}
+.player-shell.is-macos[data-interface-theme] {
+  --mac-bg: var(--interface-base);
+  --mac-toolbar-bg: var(--interface-chrome);
+  --mac-sidebar-bg: var(--interface-chrome);
+  --mac-surface: var(--interface-panel);
+  --mac-surface-hover: color-mix(in srgb, var(--interface-panel) 88%, white);
+  --mac-accent: var(--interface-theme-accent);
+  --mac-accent-hover: color-mix(in srgb, var(--interface-theme-accent) 84%, white);
+  --mac-accent-soft: var(--interface-wash);
+  --mac-accent-ink: var(--interface-highlight);
 }
 .player-shell[data-interface-theme] :is(.browse-shell, .mac-browse-shell, .mac-browse-shell > .browse-shell) {
   background: var(--interface-base);
@@ -18,12 +43,32 @@
   background-size: cover;
   background-position: center;
 }
-.player-shell[data-interface-theme] :is(.app-nav, .mac-toolbar, .mac-sidebar, .mac-settings-sidebar, .controls) {
+.player-shell[data-interface-theme] :is(.app-nav, .mac-toolbar, .mac-sidebar, .mac-settings-sidebar) {
+  background: var(--interface-chrome);
+}
+.player-shell[data-interface-theme]:not([data-interface-appearance="light"]) .controls {
   background: var(--interface-chrome);
 }
 .player-shell[data-interface-theme] :is(.mini-player, .settings-group, .mac-performance-settings, .home-hero),
 .player-shell[data-interface-theme].mac-settings-window {
   background: var(--interface-panel);
+}
+.player-shell[data-interface-theme] :is(.home-hero.has-album-art, .mac-welcome.has-album-art) .hero-cover-collage::before {
+  background: linear-gradient(
+    90deg,
+    var(--interface-panel) 0%,
+    color-mix(in srgb, var(--interface-panel) 95%, transparent) 32%,
+    color-mix(in srgb, var(--interface-panel) 62%, transparent) 60%,
+    color-mix(in srgb, var(--interface-panel) 14%, transparent) 100%
+  );
+}
+.player-shell[data-interface-theme] :is(.home-hero.has-album-art, .mac-welcome.has-album-art) .hero-cover-collage::after {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--interface-base) 18%, transparent),
+    transparent 44%,
+    color-mix(in srgb, var(--interface-base) 54%, transparent)
+  );
 }
 .player-shell[data-interface-theme] :is(.nav-button.active, .mac-sidebar-group > button.active, .mac-settings-sidebar button.active, .settings-toc button.active) {
   background: var(--interface-wash);
@@ -34,7 +79,7 @@
   color: var(--interface-highlight);
 }
 .player-shell[data-interface-theme] :is(.primary-button, .setting-toggle:checked, .visual-kind-option input:checked) {
-  background: color-mix(in srgb, var(--interface-theme-accent) var(--interface-button-accent, 44%), #252139);
+  background: color-mix(in srgb, var(--interface-theme-accent) var(--interface-button-accent, 52%), #252139);
   border-color: transparent;
 }
 .player-shell[data-interface-theme] .visual-kind-option.is-checked {
@@ -105,60 +150,156 @@
 
 .interface-theme-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 236px), 1fr));
   align-items: stretch;
-  gap: 12px;
+  gap: 14px;
   margin: 16px 0;
 }
 .interface-theme-card {
   --preview-color: var(--interface-theme-accent, #8a6ee8);
+  --preview-base: var(--interface-base, color-mix(in srgb, var(--preview-color) 11%, #101116));
+  --preview-chrome: var(--interface-chrome, color-mix(in srgb, var(--preview-color) 16%, #15161e));
+  --preview-panel: var(--interface-panel, color-mix(in srgb, var(--preview-color) 12%, #1c1e28));
   display: grid;
   grid-template-rows: auto 1fr;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, .09);
+  border: 1px solid var(--nm-border, rgba(255, 255, 255, .09));
   border-radius: 10px;
   overflow: hidden;
-  background: #171820;
+  background: var(--nm-surface, #171820);
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color .15s ease, background .15s ease;
+  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
 }
 .interface-theme-card[aria-pressed="true"] {
-  border-color: var(--interface-highlight, #c3b0ff);
-  box-shadow: inset 0 0 0 1px var(--interface-highlight, #c3b0ff);
+  border-color: var(--nm-accent, #8a6ee8);
+  box-shadow: 0 0 0 1px var(--nm-accent, #8a6ee8);
 }
-.interface-theme-card:hover:not(:disabled) { background: #1e202b; border-color: rgba(255, 255, 255, .2); }
-.interface-theme-card:disabled { cursor: default; opacity: .55; }
+.interface-theme-card:hover:not(:disabled) {
+  background: var(--nm-surface-hover, #1e202b);
+  border-color: var(--nm-border-strong, rgba(255, 255, 255, .2));
+}
+.interface-theme-card:disabled { cursor: default; opacity: .58; }
 .interface-theme-preview {
   position: relative;
   display: grid;
-  grid-template-columns: 24% 1fr;
-  gap: 5%;
-  aspect-ratio: 2.35;
-  padding: 6% 7%;
-  border-bottom: 1px solid rgba(255, 255, 255, .07);
-  background: color-mix(in srgb, var(--preview-color) 11%, #101116);
+  grid-template-columns: 26% 1fr;
+  gap: 6%;
+  aspect-ratio: 2.25;
+  padding: 7%;
+  border-bottom: 1px solid var(--nm-border, rgba(255, 255, 255, .07));
+  background: var(--preview-base);
 }
-.interface-theme-preview > i { border-radius: 4px; background: color-mix(in srgb, var(--preview-color) 18%, #15161e); }
-.interface-theme-preview > span { display: grid; gap: 9%; grid-template-rows: 2fr 1fr 1fr; }
-.interface-theme-preview > span i { border-radius: 4px; background: color-mix(in srgb, var(--preview-color) 12%, #1c1e28); }
-.interface-theme-preview > span i:first-child { background: color-mix(in srgb, var(--preview-color) 32%, #1c1e28); }
-.interface-theme-preview .player-icon {
+.interface-preview-sidebar {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 7px 6px;
+  border-radius: 6px;
+  background: var(--preview-chrome);
+}
+.interface-preview-sidebar i {
+  display: block;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .14);
+}
+.interface-preview-sidebar i.is-active {
+  background: var(--preview-color);
+  opacity: .9;
+}
+.interface-preview-body {
+  display: grid;
+  grid-template-rows: 1.5fr 1fr;
+  gap: 7px;
+}
+.interface-preview-hero {
+  border-radius: 6px;
+  background: var(--preview-panel);
+  border: 1px solid rgba(255, 255, 255, .06);
+}
+.interface-preview-rows {
+  display: grid;
+  gap: 5px;
+}
+.interface-preview-rows i {
+  display: block;
+  border-radius: 4px;
+  background: var(--preview-panel);
+  opacity: .85;
+}
+.interface-theme-card[data-preview-appearance="light"] .interface-preview-sidebar {
+  border: 1px solid rgba(15, 23, 42, .08);
+}
+.interface-theme-card[data-preview-appearance="light"] .interface-preview-sidebar i:not(.is-active) {
+  background: rgba(15, 23, 42, .16);
+}
+.interface-theme-card[data-preview-appearance="light"] .interface-preview-hero,
+.interface-theme-card[data-preview-appearance="light"] .interface-preview-rows i {
+  border: 1px solid rgba(15, 23, 42, .09);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+}
+.interface-preview-fab {
   position: absolute;
   right: 8%;
-  bottom: 14%;
-  width: 20px;
-  height: 20px;
-  padding: 4px;
+  bottom: 13%;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--preview-color) 68%, white);
-  color: #101116;
+  background: var(--preview-color);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
 }
-.interface-theme-caption { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 12px; }
-.interface-theme-caption :is(strong, small) { display: block; overflow-wrap: anywhere; }
-.interface-theme-caption strong { font-size: 13px; font-weight: 600; }
-.interface-theme-caption small { margin-top: 3px; color: var(--nm-text-muted, #8c90a0); font-size: 11px; }
+.interface-preview-fab .player-icon { width: 10px; height: 10px; }
+.interface-theme-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+}
+.interface-theme-caption-copy { min-width: 0; }
+.interface-theme-caption-copy :is(strong, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.interface-theme-caption-copy strong { font-size: 13px; font-weight: 600; color: var(--nm-text, #f1f2f6); }
+.interface-theme-caption-copy small { margin-top: 2px; color: var(--nm-text-muted, #8c90a0); font-size: 11px; }
+.interface-theme-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  color: var(--nm-text-muted, #8c90a0);
+  font-size: 11px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.interface-theme-state.is-active { color: #7cd4a6; }
+.interface-theme-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.interface-theme-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--nm-border, rgba(255, 255, 255, .08));
+  border-radius: 10px;
+  background: var(--nm-surface, #171820);
+}
+.interface-theme-empty p { margin: 0; color: var(--nm-text-secondary, #a4a7b5); font-size: 13px; }
 
 .theme-manager-backdrop { position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center; padding: 16px; background: rgba(6, 7, 11, .72); backdrop-filter: blur(8px); }
 .theme-manager {
@@ -1544,4 +1685,670 @@
 @media (max-width: 640px) {
   .plugin-audio-task-main { flex-wrap: wrap; align-items: flex-start; }
   .plugin-audio-row-actions { width: 100%; justify-content: flex-end; }
+}
+
+/* ── Light interface appearance (tested with bundled Daylight theme plugin) ── */
+.player-shell[data-interface-theme][data-interface-appearance="light"] {
+  --interface-highlight: color-mix(in srgb, var(--interface-theme-accent) 88%, #101322);
+  --interface-wash: color-mix(in srgb, var(--interface-theme-accent) 12%, transparent);
+  --nm-bg: var(--interface-base);
+  --nm-chrome: var(--interface-chrome);
+  --nm-surface: var(--interface-panel);
+  --nm-surface-hover: color-mix(in srgb, var(--interface-panel) 94%, #0f172a);
+  --nm-border: rgba(15, 23, 42, .09);
+  --nm-border-strong: rgba(15, 23, 42, .16);
+  --nm-text: #151926;
+  --nm-text-secondary: #4a5368;
+  --nm-text-muted: #69738a;
+  --nm-accent: var(--interface-theme-accent);
+  --nm-accent-hover: color-mix(in srgb, var(--interface-theme-accent) 86%, #0f172a);
+  --nm-accent-soft: color-mix(in srgb, var(--interface-theme-accent) 12%, transparent);
+  --nm-accent-ink: color-mix(in srgb, var(--interface-theme-accent) 86%, #101322);
+  --nm-danger: #c63554;
+  color: var(--nm-text);
+  color-scheme: light;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .browse-shell {
+  --browse-bg: var(--interface-base);
+  --browse-chrome: var(--interface-chrome);
+  --browse-surface: var(--interface-panel);
+  --browse-surface-hover: color-mix(in srgb, var(--interface-panel) 94%, #0f172a);
+  --browse-border: rgba(15, 23, 42, .09);
+  --browse-border-strong: rgba(15, 23, 42, .16);
+  --browse-text: #151926;
+  --browse-secondary: #4a5368;
+  --browse-muted: #69738a;
+  color: var(--browse-text);
+}
+.player-shell.is-macos[data-interface-theme][data-interface-appearance="light"] {
+  --mac-bg: var(--interface-base);
+  --mac-toolbar-bg: var(--interface-chrome);
+  --mac-sidebar-bg: var(--interface-chrome);
+  --mac-surface: var(--interface-panel);
+  --mac-surface-hover: color-mix(in srgb, var(--interface-panel) 94%, #0f172a);
+  --mac-border: rgba(15, 23, 42, .09);
+  --mac-border-strong: rgba(15, 23, 42, .16);
+  --mac-text: #151926;
+  --mac-secondary: #4a5368;
+  --mac-muted: #69738a;
+  --mac-accent: var(--interface-theme-accent);
+  --mac-accent-hover: color-mix(in srgb, var(--interface-theme-accent) 86%, #0f172a);
+  --mac-accent-soft: color-mix(in srgb, var(--interface-theme-accent) 12%, transparent);
+  --mac-accent-ink: color-mix(in srgb, var(--interface-theme-accent) 86%, #101322);
+}
+/* Keep canvas lyrics and borderless top-left metadata crisp over visuals,
+   while adapting all floating playback UI chrome to frosted light translucent glass. */
+.player-shell[data-interface-theme][data-interface-appearance="light"] .player-page-layer {
+  color: #f1f2f6;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .topbar .track-meta {
+  text-shadow: 0 1px 12px rgba(0, 0, 0, .52);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] :is(.outline-button, .theme-button, .offset-button, .icon-button) {
+  border-color: rgba(255, 255, 255, .34);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, .11) 100%);
+  color: rgba(255, 255, 255, .95);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .32);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .24), inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -1px 0 rgba(255, 255, 255, .14);
+  backdrop-filter: blur(18px) saturate(1.95) brightness(1.1);
+  -webkit-backdrop-filter: blur(18px) saturate(1.95) brightness(1.1);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] :is(.outline-button, .theme-button, .offset-button, .icon-button):hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, .54);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .32) 0%, rgba(255, 255, 255, .18) 100%);
+  color: #fff;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .theme-button small {
+  color: rgba(255, 255, 255, .74);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .theme-button.active {
+  border-color: color-mix(in srgb, var(--interface-theme-accent) 65%, white);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--interface-theme-accent) 36%, rgba(255, 255, 255, .24)) 0%, color-mix(in srgb, var(--interface-theme-accent) 22%, rgba(255, 255, 255, .12)) 100%);
+  color: #fff;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .controls {
+  border-color: rgba(255, 255, 255, .36);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, .1) 100%);
+  color: rgba(255, 255, 255, .95);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .54), inset 0 -1px 0 rgba(255, 255, 255, .14);
+  backdrop-filter: blur(20px) saturate(1.95) brightness(1.1);
+  -webkit-backdrop-filter: blur(20px) saturate(1.95) brightness(1.1);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .controls .play-button {
+  background: var(--interface-theme-accent);
+  color: #fff;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--interface-theme-accent) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .controls .play-button:hover {
+  background: color-mix(in srgb, var(--interface-theme-accent) 88%, white);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .player-control-button {
+  color: rgba(255, 255, 255, .88);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .34));
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .player-control-button:hover:not(:disabled),
+.player-shell[data-interface-theme][data-interface-appearance="light"] .player-control-button[aria-expanded="true"] {
+  color: #fff;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .player-control-button.is-active {
+  color: color-mix(in srgb, var(--interface-theme-accent) 36%, white);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .controls .time-box {
+  color: rgba(255, 255, 255, .9);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .34);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .controls .progress-track {
+  background: rgba(255, 255, 255, .28);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .controls .progress-wrap:not([data-plugin-accent]) .progress-fill {
+  background: color-mix(in srgb, var(--interface-theme-accent) 55%, white);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .controls .progress-wrap:not([data-plugin-accent]) .progress-thumb {
+  background: #fff;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, .36);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .controls .timer-chip {
+  border-color: rgba(255, 255, 255, .36);
+  background: rgba(255, 255, 255, .18);
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .player-popover {
+  padding: 6px 10px;
+  margin-bottom: 10px;
+  border: 1px solid rgba(255, 255, 255, .36);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, .12) 100%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .24), inset 0 1px 0 rgba(255, 255, 255, .5);
+  backdrop-filter: blur(20px) saturate(1.95) brightness(1.1);
+  -webkit-backdrop-filter: blur(20px) saturate(1.95) brightness(1.1);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .player-popover output {
+  color: rgba(255, 255, 255, .95);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .36);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .volume-popover input {
+  accent-color: #fff;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .notice:not(:empty) {
+  color: rgba(255, 255, 255, .74);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .55);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .queue-drawer {
+  border-color: rgba(255, 255, 255, .48);
+  background: color-mix(in srgb, var(--interface-panel) 74%, transparent);
+  color: #101420;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .24), inset 0 1px 0 rgba(255, 255, 255, .64);
+  backdrop-filter: blur(30px) saturate(1.85);
+  -webkit-backdrop-filter: blur(30px) saturate(1.85);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .queue-drawer header button {
+  background: rgba(15, 23, 42, .07);
+  color: #151926;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .queue-drawer header button:hover {
+  background: rgba(15, 23, 42, .13);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .queue-drawer > p,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .queue-item > span:first-child,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .queue-item small,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .queue-empty {
+  color: #5a647a;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .queue-item {
+  color: #1f2536;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .queue-item:hover {
+  background: rgba(15, 23, 42, .06);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .queue-item.active {
+  background: color-mix(in srgb, var(--interface-theme-accent) 14%, transparent);
+  color: var(--nm-accent-ink);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .queue-list {
+  scrollbar-color: rgba(15, 23, 42, .22) transparent;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .queue-list::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, .22) padding-box;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .queue-locate-button {
+  border-color: color-mix(in srgb, var(--interface-theme-accent) 42%, transparent);
+  background: color-mix(in srgb, var(--interface-panel) 92%, transparent);
+  color: var(--interface-theme-accent);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, .16);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .queue-locate-button:hover {
+  background: var(--interface-theme-accent);
+  color: #fff;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .lyric-match-backdrop {
+  background: rgba(15, 23, 42, .38);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .lyric-match-dialog {
+  border-color: rgba(255, 255, 255, .72);
+  background: color-mix(in srgb, var(--interface-panel) 94%, transparent);
+  color: #151926;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, .24);
+  backdrop-filter: blur(24px) saturate(1.25);
+  -webkit-backdrop-filter: blur(24px) saturate(1.25);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .lyric-match-dialog header p:last-child,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .lyric-match-fields label span,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .lyric-match-toolbar,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .lyric-match-results span,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .lyric-match-empty {
+  color: #5a647a;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .lyric-match-dialog header > button {
+  background: rgba(15, 23, 42, .07);
+  color: #151926;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .lyric-match-fields input,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .lyric-source-choice select {
+  border-color: rgba(15, 23, 42, .16);
+  background: var(--interface-base);
+  color: #151926;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .lyric-match-results,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .lyric-match-results article {
+  border-color: rgba(15, 23, 42, .09);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .lyric-match-loading {
+  background: rgba(245, 246, 249, .72);
+  color: #151926;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .lyric-match-loading span {
+  border-color: rgba(15, 23, 42, .12);
+  background: var(--interface-panel);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, .16);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .lyric-search-more:hover,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .lyric-search-more:focus-visible {
+  color: var(--interface-theme-accent);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .effect-picker {
+  border-color: rgba(255, 255, 255, .38);
+  background: color-mix(in srgb, var(--interface-base) 54%, transparent);
+  color: #101420;
+  box-shadow: 0 -14px 48px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .48);
+  backdrop-filter: blur(36px) saturate(1.9) brightness(1.22);
+  -webkit-backdrop-filter: blur(36px) saturate(1.9) brightness(1.22);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .effect-picker-header {
+  border-bottom-color: rgba(15, 23, 42, .09);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .effect-picker-header p,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .effect-picker-empty {
+  color: #5a647a;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .effect-picker-search {
+  border-color: rgba(15, 23, 42, .14);
+  background: color-mix(in srgb, var(--interface-panel) 84%, transparent);
+  color: #5a647a;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .effect-picker-search input {
+  color: #151926;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .effect-picker-search input::placeholder {
+  color: #69738a;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .effect-choice {
+  color: #4a5368;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .effect-choice:hover,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .effect-choice.is-selected {
+  color: #151926;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .effect-choice.is-selected .effect-thumbnail {
+  box-shadow: 0 0 0 2px var(--interface-theme-accent), 0 8px 20px rgba(15, 23, 42, .18);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .effect-selected-mark {
+  background: var(--interface-theme-accent);
+  color: #fff;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .effect-picker-scroll {
+  scrollbar-color: rgba(15, 23, 42, .22) transparent;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .effect-picker-scroll::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, .22);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .artist-overlay-panel {
+  background: var(--interface-panel);
+  color: var(--nm-text);
+  box-shadow: 0 -14px 44px rgba(15, 23, 42, .16);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .artist-overlay-close {
+  background: rgba(15, 23, 42, .05);
+  color: var(--nm-text-secondary);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .artist-overlay-close:hover {
+  background: rgba(15, 23, 42, .1);
+  color: var(--nm-text);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .artist-index-bar button:hover {
+  color: var(--nm-accent-ink);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"].is-windows {
+  border-color: rgba(15, 23, 42, .12);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .window-control {
+  color: rgba(21, 25, 38, .76);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .window-control:hover {
+  background: rgba(15, 23, 42, .08);
+  color: #151926;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .window-control.close:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] :is(.primary-button, .mac-primary, .extension-primary, .empty-card button) {
+  background: var(--interface-theme-accent);
+  border-color: transparent;
+  color: #fff;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] :is(.primary-button, .mac-primary, .extension-primary, .empty-card button):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--interface-theme-accent) 88%, #0f172a);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] :is(.secondary-button, .mac-secondary, .scan-button) {
+  border-color: rgba(15, 23, 42, .14);
+  background: var(--interface-panel);
+  color: var(--nm-text);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] :is(.secondary-button, .mac-secondary, .scan-button):hover:not(:disabled) {
+  background: rgba(15, 23, 42, .05);
+  border-color: rgba(15, 23, 42, .22);
+  color: var(--nm-text);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .app-nav .nav-button:hover,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .mac-sidebar-group > button:hover,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .mac-settings-sidebar button:hover,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .mac-home-track:hover,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .mac-track-row:hover,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .track-row:hover,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .mac-toolbar-add:hover,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .mac-favorite:hover,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .mac-track-more:hover,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .mac-section > header > button:hover {
+  background: rgba(15, 23, 42, .055);
+  color: var(--nm-text);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .mac-toolbar-search {
+  background: rgba(255, 255, 255, .86);
+  border-color: rgba(15, 23, 42, .14);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .mac-toolbar-search button {
+  background: rgba(15, 23, 42, .08);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .mac-home-track,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .folder-row,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .setting-row {
+  border-color: rgba(15, 23, 42, .07);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .mac-artwork,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .mac-track-cover,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .mac-artist-avatar,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .browse-shell .cover:not(.has-art),
+.player-shell[data-interface-theme][data-interface-appearance="light"] .browse-shell .artist-avatar:not(.has-image),
+.player-shell[data-interface-theme][data-interface-appearance="light"] .cover.empty,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .artist-avatar {
+  background: hsl(var(--cover-hue, 240) 24% 88%);
+  color: #363e54;
+  border-color: rgba(15, 23, 42, .09);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] :is(.home-hero.has-album-art, .mac-welcome.has-album-art) .hero-cover-collage::before {
+  background: linear-gradient(
+    90deg,
+    var(--interface-panel) 0%,
+    color-mix(in srgb, var(--interface-panel) 96%, transparent) 34%,
+    color-mix(in srgb, var(--interface-panel) 72%, transparent) 58%,
+    color-mix(in srgb, var(--interface-panel) 24%, transparent) 100%
+  );
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] :is(.home-hero.has-album-art, .mac-welcome.has-album-art) .hero-cover-collage::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .24), transparent 44%, rgba(245, 246, 249, .54));
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] :is(.home-hero, .mac-welcome) .hero-cover {
+  border-color: rgba(15, 23, 42, .12);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, .14);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .mini-player,
+.player-shell:not(.is-macos)[data-interface-theme][data-interface-appearance="light"] .mini-player {
+  background: color-mix(in srgb, var(--interface-panel) 94%, transparent);
+  border-color: rgba(15, 23, 42, .12);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, .12);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .mini-cover {
+  background: #e9ecf4;
+  border-color: rgba(15, 23, 42, .09);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .mini-controls button:hover:not(:disabled) {
+  background: rgba(15, 23, 42, .07);
+  color: var(--nm-text);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .list-float-nav {
+  background: rgba(255, 255, 255, .88);
+  border-color: rgba(15, 23, 42, .12);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, .08);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .list-float-nav button {
+  color: var(--nm-text-secondary);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .list-float-nav button:hover {
+  background: rgba(15, 23, 42, .06);
+  color: var(--nm-accent-ink);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .setting-toggle {
+  background: rgba(15, 23, 42, .18);
+  border-color: rgba(15, 23, 42, .16);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .setting-toggle:checked {
+  background: var(--interface-theme-accent);
+  border-color: var(--interface-theme-accent);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] :is(.setting-row select, .api-key-row input, .library-search input, .playlist-track-search) {
+  background: var(--interface-panel);
+  border-color: rgba(15, 23, 42, .15);
+  color: var(--nm-text);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .visual-kind-filter {
+  border-color: rgba(15, 23, 42, .08);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .visual-kind-filter summary:hover,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .visual-kind-option {
+  background: rgba(15, 23, 42, .025);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .visual-kind-pill {
+  background: rgba(15, 23, 42, .045);
+  border-color: rgba(15, 23, 42, .1);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .quality-hq {
+  border-color: rgba(21, 127, 75, .28);
+  background: rgba(21, 127, 75, .08);
+  color: #157f4b;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .quality-hires {
+  border-color: rgba(168, 109, 0, .3);
+  background: rgba(168, 109, 0, .09);
+  color: #9a6700;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .media-video-tag {
+  background: rgba(15, 23, 42, .05);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] :is(.playlist-dialog, .more-menu, .track-more-menu) {
+  background: var(--interface-panel);
+  border-color: rgba(15, 23, 42, .14);
+  color: var(--nm-text);
+  box-shadow: 0 18px 46px rgba(15, 23, 42, .16);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .playlist-dialog :is(input:not([type="checkbox"]), textarea) {
+  background: var(--interface-base);
+  border-color: rgba(15, 23, 42, .16);
+  color: var(--nm-text);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] :is(.more-menu, .track-more-menu) button {
+  color: var(--nm-text-secondary);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] :is(.more-menu, .track-more-menu) button:hover {
+  background: rgba(15, 23, 42, .06);
+  color: var(--nm-text);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .extension-surface {
+  background: var(--interface-panel);
+  border-color: rgba(15, 23, 42, .1);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .extension-notice {
+  border-color: rgba(15, 23, 42, .1);
+  background: rgba(15, 23, 42, .03);
+  color: var(--nm-text-secondary);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .extension-notice[role="alert"] {
+  color: #b42342;
+  border-color: rgba(198, 53, 84, .28);
+  background: rgba(198, 53, 84, .06);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .extension-badge {
+  background: rgba(15, 23, 42, .06);
+  color: var(--nm-text-secondary);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .extension-badge[data-state="enabled"] {
+  background: rgba(21, 127, 75, .12);
+  color: #157f4b;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .extension-badge:is([data-state="quarantined"], [data-state="attention"]) {
+  background: rgba(198, 53, 84, .12);
+  color: #b42342;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .interface-theme-state.is-active,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-state-inline.is-done {
+  color: #157f4b;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-state-inline.is-active {
+  color: var(--nm-accent-ink);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-state-inline.is-warn,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-meta-warn {
+  color: #b42342;
+}
+/* Plugin Manager & Installer in Light Appearance */
+.player-shell[data-interface-theme][data-interface-appearance="light"] :where(.theme-manager) :where(button, select, input:not([type="checkbox"])) {
+  border-color: rgba(15, 23, 42, .14);
+  background: var(--interface-panel);
+  color: var(--nm-text);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] :where(.theme-manager) :where(button):hover:not(:disabled) {
+  background: rgba(15, 23, 42, .05);
+  border-color: rgba(15, 23, 42, .22);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .theme-manager .plugin-menu-panel,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .theme-manager .plugin-installer {
+  background: var(--interface-panel);
+  border-color: rgba(15, 23, 42, .1);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-filter-bar,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-installer-header,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-installer-section,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-menu-item,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-menu-drawer,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-meta-grid,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-contributions,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-permissions,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-card-details,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-drawer-footer {
+  border-color: rgba(15, 23, 42, .08);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-filter-bar,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-menu-drawer,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-installer-footer {
+  background: rgba(15, 23, 42, .02);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-menu-row:hover {
+  background: rgba(15, 23, 42, .028);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-scope-tabs {
+  background: rgba(15, 23, 42, .05);
+  border-color: rgba(15, 23, 42, .09);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .theme-manager .plugin-scope-tab.is-active {
+  background: var(--interface-panel);
+  color: var(--nm-text);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .08);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-card-icon,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-contributions li,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-installer-perm-list li {
+  background: rgba(15, 23, 42, .03);
+  border-color: rgba(15, 23, 42, .09);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-installer-clean-perm {
+  border-color: rgba(21, 127, 75, .25);
+  background: rgba(21, 127, 75, .07);
+  color: #157f4b;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-builtin-tag {
+  border-color: color-mix(in srgb, var(--interface-theme-accent) 30%, transparent);
+  background: color-mix(in srgb, var(--interface-theme-accent) 10%, transparent);
+  color: var(--nm-accent-ink);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-kind-tag {
+  border-color: rgba(15, 23, 42, .1);
+  background: rgba(15, 23, 42, .04);
+  color: var(--nm-text-secondary);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-inline-fault,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-uninstall-confirm {
+  background: rgba(198, 53, 84, .05);
+  border-top-color: rgba(198, 53, 84, .18);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-inline-fault strong,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-uninstall-copy strong {
+  color: #b42342;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .theme-manager .plugin-row-uninstall:hover:not(:disabled) {
+  border-color: rgba(198, 53, 84, .3);
+  background: rgba(198, 53, 84, .08);
+  color: #b42342;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .theme-manager .plugin-expand-btn:hover {
+  background: rgba(15, 23, 42, .06);
+  color: var(--nm-text);
+}
+/* Plugin Audio Downloads in Light Appearance */
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-dir-bar,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-source-pill,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-source-select,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-result-controls select {
+  border-color: rgba(15, 23, 42, .12);
+  background: rgba(15, 23, 42, .03);
+  color: var(--nm-text-secondary);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-input-wrap > input,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-regex-row input {
+  border-color: rgba(15, 23, 42, .14);
+  background: var(--interface-base);
+  color: var(--nm-text);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-input-wrap > input:focus,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-regex-row input:focus {
+  background: var(--interface-panel);
+  border-color: var(--interface-theme-accent);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-naming-panel,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-results-bar,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-section-head {
+  border-color: rgba(15, 23, 42, .08);
+  background: rgba(15, 23, 42, .02);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-segment {
+  border-color: rgba(15, 23, 42, .1);
+  background: rgba(15, 23, 42, .05);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-seg-btn.is-active {
+  background: var(--interface-panel);
+  color: var(--nm-text);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .08);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-naming-preview code {
+  background: rgba(15, 23, 42, .06);
+  color: var(--nm-text);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-results,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-result-row,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-task,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-pager {
+  border-color: rgba(15, 23, 42, .08);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-result-row:hover,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-task:hover {
+  background: rgba(15, 23, 42, .024);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-progress-track {
+  background: rgba(15, 23, 42, .1);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-toast.is-success {
+  border-top-color: rgba(21, 127, 75, .2);
+  background: rgba(21, 127, 75, .07);
+  color: #157f4b;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-toast.is-error {
+  border-top-color: rgba(198, 53, 84, .22);
+  background: rgba(198, 53, 84, .07);
+  color: #b42342;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-title-wrap small.plugin-audio-file-preview {
+  color: var(--nm-accent-ink);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .plugin-audio-page .plugin-audio-btn.is-active-tool,
+.player-shell[data-interface-theme][data-interface-appearance="light"] .browse-shell .plugin-audio-page .plugin-audio-btn.is-active-tool {
+  border-color: color-mix(in srgb, var(--interface-theme-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--interface-theme-accent) 12%, transparent);
+  color: var(--nm-accent-ink);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .mac-browse-shell .browse-content,
+.player-shell[data-interface-theme][data-interface-appearance="light"].is-windows .is-track-page .track-table {
+  scrollbar-color: rgba(15, 23, 42, .22) transparent;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .mac-browse-shell .browse-content::-webkit-scrollbar-thumb,
+.player-shell[data-interface-theme][data-interface-appearance="light"].is-windows .is-track-page .track-table::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, .22);
 }

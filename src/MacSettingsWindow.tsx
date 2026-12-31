@@ -1,4 +1,4 @@
-import { interfaceThemeStyle } from "./extensions/adapters/controlAppearance";
+import { interfaceThemeAppearance, interfaceThemeStyle } from "./extensions/adapters/controlAppearance";
 import { useEffect, useRef, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { emitTo, listen } from "@tauri-apps/api/event";
@@ -56,7 +56,7 @@ export default function MacSettingsWindow() {
     { id:"about",icon:"home",title:text("关于与更新", "About & Updates"),description:text("版本信息与更新检查", "Version info and updates") },
   ];
   const selected = sections.find(item => item.id === section)!;
-  return <main className="player-shell is-macos mac-settings-window" data-section={section} style={interfaceThemeStyle(snapshot?.themeAccent, snapshot?.interfaceTheme)} data-interface-font={snapshot?.interfaceTheme?.font} data-interface-text={snapshot?.interfaceTheme?.textSize} data-interface-radius={snapshot?.interfaceTheme?.radius} data-interface-spacing={snapshot?.interfaceTheme?.spacing} data-interface-theme={snapshot?.themeAccent ? true : undefined}>
+  return <main className="player-shell is-macos mac-settings-window" data-section={section} style={interfaceThemeStyle(snapshot?.themeAccent, snapshot?.interfaceTheme)} data-interface-font={snapshot?.interfaceTheme?.font} data-interface-text={snapshot?.interfaceTheme?.textSize} data-interface-radius={snapshot?.interfaceTheme?.radius} data-interface-spacing={snapshot?.interfaceTheme?.spacing} data-interface-appearance={interfaceThemeAppearance(snapshot?.interfaceTheme)} data-interface-theme={snapshot?.themeAccent ? true : undefined}>
     <nav className="mac-settings-sidebar" aria-label={text("设置分类", "Settings categories")}><strong>{text("设置", "Settings")}</strong>{sections.map(item => <button key={item.id} aria-current={item.id === section ? "page" : undefined} className={item.id === section ? "active" : ""} onClick={() => setSection(item.id)}><MacIcon name={item.icon}/>{item.title}</button>)}<small>{text("修改会立即应用到播放器", "Changes apply to the player immediately")}</small></nav>
     <div ref={content} className="mac-settings-content"><header><h1>{selected.title}</h1><p>{selected.description}</p></header>{error && <p className="mac-settings-error" role="alert">{error}</p>}{busy && <p role="status">{text("正在处理…", "Working…")}</p>}
       {snapshot && section === "general" && <MacPerformanceSettings snapshot={snapshot} onChange={value => preference("macRenderMode", value)} />}

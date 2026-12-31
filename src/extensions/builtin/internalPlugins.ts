@@ -1,4 +1,5 @@
 import bilibiliIconUrl from "../../../examples/plugins/bilibili-audio/icon.png";
+import daylightIconUrl from "../../../examples/plugins/daylight/icon.png";
 import { themeManager, type ManagerSnapshot } from "../manager/themeManager";
 
 export type InternalPluginKind = "theme" | "playback" | "lyrics" | "audio";
@@ -31,6 +32,21 @@ export const INTERNAL_PLUGINS: readonly InternalPluginDescriptor[] = [
     iconUrl: bilibiliIconUrl,
     available: (snapshot) => snapshot.runtime?.bundledBilibiliPackage === "com.example.nanomusic.bilibili-audio",
     inspect: () => themeManager.inspectBundledBilibili(),
+  },
+  {
+    id: "com.example.nanomusic.daylight",
+    version: "1.0.0",
+    name: { "zh-CN": "晴昼浅色", en: "Daylight" },
+    description: {
+      "zh-CN": "通透明净的浅色纸感界面，搭配柔和靛青强调色。",
+      en: "A crisp alabaster light interface theme with refined indigo accents.",
+    },
+    author: "NanoMusic",
+    license: "CC0-1.0",
+    kinds: ["theme"],
+    iconUrl: daylightIconUrl,
+    available: (snapshot) => snapshot.runtime?.bundledDaylightPackage === "com.example.nanomusic.daylight",
+    inspect: () => themeManager.inspectBundledDaylight(),
   },
 ];
 

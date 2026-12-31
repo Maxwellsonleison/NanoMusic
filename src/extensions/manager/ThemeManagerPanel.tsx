@@ -675,14 +675,14 @@ export default function ThemeManagerPanel({
           const hasSource = plugin.contributions.some(item => item.type === "source.lyrics" || item.type === "source.download");
           try {
             if (hasSource) {
-              await manager.mutateAtRevision("sourceEnable", afterInstall.state.revision, {
+              await manager.mutate("sourceEnable", {
                 id: entry.id,
                 digest: entry.current,
                 domains: plugin.networkDomains ?? [],
                 mediaDelivery: plugin.mediaDelivery ?? [],
               });
             } else {
-              await manager.mutateAtRevision("toggle", afterInstall.state.revision, {
+              await manager.mutate("toggle", {
                 id: entry.id,
                 enabled: true,
               });
@@ -711,17 +711,15 @@ export default function ThemeManagerPanel({
   const uninstallPackage = (entry: PackageEntry, retain: boolean) =>
     perform(async () => {
       if (entry.api2) {
-        let revision = manager.snapshot.state.revision;
         if (entry.enabled) {
-          const afterDisable = await manager.mutateAtRevision("toggle", revision, { id: entry.id, enabled: false });
+          const afterDisable = await manager.mutate("toggle", { id: entry.id, enabled: false });
           if (afterDisable.runtime?.stopping?.includes(entry.id)) {
             setUninstallConfirmId(undefined);
             setExpandedId(entry.id);
             return;
           }
-          revision = afterDisable.state.revision;
         }
-        await manager.mutateAtRevision("remove", revision, { id: entry.id, keepSettings: retain });
+        await manager.mutate("remove", { id: entry.id, keepSettings: retain });
       } else {
         await manager.mutate("remove", { id: entry.id, keepSettings: retain });
       }
