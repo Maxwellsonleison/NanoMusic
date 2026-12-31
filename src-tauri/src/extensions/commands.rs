@@ -184,6 +184,7 @@ pub enum Request {
         path: String,
     },
     InspectBundledBilibili,
+    InspectBundledDaylight,
     Install {
         revision: u64,
         ticket: String,
@@ -354,7 +355,7 @@ pub(crate) async fn repository<T: Send + 'static>(
 
 async fn dispatch(app: AppHandle, request: Request) -> Result<Value> {
     match request {
-        request @ (Request::Inspect { .. } | Request::InspectBundledBilibili) => {
+        request @ (Request::Inspect { .. } | Request::InspectBundledBilibili | Request::InspectBundledDaylight) => {
             repository(app, move |app, repo| {
                 let response = request.execute(repo)?;
                 if let Some(expiry) = response["ticket"].as_str().and_then(|ticket| repo.arm_stage_expiry(ticket)) {
@@ -919,6 +920,7 @@ impl Request {
             } => r.interface_image(&id, &digest, theme_id.as_deref()),
             Request::Inspect { path } => r.inspect(Path::new(&path)),
             Request::InspectBundledBilibili => r.inspect_bundled_bilibili(),
+            Request::InspectBundledDaylight => r.inspect_bundled_daylight(),
             Request::Install { revision, ticket } => r.install(revision, &ticket),
             Request::Configure {
                 revision,

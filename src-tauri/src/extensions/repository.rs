@@ -607,6 +607,7 @@ impl Repository {
             "stopping":stopping,
             "pluginMediaAndUpdates":super::plugin_media_and_updates_available(),
             "bundledBilibiliPackage":super::plugin_media_and_updates_available().then_some(super::package::BUNDLED_BILIBILI_ID),
+            "bundledDaylightPackage":cfg!(any(target_os = "macos", target_os = "windows")).then_some(super::package::BUNDLED_DAYLIGHT_ID),
             "storageDir":self.storage_dir.as_ref().map(|path| path.to_string_lossy().into_owned())
         }})
     }
@@ -697,6 +698,12 @@ impl Repository {
             return Err(fault("INCOMPATIBLE", "package", "bundled audio requires plugin downloads"));
         }
         self.stage_inspected(super::package::inspect_bundled_bilibili())
+    }
+    pub(super) fn inspect_bundled_daylight(&mut self) -> Result<Value> {
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        return Err(fault("INCOMPATIBLE", "package", "bundled theme requires desktop"));
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
+        self.stage_inspected(super::package::inspect_bundled_daylight())
     }
     fn stage_inspected(&mut self, package: Result<InspectedPackage>) -> Result<Value> {
         self.stages.clear();

@@ -273,11 +273,18 @@ impl Manifest {
                     background,
                     ..
                 } => {
-                    if color(&palette.accent).is_none()
-                        || [&palette.base, &palette.chrome, &palette.panel]
-                            .iter()
-                            .any(|value| color(value).is_none_or(|luminance| luminance > 0.06))
-                    {
+                    let surfaces = [
+                        color(&palette.base),
+                        color(&palette.chrome),
+                        color(&palette.panel),
+                    ];
+                    let valid_dark = surfaces
+                        .iter()
+                        .all(|value| value.is_some_and(|luminance| luminance <= 0.08));
+                    let valid_light = surfaces
+                        .iter()
+                        .all(|value| value.is_some_and(|luminance| luminance >= 0.65));
+                    if color(&palette.accent).is_none() || (!valid_dark && !valid_light) {
                         return Err(invalid("ui.theme", "invalid theme palette"));
                     }
                     if let Some(path) = background {

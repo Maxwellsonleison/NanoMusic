@@ -1226,3 +1226,116 @@ fn static_plugin_rejects_unknown_fields_and_executable_contributions() {
     manifest["permissions"]["optional"] = json!(["network.request"]);
     assert!(inspect_package(&harbor_archive(&temp, &manifest)).is_err());
 }
+
+#[test]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn bundled_daylight_light_theme_installs_applies_and_reverts_on_disable_and_uninstall() {
+    let temp = Temp::new();
+    let mut repo = super::repository::Repository::open(&temp.0.join("state.sqlite")).unwrap();
+    let id = super::package::BUNDLED_DAYLIGHT_ID;
+    assert_eq!(repo.snapshot()["runtime"]["bundledDaylightPackage"], id);
+    let staged = repo.inspect_bundled_daylight().unwrap();
+    let ticket = staged["ticket"].as_str().unwrap();
+    let installed = repo.install(0, ticket).unwrap();
+    let rev = installed["state"]["revision"].as_u64().unwrap();
+    let enabled = repo.toggle(rev, id, true).unwrap();
+    assert_eq!(enabled["state"]["packages"][0]["enabled"], true);
+
+    let desired = json!({
+        "schemaVersion": 2,
+        "skin": { "packageId": id, "id": "daylight", "kind": "skin" },
+        "effect": null,
+        "lyrics": null,
+        "enabled": { "skin": true, "effect": true, "lyrics": true },
+        "preset": null
+    });
+    let rev = enabled["state"]["revision"].as_u64().unwrap();
+    let selected = repo.select(rev, desired.clone()).unwrap();
+    assert_eq!(selected["state"]["desired"]["skin"]["id"], "daylight");
+
+    // Disabling the active theme plugin must immediately revert desired.skin to null
+    // and refuse selecting the disabled skin.
+    let rev = selected["state"]["revision"].as_u64().unwrap();
+    let disabled = repo.toggle(rev, id, false).unwrap();
+    assert_eq!(disabled["state"]["packages"][0]["enabled"], false);
+    assert!(disabled["state"]["desired"]["skin"].is_null());
+    assert_eq!(
+        repo.select(disabled["state"]["revision"].as_u64().unwrap(), desired.clone())
+            .unwrap_err()
+            .code,
+        "INVALID_REFERENCE"
+    );
+
+    // Re-enable, re-select, then disable & uninstall cleanly.
+    let rev = disabled["state"]["revision"].as_u64().unwrap();
+    let reenabled = repo.toggle(rev, id, true).unwrap();
+    let rev = reenabled["state"]["revision"].as_u64().unwrap();
+    let reselected = repo.select(rev, desired).unwrap();
+    assert_eq!(reselected["state"]["desired"]["skin"]["id"], "daylight");
+
+    let rev = reselected["state"]["revision"].as_u64().unwrap();
+    let disabled_again = repo.toggle(rev, id, false).unwrap();
+    let rev = disabled_again["state"]["revision"].as_u64().unwrap();
+    let removed = repo.remove(rev, id).unwrap();
+    assert!(removed["state"]["packages"].as_array().unwrap().is_empty());
+    assert!(removed["state"]["desired"]["skin"].is_null());
+
+    // Simulate full app restart after uninstall: repository reopens cleanly,
+    // stays in default theme, rejects stale image access, and can reinstall cleanly.
+    let removed_digest = reselected["state"]["packages"][0]["current"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    drop(repo);
+    let mut reopened = super::repository::Repository::open(&temp.0.join("state.sqlite")).unwrap();
+    let snap = reopened.snapshot();
+    assert_eq!(snap["readOnly"], false);
+    assert!(snap["state"]["packages"].as_array().unwrap().is_empty());
+    assert!(snap["state"]["desired"]["skin"].is_null());
+    assert!(snap["state"]["effective"].is_null());
+    assert!(reopened.interface_image(id, &removed_digest, Some("daylight")).is_err());
+    let restaged = reopened.inspect_bundled_daylight().unwrap();
+    let rev = snap["state"]["revision"].as_u64().unwrap();
+    let reinstalled = reopened.install(rev, restaged["ticket"].as_str().unwrap()).unwrap();
+    assert_eq!(reinstalled["state"]["packages"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn theme_palette_validation_accepts_light_and_rejects_midtone_or_mixed_polarity() {
+    let temp = Temp::new();
+    let base_manifest: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../examples/plugins/harbor/manifest.json"
+    ))
+    .unwrap();
+
+    // Valid consistent light palette succeeds.
+    let mut light = base_manifest.clone();
+    light["contributions"][0]["palette"] = json!({
+        "accent": "#5B52D6",
+        "base": "#F5F6F9",
+        "chrome": "#ECEEF3",
+        "panel": "#FFFFFF"
+    });
+    assert!(inspect_package(&harbor_archive(&temp, &light)).is_ok());
+
+    // Muddy mid-tone surfaces fail contrast validation.
+    let mut midtone = base_manifest.clone();
+    midtone["contributions"][0]["palette"] = json!({
+        "accent": "#5B52D6",
+        "base": "#777777",
+        "chrome": "#707070",
+        "panel": "#808080"
+    });
+    assert!(inspect_package(&harbor_archive(&temp, &midtone)).is_err());
+
+    // Mixed dark + light surface polarity fails validation.
+    let mut mixed = base_manifest;
+    mixed["contributions"][0]["palette"] = json!({
+        "accent": "#5B52D6",
+        "base": "#F5F6F9",
+        "chrome": "#13141A",
+        "panel": "#FFFFFF"
+    });
+    assert!(inspect_package(&harbor_archive(&temp, &mixed)).is_err());
+}
