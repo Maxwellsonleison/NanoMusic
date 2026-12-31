@@ -1,0 +1,488 @@
+/* Both sheets stay mounted through the cut, including a scrolled playlist.
+   The controls live outside the moving planes and remain usable throughout. */
+.yr-dialog { --ease: cubic-bezier(.2,.76,.22,1); --cut: .64s; --cue: .52s; }
+.yr-deck, .yr-sheet { position: absolute; inset: 0; overflow: hidden; }
+.yr-sheet { display: grid; grid-template-rows: max(79px, 9vh) minmax(0, 1fr) max(74px, 8vh); }
+.yr-header, .yr-footer { position: relative; z-index: 4; grid-column: 1; transition: color .5s; }
+.yr-header { grid-row: 1; }
+.yr-footer { grid-row: 3; }
+.yr-stage { grid-row: 2; z-index: 1; overflow-x: hidden; min-width: 0; }
+.yr-sheet.yr-night { --cue: 1.94s; }
+.yr-sheet.yr-loop { --cue: 1.43s; }
+.yr-sheet.yr-song { --cue: 1s; }
+.yr-sheet.yr-cover { --cue: .92s; }
+.yr-sheet.yr-summary { --cue: 2.22s; }
+.yr-tools { justify-self: end; }
+.yr-header .yr-tools { gap: 5px; }
+.yr-footer nav button { position: relative; }
+.yr-clock {
+  position: absolute; left: 10%; width: 80%; height: 4px; border-radius: 4px;
+  background: currentColor; transform-origin: left; animation: yr-grow linear both paused;
+}
+.yr-clock[data-running="true"] { animation-play-state: running; }
+.yr-clock[data-running="false"] { visibility: hidden; }
+.yr-footer nav button[aria-current]:has(.yr-clock[data-running="true"])::before { opacity: .22; }
+
+.yr-leaving { pointer-events: none; animation: yr-depart var(--cut) cubic-bezier(.58,0,.35,1) both; }
+.yr-leaving + .yr-entering { animation: yr-arrive var(--cut) cubic-bezier(.58,0,.35,1) both; }
+.yr-dialog[data-back="true"] .yr-deck { --direction: -1; }
+.yr-dialog[data-back="false"] .yr-deck { --direction: 1; }
+@keyframes yr-arrive { from { transform: translateY(calc(100% * var(--direction))); } }
+@keyframes yr-depart { to { transform: translateY(calc(-100% * var(--direction))); } }
+.yr-leaving:has(+ :is(.yr-song,.yr-playlist,.yr-album,.yr-seasons,.yr-summary)) { animation-name: yr-dissolve; }
+.yr-leaving + :is(.yr-song,.yr-playlist,.yr-album,.yr-seasons,.yr-summary) { animation-name: yr-bloom; }
+@keyframes yr-dissolve { to { opacity: 0; transform: scale(1.15); } }
+@keyframes yr-bloom { from { opacity: 0; transform: scale(.92); } }
+.yr-sheet::before {
+  position: absolute; inset: -15%; content: ""; pointer-events: none;
+  background: radial-gradient(ellipse at 70% 45%, #ffffff8a, transparent 35%), radial-gradient(ellipse at 20% 66%, #ffffff70, transparent 40%);
+  animation: yr-wash 8s ease-in-out infinite alternate;
+}
+.yr-sheet.yr-night::before { opacity: .12; }
+@keyframes yr-wash { from { transform: translate3d(-7%, 3%, 0); } to { transform: translate3d(9%, -6%, 0) rotate(14deg); } }
+.yr-frame h1 { animation: yr-focus .68s .32s backwards; }
+.yr-copy > :not(.yr-chain, .yr-sleeves) { animation: yr-rise .7s var(--ease) var(--cue) backwards; }
+.yr-copy > :nth-child(2) { animation-delay: calc(var(--cue) + .14s); }
+.yr-copy > :nth-child(3) { animation-delay: calc(var(--cue) + .3s); }
+.yr-copy > :nth-child(4) { animation-delay: calc(var(--cue) + .46s); }
+.yr-copy > :nth-child(n+5) { animation-delay: calc(var(--cue) + .58s); }
+@keyframes yr-focus { from { opacity: 0; filter: blur(7px); transform: translateY(10px); } }
+
+/* Each reel lands on a specific digit. The accessible value sets its width. */
+.yr-reels { position: relative; display: inline-block; white-space: nowrap; }
+.yr-value { opacity: 0; }
+.yr-digits { position: absolute; inset: 0; display: flex; align-items: center; }
+.yr-digits > span { display: block; overflow: hidden; height: 1.1em; line-height: 1.1; padding-right: .075em; margin-right: -.075em; flex: none; }
+.yr-digits > span > span { display: block; animation: yr-roll 1.38s cubic-bezier(.16,.55,.16,1) calc(var(--cue) + .16s + var(--i) * .085s) backwards; }
+.yr-digits b { display: block; font-weight: inherit; }
+.yr-stats .yr-reels { --cue: 1.13s; line-height: 1.1; }
+.yr-card .yr-reels { --cue: 2.45s; }
+@keyframes yr-roll { from { transform: translateY(-90.9091%); } }
+.yr-sheet.yr-time .yr-copy > :nth-child(3) { animation-delay: 1.32s; }
+.yr-sheet.yr-time .yr-copy > :nth-child(n+4) { animation-delay: 1.9s; }
+
+/* A pair of angled strips opens along the seam in the cover mosaic. */
+.yr-overture, .yr-tunnel, .yr-finale {
+  position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none;
+  animation: yr-retire 1.98s both;
+}
+@keyframes yr-retire { 0%, 90% { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+.yr-overture, .yr-tunnel, .yr-finale {
+  mask-image: linear-gradient(transparent 4%, black 18% 82%, transparent 96%);
+  -webkit-mask-image: linear-gradient(transparent 4%, black 18% 82%, transparent 96%);
+}
+.yr-sheet.yr-summary h1 { animation-delay: 2.1s; }
+.yr-sheet.yr-seasons h1 { animation-delay: 1.18s; }
+.yr-curtain {
+  --tile: max(18vw, 17vh); position: absolute; width: calc(8 * var(--tile)); left: 50%; bottom: 50%;
+  transform-origin: 50% 100%; animation: yr-open 1.85s cubic-bezier(.62,.01,.22,1) both;
+}
+.yr-curtain + .yr-curtain { bottom: auto; top: 50%; transform-origin: 50% 0%; --split: 1; }
+.yr-curtain > div { display: flex; animation: yr-pan 2s linear backwards; }
+.yr-curtain > div:nth-child(even) { animation-direction: reverse; }
+.yr-curtain > div > div { width: var(--tile); aspect-ratio: 1; padding: .22vw; border-radius: 9%; }
+.yr-curtain .yr-art { box-shadow: 0 3px 12px #37254729; }
+@keyframes yr-open {
+  0% { transform: translate(-50%,0) rotate(-13deg) scale(1.2); }
+  26% { transform: translate(-50%,0) rotate(-11deg) scale(1.025); }
+  74% { transform: translate(-50%,calc(var(--split,-1) * 42vh)) rotate(-9deg); }
+  to { transform: translate(-50%,calc(var(--split,-1) * (58vh + 12vw))) rotate(-7deg); }
+}
+@keyframes yr-pan { from { transform: translateX(-5%); } to { transform: translateX(5%); } }
+.yr-cover .yr-wall { animation: yr-wall-in 1.1s .85s var(--ease) backwards, yr-hover 5s 2s ease-in-out infinite alternate; }
+@keyframes yr-wall-in { from { opacity: 0; transform: rotate(-22deg) scale(.5); } }
+@keyframes yr-hover { from { translate: 0 -1%; } to { translate: 0 2%; } }
+
+/* 02: a close pass across the foreground and a lighter, smaller return arc.
+   One lap has twelve positions. The sleeve spins inside the tilted pressing. */
+.yr-orbit {
+  position: relative; justify-self: center; width: min(100%, 54vh, 550px); aspect-ratio: 1.24;
+  pointer-events: none; isolation: isolate;
+}
+.yr-orbit .yr-records {
+  position: absolute; inset: -20% -19% -10%; overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, black 12% 88%, transparent);
+  animation: yr-roll-in 1.02s .45s cubic-bezier(.2,.72,.23,1) backwards;
+}
+@keyframes yr-roll-in {
+  from { opacity: 0; transform: translate(66%, -30%) scale(.84); }
+  35% { opacity: 1; }
+}
+.yr-orbit .yr-records > div {
+  position: absolute; top: 50%; left: 50%; width: 37%; aspect-ratio: 1; translate: -50% -50%;
+  animation: yr-circuit 36s linear calc(-3s * var(--i) + 1s) infinite both;
+}
+@keyframes yr-circuit {
+  0%,100% { transform: translate(127%,-83%) scale(.48,.64) skewY(19deg); opacity: 0; z-index: 10; }
+  8.333%  { transform: translate(115%,-51%) scale(.57,.73) skewY(16deg); opacity: 1; z-index: 9; }
+  16.667% { transform: translate(95%,-18%) scale(.69,.82) skewY(12deg); z-index: 8; }
+  25%     { transform: translate(58%,15%) scale(.88,.93) skewY(5deg); z-index: 7; }
+  29.167% { transform: translate(31%,31%) scale(.99,.97) skewY(1deg); z-index: 6; }
+  33.333% { transform: translate(0,41%) scale(1.07,1) skewY(0deg); z-index: 5; }
+  37.5%   { transform: translate(-32%,51%) scale(.99,.94) skewY(-3deg); z-index: 4; }
+  41.667% { transform: translate(-61%,56%) scale(.8,.85) skewY(-6deg); z-index: 3; }
+  50%     { transform: translate(-104%,55%) scale(.67,.78) skewY(-9deg); opacity: 1; z-index: 2; }
+  57%     { transform: translate(-137%,45%) scale(.56,.68) skewY(-9deg); opacity: 0; z-index: 1; }
+  61%     { transform: translate(-132%,-45%) scale(.34,.5) skewY(-9deg); opacity: 0; z-index: 0; }
+  66.667% { transform: translate(-84%,-43%) scale(.4,.51) skewY(-7deg); opacity: .08; z-index: 0; }
+  75%     { transform: translate(-48%,-32%) scale(.45,.54) skewY(-5deg); opacity: .15; z-index: 0; }
+  83.333% { transform: translate(-7%,-21%) scale(.52,.57) skewY(-2deg); opacity: .2; z-index: 0; }
+  91.667% { transform: translate(50%,-26%) scale(.56,.6) skewY(6deg); opacity: .21; z-index: 0; }
+  97%     { transform: translate(96%,-55%) scale(.56,.67) skewY(13deg); opacity: 0; z-index: 0; }
+}
+.yr-orbit .yr-disc, .yr-vinyl-column .yr-disc { width: 100%; height: 100%; padding: 0; }
+.yr-orbit .yr-disc {
+  --dye: #655398;
+  display: grid; place-items: center; overflow: hidden; box-shadow: inset 0 0 0 1px #28205421, 0 3px 12px #63244512;
+  background: radial-gradient(circle, #0002 27%, transparent 29% 49%, #ffffff40 67%, #fff8 72%),
+    repeating-radial-gradient(circle, transparent 0 1px, #fff2 1.3px, transparent 2.2px),
+    repeating-conic-gradient(#ffffff22 1deg, transparent 4deg 10deg, #17003110 14deg, transparent 19deg), var(--dye);
+  animation: yr-spin 5.4s linear calc(-3s - .33s * var(--i)) infinite;
+}
+.yr-orbit .yr-records > :nth-child(5n+2) .yr-disc {
+  --dye: #c8383e; box-shadow: none;
+  background: radial-gradient(circle, #b3212a 30%, var(--dye) 39%, #e46b6e 51%, #fae7e5 70%);
+}
+.yr-orbit .yr-records > :nth-child(5n+3) .yr-disc {
+  --dye: #ede9e6;
+  background: radial-gradient(circle, transparent 28%, #ffffffb3 34%, transparent 58%),
+    repeating-conic-gradient(from 12deg, #364893b0 0 2deg, transparent 4deg 18deg, #4a5498a8 19deg 21deg, transparent 24deg 31deg),
+    repeating-conic-gradient(from 47deg, #7382d278 0 3deg, transparent 5deg 14deg, #41457c73 17deg 18deg, transparent 19deg 42deg), var(--dye);
+}
+.yr-orbit .yr-records > :nth-child(5n+4) .yr-disc { --dye: #93c7d6; }
+.yr-orbit .yr-records > :nth-child(5n+5) .yr-disc { --dye: #f4d3b9; }
+.yr-orbit .yr-art { width: 53%; box-shadow: 0 0 0 1px #1d112c29; }
+.yr-orbit .yr-disc::after { width: 3%; background: #2119349c; box-shadow: 0 0 0 1px #fff4; }
+.yr-orbit .yr-lead {
+  position: absolute; width: 54%; top: 50%; left: 50%; aspect-ratio: 1; translate: -50% -50%;
+  border-radius: 50%; z-index: 12; opacity: 0; display: grid; place-items: center;
+  background: radial-gradient(circle, #76233c 2%, #e77698 2.4% 34%, #ffe2ed 35%, #f590b3 36% 38%, transparent 39%),
+    repeating-radial-gradient(circle, #fbabc370 0 1px, transparent 2px 4px),
+    repeating-conic-gradient(#fa96ac6b, #fff5 8deg, #fa96ac80 14deg);
+  box-shadow: inset 0 0 0 2px #cc45663b, inset 0 0 25px #ff88ac80;
+  animation: yr-lead .96s .12s cubic-bezier(.48,.07,.52,.96) backwards;
+}
+.yr-lead b { color: #fff; font-size: min(1.24vw,1.6vh); margin-bottom: 38%; }
+@keyframes yr-lead {
+  0% { opacity: 1; transform: translate(0,9%) rotate(-35deg) scale(2.1); }
+  40% { opacity: 1; transform: translate(-22%,8%) rotate(35deg) scale(1.58); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-157%,53%) rotate(120deg) scale(.48,.75); }
+}
+
+/* 07: keep the whole bend in its own grid track. Each disc follows the
+   previous one upwards by 3/4 of its diameter, with the cover upright. */
+.yr-sheet.yr-playlist .yr-frame { width: min(100%, 1260px); }
+.yr-sheet.yr-playlist .yr-scene {
+  --record: min(18vw, 20vh, 205px);
+  grid-template-columns: minmax(0, .76fr) minmax(0, 1.24fr) calc(var(--record) * 1.43);
+  grid-template-areas: "intro songs vinyl"; gap: clamp(16px, 3vw, 52px);
+}
+.yr-sheet.yr-playlist .yr-copy { grid-area: intro; }
+.yr-sheet.yr-playlist .yr-list { grid-area: songs; max-height: min(68vh, 720px); }
+.yr-dialog .yr-playlist .yr-row { height: clamp(40px, 6.8vh - 4px, 67px); padding-block: 0; }
+.yr-sheet.yr-playlist .yr-row .yr-art { width: min(100%, 5vh); }
+.yr-sheet.yr-playlist .yr-row strong { margin: 0; }
+.yr-dialog .yr-playlist .yr-expand { height: 38px; padding: 0; animation: yr-rise .45s var(--ease) 1.43s backwards; }
+.yr-sheet.yr-playlist .yr-actions { margin-top: 16px; }
+.yr-sheet.yr-playlist .yr-actions .yr-action { margin-top: 0; }
+.yr-sheet.yr-playlist .yr-copy p { text-wrap: balance; }
+/* Keep the outgoing record above the new sleeves until the handoff. */
+.yr-song.yr-leaving:has(+ .yr-playlist) {
+  z-index: 1; background: transparent; animation-timing-function: cubic-bezier(.76,0,.92,.28);
+}
+.yr-song.yr-leaving:has(+ .yr-playlist) :is(.yr-copy, h1) { animation: yr-dissolve .26s ease-in both; }
+.yr-song.yr-leaving:has(+ .yr-playlist) .yr-turntable {
+  animation: yr-file-record .59s cubic-bezier(.38,0,.39,1) both;
+}
+@keyframes yr-file-record { to { transform: translate(18%, 10%) scale(.39) rotate(20deg); } }
+.yr-vinyl-column {
+  grid-area: vinyl; position: relative; pointer-events: none; isolation: isolate;
+  height: calc(var(--record) * 3.43); overflow: hidden;
+  mask-image: linear-gradient(transparent, black 9% 91%, transparent);
+}
+.yr-vinyl-column .yr-records {
+  position: absolute; inset: 0;
+  animation: yr-stack-in 1.2s cubic-bezier(.15,.7,.24,1) backwards;
+}
+@keyframes yr-stack-in {
+  from { transform: translateY(46%); opacity: 0; }
+  27% { opacity: 1; }
+  to { transform: translateY(0); }
+}
+.yr-vinyl-column .yr-records > div {
+  position: absolute; width: var(--record); height: var(--record); left: 2%; top: 50%; translate: 0 -50%;
+  animation: yr-cascade 40s linear calc(-4s * var(--i) + 1.35s) infinite both;
+}
+@keyframes yr-cascade {
+  from { transform: translate(39%, 375%); z-index: 12; opacity: 0; }
+  20% { transform: translate(37%, 225%); z-index: 10; opacity: 0; }
+  30% { transform: translate(27%, 150%); z-index: 9; }
+  35% { opacity: 1; }
+  40% { transform: translate(9%, 75%); z-index: 8; }
+  45% { transform: translate(2%, 37.5%); }
+  50% { transform: translate(0, 0); z-index: 7; }
+  55% { transform: translate(2%, -37.5%); }
+  60% { transform: translate(9%, -75%); z-index: 6; }
+  65% { opacity: 1; }
+  70% { transform: translate(27%, -150%); z-index: 5; }
+  80% { transform: translate(37%, -225%); z-index: 4; opacity: 0; }
+  to { transform: translate(39%, -375%); z-index: 2; opacity: 0; }
+}
+.yr-vinyl-column .yr-disc {
+  background: linear-gradient(120deg,#f8fbff,#ced2eb 65%,#fff); box-shadow: 0 0 0 1px #28204540, 0 -5px 13px #221b4930;
+}
+.yr-vinyl-column .yr-art { animation: yr-develop .46s .35s ease-out backwards; }
+@keyframes yr-develop { from { opacity: 0; } }
+.yr-vinyl-column .yr-disc::after {
+  width: 9%; background: #e5ecffa6; box-shadow: 0 0 0 calc(var(--record) * .09) #f8faff40, inset 0 0 0 1px #41405654;
+}
+.yr-disc::before {
+  position: absolute; inset: 0; content: ""; z-index: 1; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(from 20deg, transparent 12%, #fff4, transparent 25% 64%, #fff3, transparent 80%);
+}
+.yr-sheet .yr-row { animation: yr-row-in .62s var(--ease) calc(.42s + min(10, var(--i)) * .1s) backwards; }
+@keyframes yr-row-in { from { opacity: 0; clip-path: inset(0 0 100% 0); transform: translateY(15px); } }
+
+
+/* Monthly paper strips. */
+.yr-calendar { transform: rotate(-4deg); }
+.yr-calendar > div { animation: yr-slide-strip .8s var(--ease) calc(.31s + var(--i) * .08s) backwards; }
+.yr-calendar > div > div { display: flex; align-items: center; gap: 6px; border-bottom: 1px dashed var(--fine); }
+.yr-calendar i { animation-delay: calc(.6s + var(--i) * .08s); background: linear-gradient(90deg, #fff, #ffffff96); }
+.yr-month-cover { flex: none; width: 20px; height: 20px; border-radius: 50%; z-index: 1; }
+.yr-month-cover .yr-art span { font-size: 12px; }
+@keyframes yr-slide-strip { from { transform: translateX(-90%); opacity: 0; } }
+
+/* A real hinge at the top of the selected date. The same album appears
+   reflected in the grid once the card has stood up. */
+.yr-diorama {
+  --cell: min(18vw, 27vh, 260px); position: relative; width: 100%; height: min(47vh, 40vw, 480px);
+  perspective: 1050px; perspective-origin: 50% 22%; isolation: isolate; overflow: hidden;
+  mask-image: radial-gradient(ellipse 56% 54%, #000 56%, transparent);
+  -webkit-mask-image: radial-gradient(ellipse 56% 54%, #000 56%, transparent);
+}
+.yr-floor {
+  position: absolute; left: 50%; top: 75%; width: calc(7 * var(--cell)); height: calc(5 * var(--cell));
+  margin: calc(-2.5 * var(--cell)) 0 0 calc(-3.5 * var(--cell));
+  display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(5, 1fr);
+  transform-style: preserve-3d; transform: rotateX(60deg) rotateZ(13deg);
+  background: #ffe8f3; animation: yr-find-day 1.14s .19s var(--ease) backwards;
+}
+.yr-floor > div { position: relative; border: 1px solid #61355545; transform-style: preserve-3d; }
+.yr-floor span { position: absolute; right: 6%; top: 4%; font-size: calc(var(--cell) * .125); color: #56294a96; }
+.yr-today { background: linear-gradient(#4f244c55, #92648c10); }
+.yr-echo, .yr-leaf, .yr-leaf > div { position: absolute; inset: 0; }
+.yr-echo { opacity: .32; mask-image: linear-gradient(#000, transparent); -webkit-mask-image: linear-gradient(#000, transparent); animation: yr-fade .6s 1.55s backwards; }
+.yr-echo .yr-art { transform: scaleY(-1); }
+.yr-leaf { transform-style: preserve-3d; transform-origin: top; transform: rotateX(114deg); animation: yr-unfold 1.08s 1.02s cubic-bezier(.32,.01,.13,1.18) backwards; }
+.yr-leaf > div { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.yr-leaf .yr-art { transform: rotateX(180deg); box-shadow: 0 -5px 24px #360d3326; }
+.yr-leaf > div:last-child { display: grid; place-items: center; font-size: calc(var(--cell) * .43); color: var(--accent); background: linear-gradient(#f8cedd,#fff1f6); }
+@keyframes yr-find-day { from { transform: translate3d(-30%, 15%, -480px) rotateX(30deg) rotateZ(-19deg); } }
+@keyframes yr-unfold { from { transform: rotateX(0deg); } }
+@keyframes yr-fade { from { opacity: 0; } }
+
+/* The support points follow the quadratic chain. The charms hang from
+   their top joints, with a damped swing followed by a small idle arc. */
+.yr-chain {
+  position: relative; width: min(100%, 42vh, 385px); aspect-ratio: 1.5;
+  margin-top: 20px; animation: yr-drop .95s .26s var(--ease) backwards;
+}
+.yr-chain svg { width: 100%; position: absolute; inset: 0; overflow: visible; stroke: #b77846; stroke-width: 3; stroke-dasharray: 4 1; filter: drop-shadow(0 2px 1px #80482150); }
+.yr-pendant { position: absolute; left: 50%; top: 32%; width: 29%; transform-origin: top; margin-left: -14.5%; animation: yr-settle 2.5s calc(.25s + var(--i) * .09s) ease-out backwards; }
+.yr-pendant:nth-child(n+3) { width: 19%; margin-left: -9.5%; top: 26%; }
+.yr-pendant:nth-child(3) { left: 29%; }
+.yr-pendant:nth-child(4) { left: 71%; }
+.yr-pendant:nth-child(5) { left: 10%; top: 12.5%; }
+.yr-pendant:nth-child(6) { left: 90%; top: 12.5%; }
+.yr-pendant > div { transform-origin: 50% 0; animation: yr-pendulum calc(2.15s + var(--i) * .16s) ease-in-out infinite alternate; }
+.yr-pendant > div::before { content: ""; display: block; width: 3px; height: 0; padding-top: 40%; margin: auto; background: repeating-linear-gradient(#b47a45 0 3px,#ffefc9 3px 5px); }
+.yr-pendant:nth-child(2) > div::before { padding-top: 50%; }
+.yr-gold {
+  position: relative; padding: 7%; border-radius: 50%; box-shadow: 0 5px 10px #512b373d;
+  background: conic-gradient(#bd7548,#ffedaf,#a75d33,#fff3c3,#c5794f,#ffe9aa,#bd7548);
+}
+.yr-gold b { position: absolute; top: -4%; right: 3%; color: #704626; background: #fff0c7; border-radius: 50%; width: 20px; line-height: 20px; font-size: 11px; text-align: center; }
+.yr-gold .yr-art span { font-size: 20px; }
+@keyframes yr-drop { from { transform: translateY(-140%) rotate(-9deg); opacity: 0; } }
+@keyframes yr-settle { 0% { transform: rotate(-43deg); } 26% { transform: rotate(19deg); } 53% { transform: rotate(-11deg); } 78% { transform: rotate(5deg); } to { transform: none; } }
+@keyframes yr-pendulum { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.yr-sleeves { position: relative; width: min(33vw, 37vh, 340px); height: min(30vh, 280px); margin: 8px auto 0; }
+.yr-sleeves > div {
+  position: absolute; top: calc(var(--i) * 16%); left: 29%; width: 46%; z-index: calc(6 - var(--i));
+  animation: yr-layer .92s calc(.35s + (4 - var(--i)) * .12s) var(--ease) backwards, yr-hover 3s calc(1.5s + var(--i) * .3s) infinite alternate ease-in-out;
+}
+.yr-sleeves .yr-art { transform: rotateX(60deg) rotateZ(-40deg); border: 3px solid #fff; box-shadow: -3px 5px #645053, -8px 18px 30px #2b192478; }
+@keyframes yr-layer { from { transform: translate3d(-35%, 140%, 0) rotate(-20deg); opacity: 0; } }
+
+/* Two-sided CD with separate axial spin, changing tilt, and expanding waves. */
+.yr-turntable {
+  width: min(50vw, 68vh, 600px); margin: max(-5.5vw, -7.5vh, -65px); aspect-ratio: 1;
+  position: relative; justify-self: center; perspective: 1150px; overflow: hidden;
+  mask-image: radial-gradient(ellipse closest-side, #000 82%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse closest-side, #000 82%, transparent 100%);
+}
+.yr-platter { position: absolute; inset: 16%; transform: rotateZ(-36deg) rotateX(32deg); transform-style: preserve-3d; animation: yr-tilt 6s ease-in-out infinite alternate; }
+.yr-platter > i { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 14px 7px #fff9,inset 0 0 15px 4px #edffffad; opacity: 0; animation: yr-ripple 3.8s 1.22s infinite; }
+.yr-platter > i:nth-child(2) { animation-delay: 1.54s; }
+.yr-platter > i:nth-child(3) { animation-delay: 1.86s; }
+.yr-flip { position: absolute; inset: 0; transform-style: preserve-3d; animation: yr-turn 1.5s .26s cubic-bezier(.24,.55,.21,1) backwards; }
+.yr-flip .yr-disc, .yr-silver {
+  position: absolute; inset: 0; width: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  border-radius: 50%; box-shadow: -17px 23px 32px #0f244856, 0 3px 2px #585e6c; padding: 1%;
+}
+.yr-flip .yr-disc { transform: translateZ(.6px); }
+.yr-flip .yr-art { animation: yr-spin 8.2s linear infinite; }
+.yr-flip .yr-disc::after { background: #d8e1ff; box-shadow: 0 0 0 15px #ffffff64, 0 0 0 17px #1719424d; }
+.yr-silver { transform: rotateY(180deg); background: radial-gradient(circle, #f4efff 3%, #666a75 3.4%, #b3b6c0 5% 15%, #727887 15.5%, transparent 16%), conic-gradient(#79798a,#e6f8ff,#aab2ce,#707682,#fff,#cdafff,#79798a); }
+.yr-sparks { position: absolute; inset: 0; pointer-events: none; }
+.yr-sparks i { position: absolute; top: 50%; left: 50%; width: 5px; height: 5px; border-radius: 50%; background: white; box-shadow: 0 0 8px white; opacity: 0; animation: yr-star 3.5s calc(.96s + var(--i) * .18s) infinite; }
+@keyframes yr-tilt { to { transform: rotateZ(-26deg) rotateX(17deg) translateY(-3%); } }
+@keyframes yr-turn { 0% { transform: rotateY(218deg) scale(0); } 39% { transform: rotateY(156deg) scale(.83); } 78% { transform: rotateY(-7deg) scale(1.03); } to { transform: none; } }
+@keyframes yr-ripple { 0% { opacity: 0; transform: scale(.9); } 22% { opacity: .85; } 80%,100% { opacity: 0; transform: scale(1.33); } }
+@keyframes yr-star {
+  from { transform: rotate(calc(137deg * var(--i))) translateX(min(14vw, 19vh, 165px)) scale(.2); }
+  40% { opacity: .85; }
+  to { transform: rotate(calc(137deg * var(--i) + 15deg)) translateX(min(21vw, 27vh, 249px)) scale(.5); opacity: 0; }
+}
+
+/* Season change through a ring of frames, followed by individual stamps. */
+.yr-tunnel { background: radial-gradient(ellipse, transparent 8%, #f1cf82a6 60%); animation-duration: 1.86s; display: grid; place-items: center; }
+.yr-tunnel > div { grid-area: 1 / 1; position: relative; width: 78vmin; height: 78vmin; animation: yr-through 1.74s ease-in both; }
+.yr-tunnel > div:nth-child(2) { scale: 1.46; rotate: 10deg; filter: blur(1px); }
+.yr-tunnel > div:nth-child(3) { scale: 2.12; rotate: 18deg; filter: blur(3px); }
+.yr-tunnel > div > div {
+  position: absolute; width: 20.5%; height: 24%; left: 39.75%; top: 38%; border-block: 5px dashed #ede4cd; background: #232325;
+  transform: rotate(calc(22.5deg * var(--i))) translateY(-205%) perspective(420px) rotateX(-38deg);
+}
+.yr-tunnel .yr-art { height: 100%; border: 3px solid #282828; }
+@keyframes yr-through { from { transform: scale(.48) rotate(-60deg); } 50% { transform: scale(1.06) rotate(20deg); } to { transform: scale(2.8) rotate(90deg); } }
+.yr-sheet.yr-seasons::before {
+  inset: -30%; background: linear-gradient(115deg,#87c586,#ddf4c9,#a6deec,#ffe8a9,#ffc168,#b1ccff,#d3dfff);
+  opacity: .76; animation: yr-landscape 9s alternate infinite ease-in-out;
+}
+@keyframes yr-landscape { from { transform: translateX(13%); } to { transform: translateX(-15%); } }
+.yr-stamps > div { animation: yr-post .87s calc(1.16s + var(--i) * .32s) var(--ease) backwards; }
+.yr-stamps .yr-art { outline: 4px dotted white; outline-offset: -1px; animation: yr-hover 4s calc(2.2s + var(--i) * .31s) ease-in-out infinite alternate; }
+@keyframes yr-post { from { opacity: 0; translate: 42vw 12vh; rotate: 25deg; scale: .68; } }
+
+/* The light and the artwork arrive after the moon clears the sill. */
+.yr-window {
+  --bars: #254899; justify-self: center; position: relative; width: min(36vw, 49vh, 420px);
+  aspect-ratio: .92; border-radius: 50% 50% 2% 2% / 46% 46% 2% 2%;
+  background: var(--bars); box-shadow: 0 -12px 90px #4776ff69, 0 0 0 5px #86b6ff17;
+  animation: yr-focus .97s .34s backwards;
+}
+.yr-sky { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(#040927, #102768 54%, #456cce); overflow: hidden; }
+.yr-stars { position: absolute; inset: -20%; background: radial-gradient(1px 1px at 16% 25%, #fff, transparent), radial-gradient(1.5px 1.5px at 65% 72%, #fff, transparent), radial-gradient(1px 1px at 40% 32%, #fff, transparent); background-size: 43px 61px, 81px 79px, 113px 97px; animation: yr-starfield 15s linear infinite alternate; }
+.yr-moon { position: absolute; top: 6%; left: 12%; width: 24%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 70% 50%, #fff6b5, #ffdb65); box-shadow: 0 0 30px #f9e17cac; animation: yr-moonrise 1.53s .63s var(--ease) backwards; }
+.yr-beam { position: absolute; inset: 10% -20% -8% 5%; background: linear-gradient(137deg,#fff29e99, #ffe18e0d 74%); clip-path: polygon(9% 0, 21% 0, 100% 85%, 84% 100%); animation: yr-light .92s 1.75s backwards; transform-origin: 14% 0; }
+.yr-haze { position: absolute; inset: 50% -60% -25%; background: radial-gradient(ellipse at 35% 75%,#badfffaa,transparent 50%), radial-gradient(ellipse at 60% 80%,#e5dfff70,transparent 51%); animation: yr-starfield 7s ease-in-out infinite alternate; }
+.yr-cross { position: absolute; inset: 0; background: linear-gradient(90deg,transparent 48%,var(--bars) 48% 52%,transparent 52%), linear-gradient(transparent 51%,var(--bars) 51% 55%,transparent 55%); }
+.yr-lit { position: absolute; width: 48%; right: -1%; bottom: -1%; border-radius: 5%; box-shadow: 0 15px 39px #0007; animation: yr-focus .94s 2.15s backwards; }
+@keyframes yr-moonrise { from { transform: translate(-68%, 380%); opacity: 0; } }
+@keyframes yr-light { from { transform: scaleY(0); opacity: 0; } }
+@keyframes yr-starfield { to { transform: translate(13%, -4%); opacity: .65; } }
+
+/* Nine floating jackets collapse around the final flip. */
+.yr-finale { display: grid; grid-template-columns: repeat(3, auto); gap: 2vmin; place-content: center; perspective: 1050px; animation-duration: 2.58s; }
+.yr-finale > div {
+  width: min(24vw, 23vh); aspect-ratio: .74; position: relative; padding: 9%; border: 1px solid #fff9; border-radius: 7%;
+  color: #443564; background: linear-gradient(155deg,#fff5cd,#ffc87e); box-shadow: 0 18px 40px #1e165320;
+  transform: translateY(-15%) rotateY(24deg) rotateZ(-9deg);
+  animation: yr-collect 2.26s ease both;
+}
+.yr-finale > div:nth-child(even) { background: linear-gradient(155deg,#ffd2e6,#cfb9ff); transform: translateY(9%) rotateY(-25deg) rotateZ(5deg); }
+.yr-finale > div:nth-child(3n) { background: linear-gradient(155deg,#caf0ff,#8dc0ff); }
+.yr-finale > div:nth-child(5) { animation: yr-last-flip 2.55s ease-in-out both; color: #fff; background: linear-gradient(155deg, #e1ceff, #9360da); z-index: 2; }
+.yr-finale b { font-size: min(2.9vw, 2.8vh); letter-spacing: -.04em; }
+.yr-finale svg { color: #fff; position: absolute; width: 45%; left: 27.5%; bottom: 12%; }
+@keyframes yr-collect { 0%,10% { translate: 0 80vh; opacity: 0; } 40%, 68% { translate: 0; opacity: 1; scale: 1; } 95%,100% { translate: 0 -48vh; scale: .35; opacity: 0; } }
+@keyframes yr-last-flip { from { transform: rotateY(-100deg) scale(.3); } 38%,68% { transform: rotateY(10deg) scale(1.1); } 95%,100% { transform: rotateY(92deg) scale(2); } }
+.yr-card { animation: yr-print .92s 2.25s var(--ease) backwards; }
+@keyframes yr-print { from { opacity: 0; transform: perspective(850px) rotateY(-91deg) scale(.8); } }
+
+@media (max-height: 710px) {
+  .yr-sheet { grid-template-rows: 68px minmax(0, 1fr) 59px; }
+  .yr-sleeves { width: min(32vw, 37vh); height: min(29vh, 275px); margin-top: 12px; }
+  .yr-card { padding-block: 17px; }
+}
+@media (max-width: 740px) {
+  .yr-sheet { grid-template-rows: max(72px, calc(env(safe-area-inset-top) + 49px)) minmax(0, 1fr) max(69px, calc(env(safe-area-inset-bottom) + 52px)); }
+  .yr-tools button { width: 32px; height: 32px; }
+  .yr-header .yr-tools { gap: 2px; }
+  .yr-header > div { gap: 2px; }
+  .yr-footer > button:last-child { white-space: nowrap; }
+  .yr-turntable, .yr-window, .yr-diorama { grid-row: 1; width: min(61vw, 29vh); justify-self: center; }
+  .yr-orbit { grid-row: 1; width: min(99vw, 41vh); }
+  .yr-sheet.yr-time .yr-scene { gap: clamp(26px, 4vh, 40px); }
+  .yr-sheet.yr-time .yr-copy { text-align: center; }
+  .yr-sheet.yr-time .yr-stage { padding-block: 4px; }
+  .yr-sheet.yr-time .yr-stats { margin-block: 10px; }
+  .yr-sheet.yr-time .yr-records { inset-inline: max(-19%, calc(50% - 50vw)); }
+  .yr-sheet.yr-time .yr-records > div { width: min(50vw, 20.5vh); }
+  @keyframes yr-file-record { to { transform: translate(28%, 70%) scale(.43) rotate(20deg); } }
+  .yr-lead b { font-size: min(2.8vw, 1.2vh); }
+  .yr-turntable { width: min(78vw, 37vh); margin: max(-8.5vw,-4vh); }
+  .yr-diorama { --cell: min(38vw, 18vh); height: min(74vw, 33vh); width: 100%; }
+  .yr-chain { width: min(55vw, 26vh); margin: 12px auto 0; }
+  .yr-sleeves { width: min(48vw, 22vh); height: min(40vw, 18vh); margin: 0 auto; }
+  .yr-sheet.yr-playlist .yr-scene {
+    --record: min(26vw, 14vh);
+    grid-template-columns: minmax(0,1fr) calc(var(--record) * 1.43);
+    grid-template-areas: "intro intro" "songs vinyl"; gap: 14px 3vw;
+  }
+  .yr-sheet.yr-playlist .yr-copy h2 br { display: none; }
+  .yr-sheet.yr-playlist .yr-copy h2 { font-size: 25px; }
+  .yr-sheet.yr-playlist .yr-copy p { margin-bottom: 0; }
+  .yr-sheet.yr-playlist .yr-actions { margin-top: 8px; }
+  .yr-sheet.yr-playlist .yr-list, .yr-vinyl-column { max-height: clamp(144px, 100vh - 360px, 54vh); }
+  .yr-vinyl-column { height: calc(var(--record) * 4.45); }
+  .yr-dialog .yr-playlist .yr-row { grid-template-columns: 18px minmax(0,1fr) auto; font-size: 13px; gap: 6px; height: clamp(40px, 5.4vh - 4px, 60px); }
+  .yr-sheet.yr-playlist .yr-row .yr-art { display: none; }
+  .yr-sheet.yr-playlist .yr-row small { font-size: 11px; }
+  .yr-calendar { transform: rotate(-2deg); }
+  .yr-stamps > div { width: 41%; }
+}
+@media (max-width: 360px) {
+  .yr-header > span { font-size: 10px; }
+  .yr-header > div:not(.yr-tools) button { width: 30px; }
+}
+@media (max-width: 740px) and (max-height: 740px) {
+  .yr-sheet.yr-time .yr-stage { padding-block: 0; }
+  .yr-sheet.yr-time .yr-frame h1 { margin-bottom: 4px; }
+  .yr-sheet.yr-time .yr-scene { gap: 18px; }
+  .yr-sheet.yr-time .yr-orbit { width: min(85vw, 32vh); }
+  .yr-sheet.yr-time .yr-records > div { width: min(42vw, 16vh); }
+  .yr-sheet.yr-time .yr-stats { margin: 6px 0; padding: 6px 0; }
+  .yr-sheet.yr-time .yr-stats small { font-size: 11px; }
+  .yr-sheet.yr-time .yr-copy p { font-size: 13px; margin: 6px 0; line-height: 1.4; }
+  .yr-sheet.yr-time .yr-copy .yr-note { font-size: 11px; }
+  .yr-sheet.yr-time .yr-number { font-size: min(17vw, 9vh); }
+}
+.yr-dialog[data-hidden=true] *, .yr-dialog[data-hidden=true] *::before { animation-play-state: paused !important; }
+.yr-dialog.yr-still *, .yr-dialog.yr-still *::before, .yr-dialog.yr-still *::after { animation: none !important; transition: none !important; }
+.yr-still .yr-value { opacity: 1; }
+.yr-still .yr-digits { display: none; }
+
+.yr-row[aria-current=true] { background: #ffffff54; }
+.yr-music span { display: none; }
+@media (min-width: 741px) {
+  .yr-header .yr-music:has(span) { width: auto; padding-inline: 12px; }
+  .yr-music span { display: block; max-width: min(14vw, 175px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 360px) {
+  .yr-header { grid-template-columns: auto 1fr auto; }
+}
+
+
+/* The resting arrangement still shows both the labels and the track list. */
+.yr-still .yr-records > div { display: none; }
+.yr-still .yr-orbit .yr-records > :nth-child(-n+3) { display: block; }
+.yr-still .yr-orbit .yr-records > :first-child { z-index: 2; transform: translateY(26%); }
+.yr-still .yr-orbit .yr-records > :nth-child(2) { transform: translate(72%,-12%) scale(.85); }
+.yr-still .yr-orbit .yr-records > :nth-child(3) { transform: translate(-73%,48%) scale(.81); }
+.yr-still .yr-vinyl-column .yr-records > :is(:nth-child(-n+3), :nth-last-child(-n+2)) {
+  display: block; transform: translate(10%, calc((5 - var(--i)) * 76%));
+}

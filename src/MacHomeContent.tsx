@@ -42,7 +42,7 @@ export default function MacHomeContent(props: HomeProps) {
   const shortcuts: { icon: MacIconName; title: string; subtitle: string; action: () => void }[] = [
     { icon: "heart", title: t("home.favorites"), subtitle: t("home.favoritesCaption", { count: favoriteCount }), action: () => props.onOpenSmartCollection("favorites") },
     { icon: "clock", title: t("home.recent"), subtitle: text("上次听过的曲目", "Recently played"), action: () => props.onOpenSmartCollection("recent") },
-    { icon: "chart", title: t("home.stats"), subtitle: text("收听时长与偏好", "Listening overview"), action: props.onOpenStats },
+    { icon: "chart", title: t("home.stats"), subtitle: text("周、月与年度报告", "Weekly, monthly & yearly"), action: props.onOpenStats },
     ...(props.library.length > 10 ? [{ icon: "shuffle" as const, title: t("home.daily"), subtitle: t("home.dailyCaption"), action: () => props.onOpenSmartCollection("daily") }] : []),
   ];
 

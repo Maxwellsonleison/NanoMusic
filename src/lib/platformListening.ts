@@ -62,7 +62,12 @@ export function startPlatformListeningSync(changed: (tracks: ListeningTrackUpdat
           if (!stopped) recovered?.(transientMessages);
         }
         if (result.journalState === "INITIALIZING") { next = 1000; break; }
-        if (!result.hasMore) break;
+        if (!result.hasMore) {
+          if (!result.cleanupError && (result.pendingRows ?? 0) < 256) {
+            document.dispatchEvent(new Event("nanomusic:listening-synced"));
+          }
+          break;
+        }
         await new Promise(resolve => setTimeout(resolve, 250));
       }
       if (!stopped && modified) { changed([...updates.values()]); window.dispatchEvent(new Event("nanomusic:listening-updated")); }

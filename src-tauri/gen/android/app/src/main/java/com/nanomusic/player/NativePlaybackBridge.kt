@@ -31,6 +31,7 @@ class NativeTrackArgs {
   var artist: String = ""
   var album: String? = null
   var coverPath: String? = null
+  var source: String = "queue"
 }
 
 @InvokeArg
@@ -76,11 +77,18 @@ class NativePlaybackBridge(private val activity: Activity) {
           val controller = pending.get()
           when (args.action) {
             "state" -> Unit
-            "load" -> {
+            "load", "preview", "restorePlaying", "restorePaused" -> {
               require(args.tracks.isNotEmpty() && args.tracks.size <= 5000 && args.index in args.tracks.indices) { "Invalid audio queue" }
-              val items = args.tracks.map { importedItem(it) }
+              val preview = args.action == "preview"
+              val items = if (preview) {
+                // Skip stale imported files without mutating the library or losing the entire queue.
+                args.tracks.mapNotNull { try { importedItem(it, true) } catch (_: IllegalArgumentException) { null } }
+              } else args.tracks.map { importedItem(it) }
+              require(args.index in items.indices) { "No playable audio" }
+              if (args.action == "restorePaused") controller.pause()
               controller.setMediaItems(items, args.index, args.positionMs.coerceAtLeast(0))
-              controller.prepare(); controller.play()
+              controller.prepare()
+              if (args.action != "restorePaused") controller.play()
             }
             "play" -> {
               if (controller.playbackState == Player.STATE_ENDED) controller.seekToDefaultPosition()
@@ -93,6 +101,7 @@ class NativePlaybackBridge(private val activity: Activity) {
             "seek" -> controller.seekTo(args.positionMs.coerceAtLeast(0))
             "next" -> controller.seekToNextMediaItem()
             "previous" -> controller.seekToPrevious()
+            "fadeVolume" -> require(args.volume.isFinite())
             "volume" -> { require(args.volume.isFinite()); controller.volume = args.volume.toFloat().coerceIn(0f, 1f) }
             "repeat" -> {
               require(args.repeatMode in setOf("all", "single", "order", "shuffle"))
@@ -105,6 +114,8 @@ class NativePlaybackBridge(private val activity: Activity) {
           val command = if (args.action == "sleep") PlaybackService.SLEEP else PlaybackService.SNAPSHOT
           val data = Bundle().apply {
             if (args.action == "sleep") putLong("milliseconds", args.milliseconds)
+            if (args.action == "fadeVolume") putFloat("fadeVolume", args.volume.toFloat().coerceIn(0f, 1f))
+            if (args.action == "volume") putBoolean("endFade", true)
             putBoolean("analysis", args.includeAnalysis)
             putLong("knownQueueRevision", args.knownQueueRevision)
           }
@@ -132,10 +143,14 @@ class NativePlaybackBridge(private val activity: Activity) {
     } catch (error: Exception) { active.remove(invoke); invoke.reject(error.message ?: "Invalid playback request") }
   }
 
-  private fun importedItem(track: NativeTrackArgs): MediaItem {
+  private fun importedItem(track: NativeTrackArgs, preview: Boolean = false): MediaItem {
     val file = File(track.path).canonicalFile
     require(file.isFile && file.path.startsWith(File(activity.filesDir, "imported-music").canonicalPath + File.separator)) { "Playback requires an imported audio document" }
     val metadata = MediaMetadata.Builder().setTitle(track.title).setArtist(track.artist).setAlbumTitle(track.album)
+    metadata.setExtras(Bundle().apply {
+      putString(PlaybackService.SOURCE, track.source)
+      if (preview) putBoolean(PlaybackService.PREVIEW, true)
+    })
     track.coverPath?.let {
       val cover = File(it).canonicalFile
       if (cover.isFile && cover.path.startsWith(File(activity.applicationInfo.dataDir).canonicalPath + File.separator)) metadata.setArtworkUri(Uri.fromFile(cover))

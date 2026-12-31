@@ -5,7 +5,8 @@ import { desktopMediaUrl, getDesktopPlaybackStats, type DesktopPlaybackStats } f
 import { rankedItems, reviewRange, type ReviewPeriod } from "./lib/listeningReview";
 import PlayerIcon from "./PlayerIcon";
 import NowPlayingIcon from "./NowPlayingIcon";
-import type { LocalTrack } from "./BrowseViews";
+import AnnualReport from "./AnnualReport";
+import type { LocalTrack, Props as BrowseProps } from "./BrowseViews";
 
 const copy = {
   "zh-CN": {
@@ -24,12 +25,13 @@ function Artwork({ title, url, small = false }: { title: string; url?: string; s
   </div>;
 }
 
-type Props = { library: LocalTrack[]; language: string; currentTrackId?: string; playing?: boolean; onPlayTrack: (track: LocalTrack, sourceTracks?: LocalTrack[]) => void; onBack: () => void };
+type Props = Pick<BrowseProps, "annualPlayback" | "onCreatePlaylist" | "reduceMotion"> & { library: LocalTrack[]; language: string; currentTrackId?: string; playing?: boolean; onPlayTrack: (track: LocalTrack, sourceTracks?: LocalTrack[]) => void; onBack: () => void };
 
-export default function StatsView({ library, language, currentTrackId, playing, onPlayTrack, onBack }: Props) {
+export default function StatsView({ annualPlayback, library, language, currentTrackId, playing, onPlayTrack, onBack, onCreatePlaylist, reduceMotion }: Props) {
   const { t } = useTranslation(language);
   const c = copy[language === "en" ? "en" : "zh-CN"];
   const locale = language === "en" ? "en-US" : "zh-CN";
+  const [annual, setAnnual] = useState(false);
   const [period, setPeriod] = useState<ReviewPeriod>("week");
   const [offset, setOffset] = useState(0);
   const [clock, setClock] = useState(() => new Date());
@@ -126,6 +128,11 @@ export default function StatsView({ library, language, currentTrackId, playing, 
         <div className="review-date-tools">{offset !== 0 && <button onClick={() => changeRange(period, 0)}>{c.current}</button>}<button onClick={() => { setClock(new Date()); setRevision(n => n + 1); }}>{c.refresh}</button></div>
       </div>
     </header>
+    <button className="yr-entry" onClick={() => setAnnual(true)} aria-haspopup="dialog">
+      <PlayerIcon name="music" /><strong>{clock.getFullYear()} · {language === "en" ? "Your year in music" : "年度听歌报告"}</strong>
+      <span>{language === "en" ? "View report" : "查看报告"}</span><PlayerIcon name="chevronRight" />
+    </button>
+    {annual && <AnnualReport library={library} annualPlayback={annualPlayback} currentTrackId={currentTrackId} playing={!!playing} language={language} onCreatePlaylist={onCreatePlaylist} reduceMotion={reduceMotion} onClose={() => setAnnual(false)} />}
     {error === requestKey ? <div className="empty-card large" role="alert"><strong>{c.error}</strong><button className="secondary-button" onClick={() => setRevision(n => n + 1)}>{c.retry}</button></div>
       : !stats ? <div className="empty-card large" role="status">{c.loading}</div>
       : !hasHistory ? <div className="review-empty empty-card large"><strong>{t("stats.empty")}</strong><span>{t("stats.emptyDesc")}</span></div>

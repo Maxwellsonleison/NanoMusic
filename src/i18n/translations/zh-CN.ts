@@ -221,7 +221,7 @@ export default {
   "home.recent": "历史播放",
   "home.recentCaption": "最近 7 天的播放记录",
   "home.stats": "播放统计",
-  "home.statsCaption": "本周/本月的收听回顾",
+  "home.statsCaption": "周、月与年度听歌报告",
   "home.artistRecommendations": "艺术家推荐",
   "home.viewAll": "查看全部",
   "home.myPlaylists": "我的歌单",

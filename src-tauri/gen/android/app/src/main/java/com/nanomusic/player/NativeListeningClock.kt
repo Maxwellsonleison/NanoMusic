@@ -13,6 +13,7 @@ internal class NativeListeningClock(
     fun play(id: String, path: String, atMs: Long): Boolean
     fun open(id: String, path: String, atMs: Long): Boolean
     fun advance(id: String, endMs: Long, closed: Boolean)
+    fun finish(id: String, path: String, atMs: Long, reason: String) {}
     fun gap(milliseconds: Long, reason: String)
     fun clockAdjusted(milliseconds: Long, atWallMs: Long)
   }
@@ -25,7 +26,7 @@ internal class NativeListeningClock(
   private var lastElapsed: Long? = null
   private var wasPlaying = false
 
-  fun observe(mediaId: String?, playing: Boolean, wallMs: Long, elapsedMs: Long, newPlay: Boolean = false) {
+  fun observe(mediaId: String?, playing: Boolean, wallMs: Long, elapsedMs: Long, newPlay: Boolean = false, reason: String = "skip") {
     require(wallMs >= 0 && elapsedMs >= 0)
     val audible = playing && !mediaId.isNullOrBlank()
     val changed = mediaId != path || newPlay
@@ -54,6 +55,7 @@ internal class NativeListeningClock(
       sink.gap(delta, "unrecorded")
     }
     if (changed) {
+      if (counted) sink.finish(playId!!, path!!, wallMs, reason)
       path = mediaId; playId = null; playAt = null; counted = false
     }
     if (audible) {

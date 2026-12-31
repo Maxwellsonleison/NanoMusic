@@ -21,7 +21,7 @@ export type MacTrackActions = {
 };
 type Props = {
   tracks: LocalTrack[]; currentTrackId?: string; playing: boolean; language: string;
-  sortControl?: ReactNode; covers?: Record<string, string>; actions?: MacTrackActions;
+  sortControl?: ReactNode; actions?: MacTrackActions;
   onPlay: (track: LocalTrack, source: LocalTrack[]) => void;
   onFavorite: (id: string) => void; onReveal?: (track: LocalTrack) => void;
   onUpdateCover?: (track: LocalTrack) => void; onDownloadCover: (track: LocalTrack) => void;
@@ -129,7 +129,7 @@ export default function MacTrackTable(props: Props) {
     <div ref={table} className="track-table mac-track-table" role="grid" aria-label={text("歌曲列表", "Songs")} aria-multiselectable="true">
       <div className="mac-track-head" role="row"><span role="columnheader">#</span><span role="columnheader">{text("歌曲", "Song")}</span><span role="columnheader">{text("歌手 / 专辑", "Artist / Album")}</span><span /><span /><span role="columnheader">{text("时长", "Time")}</span></div>
       {tracks.map((track, index) => {
-        const coverUrl = props.covers?.[track.id] || track.coverUrl;
+        const coverUrl = track.coverUrl;
         const initial = track.title.trim().slice(0, 1).toUpperCase();
         const metaParts = [
           track.available === false

@@ -221,7 +221,7 @@ export default {
   "home.recent": "Recently Played",
   "home.recentCaption": "Plays from the last 7 days",
   "home.stats": "Playback Stats",
-  "home.statsCaption": "Your weekly and monthly listening review",
+  "home.statsCaption": "Weekly, monthly and yearly listening reports",
   "home.artistRecommendations": "Recommended Artists",
   "home.viewAll": "View all",
   "home.myPlaylists": "My Playlists",

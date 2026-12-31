@@ -2,6 +2,7 @@ pub mod extensions;
 #[cfg(target_os = "android")]
 mod android;
 mod playback_stats;
+mod listening_history;
 #[cfg(any(target_os = "android", test))]
 mod native_listening;
 #[cfg(target_os = "macos")]
@@ -45,6 +46,7 @@ pub fn run() {
     #[cfg(target_os = "macos")]
     let builder = builder.manage(library::macos_external::PendingOpens::default());
     builder
+        .manage(library::CurrentListeningSession::default())
         .register_uri_scheme_protocol("nanovisual", |context, request| {
             visuals::serve_visual_resource(context.app_handle(), request)
         })
@@ -127,6 +129,7 @@ pub fn run() {
             library::remove_unavailable_library_track,
             library::reveal_library_track,
             library::set_track_cover,
+            library::complete_track_metadata,
             library::is_media_track_accessible,
             library::load_track_lyrics,
             library::search_online_lyrics,
@@ -137,8 +140,11 @@ pub fn run() {
             library::enrich_artist_image,
             library::set_favorite,
             library::record_playback,
+            library::finish_playback,
+            library::annual_archive,
             library::record_listening_segment,
             library::get_playback_stats,
+            library::get_listening_year,
             library::list_playlists,
             library::create_playlist,
             library::update_playlist,
@@ -176,7 +182,10 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building NanoMusic")
         .run(|app, event| {
-            if matches!(event, tauri::RunEvent::Exit) { extensions::commands::shutdown(); }
+            if matches!(event, tauri::RunEvent::Exit) {
+                library::close_listening_session(app);
+                extensions::commands::shutdown();
+            }
             #[cfg(target_os = "macos")]
             match event {
 

@@ -4,6 +4,8 @@ pub mod macos_import;
 pub mod macos_external;
 #[cfg(any(target_os = "android", test))]
 mod android_duration;
+pub mod metadata;
+mod m4a_duration;
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use crate::extensions::{
@@ -143,7 +145,7 @@ pub(crate) fn database(app: &AppHandle) -> Result<Connection, String> {
         .app_data_dir()
         .map_err(|error| error.to_string())?;
     fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
-    let connection =
+    let mut connection =
         Connection::open(directory.join("library.sqlite3")).map_err(|error| error.to_string())?;
     connection
         .execute_batch(
@@ -206,14 +208,14 @@ pub(crate) fn database(app: &AppHandle) -> Result<Connection, String> {
         );
         CREATE TABLE IF NOT EXISTS play_history (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
-          track_path TEXT NOT NULL REFERENCES library_tracks(path) ON DELETE CASCADE,
+          track_path TEXT NOT NULL,
           played_at_ms INTEGER NOT NULL,
           duration_ms INTEGER NOT NULL DEFAULT 0
         );
         CREATE INDEX IF NOT EXISTS play_history_time ON play_history(played_at_ms);
         CREATE TABLE IF NOT EXISTS listening_segments (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
-          track_path TEXT NOT NULL REFERENCES library_tracks(path) ON DELETE CASCADE,
+          track_path TEXT NOT NULL,
           start_ms INTEGER NOT NULL,
           end_ms INTEGER NOT NULL
         );
@@ -316,7 +318,7 @@ pub(crate) fn database(app: &AppHandle) -> Result<Connection, String> {
     connection.execute("UPDATE library_tracks SET favorite_at_ms=rowid WHERE favorite=1 AND favorite_at_ms IS NULL", []).map_err(|error| error.to_string())?;
     connection
         .execute(
-            "UPDATE library_tracks SET favorite_at_ms=NULL WHERE favorite=0",
+            "UPDATE library_tracks SET favorite_at_ms=NULL WHERE favorite=0 AND favorite_at_ms IS NOT NULL",
             [],
         )
         .map_err(|error| error.to_string())?;
@@ -330,6 +332,8 @@ pub(crate) fn database(app: &AppHandle) -> Result<Connection, String> {
          CREATE INDEX IF NOT EXISTS idx_play_history_track_path ON play_history(track_path);
          CREATE INDEX IF NOT EXISTS idx_play_history_played_at ON play_history(played_at_ms);"
     ).map_err(|error| error.to_string())?;
+    crate::listening_history::migrate(&mut connection).map_err(|e| e.to_string())?;
+    metadata::migrate(&mut connection).map_err(|e| e.to_string())?;
     normalize_legacy_windows_paths(&connection)?;
     Ok(connection)
 }
@@ -548,7 +552,7 @@ fn track_metadata(
             title: filename_meta.1,
             artist: filename_meta.0,
             album: None,
-            duration_ms: None,
+            duration_ms: m4a_duration::read(path),
             lyric_cache: lyric_cache_for_path(lyric_path.as_ref()),
             lyric_path,
             cover_path: None,
@@ -574,7 +578,8 @@ fn track_metadata(
         .map(|value| value.into_owned())
         .filter(|value| !value.trim().is_empty());
     let duration =
-        Some(tagged_file.properties().duration().as_millis() as u64).filter(|value| *value > 0);
+        Some(tagged_file.properties().duration().as_millis() as u64).filter(|value| *value > 0)
+            .or_else(|| m4a_duration::read(path));
     let cover_path = cache_cover(tag, cache_directory, path, source_size, source_modified_ms);
     let lyric_path = (kind == "audio").then(|| paired_lyric(path)).flatten();
     let quality_label = (kind == "audio")
@@ -750,9 +755,11 @@ fn sync_root(
             continue;
         };
         transaction.execute(
-            "INSERT INTO library_tracks (path, library_root, title, artist, album, cover_path, duration_ms, lyric_path, lyric_cache, quality_label, media_kind, quality_profiled, file_size, file_modified_ms, indexed_at_ms, added_at_ms)
+            concat!("INSERT INTO library_tracks (path, library_root, title, artist, album, cover_path, duration_ms, lyric_path, lyric_cache, quality_label, media_kind, quality_profiled, file_size, file_modified_ms, indexed_at_ms, added_at_ms)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 1, ?12, ?13, ?14, ?15)
-             ON CONFLICT(path) DO UPDATE SET library_root=excluded.library_root, title=excluded.title, artist=excluded.artist, album=excluded.album, cover_path=excluded.cover_path, duration_ms=excluded.duration_ms, lyric_path=excluded.lyric_path, lyric_cache=excluded.lyric_cache, plugin_lyric=CASE WHEN library_tracks.file_size=excluded.file_size AND library_tracks.file_modified_ms=excluded.file_modified_ms THEN library_tracks.plugin_lyric ELSE NULL END, quality_label=excluded.quality_label, media_kind=excluded.media_kind, quality_profiled=excluded.quality_profiled, file_size=excluded.file_size, file_modified_ms=excluded.file_modified_ms, indexed_at_ms=excluded.indexed_at_ms",
+             ON CONFLICT(path) DO UPDATE SET library_root=excluded.library_root, ",
+            include_str!("library/metadata_rescan.sql"),
+            "lyric_path=excluded.lyric_path, lyric_cache=excluded.lyric_cache, plugin_lyric=CASE WHEN library_tracks.file_size=excluded.file_size AND library_tracks.file_modified_ms=excluded.file_modified_ms THEN library_tracks.plugin_lyric ELSE NULL END, quality_label=excluded.quality_label, media_kind=excluded.media_kind, quality_profiled=excluded.quality_profiled, file_size=excluded.file_size, file_modified_ms=excluded.file_modified_ms, indexed_at_ms=excluded.indexed_at_ms"),
             params![track.path, root_path, metadata.title, metadata.artist, metadata.album, metadata.cover_path, metadata.duration_ms.map(|value| value as i64), metadata.lyric_path, metadata.lyric_cache, metadata.quality_label, metadata.media_kind, track.file_size, track.file_modified_ms, now_ms(), now_ms()],
         ).map_err(|error| error.to_string())?;
     }
@@ -994,13 +1001,6 @@ pub fn remove_unavailable_library_track(
         )
         .map_err(|error| error.to_string())?;
     transaction
-        .execute(
-            "DELETE FROM play_history WHERE track_path=?1",
-            params![&path],
-        )
-        .map_err(|error| error.to_string())?;
-    transaction.execute("DELETE FROM listening_segments WHERE track_path=?1", params![&path]).map_err(|error| error.to_string())?;
-    transaction
         .execute("DELETE FROM library_tracks WHERE path=?1", params![path])
         .map_err(|error| error.to_string())?;
     transaction.commit().map_err(|error| error.to_string())?;
@@ -1102,9 +1102,11 @@ fn write_imported_file(
     modified: i64,
 ) -> Result<(), String> {
     connection.execute(
-        "INSERT INTO library_tracks (path, library_root, title, artist, album, cover_path, duration_ms, lyric_path, lyric_cache, quality_label, media_kind, quality_profiled, file_size, file_modified_ms, indexed_at_ms, added_at_ms)
+        concat!("INSERT INTO library_tracks (path, library_root, title, artist, album, cover_path, duration_ms, lyric_path, lyric_cache, quality_label, media_kind, quality_profiled, file_size, file_modified_ms, indexed_at_ms, added_at_ms)
          VALUES (?1, '', ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 1, ?11, ?12, ?13, ?13)
-         ON CONFLICT(path) DO UPDATE SET title=excluded.title, artist=excluded.artist, album=excluded.album, cover_path=COALESCE(library_tracks.cover_path, excluded.cover_path), duration_ms=excluded.duration_ms, lyric_path=excluded.lyric_path, lyric_cache=excluded.lyric_cache, quality_label=excluded.quality_label, media_kind=excluded.media_kind, quality_profiled=1, file_size=excluded.file_size, file_modified_ms=excluded.file_modified_ms, indexed_at_ms=excluded.indexed_at_ms",
+         ON CONFLICT(path) DO UPDATE SET ",
+            include_str!("library/metadata_rescan.sql"),
+            "lyric_path=excluded.lyric_path, lyric_cache=excluded.lyric_cache, quality_label=excluded.quality_label, media_kind=excluded.media_kind, quality_profiled=1, file_size=excluded.file_size, file_modified_ms=excluded.file_modified_ms, indexed_at_ms=excluded.indexed_at_ms"),
         params![path, metadata.title, metadata.artist, metadata.album, metadata.cover_path, metadata.duration_ms.map(|value| value as i64), metadata.lyric_path, metadata.lyric_cache, metadata.quality_label, metadata.media_kind, size, modified, now_ms()],
     ).map_err(|error| error.to_string())?;
     Ok(())
@@ -1537,7 +1539,7 @@ async fn search_qq_lyrics(terms: &str) -> Result<Vec<OnlineLyricCandidate>, Stri
         .collect())
 }
 
-/// Searches only when the user explicitly opens the lyric matcher and presses Search.
+/// Shared by explicit lyric, artwork and metadata searches.
 #[tauri::command]
 pub async fn search_online_lyrics(
     artist: String,
@@ -1676,16 +1678,23 @@ pub async fn download_online_cover(
     source: String,
     cover_id: String,
 ) -> Result<Option<LibraryTrack>, String> {
+    metadata::pick_online_cover(app, path, source, cover_id).await
+}
+
+async fn cover_url(source: &str, cover_id: &str) -> Result<String, String> {
+    if cover_id.is_empty() || !cover_id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+        return Err("无效的封面编号".into());
+    }
+    if source == "musicbrainz" {
+        return Ok(format!("https://coverartarchive.org/release/{cover_id}/front-250"));
+    }
     let url = if source == "qq" {
-        if cover_id.is_empty() {
-            return Err("QQ 音乐未提供专辑封面".to_string());
-        }
         format!("https://y.gtimg.cn/music/photo_new/T002R500x500M000{cover_id}.jpg")
     } else if source == "netease" {
         let detail: NeteaseDetailResponse = netease_client()?
             .get("https://music.163.com/api/song/detail/")
             .query(&[
-                ("id", cover_id.as_str()),
+                ("id", cover_id),
                 ("ids", format!("[{}]", cover_id).as_str()),
             ])
             .send()
@@ -1705,46 +1714,12 @@ pub async fn download_online_cover(
     } else {
         return Err("不支持的封面来源".to_string());
     };
-    let response = reqwest::Client::new()
-        .get(&url)
-        .send()
-        .await
-        .map_err(|error| format!("封面下载失败：{error}"))?
-        .error_for_status()
-        .map_err(|error| error.to_string())?;
-    let content_type = response
-        .headers()
-        .get(reqwest::header::CONTENT_TYPE)
-        .and_then(|value| value.to_str().ok())
-        .map(str::to_string);
-    let bytes = response
-        .bytes()
-        .await
-        .map_err(|error| format!("封面读取失败：{error}"))?;
-    if bytes.is_empty() {
-        return Err("下载的封面为空".to_string());
+    let mut parsed = reqwest::Url::parse(&url).map_err(|e| e.to_string())?;
+    if source == "netease" && !parsed.host_str().is_some_and(|h| h.ends_with(".music.126.net")) {
+        return Err("未知的封面地址".into());
     }
-    let cover_path = online_cover_cache_path(
-        &app,
-        &format!("{source}-{cover_id}"),
-        content_type.as_deref(),
-        &bytes,
-    )?;
-    fs::write(&cover_path, &bytes).map_err(|error| format!("无法保存封面：{error}"))?;
-    let cover_path = normalized_path_string(&cover_path);
-    run_blocking(move || {
-        let connection = database(&app)?;
-        connection
-            .execute(
-                "UPDATE library_tracks SET cover_path=?2 WHERE path=?1",
-                params![&path, &cover_path],
-            )
-            .map_err(|error| error.to_string())?;
-        Ok(query_tracks(&connection)?
-            .into_iter()
-            .find(|track| track.path == path))
-    })
-    .await
+    parsed.set_scheme("https").map_err(|_| "无效的封面地址")?;
+    Ok(parsed.to_string())
 }
 
 #[derive(Deserialize)]
@@ -1768,6 +1743,7 @@ struct MusicBrainzSearch {
 
 #[derive(Deserialize)]
 struct MusicBrainzRecording {
+    length: Option<u64>,
     id: String,
     title: String,
     score: Option<u8>,
@@ -1791,12 +1767,6 @@ struct MusicBrainzArtist {
 struct MusicBrainzRelease {
     id: String,
     title: String,
-}
-
-struct OnlineCandidate {
-    recording_id: String,
-    release_id: Option<String>,
-    album: Option<String>,
 }
 
 fn online_key(value: &str) -> String {
@@ -1826,44 +1796,16 @@ fn artist_name(recording: &MusicBrainzRecording) -> Option<String> {
     (!names.is_empty()).then(|| names.join(" / "))
 }
 
-fn high_confidence_candidate(
-    title: &str,
-    artist: &str,
-    recording: &MusicBrainzRecording,
-) -> Option<OnlineCandidate> {
-    // Do not bind a title-only result: remasters and same-name Chinese songs are common.
-    if !known_artist(artist)
-        || online_key(title) != online_key(&recording.title)
-        || recording.score.unwrap_or(0) < 90
-    {
-        return None;
-    }
-    let remote_artist = artist_name(recording)?;
-    let local_artist = online_key(artist);
-    let remote_artist_key = online_key(&remote_artist);
-    if local_artist != remote_artist_key
-        && !remote_artist_key.contains(&local_artist)
-        && !local_artist.contains(&remote_artist_key)
-    {
-        return None;
-    }
-    let release = recording
-        .releases
-        .as_ref()
-        .and_then(|releases| releases.first());
-    Some(OnlineCandidate {
-        recording_id: recording.id.clone(),
-        release_id: release.map(|value| value.id.clone()),
-        album: release.map(|value| value.title.clone()),
-    })
-}
-
 async fn lookup_musicbrainz(
     client: &reqwest::Client,
     title: &str,
     artist: &str,
-) -> Option<OnlineCandidate> {
-    let mut url = reqwest::Url::parse("https://musicbrainz.org/ws/2/recording/").ok()?;
+) -> Result<Vec<OnlineLyricCandidate>, String> {
+    run_blocking(|| {
+        throttle_musicbrainz_request();
+        Ok(())
+    }).await?;
+    let mut url = reqwest::Url::parse("https://musicbrainz.org/ws/2/recording/").map_err(|e| e.to_string())?;
     let query = format!(
         "recording:\"{}\" AND artist:\"{}\"",
         title.replace('"', ""),
@@ -1872,7 +1814,7 @@ async fn lookup_musicbrainz(
     url.query_pairs_mut()
         .append_pair("query", &query)
         .append_pair("fmt", "json")
-        .append_pair("limit", "5");
+        .append_pair("limit", "25");
     let response = client
         .get(url)
         .header(
@@ -1881,73 +1823,26 @@ async fn lookup_musicbrainz(
         )
         .send()
         .await
-        .ok()?;
-    if !response.status().is_success() {
-        return None;
-    }
-    let found: MusicBrainzSearch = response.json().await.ok()?;
-    found
-        .recordings
-        .iter()
-        .find_map(|recording| high_confidence_candidate(title, artist, recording))
-}
-
-fn online_cover_cache_path(
-    app: &AppHandle,
-    release_id: &str,
-    content_type: Option<&str>,
-    bytes: &[u8],
-) -> Result<PathBuf, String> {
-    let extension = match content_type.unwrap_or_default() {
-        value if value.contains("png") => "png",
-        value if value.contains("webp") => "webp",
-        _ => "jpg",
-    };
-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    release_id.hash(&mut hasher);
-    bytes.len().hash(&mut hasher);
-    Ok(cover_cache_directory(app)?.join(format!("online-{:016x}.{extension}", hasher.finish())))
-}
-
-async fn download_cover(
-    client: &reqwest::Client,
-    app: &AppHandle,
-    release_id: &str,
-) -> Option<String> {
-    let response = client
-        .get(format!(
-            "https://coverartarchive.org/release/{release_id}/front-250"
-        ))
-        .header(
-            reqwest::header::USER_AGENT,
-            "NanoMusic/0.1 (local metadata enrichment)",
-        )
-        .send()
-        .await
-        .ok()?;
-    if !response.status().is_success() {
-        return None;
-    }
-    let content_type = response
-        .headers()
-        .get(reqwest::header::CONTENT_TYPE)
-        .and_then(|value| value.to_str().ok())
-        .map(str::to_string);
-    let bytes = response.bytes().await.ok()?;
-    if bytes.len() < 64 || bytes.len() > 10 * 1024 * 1024 {
-        return None;
-    }
-    let app = app.clone();
-    let release_id = release_id.to_string();
-    run_blocking(move || {
-        let path = online_cover_cache_path(&app, &release_id, content_type.as_deref(), &bytes)?;
-        if !path.is_file() {
-            fs::write(&path, &bytes).map_err(|error| error.to_string())?;
+        .and_then(reqwest::Response::error_for_status)
+        .map_err(|e| e.to_string())?;
+    let found: MusicBrainzSearch = response.json().await.map_err(|e| e.to_string())?;
+    let mut candidates = Vec::new();
+    for recording in found.recordings.into_iter().filter(|r| r.score.unwrap_or(0) >= 90) {
+        let Some(artist) = artist_name(&recording) else { continue };
+        for release in recording.releases.unwrap_or_default() {
+            candidates.push(OnlineLyricCandidate {
+                source: "musicbrainz".to_owned(),
+                id: recording.id.clone(),
+                cover_id: release.id,
+                cover_url: None,
+                title: recording.title.clone(),
+                artist: artist.clone(),
+                album: release.title,
+                duration_ms: recording.length,
+            });
         }
-        Ok(normalized_path_string(&path))
-    })
-    .await
-    .ok()
+    }
+    Ok(candidates)
 }
 
 #[derive(Deserialize)]
@@ -2366,49 +2261,26 @@ pub async fn enrich_artist_image(
     })
 }
 
-// This is intentionally per-track and only called when playback selects a song
-// that has no local cover. It never walks the existing library or prompts users.
+#[tauri::command]
+pub async fn complete_track_metadata(
+    app: AppHandle, path: String, online: bool,
+) -> Result<metadata::Completion, String> {
+    let mode = if online { metadata::Mode::Online } else { metadata::Mode::Local };
+    metadata::complete(&app, &path, mode).await
+}
+
+// Existing playback and home-card callers keep their MusicBrainz-only policy.
 #[tauri::command]
 pub async fn enrich_track_metadata(
     app: AppHandle,
     path: String,
 ) -> Result<Option<LibraryTrack>, String> {
-    let lookup_app = app.clone();
-    let lookup_path = path.clone();
-    let (title, artist, _album, cover_path, last_attempt): (String, String, Option<String>, Option<String>, Option<i64>) = run_blocking(move || {
-        let connection = database(&lookup_app)?;
-        connection.query_row("SELECT title, artist, album, cover_path, metadata_lookup_attempted_ms FROM library_tracks WHERE path=?1", params![lookup_path], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))).map_err(|_| "歌曲不在本地媒体库中".to_string())
-    }).await?;
-    if cover_path.is_some() || !known_artist(&artist) {
+    let result = metadata::complete(&app, &path, metadata::Mode::Passive).await?;
+    if !result.cover && !result.metadata {
         return Ok(None);
     }
-    // A no-result lookup is cached for a week, so repeat playback never causes a request storm.
-    if last_attempt.is_some_and(|value| now_ms().saturating_sub(value) < 7 * 86_400_000) {
-        return Ok(None);
-    }
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(8))
-        .build()
-        .map_err(|error| error.to_string())?;
-    let candidate = lookup_musicbrainz(&client, &title, &artist).await;
-    let cover = match candidate
-        .as_ref()
-        .and_then(|value| value.release_id.as_deref())
-    {
-        Some(release_id) => download_cover(&client, &app, release_id).await,
-        None => None,
-    };
     run_blocking(move || {
-        let connection = database(&app)?;
-        if let Some(candidate) = candidate {
-            connection.execute(
-                "UPDATE library_tracks SET album=COALESCE(NULLIF(trim(album), ''), ?2), cover_path=COALESCE(cover_path, ?3), metadata_lookup_attempted_ms=?4, external_provider='musicbrainz', external_recording_id=?5, external_release_id=?6 WHERE path=?1",
-                params![&path, candidate.album, cover, now_ms(), candidate.recording_id, candidate.release_id],
-            ).map_err(|error| error.to_string())?;
-        } else {
-            connection.execute("UPDATE library_tracks SET metadata_lookup_attempted_ms=?2 WHERE path=?1", params![&path, now_ms()]).map_err(|error| error.to_string())?;
-        }
-        Ok(query_tracks(&connection)?.into_iter().find(|track| track.path == path))
+        Ok(query_tracks(&database(&app)?)?.into_iter().find(|track| track.path == path))
     }).await
 }
 
@@ -2430,38 +2302,66 @@ pub fn set_favorite(app: AppHandle, path: String, favorite: bool) -> Result<(), 
     Ok(())
 }
 
+// WebKit may terminate before its pagehide IPC is delivered on a native quit.
+// Only close this process's own session and never extrapolate listening time.
+#[derive(Default)]
+pub(crate) struct CurrentListeningSession(Mutex<Option<String>>);
+
+pub(crate) fn close_listening_session(app: &AppHandle) {
+    let state = app.state::<CurrentListeningSession>();
+    let current = state.0.lock().ok().and_then(|mut guard| guard.take());
+    if let Some(id) = current {
+        if let Ok(db) = database(app) {
+            let _ = crate::listening_history::finish(&db, &id, now_ms(), "closed");
+        }
+    }
+}
+
 #[tauri::command]
-pub fn record_playback(app: AppHandle, path: String) -> Result<(), String> {
-    let mut connection = database(&app)?;
-    let transaction = connection
-        .transaction()
-        .map_err(|error| error.to_string())?;
-    let now = now_ms();
-    let updated = transaction
-        .execute(
-            "UPDATE library_tracks SET play_count=play_count+1, last_played_ms=?2 WHERE path=?1",
-            params![path, now],
-        )
-        .map_err(|error| error.to_string())?;
-    if updated == 0 { return Ok(()); }
-    // Old rows retain their duration estimate; new plays get actual time from
-    // listening_segments, never the full song length at the moment of selection.
-    transaction.execute(
-        "INSERT INTO play_history (track_path, played_at_ms, duration_ms) VALUES (?1, ?2, 0)",
-        params![path, now],
-    ).map_err(|error| error.to_string())?;
-    transaction.commit().map_err(|error| error.to_string())?;
+pub fn record_playback(app: AppHandle, path: String, session: Option<crate::listening_history::Session>) -> Result<(), String> {
+    let mut db = database(&app)?;
+    let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).map_err(|e| e.to_string())?;
+    let at = session.as_ref().map_or_else(now_ms, |s| s.started_ms);
+    let added = crate::listening_history::start(&tx, &path, at, session.as_ref()).map_err(|e| e.to_string())?;
+    tx.commit().map_err(|e| e.to_string())?;
+    if added {
+        if let Ok(mut current) = app.state::<CurrentListeningSession>().0.lock() {
+            *current = session.map(|s| s.id);
+        }
+    }
     Ok(())
 }
 
 #[tauri::command]
-pub fn record_listening_segment(app: AppHandle, path: String, start_ms: i64, end_ms: i64) -> Result<(), String> {
-    crate::playback_stats::record_segment(&mut database(&app)?, &path, start_ms, end_ms)
+pub fn finish_playback(app: AppHandle, session_id: String, end_ms: i64, reason: String) -> Result<(), String> {
+    crate::listening_history::finish(&database(&app)?, &session_id, end_ms, &reason).map_err(|e| e.to_string())?;
+    if let Ok(mut current) = app.state::<CurrentListeningSession>().0.lock() {
+        if current.as_deref() == Some(&session_id) { *current = None; }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn record_listening_segment(app: AppHandle, path: String, start_ms: i64, end_ms: i64, session_id: Option<String>) -> Result<(), String> {
+    crate::playback_stats::record_segment(&mut database(&app)?, &path, start_ms, end_ms, session_id.as_deref())
 }
 
 #[tauri::command]
 pub fn get_playback_stats(app: AppHandle, start_ms: i64, end_ms: i64, day_boundaries: Vec<i64>) -> Result<PlaybackStats, String> {
     crate::playback_stats::query(&database(&app)?, start_ms, end_ms, &day_boundaries)
+}
+
+#[tauri::command]
+pub async fn annual_archive(app: AppHandle, request: crate::listening_history::Archive) -> Result<serde_json::Value, String> {
+    run_blocking(move || {
+        let root = app.path().app_data_dir().map_err(|e| e.to_string())?.join("cover-cache");
+        crate::listening_history::archive(&mut database(&app)?, &root, now_ms(), request).map_err(|e| e.to_string())
+    }).await
+}
+
+#[tauri::command]
+pub async fn get_listening_year(app: AppHandle, start_ms: i64, end_ms: i64) -> Result<Vec<crate::playback_stats::YearTrack>, String> {
+    run_blocking(move || crate::playback_stats::listening_year(&database(&app)?, start_ms, end_ms).map_err(|e| e.to_string())).await
 }
 
 fn query_playlists(connection: &Connection) -> Result<Vec<LibraryPlaylist>, String> {

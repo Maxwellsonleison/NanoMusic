@@ -14,7 +14,7 @@
     "version:check": "node scripts/release.mjs check",
     "version:bump": "node scripts/release.mjs bump",
     "release:manifest": "node scripts/release.mjs manifest",
-    "test:stats": "node --experimental-strip-types --test tests/listeningReview.test.ts",
+    "test:stats": "node --experimental-strip-types --test tests/listeningReview.test.ts tests/annualPlayback.test.ts",
     "test:native-media": "node --experimental-strip-types --test tests/nativeAnalysis.test.ts",
     "test:mac": "node --experimental-strip-types --test tests/mac*.test.ts",
     "test:previews": "node --experimental-strip-types --test tests/effectPreviewPolicy.test.ts tests/imageDecodePolicy.test.ts",
