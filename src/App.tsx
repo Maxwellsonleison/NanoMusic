@@ -1986,6 +1986,17 @@ export default function App() {
   const activeTrack = library.find((item) => item.id === activeTrackId);
   const canMatchLyrics = lyricState === "missing" && !activeIsVideo && Boolean(activeTrack?.nativePath) && isTauriRuntime();
   const lyricIndex = lyricIndexAt(lyrics, currentTime);
+  const showInlineLyricMatch = canMatchLyrics && hasAudio && !activeIsVideo;
+  const showInlinePlatformLyrics = presentation.inlineLyricActions && Boolean(platformMedia) && hasAudio && !activeIsVideo;
+  const hasInlineNoticeAction = showInlineLyricMatch || showInlinePlatformLyrics;
+  const isGenericPlaybackNotice = !notice || notice === t("player.playingNotice") || notice === t("player.audioLoaded") || notice === t("player.audioSelected");
+  const noticeText = (showInlineLyricMatch || (presentation.inlineLyricActions && hasAudio && !activeIsVideo)) && lyricState === "missing" && isGenericPlaybackNotice
+    ? t("lyrics.missing")
+    : notice;
+  const noticeSeparator = noticeText && hasInlineNoticeAction
+    ? (noticeText === t("lyrics.missing") ? (language === "en" ? ", " : "，") : " · ")
+    : "";
+
   const currentLyric = lyrics[lyricIndex]?.text ?? (hasAudio ? lyricState === "loading" ? t("player.lyricLoading") : lyricState === "missing" && showMissingLyricNotice && !presentation.inlineLyricActions ? t("player.lyricMissing") : "" : "");
   const progress = duration ? Math.min(position / duration, 1) : 0;
   const visualSelection = resolveVisualSelection(visualRegistry, {
@@ -2343,8 +2354,8 @@ export default function App() {
   const toggleEffectPicker = () => { setPlayerPopover(null); setQueueOpen(false); setMoreOpen(false); setEffectsOpen((open) => !open); };
   const queueDrawer = queueOpen && !androidLandscape ? (
     <aside role={presentation.android ? "dialog" : undefined} aria-modal={presentation.android || undefined} className="queue-drawer" aria-label={t("controls.queue")}>
-      <header><span>{t("controls.queue")}</span><button onClick={closeQueue} aria-label={t("controls.closeQueue")}>×</button></header>
-      <p>{queueTracks.length} {t("list.songsCount", { count: queueTracks.length })} · {t(`loopMode.${loopMode}`)}</p>
+      <header><span>{t("controls.queue")}</span><button onClick={closeQueue} aria-label={t("controls.closeQueue")}><PlayerIcon name="close" /></button></header>
+      <p>{t("list.songsCount", { count: queueTracks.length })} · {t(`loopMode.${loopMode}`)}</p>
       <div className="queue-list" ref={queueListRef}>{queueTracks.map((item, index) => <button ref={item.id === activeTrackId ? activeQueueItemRef : undefined} key={item.id} className={item.id === activeTrackId ? "queue-item active" : "queue-item"} onClick={() => { void startTrack(item); setQueueOpen(false); }}><span className={item.id === activeTrackId && playing ? "now-playing" : undefined}>{item.id === activeTrackId && playing ? <NowPlayingIcon /> : index + 1}</span><span><strong>{item.title}</strong><small>{item.artist}</small></span></button>)}</div>
       {queueCanLocate && activeTrackId && <button className="queue-locate-button" onClick={locateCurrentQueueTrack} aria-label={t("list.locateCurrent")} title={t("list.locateCurrent")}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3" /></svg></button>}
       {!queueTracks.length && <div className="queue-empty">{t("queue.empty")}</div>}
@@ -2369,7 +2380,6 @@ export default function App() {
           </div>
           <div className="top-actions">
             <button className="outline-button icon-only" onClick={() => minimizePlayerTo("home")} aria-label={t("nav.home")} title={t("nav.home")}><PlayerIcon name="home" /></button>
-            {presentation.topLyricActions && canMatchLyrics && <button className="outline-button lyric-match-button" onClick={() => setLyricMatchOpen(true)}>{t("lyrics.match.title")}</button>}
             {!androidLandscape && <button className="outline-button icon-only" onClick={() => { setEffectsOpen(false); setQueueOpen((open) => !open); }} aria-label={t("controls.queue")} aria-expanded={queueOpen} title={`${t("controls.queue")} (${queueTracks.length})`}><PlayerIcon name="queue" /></button>}
             {androidLandscape && !activeIsVideo && <button className="outline-button icon-only" onClick={toggleEffectPicker} aria-label={t("controls.effectSwitcher")} aria-expanded={effectsOpen} aria-controls="effect-picker" title={t("controls.effectSwitcher")}><PlayerIcon name="effects" /></button>}
             {presentation.moreMenu && <div className="more-wrap"><button className="outline-button icon-only" onClick={() => setMoreOpen((open) => !open)} aria-label={t("controls.moreOptions")} aria-expanded={moreOpen} title={t("controls.moreOptions")}><PlayerIcon name="more" /></button>{moreOpen && <div className="more-menu"><button onClick={() => { void navigateToPage("settings"); }}>{t("nav.settings")}</button><button onClick={() => { setReduceMotion((value) => !value); setMoreOpen(false); }}>{t("controls.reduceMotion")}：{reduceMotion ? t("controls.reduceMotionOn") : t("controls.reduceMotionOff")}</button></div>}</div>}
@@ -2387,12 +2397,12 @@ export default function App() {
             </BrowseOverlay>
           : queueDrawer)}
 
-        <div className={`notice ${presentation.inlineLyricActions ? "mobile-lyric-notice " : ""}${controlsVisible ? "" : "is-hidden"}`}>
-          {presentation.inlineLyricActions && hasAudio && !activeIsVideo ? <>
-            <span>{lyricState === "missing" ? (language === "en" ? "No matching LRC lyrics found" : "未找到可用的 LRC 同名歌词") : notice}</span>
-            {canMatchLyrics && <button className="lyric-inline-action" onClick={() => setLyricMatchOpen(true)}>{t("lyrics.match.title")}</button>}
-            {platformMedia && <button className="lyric-inline-action" onClick={() => { void importPlatformLyrics(); }}>{language === "en" ? "Import lyrics" : "导入歌词"}</button>}
-          </> : notice}
+        <div className={`notice ${presentation.inlineLyricActions ? "mobile-lyric-notice " : ""}${controlsVisible ? "" : "is-hidden"}`} onPointerEnter={hasInlineNoticeAction ? () => { overlayHoverRef.current = true; revealControls(); } : undefined} onPointerLeave={hasInlineNoticeAction ? () => { overlayHoverRef.current = false; revealControls(); } : undefined} onFocusCapture={hasInlineNoticeAction ? revealControls : undefined} onBlurCapture={hasInlineNoticeAction ? revealControls : undefined}>
+          {hasInlineNoticeAction ? <>
+            {noticeText && <span>{noticeText}{noticeSeparator}</span>}
+            {showInlineLyricMatch && <button type="button" className="lyric-inline-action lyric-match-button" onClick={() => setLyricMatchOpen(true)}>{t("lyrics.match.title")}</button>}
+            {showInlinePlatformLyrics && <button type="button" className="lyric-inline-action" onClick={() => { void importPlatformLyrics(); }}>{language === "en" ? "Import lyrics" : "导入歌词"}</button>}
+          </> : noticeText}
         </div>
         <section ref={controlsRef} inert={effectsOpen || undefined} className={`controls ${controlsVisible ? "" : "is-hidden"}`} aria-label={t("controls.playback")} onPointerEnter={() => { overlayHoverRef.current = true; revealControls(); }} onPointerLeave={() => { overlayHoverRef.current = false; revealControls(); }} onFocusCapture={revealControls} onBlurCapture={revealControls}>
           <button {...control("previous")} className="player-control-button" title={t("controls.previous")} aria-label={t("controls.previous")} onClick={() => moveTrack(-1)} disabled={library.length < 2}><PlayerIcon name="previous" /></button>

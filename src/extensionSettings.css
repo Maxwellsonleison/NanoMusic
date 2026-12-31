@@ -311,7 +311,6 @@
   border-radius: 14px;
   background: #14151c;
   color: var(--nm-text, #f1f2f6);
-  user-select: text;
 }
 .theme-manager-backdrop.is-embedded { position: static; display: block; background: none; padding: 0; backdrop-filter: none; }
 .theme-manager.is-embedded { width: 100%; max-height: none; overflow: visible; padding: 0; border: 0; background: none; }
@@ -1758,6 +1757,24 @@
   background: linear-gradient(180deg, rgba(255, 255, 255, .32) 0%, rgba(255, 255, 255, .18) 100%);
   color: #fff;
 }
+.player-shell[data-interface-theme][data-interface-appearance="light"] .top-actions .outline-button.icon-only {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, .9);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, .48));
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .top-actions .outline-button.icon-only:hover:not(:disabled),
+.player-shell[data-interface-theme][data-interface-appearance="light"] .top-actions .outline-button.icon-only[aria-expanded="true"] {
+  border: 0;
+  background: rgba(255, 255, 255, .18);
+  color: #fff;
+  box-shadow: none;
+  backdrop-filter: blur(12px) saturate(1.6);
+  -webkit-backdrop-filter: blur(12px) saturate(1.6);
+}
 .player-shell[data-interface-theme][data-interface-appearance="light"] .theme-button small {
   color: rgba(255, 255, 255, .74);
 }
@@ -1834,51 +1851,86 @@
   color: rgba(255, 255, 255, .74);
   text-shadow: 0 1px 6px rgba(0, 0, 0, .55);
 }
+.player-shell[data-interface-theme][data-interface-appearance="light"] .notice .lyric-inline-action {
+  color: color-mix(in srgb, var(--interface-theme-accent, #7c62ea) 42%, #efeaff);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .notice .lyric-inline-action:hover {
+  color: #fff;
+}
 .player-shell[data-interface-theme][data-interface-appearance="light"] .queue-drawer {
-  border-color: rgba(255, 255, 255, .48);
-  background: color-mix(in srgb, var(--interface-panel) 74%, transparent);
-  color: #101420;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, .24), inset 0 1px 0 rgba(255, 255, 255, .64);
-  backdrop-filter: blur(30px) saturate(1.85);
-  -webkit-backdrop-filter: blur(30px) saturate(1.85);
+  border-color: rgba(255, 255, 255, .36);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, .1) 100%);
+  color: rgba(255, 255, 255, .95);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .54), inset 0 -1px 0 rgba(255, 255, 255, .14);
+  backdrop-filter: blur(22px) saturate(1.95) brightness(1.08);
+  -webkit-backdrop-filter: blur(22px) saturate(1.95) brightness(1.08);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .queue-drawer header {
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .34);
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .queue-drawer header button {
-  background: rgba(15, 23, 42, .07);
-  color: #151926;
+  background: transparent;
+  color: rgba(255, 255, 255, .78);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .32));
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .queue-drawer header button:hover {
-  background: rgba(15, 23, 42, .13);
+  background: rgba(255, 255, 255, .18);
+  color: #fff;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .queue-drawer > p {
+  border-bottom-color: rgba(255, 255, 255, .18);
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .queue-drawer > p,
 .player-shell[data-interface-theme][data-interface-appearance="light"] .queue-item > span:first-child,
 .player-shell[data-interface-theme][data-interface-appearance="light"] .queue-item small,
 .player-shell[data-interface-theme][data-interface-appearance="light"] .queue-empty {
-  color: #5a647a;
+  color: rgba(255, 255, 255, .72);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .32);
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .queue-item {
-  color: #1f2536;
+  color: rgba(255, 255, 255, .94);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .34);
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .queue-item:hover {
-  background: rgba(15, 23, 42, .06);
+  background: rgba(255, 255, 255, .14);
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .queue-item.active {
-  background: color-mix(in srgb, var(--interface-theme-accent) 14%, transparent);
-  color: var(--nm-accent-ink);
+  background: color-mix(in srgb, var(--interface-theme-accent) 34%, rgba(255, 255, 255, .16));
+  color: #fff;
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .queue-list {
-  scrollbar-color: rgba(15, 23, 42, .22) transparent;
+  scrollbar-color: rgba(255, 255, 255, .34) transparent;
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .queue-list::-webkit-scrollbar-thumb {
-  background: rgba(15, 23, 42, .22) padding-box;
+  background: rgba(255, 255, 255, .34) padding-box;
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .queue-locate-button {
-  border-color: color-mix(in srgb, var(--interface-theme-accent) 42%, transparent);
-  background: color-mix(in srgb, var(--interface-panel) 92%, transparent);
-  color: var(--interface-theme-accent);
-  box-shadow: 0 6px 16px rgba(15, 23, 42, .16);
+  border-color: rgba(255, 255, 255, .42);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .26) 0%, rgba(255, 255, 255, .14) 100%);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .24), inset 0 1px 0 rgba(255, 255, 255, .52);
+  backdrop-filter: blur(18px) saturate(1.9);
+  -webkit-backdrop-filter: blur(18px) saturate(1.9);
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .queue-locate-button:hover {
+  border-color: transparent;
   background: var(--interface-theme-accent);
+  color: #fff;
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .player-page-layer .more-menu {
+  border-color: rgba(255, 255, 255, .36);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, .12) 100%);
+  color: rgba(255, 255, 255, .95);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .52);
+  backdrop-filter: blur(22px) saturate(1.95) brightness(1.08);
+  -webkit-backdrop-filter: blur(22px) saturate(1.95) brightness(1.08);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .player-page-layer .more-menu button {
+  color: rgba(255, 255, 255, .92);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .32);
+}
+.player-shell[data-interface-theme][data-interface-appearance="light"] .player-page-layer .more-menu button:hover {
+  background: rgba(255, 255, 255, .18);
   color: #fff;
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .lyric-match-backdrop {
@@ -1927,50 +1979,52 @@
   color: var(--interface-theme-accent);
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .effect-picker {
-  border-color: rgba(255, 255, 255, .38);
-  background: color-mix(in srgb, var(--interface-base) 54%, transparent);
-  color: #101420;
-  box-shadow: 0 -14px 48px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .48);
-  backdrop-filter: blur(36px) saturate(1.9) brightness(1.22);
-  -webkit-backdrop-filter: blur(36px) saturate(1.9) brightness(1.22);
+  border-color: rgba(255, 255, 255, .36);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, .11) 100%);
+  color: rgba(255, 255, 255, .95);
+  box-shadow: 0 -14px 48px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .52);
+  backdrop-filter: blur(24px) saturate(1.95) brightness(1.06);
+  -webkit-backdrop-filter: blur(24px) saturate(1.95) brightness(1.06);
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .effect-picker-header {
-  border-bottom-color: rgba(15, 23, 42, .09);
+  border-bottom-color: rgba(255, 255, 255, .2);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .34);
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .effect-picker-header p,
 .player-shell[data-interface-theme][data-interface-appearance="light"] .effect-picker-empty {
-  color: #5a647a;
+  color: rgba(255, 255, 255, .74);
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .effect-picker-search {
-  border-color: rgba(15, 23, 42, .14);
-  background: color-mix(in srgb, var(--interface-panel) 84%, transparent);
-  color: #5a647a;
+  border-color: rgba(255, 255, 255, .3);
+  background: rgba(255, 255, 255, .14);
+  color: rgba(255, 255, 255, .82);
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .effect-picker-search input {
-  color: #151926;
+  color: #fff;
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .effect-picker-search input::placeholder {
-  color: #69738a;
+  color: rgba(255, 255, 255, .64);
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .effect-choice {
-  color: #4a5368;
+  color: rgba(255, 255, 255, .82);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .34);
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .effect-choice:hover,
 .player-shell[data-interface-theme][data-interface-appearance="light"] .effect-choice.is-selected {
-  color: #151926;
+  color: #fff;
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .effect-choice.is-selected .effect-thumbnail {
-  box-shadow: 0 0 0 2px var(--interface-theme-accent), 0 8px 20px rgba(15, 23, 42, .18);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--interface-theme-accent) 60%, white), 0 8px 20px rgba(0, 0, 0, .28);
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .effect-selected-mark {
   background: var(--interface-theme-accent);
   color: #fff;
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .effect-picker-scroll {
-  scrollbar-color: rgba(15, 23, 42, .22) transparent;
+  scrollbar-color: rgba(255, 255, 255, .34) transparent;
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .effect-picker-scroll::-webkit-scrollbar-thumb {
-  background: rgba(15, 23, 42, .22);
+  background: rgba(255, 255, 255, .34);
 }
 .player-shell[data-interface-theme][data-interface-appearance="light"] .artist-overlay-panel {
   background: var(--interface-panel);
