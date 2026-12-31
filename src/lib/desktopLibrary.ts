@@ -1,3 +1,5 @@
+import type { EndReason, ListeningSession } from "./listeningTracker";
+import type { YearTrack } from "./listeningYear";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { requireDesktopFileAccess } from "./platform.ts";
@@ -128,8 +130,13 @@ export async function downloadOnlineLyrics(path: string, source: OnlineLyricCand
 }
 export async function downloadOnlineCover(path: string, source: OnlineLyricCandidate["source"], coverId: string) { return invoke<DesktopLibraryTrack | null>("download_online_cover", { path, source, coverId }); }
 
-// Performs one silent, cached MusicBrainz/Cover Art Archive lookup only for a
-// selected track that has no local cover. A low-confidence/no-result match is null.
+export function completeTrackMetadata(path: string, online: boolean) {
+  return invoke<{ metadata: boolean; cover: boolean; unresolved: boolean; skipped: boolean; networkError: boolean }>(
+    "complete_track_metadata", { path, online },
+  );
+}
+
+// Playback and home cards share the local checks and cached MusicBrainz fallback.
 export async function enrichDesktopTrackMetadata(path: string) {
   return invoke<DesktopLibraryTrack | null>("enrich_track_metadata", { path });
 }
@@ -146,15 +153,29 @@ export async function persistDesktopFavorite(path: string, favorite: boolean) {
   await invoke("set_favorite", { path, favorite });
 }
 
-export async function recordDesktopPlayback(path: string) {
-  await invoke("record_playback", { path });
+// Serialize starts, checkpoints and endings without blocking media events.
+let pendingWrites = Promise.resolve();
+function enqueueWrite(write: () => Promise<void>) {
+  pendingWrites = pendingWrites.then(write).catch(error => console.warn("Unable to persist listening history", error));
+  return pendingWrites;
+}
+export function drainListeningWrites() { return pendingWrites; }
+export function recordDesktopPlayback(path: string, session: ListeningSession) {
+  return enqueueWrite(() => invoke("record_playback", { path, session }));
+}
+export function finishDesktopPlayback(sessionId: string, endMs: number, reason: EndReason) {
+  return enqueueWrite(() => invoke("finish_playback", { sessionId, endMs, reason }));
+}
+
+export function getListeningYear(range: { startMs: number; endMs: number }) {
+  return invoke<YearTrack[]>("get_listening_year", range);
 }
 
 export async function getDesktopPlaybackStats(startMs: number, endMs: number, dayBoundaries: number[]) {
   return invoke<DesktopPlaybackStats>("get_playback_stats", { startMs, endMs, dayBoundaries });
 }
 
-export async function recordDesktopListeningSegment(path: string, startMs: number, endMs: number) {
-  await invoke("record_listening_segment", { path, startMs, endMs });
+export async function recordDesktopListeningSegment(path: string, startMs: number, endMs: number, sessionId?: string) {
+  await enqueueWrite(() => invoke("record_listening_segment", { path, startMs, endMs, sessionId }));
   window.dispatchEvent(new Event("nanomusic:listening-updated"));
 }

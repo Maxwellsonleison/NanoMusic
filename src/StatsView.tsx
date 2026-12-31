@@ -3,9 +3,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "./i18n";
 import { desktopMediaUrl, getDesktopPlaybackStats, type DesktopPlaybackStats } from "./lib/desktopLibrary";
 import { rankedItems, reviewRange, type ReviewPeriod } from "./lib/listeningReview";
+import { latestReportYear, REPORT_OPEN_DAY } from "./lib/annualArchive";
 import PlayerIcon from "./PlayerIcon";
 import NowPlayingIcon from "./NowPlayingIcon";
-import type { LocalTrack } from "./BrowseViews";
+import AnnualReport from "./AnnualReport";
+import type { LocalTrack, Props as BrowseProps } from "./BrowseViews";
 
 const copy = {
   "zh-CN": {
@@ -24,15 +26,17 @@ function Artwork({ title, url, small = false }: { title: string; url?: string; s
   </div>;
 }
 
-type Props = { library: LocalTrack[]; language: string; currentTrackId?: string; playing?: boolean; onPlayTrack: (track: LocalTrack, sourceTracks?: LocalTrack[]) => void; onBack: () => void };
+type Props = Pick<BrowseProps, "artistAvatarUrls" | "annualPlayback" | "onCreatePlaylist" | "reduceMotion"> & { library: LocalTrack[]; language: string; currentTrackId?: string; playing?: boolean; onPlayTrack: (track: LocalTrack, sourceTracks?: LocalTrack[]) => void; onBack: () => void };
 
-export default function StatsView({ library, language, currentTrackId, playing, onPlayTrack, onBack }: Props) {
+export default function StatsView({ artistAvatarUrls, annualPlayback, library, language, currentTrackId, playing, onPlayTrack, onBack, onCreatePlaylist, reduceMotion }: Props) {
   const { t } = useTranslation(language);
   const c = copy[language === "en" ? "en" : "zh-CN"];
   const locale = language === "en" ? "en-US" : "zh-CN";
+  const [annual, setAnnual] = useState(false);
   const [period, setPeriod] = useState<ReviewPeriod>("week");
   const [offset, setOffset] = useState(0);
   const [clock, setClock] = useState(() => new Date());
+  const reportYear = latestReportYear(clock);
   const [revision, setRevision] = useState(0);
   const [metric, setMetric] = useState<"plays" | "time">("time");
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
@@ -122,16 +126,26 @@ export default function StatsView({ library, language, currentTrackId, playing, 
           <button aria-pressed={period === "week"} className={period === "week" ? "active" : ""} onClick={() => changeRange("week", 0)}>{c.week}</button>
           <button aria-pressed={period === "month"} className={period === "month" ? "active" : ""} onClick={() => changeRange("month", 0)}>{c.month}</button>
         </div>
-        <div className="review-date-nav"><button aria-label={c.previous} title={c.previous} onClick={() => changeRange(period, offset - 1)}>‹</button><span>{rangeLabel}</span><button aria-label={c.next} title={c.next} disabled={offset >= 0} onClick={() => changeRange(period, offset + 1)}>›</button></div>
+        <div className="review-date-nav"><button aria-label={c.previous} title={c.previous} onClick={() => changeRange(period, offset - 1)}><PlayerIcon name="chevronLeft" /></button><span>{rangeLabel}</span><button aria-label={c.next} title={c.next} disabled={offset >= 0} onClick={() => changeRange(period, offset + 1)}><PlayerIcon name="chevronRight" /></button></div>
         <div className="review-date-tools">{offset !== 0 && <button onClick={() => changeRange(period, 0)}>{c.current}</button>}<button onClick={() => { setClock(new Date()); setRevision(n => n + 1); }}>{c.refresh}</button></div>
       </div>
     </header>
+    <button className="yr-entry" onClick={() => setAnnual(true)} aria-haspopup="dialog">
+      <PlayerIcon name="music" />
+      <strong>{reportYear} · {language === "en" ? "Your year in music" : "年度听歌报告"}
+        {reportYear < clock.getFullYear() && <small>{language === "en"
+          ? `The ${clock.getFullYear()} report opens Dec ${REPORT_OPEN_DAY}`
+          : `${clock.getFullYear()} 年报告将于 12 月 ${REPORT_OPEN_DAY} 日开放`}</small>}
+      </strong>
+      <span>{language === "en" ? "View report" : "查看报告"}</span><PlayerIcon name="chevronRight" />
+    </button>
+    {annual && <AnnualReport artistAvatarUrls={artistAvatarUrls} library={library} annualPlayback={annualPlayback} currentTrackId={currentTrackId} playing={!!playing} language={language} onCreatePlaylist={onCreatePlaylist} reduceMotion={reduceMotion} onClose={() => setAnnual(false)} />}
     {error === requestKey ? <div className="empty-card large" role="alert"><strong>{c.error}</strong><button className="secondary-button" onClick={() => setRevision(n => n + 1)}>{c.retry}</button></div>
       : !stats ? <div className="empty-card large" role="status">{c.loading}</div>
-      : !hasHistory ? <div className="review-empty empty-card large"><span className="review-empty-note" aria-hidden="true">♫</span><strong>{t("stats.empty")}</strong><span>{t("stats.emptyDesc")}</span></div>
+      : !hasHistory ? <div className="review-empty empty-card large"><strong>{t("stats.empty")}</strong><span>{t("stats.emptyDesc")}</span></div>
       : <>
         <section className="review-hero">
-          <div className="review-hero-copy"><p className="section-kicker">{rangeLabel}</p><h2>{formatTime(stats.totalListeningTimeMs)}</h2><p>{c.time}{stats.estimatedListeningTimeMs > 0 && <span className="review-estimate-tag" title={c.estimated}>{c.estimatedTag}</span>} <span>· {activeDays} {c.dayUnit}{language === "en" ? " with music" : "有音乐相伴"}</span></p>
+          <div className="review-hero-copy"><span className="review-range-caption">{rangeLabel}</span><h2>{formatTime(stats.totalListeningTimeMs)}</h2><p>{c.time}{stats.estimatedListeningTimeMs > 0 && <span className="review-estimate-tag" title={c.estimated}>{c.estimatedTag}</span>} <span>· {activeDays} {c.dayUnit}{language === "en" ? " with music" : "有音乐相伴"}</span></p>
             {champion && <button className="review-companion" disabled={!localTracks.has(champion.path)} onClick={() => { const local = localTracks.get(champion.path); if (local) onPlayTrack(local, periodTracks.flatMap(item => { const source = localTracks.get(item.path); return source ? [source] : []; })); }} title={localTracks.has(champion.path) ? c.play : c.noSource}><span>{c.companion}</span><strong>{champion.title}</strong><small>{champion.artist} · {formatTime(champion.listeningTimeMs)}</small></button>}
           </div>
           <div className="review-cover-stack" aria-hidden="true">{periodTracks.slice(0, 3).reverse().map(item => <Artwork key={item.path} title={item.title} url={coverFor(item)} />)}</div>
@@ -153,11 +167,11 @@ export default function StatsView({ library, language, currentTrackId, playing, 
               }}><span className="review-bar-track"><span className="review-bar" style={{ height: `${Math.max(value(day) > 0 ? 3 : 0, value(day) / maximum * 100)}%` }} /></span><span className="review-day-label">{period === "week" ? new Date(day.dayKey).toLocaleDateString(locale, { weekday: "short" }) : index === 0 || index % 5 === 0 || index === days.length - 1 || selected ? new Date(day.dayKey).getDate() : "·"}</span></button>;
             })}
           </div>
-          <div className="review-chart-footer"><span>{peak && (peak.listeningTimeMs > 0 || peak.plays > 0) ? `${c.peak} · ${date(peak.dayKey)} · ${formatTime(peak.listeningTimeMs)}` : c.active}</span>{selectedDay !== null && <button onClick={() => selectDay(null)}>{c.all} ×</button>}</div>
+          <div className="review-chart-footer"><span>{peak && (peak.listeningTimeMs > 0 || peak.plays > 0) ? `${c.peak} · ${date(peak.dayKey)} · ${formatTime(peak.listeningTimeMs)}` : c.active}</span>{selectedDay !== null && <button className="review-clear-filter" onClick={() => selectDay(null)}>{c.all}<PlayerIcon name="close" /></button>}</div>
         </section>
         <section className="review-panel review-rankings">
-          <div className="review-section-heading"><div><p className="section-kicker">{showDate}</p><h2>{artist || (tab === "songs" ? c.songs : c.artistTab)}</h2>{focused && <p>{scopePlays} {c.times} · {formatTime(scopeTime)}</p>}</div><button className="review-replay" disabled={!replayTracks.length || !focused} onClick={() => replayTracks[0] && onPlayTrack(replayTracks[0], replayTracks)}><PlayerIcon name="play" />{c.replay}</button></div>
-          <div className="review-rank-tabs"><div role="group" aria-label={t("stats.title")}>{(["songs", "artists"] as const).map(item => <button key={item} aria-pressed={tab === item} className={tab === item ? "active" : ""} onClick={() => { setTab(item); setArtist(null); setExpanded(false); }}>{item === "songs" ? c.songs : c.artistTab}</button>)}</div>{artist && <button onClick={() => { setArtist(null); setExpanded(false); }}>{c.clearArtist} ×</button>}<span>{metric === "time" ? c.time : c.plays} ↓</span></div>
+          <div className="review-section-heading"><div><h2>{artist || (tab === "songs" ? c.songs : c.artistTab)}</h2>{focused && <p>{showDate} · {scopePlays} {c.times} · {formatTime(scopeTime)}</p>}</div><button className="review-replay" disabled={!replayTracks.length || !focused} onClick={() => replayTracks[0] && onPlayTrack(replayTracks[0], replayTracks)}><PlayerIcon name="play" />{c.replay}</button></div>
+          <div className="review-rank-tabs"><div role="group" aria-label={t("stats.title")}>{(["songs", "artists"] as const).map(item => <button key={item} aria-pressed={tab === item} className={tab === item ? "active" : ""} onClick={() => { setTab(item); setArtist(null); setExpanded(false); }}>{item === "songs" ? c.songs : c.artistTab}</button>)}</div>{artist && <button className="review-clear-filter" onClick={() => { setArtist(null); setExpanded(false); }}>{c.clearArtist}<PlayerIcon name="close" /></button>}<span>{metric === "time" ? c.time : c.plays}</span></div>
           {dayError === selectedDay && selectedDay !== null ? <div className="empty-card" role="alert"><strong>{c.error}</strong><button className="secondary-button" onClick={() => setRevision(n => n + 1)}>{c.retry}</button></div>
             : !focused ? <div className="empty-card" role="status">{c.loading}</div>
             : !focusHasHistory ? <div className="empty-card"><strong>{c.dayEmpty}</strong><span>{c.dayEmptyHint}</span></div>
@@ -169,7 +183,7 @@ export default function StatsView({ library, language, currentTrackId, playing, 
                 </button>;
               }) : topArtists.slice(0, visibleLimit).map((item, index) => {
                 const track = rankedItems(focused.topTracks.filter(track => track.artist === item.artist), metric)[0];
-                return <button className="review-artist-row" key={item.artist} onClick={() => { setArtist(item.artist); setTab("songs"); setExpanded(false); }}><span className="review-rank">{String(index + 1).padStart(2, "0")}</span><Artwork title={item.artist} url={track ? coverFor(track) : undefined} small /><span className="review-track-meta"><strong>{item.artist}</strong><span className="review-artist-meter"><span style={{ width: `${value(item) / maxArtistValue * 100}%` }} /></span></span><span className="review-row-data"><strong>{metric === "time" ? formatTime(item.listeningTimeMs) : `${item.plays} ${c.times}`}</strong><small>{focused.topTracks.filter(track => track.artist === item.artist).length} {c.songUnit}</small></span><span aria-hidden="true">›</span></button>;
+                return <button className="review-artist-row" key={item.artist} onClick={() => { setArtist(item.artist); setTab("songs"); setExpanded(false); }}><span className="review-rank">{String(index + 1).padStart(2, "0")}</span><Artwork title={item.artist} url={track ? coverFor(track) : undefined} small /><span className="review-track-meta"><strong>{item.artist}</strong><span className="review-artist-meter"><span style={{ width: `${value(item) / maxArtistValue * 100}%` }} /></span></span><span className="review-row-data"><strong>{metric === "time" ? formatTime(item.listeningTimeMs) : `${item.plays} ${c.times}`}</strong><small>{focused.topTracks.filter(track => track.artist === item.artist).length} {c.songUnit}</small></span><span className="review-row-chevron" aria-hidden="true"><PlayerIcon name="chevronRight" /></span></button>;
               })}
             </div>}
           {totalRows > 8 && <button className="review-expand" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? c.showLess : `${c.showMore} (${totalRows})`}</button>}

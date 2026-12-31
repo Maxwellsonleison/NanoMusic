@@ -17,6 +17,8 @@ const CLIENT_NAME: &str = concat!(
     " (https://github.com/Maxwellsonleison/NanoMusic)"
 );
 static RETRY_AFTER: LazyLock<Mutex<BTreeMap<String, Instant>>> = LazyLock::new(Mutex::default);
+static DOH_CACHE: LazyLock<Mutex<BTreeMap<String, (Instant, Vec<SocketAddr>)>>> =
+    LazyLock::new(Mutex::default);
 
 fn allow_request(host: &str) -> Result<(), Fault> {
     let now = Instant::now();
@@ -237,11 +239,7 @@ impl NetworkGrant {
         for hop in 0..=max_redirects {
             let (host, referer) = self.target(&url, kind)?;
             allow_request(host)?;
-            let addresses = pinned_addresses(
-                lookup_host((host, 443))
-                    .await
-                    .map_err(|_| Fault::SourceUnavailable)?,
-            )?;
+            let addresses = resolve_pinned_addresses(host).await?;
             let client = Client::builder()
                 .no_proxy()
                 .user_agent(CLIENT_NAME)
@@ -338,6 +336,97 @@ fn is_domain(host: &str) -> bool {
             .rsplit('.')
             .next()
             .is_some_and(|last| last.bytes().any(|byte| byte.is_ascii_lowercase()))
+}
+
+fn is_fake_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => matches!(v4.octets(), [198, 18 | 19, _, _]),
+        IpAddr::V6(v6) => {
+            let [a, b, ..] = v6.segments();
+            (a == 0x2001 && b == 0x0002) || (a == 0xfc00 && b < 0x4000)
+        }
+    }
+}
+
+async fn doh_lookup(host: &str) -> Result<Vec<SocketAddr>, Fault> {
+    let now = Instant::now();
+    if let Ok(mut cache) = DOH_CACHE.lock() {
+        cache.retain(|_, (expires, _)| *expires > now);
+        if let Some((_, cached)) = cache.get(host) {
+            return Ok(cached.clone());
+        }
+    }
+    let client = Client::builder()
+        .no_proxy()
+        .user_agent(CLIENT_NAME)
+        .timeout(Duration::from_secs(5))
+        .redirect(redirect::Policy::none())
+        .build()
+        .map_err(|_| Fault::SourceUnavailable)?;
+    let endpoints = [
+        format!("https://223.5.5.5/resolve?name={host}&type=A"),
+        format!("https://1.1.1.1/dns-query?name={host}&type=A"),
+    ];
+    for endpoint in endpoints {
+        let Ok(response) = client
+            .get(&endpoint)
+            .header(header::ACCEPT, "application/dns-json")
+            .send()
+            .await
+        else {
+            continue;
+        };
+        if !response.status().is_success() {
+            continue;
+        }
+        let Ok(body) = response.bytes().await else {
+            continue;
+        };
+        if body.len() > 64 * 1024 {
+            continue;
+        }
+        let Ok(json) = serde_json::from_slice::<serde_json::Value>(&body) else {
+            continue;
+        };
+        let addrs: Vec<SocketAddr> = json
+            .get("Answer")
+            .and_then(|value| value.as_array())
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry.get("type").and_then(|v| v.as_u64()) == Some(1))
+            .filter_map(|entry| entry.get("data").and_then(|v| v.as_str()))
+            .filter_map(|ip| ip.parse::<std::net::Ipv4Addr>().ok())
+            .map(|ip| SocketAddr::new(IpAddr::V4(ip), 443))
+            .collect();
+        if !addrs.is_empty() {
+            if let Ok(mut cache) = DOH_CACHE.lock() {
+                if cache.len() >= 128 && !cache.contains_key(host) {
+                    cache.clear();
+                }
+                cache.insert(host.into(), (Instant::now() + Duration::from_secs(60), addrs.clone()));
+            }
+            return Ok(addrs);
+        }
+    }
+    Err(Fault::SourceUnavailable)
+}
+
+async fn resolve_pinned_addresses(host: &str) -> Result<Vec<SocketAddr>, Fault> {
+    let system_addrs: Vec<SocketAddr> = lookup_host((host, 443))
+        .await
+        .map_err(|_| Fault::SourceUnavailable)?
+        .collect();
+    if !system_addrs.is_empty()
+        && system_addrs
+            .iter()
+            .all(|address| address.port() == 443 && is_fake_ip(address.ip()))
+    {
+        // OS DNS is intercepted by a TUN Fake-IP proxy (e.g. 198.18.x.x); resolve
+        // authoritative public A records over DoH and still enforce pinned_addresses.
+        let doh_addrs = doh_lookup(host).await?;
+        return pinned_addresses(doh_addrs);
+    }
+    pinned_addresses(system_addrs)
 }
 
 fn pinned_addresses(
@@ -542,6 +631,16 @@ mod tests {
                 Err(Fault::PermissionDenied),
                 "{internal}"
             );
+        }
+    }
+
+    #[test]
+    fn fake_ip_detection_matches_only_tun_synthetic_ranges() {
+        for fake in ["198.18.0.70", "198.19.255.1", "2001:2::41", "fc00::1"] {
+            assert!(is_fake_ip(fake.parse().unwrap()), "{fake}");
+        }
+        for non_fake in ["127.0.0.1", "10.0.0.1", "192.168.1.1", "169.254.169.254", "1.1.1.1", "fe80::1"] {
+            assert!(!is_fake_ip(non_fake.parse().unwrap()), "{non_fake}");
         }
     }
 }

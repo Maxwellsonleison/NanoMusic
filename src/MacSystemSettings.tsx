@@ -17,31 +17,61 @@ export function MacPerformanceSettings({ snapshot, onChange }: {
       </section>;
 }
 
-export function MacSceneRenderSettings({ snapshot, onChange }: {
+export function MacSceneRenderSettings({ snapshot, onChange, embedded = false }: {
   snapshot: Pick<MacSettingsSnapshot, "language" | "macSceneRenderScale">;
   onChange: (scale: SceneRenderScale) => void;
+  embedded?: boolean;
 }) {
   const text = (zh: string, en: string) => snapshot.language === "en" ? en : zh;
+  const row = (
+    <label className="setting-row">
+      <span>
+        <strong>{text("Scene 高清渲染", "Scene High Resolution")}</strong>
+        <small>{text("按播放区域逻辑尺寸乘以倍数渲染 Scene；默认跟随显示器与节能策略，更高档位会占用更多 GPU 资源。", "Multiply Scene rendering resolution by the chosen scale; Default follows your display and energy policy, while higher scales use more GPU resources.")}</small>
+      </span>
+      <select value={snapshot.macSceneRenderScale} onChange={event => onChange(Number(event.target.value) as SceneRenderScale)}>
+        <option value={0}>{text("默认", "Default")}</option>
+        <option value={2}>2×</option>
+        <option value={3}>3×</option>
+        <option value={4}>4×</option>
+      </select>
+    </label>
+  );
+  if (embedded) return <div className="we-scene-render">{row}</div>;
   return <section className="mac-performance-settings">
     <h2>{text("Scene 渲染", "Scene Rendering")}</h2>
-    <label className="setting-row"><span><strong>{text("Scene 高清渲染", "Scene High Resolution")}</strong><small>{text("按播放区域的逻辑尺寸计算，宽和高分别乘以所选倍数；默认跟随显示器与节能策略。设置即时保存并生效。", "Multiply the scene's logical display width and height by the selected scale. Default follows the display and energy policy. Changes apply immediately and are saved.")}</small></span><select value={snapshot.macSceneRenderScale} onChange={event => onChange(Number(event.target.value) as SceneRenderScale)}><option value={0}>{text("默认", "Default")}</option><option value={2}>2×</option><option value={3}>3×</option><option value={4}>4×</option></select></label>
-    <p className="settings-note">{text("例如播放区域为 1600 × 900：2× → 3200 × 1800，3× → 4800 × 2700，4× → 6400 × 3600。更高档位占用更多图形资源；超过硬件或缓冲上限时，实际分辨率会受限，繁重场景会自动降低帧率。", "For a 1600 × 900 display area: 2× → 3200 × 1800, 3× → 4800 × 2700, 4× → 6400 × 3600. Higher scales use more GPU resources. Actual resolution is limited by hardware and buffer budgets; demanding scenes adapt their frame rate.")}</p>
+    {row}
+    <p className="settings-note">{text("例如播放区域为 1600 × 900：2× → 3200 × 1800，3× → 4800 × 2700，4× → 6400 × 3600。超过硬件或缓冲上限时实际分辨率会受限，繁重场景会自动降低帧率。", "For a 1600 × 900 display area: 2× → 3200 × 1800, 3× → 4800 × 2700, 4× → 6400 × 3600. Actual resolution is bounded by hardware limits and demanding scenes adapt frame rate.")}</p>
   </section>;
 }
 
-export function MacVideoCompatibilitySettings({ snapshot, onChange }: {
+export function MacVideoCompatibilitySettings({ snapshot, onChange, embedded = false }: {
   snapshot: Pick<MacSettingsSnapshot, "language" | "macVideoCompatibilityEnabled" | "macVideoCompatibilitySummary">;
   onChange: (enabled: boolean) => void;
+  embedded?: boolean;
 }) {
   const text = (zh: string, en: string) => snapshot.language === "en" ? en : zh;
+  const content = <>
+    <label className="setting-row">
+      <span>
+        <strong>{text("兼容更多视频", "Extended Video Compatibility")}</strong>
+        <small>{text("默认关闭并隐藏特殊格式的风险视频。开启后在后台逐个转码缓存，成功后即可选择；首次准备会占用计算资源和磁盘。", "Off by default to hide special-format risky videos. When enabled, compatible cache copies are prepared one at a time in the background; initial preparation uses CPU and disk space.")}</small>
+      </span>
+      <input className="setting-toggle" type="checkbox" checked={snapshot.macVideoCompatibilityEnabled} onChange={event => onChange(event.target.checked)} />
+    </label>
+    <div className={embedded ? "we-video-compat-status" : "mac-performance-status"} role="status">
+      <p>{snapshot.macVideoCompatibilityEnabled
+        ? text(`已准备 ${snapshot.macVideoCompatibilitySummary.ready} · 正在处理 ${snapshot.macVideoCompatibilitySummary.preparing} · 等待 ${snapshot.macVideoCompatibilitySummary.pending} · 失败 ${snapshot.macVideoCompatibilitySummary.failed}`, `Ready ${snapshot.macVideoCompatibilitySummary.ready} · Preparing ${snapshot.macVideoCompatibilitySummary.preparing} · Queued ${snapshot.macVideoCompatibilitySummary.pending} · Failed ${snapshot.macVideoCompatibilitySummary.failed}`)
+        : text(`已屏蔽 ${snapshot.macVideoCompatibilitySummary.blocked} 个风险视频`, `${snapshot.macVideoCompatibilitySummary.blocked} risky videos hidden`)}</p>
+      {snapshot.macVideoCompatibilitySummary.checking > 0 && <small>{text("正在检查视频格式…", "Checking video formats…")}</small>}
+      <small>{text("关闭后停止准备并隐藏兼容视频，已生成的缓存保留供下次复用。", "Turning this off stops preparation and hides compatible videos while keeping existing cache copies for reuse.")}</small>
+    </div>
+  </>;
+  if (embedded) {
+    return <div className="we-video-compat" aria-label={text("兼容更多视频", "Extended Video Compatibility")}>{content}</div>;
+  }
   return <section className="mac-performance-settings" aria-labelledby="mac-video-compatibility-heading">
-        <h2 id="mac-video-compatibility-heading">{text("视频兼容处理", "Video Compatibility")}</h2>
-        <label className="setting-row"><span><strong>{text("允许后台准备兼容视频", "Prepare Compatible Videos in Background")}</strong><small>{text("默认关闭并隐藏已识别的风险视频。开启后逐个准备缓存，成功后才可选择；首次准备会占用计算资源和磁盘。", "Off by default: known risky videos stay hidden. When enabled, cache copies are prepared one at a time and become selectable after success. Preparation uses processing power and disk space.")}</small></span><input type="checkbox" checked={snapshot.macVideoCompatibilityEnabled} onChange={event => onChange(event.target.checked)} /></label>
-        <div className="mac-performance-status" role="status"><p>{snapshot.macVideoCompatibilityEnabled
-          ? text(`已准备 ${snapshot.macVideoCompatibilitySummary.ready} · 正在处理 ${snapshot.macVideoCompatibilitySummary.preparing} · 等待 ${snapshot.macVideoCompatibilitySummary.pending} · 失败 ${snapshot.macVideoCompatibilitySummary.failed}`, `Ready ${snapshot.macVideoCompatibilitySummary.ready} · Preparing ${snapshot.macVideoCompatibilitySummary.preparing} · Queued ${snapshot.macVideoCompatibilitySummary.pending} · Failed ${snapshot.macVideoCompatibilitySummary.failed}`)
-          : text(`已屏蔽 ${snapshot.macVideoCompatibilitySummary.blocked} 个风险视频`, `${snapshot.macVideoCompatibilitySummary.blocked} risky videos hidden`)}</p>
-          {snapshot.macVideoCompatibilitySummary.checking > 0 && <small>{text("正在检查视频格式…", "Checking video formats…")}</small>}
-          <small>{text("关闭后停止准备并隐藏兼容视频，已生成的缓存保留供下次复用。音乐与 Scene 渲染不受此开关影响。", "Turning this off cancels preparation and hides compatible videos. Existing cache copies remain for reuse. Music and Scene rendering are unaffected.")}</small>
-        </div>
-      </section>;
+    <h2 id="mac-video-compatibility-heading">{text("兼容更多视频", "Extended Video Compatibility")}</h2>
+    {content}
+  </section>;
 }

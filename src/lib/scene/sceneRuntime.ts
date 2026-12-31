@@ -3055,9 +3055,10 @@ export class SceneRuntime {
       }
       return undefined;
     };
-    const windows2D = !ir.modelScene && !this.mobileMediaCompatibility && !this.macMediaCompatibility && runtimePlatform() === "windows";
+    const windows = !this.macMediaCompatibility && runtimePlatform() === "windows";
+    const desktop2D = !ir.modelScene && !this.mobileMediaCompatibility && (windows || this.macMediaCompatibility);
     let targetPoolBytes: number | undefined;
-    if (windows2D && gpuMemory?.length) {
+    if (desktop2D && windows && gpuMemory?.length) {
       const gl = this.renderer.getContext();
       const info = gl.getExtension("WEBGL_debug_renderer_info");
       if (info) targetPoolBytes = windowsTargetPoolBudget(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)), gpuMemory);
@@ -3080,7 +3081,7 @@ export class SceneRuntime {
       mediaThumbnailElapsedSeconds: () => this.mediaTextures?.elapsedSeconds(this.elapsedSeconds),
       designSpaceLayerProjection: this.macMediaCompatibility,
       mobileResourcePool: this.mobileMediaCompatibility,
-      windows2DTargetLifetimes: windows2D,
+      desktop2DTargetLifetimes: desktop2D,
       targetPoolBytes,
       nodeMesh: (nodeId) => this.nodes.get(nodeId)?.mesh ?? this.generatedNodes.get(nodeId)?.mesh,
       nodeIsPuppet: (nodeId) => this.nodes.get(nodeId)?.puppet !== undefined,

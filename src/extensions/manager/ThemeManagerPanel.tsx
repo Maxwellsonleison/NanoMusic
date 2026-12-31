@@ -1,3 +1,4 @@
+import { isInternalPlugin, listAvailableInternalPlugins, type InternalPluginDescriptor } from "../builtin/internalPlugins";
 import { useInterfaceImage } from "./useInterfaceImage";
 import { useState, useEffect, useRef } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -15,6 +16,17 @@ export { themeText };
 
 // All import paths share one native staging ticket. Keep revocation controls available.
 const importScope = Symbol("import");
+
+type MenuEntry =
+  | { source: "installed"; id: string; item: PackageOverview }
+  | { source: "internal"; id: string; descriptor: InternalPluginDescriptor; name: string; description: string };
+
+type StagedPackage = Awaited<ReturnType<typeof manager.inspectExtension>> & {
+  bundled?: boolean;
+  sourcePath?: string;
+};
+
+type ScopeFilter = "all" | "installed" | "builtin";
 
 type PackageKind = "theme" | "playback" | "lyrics" | "audio";
 type PackageStatus = "archived" | "enabled" | "disabled" | "attention" | "maintenance";
@@ -91,6 +103,146 @@ function PackageTitle({ item, language }: { item: PackageOverview; language: str
     <p>{[item.version && `v${item.version}`, item.author, ...item.kinds.map(kind => labels.kinds[kind])].filter(Boolean).join(" · ")}</p>
   </div>;
 }
+function PluginInstallerView({
+  staged,
+  existing,
+  language,
+  busy,
+  safeMode,
+  onInstall,
+  onExit,
+}: {
+  staged: StagedPackage;
+  existing?: PackageEntry;
+  language: string;
+  busy: boolean;
+  safeMode: boolean;
+  onInstall: () => void;
+  onExit: () => void;
+}) {
+  const en = language === "en";
+  const text = (zh: string, english: string) => en ? english : zh;
+  const labels = packageLabels(language);
+  const plugin = staged.report.plugin;
+  const name = themeText(staged.package.name, language) || staged.package.id;
+  const description = themeText(staged.package.description, language);
+  const isUpdate = Boolean(plugin && existing?.api2 && existing.current !== staged.report.digest);
+  const currentVersion = existing?.versions.find(v => v.digest === existing.current)?.version;
+  const domains = plugin?.networkDomains ?? [];
+  const mediaDelivery = plugin?.mediaDelivery ?? [];
+  const hasSettings = Boolean(plugin?.settings?.fields.length);
+  const hasPermissions = Boolean(domains.length || mediaDelivery.length || hasSettings);
+  const contributions = (plugin?.contributions ?? []).map(item => ({
+    id: `${item.type}:${item.id}`,
+    name: themeText(item.name, language) || item.id,
+    kind: (item.type === "ui.theme" ? "theme" : item.type === "source.lyrics" ? "lyrics" : "audio") as PackageKind,
+  }));
+
+  const modeTitle = staged.repair
+    ? text("修复插件", "Repair Plugin")
+    : isUpdate
+      ? text("更新插件", "Update Plugin")
+      : text("安装插件", "Install Plugin");
+
+  const primaryLabel = busy
+    ? text("正在安装…", "Installing…")
+    : staged.repair
+      ? text("确认修复", "Confirm repair")
+      : isUpdate
+        ? text("暂存更新", "Stage update")
+        : staged.bundled ? text("确认安装", "Confirm install") : text("确认本地导入", "Confirm local import");
+
+  return <section className="plugin-installer theme-import-review" aria-label={modeTitle}>
+    <div className="plugin-installer-nav">
+      <button type="button" className="plugin-installer-back" disabled={busy} onClick={onExit}>
+        ← {text("退出安装", "Exit installer")}
+      </button>
+      <span className="plugin-installer-step">{modeTitle}</span>
+    </div>
+
+    <div className="plugin-installer-card">
+      <header className="plugin-installer-hero">
+        <span className={`plugin-installer-icon${staged.iconDataUrl ? " has-image" : ""}`} aria-hidden="true">
+          {staged.iconDataUrl ? <img src={staged.iconDataUrl} alt="" /> : <PlayerIcon name="plugin" />}
+        </span>
+        <h2>{name}</h2>
+        <p className="plugin-installer-meta">
+          {isUpdate && currentVersion
+            ? `v${currentVersion} → v${staged.package.version}`
+            : `v${staged.package.version}`}
+          {staged.package.author.name ? ` · ${staged.package.author.name}` : ""}
+          {staged.package.license ? ` · ${staged.package.license}` : ""}
+        </p>
+        {description && <p className="plugin-installer-desc">{description}</p>}
+      </header>
+
+      <div className="plugin-installer-section">
+        <h3>{text("插件信息", "Package details")}</h3>
+        <dl className="plugin-installer-kv">
+          <div>
+            <dt>{text("插件 ID", "Package ID")}</dt>
+            <dd><code className="plugin-meta-code">{staged.package.id}</code></dd>
+          </div>
+          <div>
+            <dt>{text("安装来源", "Source")}</dt>
+            <dd>
+              <code className="plugin-meta-code" title={staged.sourcePath ?? undefined}>
+                {staged.sourcePath ?? (staged.bundled ? text("应用内置扩展包", "Built-in extension package") : text("本地扩展包", "Local package"))}
+              </code>
+            </dd>
+          </div>
+          {contributions.length > 0 && <div>
+            <dt>{text("提供能力", "Capabilities")}</dt>
+            <dd>{contributions.map(item => `${item.name}（${labels.kinds[item.kind]}）`).join("、")}</dd>
+          </div>}
+        </dl>
+      </div>
+
+      <div className="plugin-installer-section">
+        <h3>{text("权限说明", "Permissions")}</h3>
+        {hasPermissions ? <ul className="plugin-installer-perms">
+          {domains.length > 0 && <li>
+            <strong>{text("联网访问域名", "Network domains")}</strong>
+            <span>{domains.join(", ")}</span>
+          </li>}
+          {mediaDelivery.map(rule => <li key={rule.domain}>
+            <strong>{text("媒体流传输范围", "Media delivery scope")}</strong>
+            <span>{rule.domain} {text("及子域", "and subdomains")} · Referer {rule.refererOrigin}</span>
+          </li>)}
+          {hasSettings && <li>
+            <strong>{text("配置读取", "Settings access")}</strong>
+            <span>{text("仅可读取由宿主管理的本插件参数", "Can read its own host-managed settings only")}</span>
+          </li>}
+        </ul> : <p className="plugin-installer-clean-perm">
+          {text("此插件无需联网或额外敏感权限，仅在本地受限环境中运行。", "No network or sensitive permissions required. Runs in a restricted local context.")}
+        </p>}
+        {staged.replacingCandidate && <p className="extension-notice" role="status">
+            {text(`将替换待审核的 v${staged.replacingCandidate.version}，当前运行版本保持不变。`,
+              `Replaces pending v${staged.replacingCandidate.version}. The active version stays unchanged.`)}
+          </p>}
+        <p className="plugin-installer-note">
+          {staged.repair
+            ? text("修复会恢复当前版本文件并保留已有设置与记录，完成后可重新启用。", "Repair restores package files while preserving settings and records.")
+            : isUpdate
+              ? text("暂存后可在插件详情中核对迁移配置并应用更新。", "After staging, review any setting changes and apply the update in plugin details.")
+              : safeMode
+                ? text("当前处于安全模式，安装完成后插件将暂保持停用。", "Safe mode is active; the plugin will stay disabled until you leave safe mode.")
+                : text("安装后请在插件详情中启用并批准所需权限。", "Enable the plugin and approve its permissions in plugin details after installation.")}
+        </p>
+      </div>
+
+      <footer className="plugin-installer-footer">
+        <button type="button" className="plugin-btn-secondary" disabled={busy} onClick={onExit}>
+          {text("取消", "Cancel")}
+        </button>
+        <button type="button" className="extension-primary plugin-installer-confirm" disabled={busy} onClick={onInstall}>
+          {primaryLabel}
+        </button>
+      </footer>
+    </div>
+  </section>;
+}
+
 export default function ThemeManagerPanel({
   language,
   onClose,
@@ -128,7 +280,8 @@ export default function ThemeManagerPanel({
       if (previous instanceof HTMLElement) previous.focus();
     };
   }, [embedded]);
-  const [selectedPackage, setSelectedPackage] = useState<string>();
+  const [expandedId, setExpandedId] = useState<string | null>();
+  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>("all");
   const [pending, setPending] = useState<(string | symbol)[]>([]);
   const importing = pending.includes(importScope);
   const [query, setQuery] = useState("");
@@ -137,7 +290,7 @@ export default function ThemeManagerPanel({
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [staged, setStaged] =
-      useState<Awaited<ReturnType<typeof manager.inspectExtension>> & { bundled?: boolean }>();
+      useState<StagedPackage>();
   const en = language === "en",
     snapshot = manager.snapshot;
   const text = (zh: string, english: string) => en ? english : zh;
@@ -197,28 +350,61 @@ export default function ThemeManagerPanel({
       });
       if (typeof path === "string") {
         setStaged(undefined);
-        setStaged(await manager.inspectExtension({ path }).catch(importFailure));
+        setStaged({ ...await manager.inspectExtension({ path }).catch(importFailure), sourcePath: path });
       }
     }, importScope);
-  const rows = snapshot.state.packages.map(entry =>
-    packageOverview(entry, snapshot, language, pending.includes(entry.id)));
+  const storageDir = snapshot.runtime?.storageDir ?? undefined;
+  const revealStorage = !android && storageDir ? () => perform(() => manager.revealStorage()) : undefined;
+
+  const installedRows = snapshot.state.packages.map(entry => packageOverview(entry, snapshot, language, pending.includes(entry.id)));
+  const availableInternal = listAvailableInternalPlugins(snapshot);
   const labels = packageLabels(language);
+
+  const allEntries: MenuEntry[] = [
+    ...installedRows.map((item): MenuEntry => ({ source: "installed", id: item.entry.id, item })),
+    ...availableInternal.map((descriptor): MenuEntry => ({
+      source: "internal",
+      id: descriptor.id,
+      descriptor,
+      name: themeText(descriptor.name, language) || descriptor.id,
+      description: themeText(descriptor.description, language),
+    })),
+  ];
+
   const normalizedQuery = query.trim().toLocaleLowerCase();
-  const visible = rows.filter(item =>
-    (kindFilter === "all" || item.kinds.includes(kindFilter))
-    // Keep a filtered package mounted while its preview is being calculated.
-    && (statusFilter === "all" || item.status === statusFilter || item.displayStatus === statusFilter)
-    && [item.name, item.author, item.version, item.entry.id]
-      .some(field => field?.toLocaleLowerCase().includes(normalizedQuery)),
-  );
-  const active = visible.find(item => item.entry.id === selectedPackage) ?? visible[0];
+  const visibleEntries = allEntries.filter(entry => {
+    if (scopeFilter === "installed" && entry.source !== "installed") return false;
+    if (scopeFilter === "builtin") {
+      if (entry.source === "installed" && !isInternalPlugin(entry.id)) return false;
+    }
+    const kinds = entry.source === "installed" ? entry.item.kinds : entry.descriptor.kinds;
+    if (kindFilter !== "all" && !kinds.includes(kindFilter)) return false;
+    if (statusFilter !== "all" && (entry.source !== "installed"
+      || (entry.item.status !== statusFilter && entry.item.displayStatus !== statusFilter))) return false;
+    if (!normalizedQuery) return true;
+    const fields = entry.source === "installed"
+      ? [entry.item.name, entry.item.author, entry.item.version, entry.item.entry.id, entry.item.description]
+      : [entry.name, entry.descriptor.author, entry.descriptor.version, entry.descriptor.id, entry.description];
+    return fields.some(field => field?.toLocaleLowerCase().includes(normalizedQuery));
+  });
+
+  const builtinTotalCount = installedRows.filter(item => isInternalPlugin(item.entry.id)).length + availableInternal.length;
+  const hasFilters = Boolean(statusFilter !== "all" || normalizedQuery || scopeFilter !== "all" || kindFilter !== "all");
   const resetFilters = () => {
     setQuery("");
-    setKindFilter("all");
+    setScopeFilter("all");
     setStatusFilter("all");
+    setKindFilter("all");
   };
-  const stagedUpdate = staged?.report.plugin && snapshot.state.packages.some(entry =>
-    entry.api2 && entry.id === staged.package.id && entry.current !== staged.report.digest);
+
+  const stageBundled = (id: string) => {
+    const item = snapshot.runtime.bundledPackages.find(pkg => pkg.id === id);
+    if (!item?.action) return;
+    perform(async () => {
+      setStaged(undefined);
+      setStaged({ ...await manager.inspectExtension({ digest: item.digest }).catch(importFailure), bundled: true });
+    }, importScope);
+  };
   return <div className={`theme-manager-backdrop${embedded ? " is-embedded" : ""}`} data-no-window-drag
     onKeyDown={event => { if (!embedded && event.key === "Escape") onClose?.(); }}>
     <section ref={dialogRef} className={`theme-manager${embedded ? " is-embedded" : ""}`}
@@ -242,21 +428,19 @@ export default function ThemeManagerPanel({
             {!android && <>
               <button className="extension-primary" disabled={importing} onClick={() => choose(false)}>{text("导入扩展包", "Import package")}</button>
               {snapshot.runtime.bundledPackages.map(({ id, name, digest, version, action }) => {
-                if (!action) return null;
+                if (!action || (action === "install" && isInternalPlugin(id))) return null;
                 const title = themeText(name, language);
                 const label = action === "install" ? text(`安装随附的${title}`, `Install bundled ${title}`)
                   : action === "repair" ? text(`修复${title}`, `Repair ${title}`)
                   : text(`审核随附更新 ${title} v${version}`, `Review bundled update ${title} v${version}`);
                 return <button key={digest} disabled={importing || pending.includes(id) || snapshot.runtime.updating.includes(id)}
-                  onClick={() => perform(async () => {
-                    setStaged(undefined);
-                    setStaged({ ...await manager.inspectExtension({ digest }).catch(importFailure), bundled: true });
-                  }, importScope)}>{label}</button>;
+                  onClick={() => stageBundled(id)}>{label}</button>;
               })}
+              {revealStorage && <button onClick={revealStorage} title={storageDir}>{text("扩展目录", "Storage folder")}</button>}
               {import.meta.env.DEV && <button disabled={importing} onClick={() => choose(true)}>{text("导入扩展目录", "Import folder")}</button>}
             </>}
           </div>
-          <button aria-pressed={snapshot.state.safeMode} disabled={snapshot.state.safeMode && rows.some(item => item.stopping)} onClick={() =>
+          <button aria-pressed={snapshot.state.safeMode} disabled={snapshot.state.safeMode && installedRows.some(item => item.stopping)} onClick={() =>
             perform(() => manager.mutate("safe", { enabled: !snapshot.state.safeMode }))
           }>{snapshot.state.safeMode ? text("退出安全模式", "Leave safe mode") : text("进入安全模式", "Enter safe mode")}</button>
         </div>
@@ -264,33 +448,10 @@ export default function ThemeManagerPanel({
         {snapshot.state.safeMode && <p className="extension-notice" role="status">
           {text("安全模式已开启，当前使用默认界面和播放组件。", "Safe mode is on. Default interface and playback components are in use.")}
         </p>}
-        {staged && <section className="extension-surface theme-import-review">
-          <p className="section-kicker">{text("审核导入", "Review Import")}</p>
-          <h3>{themeText(staged.package.name, language)} · v{staged.package.version}</h3>
-          <p>{staged.package.id} · {staged.package.author.name}</p>
-          <p>{themeText(staged.package.description, language)}</p>
-          {Boolean(staged.report.plugin?.networkDomains?.length) && <p>
-            {text("联网域名", "Network domains")} · {staged.report.plugin?.networkDomains?.join(", ")}
-          </p>}
-          {Boolean(staged.report.plugin?.settings?.fields.length) && <p>
-            {text("来源可读取由宿主管理的本插件设置。", "The source can read its own host-managed settings.")}
-          </p>}
-          {staged.report.plugin?.mediaDelivery?.map(rule => <p key={rule.domain}>
-            {text("仅媒体传输", "Media transfers only")} · {rule.domain} {text("及子域", "and subdomains")} · Referer {rule.refererOrigin}
-          </p>)}
-          {staged.replacingCandidate && <p className="extension-notice" role="status">
-            {text(`将替换待审核的 v${staged.replacingCandidate.version}，当前运行版本保持不变。`,
-              `Replaces pending v${staged.replacingCandidate.version}. The active version stays unchanged.`)}
-          </p>}
-          <p>{staged.repair
-            ? text("修复会恢复同一版本的文件，保留设置和下载记录。完成后扩展停用，启用时需重新批准联网权限。", "Repair restores this exact version and keeps its settings and downloads. The extension stays disabled until you enable it and approve network access again.")
-            : staged.report.plugin
-            ? stagedUpdate
-              ? text("暂存后可在插件卡片里审核权限并应用更新。", "Review permissions and apply the staged update from the plugin card.")
-              : text("作者信息由作者填写。安装后可在插件管理中启用。", "Author information is self-reported. Enable the package after installation.")
-            : text("作者信息由作者填写。同 ID 导入将创建待审核版本。", "Author information is self-reported. An existing ID stages a version for review.")}</p>
-          <div className="theme-actions">
-            <button className="extension-primary" disabled={busy || importing} onClick={() => perform(async () => {
+        {staged && <PluginInstallerView staged={staged} language={language}
+          existing={snapshot.state.packages.find(entry => entry.id === staged.package.id)}
+          busy={busy || importing} safeMode={snapshot.state.safeMode}
+          onExit={() => setStaged(undefined)} onInstall={() => perform(async () => {
               try {
                 await manager.install(staged.ticket).catch(importFailure);
               } finally {
@@ -298,73 +459,170 @@ export default function ThemeManagerPanel({
                 setStaged(current => current?.ticket === staged.ticket ? undefined : current);
               }
               resetFilters();
-              setSelectedPackage(staged.package.id);
-            }, importScope)}>{staged.repair ? text("确认修复", "Confirm repair")
-                : stagedUpdate ? text("暂存更新", "Stage update")
-                : staged.bundled ? text("确认安装", "Confirm install")
-                : text("确认本地导入", "Confirm local import")}</button>
-            <button disabled={busy || importing} onClick={() => setStaged(undefined)}>{text("取消", "Cancel")}</button>
-          </div>
-        </section>}
-        <section className="plugin-packages">
-          <div className="plugin-list-heading">
-            <h3>{text("已安装", "Installed packages")}</h3>
-            <span className="extension-badge" role="status">{visible.length} / {rows.length}</span>
-          </div>
-          {rows.length ? <div className="plugin-workspace">
-            <div className="extension-surface plugin-browser">
-              <input type="search" aria-label={text("搜索插件", "Search extensions")}
-                placeholder={text("搜索名称、作者或 ID", "Search name, author or ID")}
-                value={query} onChange={event => setQuery(event.target.value)} />
-              <div className="plugin-browser-filters">
-                <select aria-label={text("按能力筛选", "Filter by capability")} value={kindFilter}
-                  onChange={event => setKindFilter(event.target.value as PackageKind | "all")}>
-                  <option value="all">{text("全部能力", "All capabilities")}</option>
-                  {Object.entries(labels.kinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select>
-                <select aria-label={text("按状态筛选", "Filter by status")} value={statusFilter}
-                  onChange={event => setStatusFilter(event.target.value as PackageStatus | "all")}>
-                  <option value="all">{text("全部状态", "All states")}</option>
-                  {Object.entries(labels.status).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select>
-              </div>
-              <nav aria-label={text("已安装插件列表", "Installed extension list")} className="plugin-browser-list">
-                {visible.map(item => <button key={item.entry.id} className="plugin-package-row"
-                  aria-current={item === active ? "true" : undefined} onClick={() => setSelectedPackage(item.entry.id)}>
-                  <PackageIcon entry={item.entry} />
-                  <span className="plugin-row-label">
-                    <strong>{item.name}</strong>
-                    <span>{[item.version && `v${item.version}`, labels.status[item.displayStatus]].filter(Boolean).join(" · ")}</span>
-                  </span>
-                  {item.status !== "archived" && item.entry.candidate && item.entry.current && <span className="plugin-row-update"
-                    aria-label={text("有待审核更新", "Update to review")} title={text("有待审核更新", "Update to review")} />}
-                </button>)}
-              </nav>
+              setExpandedId(staged.package.id);
+          }, importScope)} />}
+        <div className="plugin-menu-shell">
+          <div className="plugin-filter-bar">
+            <div className="plugin-search-wrap">
+              <input
+                type="search"
+                aria-label={text("搜索插件", "Search extensions")}
+                placeholder={text("搜索名称、作者或 ID…", "Search name, author, or ID…")}
+                value={query}
+                onChange={event => setQuery(event.target.value)}
+              />
+              {query && <button type="button" className="plugin-search-clear" aria-label={text("清除搜索", "Clear search")} onClick={() => setQuery("")}>×</button>}
             </div>
-            <div className="plugin-workspace-detail" role="region" aria-label={text("插件详情", "Extension details")}>
-              {active ? active.entry.api2
-                ? <Api2PluginCard key={active.entry.id} item={active} language={language}
-                  busy={busy || pending.includes(active.entry.id)} perform={perform} />
-                : <ArchivedCard key={active.entry.id} item={active} language={language} perform={perform} />
-                : <div className="extension-surface plugin-empty">
-                  <span aria-hidden="true"><PlayerIcon name="plugin" /></span>
-                  <div><strong>{text("没有符合筛选条件的插件", "No matching extensions")}</strong>
-                    <p>{text("可以修改搜索词或清除筛选。", "Try a different search or clear the filters.")}</p>
-                    <button onClick={resetFilters}>{text("清除筛选", "Clear filters")}</button>
-                  </div>
+            <div className="plugin-scope-tabs" role="tablist" aria-label={text("插件范围", "Plugin scope")}>
+              <button type="button" role="tab" aria-selected={scopeFilter === "all"} className={scopeFilter === "all" ? "active" : ""} onClick={() => setScopeFilter("all")}>
+                {text("全部", "All")} <small>{allEntries.length}</small>
+              </button>
+              <button type="button" role="tab" aria-selected={scopeFilter === "installed"} className={scopeFilter === "installed" ? "active" : ""} onClick={() => setScopeFilter("installed")}>
+                {text("已安装", "Installed")} <small>{installedRows.length}</small>
+              </button>
+              {builtinTotalCount > 0 && <button type="button" role="tab" aria-selected={scopeFilter === "builtin"} className={scopeFilter === "builtin" ? "active" : ""} onClick={() => setScopeFilter("builtin")}>
+                {text("内置", "Built-in")} <small>{builtinTotalCount}</small>
+              </button>}
+            </div>
+            <select aria-label={text("按状态筛选", "Filter by status")} value={statusFilter}
+              onChange={event => setStatusFilter(event.target.value as PackageStatus | "all")}>
+              <option value="all">{text("全部状态", "All states")}</option>
+              {Object.entries(labels.status).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+            <select
+              className="plugin-kind-select"
+              aria-label={text("按能力筛选", "Filter by capability")}
+              value={kindFilter}
+              onChange={event => setKindFilter(event.target.value as PackageKind | "all")}
+            >
+              <option value="all">{text("全部能力", "All capabilities")}</option>
+              {Object.entries(labels.kinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </div>
+
+          <div className="plugin-menu-panel" role="list" aria-label={text("插件列表", "Plugin list")}>
+            {visibleEntries.length > 0 ? visibleEntries.map(entry => {
+              const expanded = expandedId === entry.id || (expandedId === undefined
+                && entry.source === "installed" && entry === visibleEntries[0]);
+              if (entry.source === "internal") {
+                return <InternalPluginMenuItem
+                  key={entry.id}
+                  descriptor={entry.descriptor}
+                  name={entry.name}
+                  description={entry.description}
+                  expanded={expanded}
+                  busy={busy || importing}
+                  language={language}
+                  onToggleExpand={() => setExpandedId(current => current === entry.id ? undefined : entry.id)}
+                  onInstall={() => stageBundled(entry.id)}
+                />;
+              }
+              const { item } = entry;
+              return <article key={entry.id} className="plugin-menu-item" role="listitem">
+                <div className="plugin-menu-row">
+                  <button type="button" className="plugin-menu-main plugin-package-row" aria-expanded={expanded}
+                    onClick={() => setExpandedId(expanded ? null : entry.id)}>
+                    <PackageIcon entry={item.entry} />
+                    <span className="plugin-menu-copy">
+                      <span className="plugin-menu-title-line">
+                        <strong>{item.name}</strong>
+                        <span className="plugin-menu-meta-inline">{[item.version && `v${item.version}`, item.author,
+                          ...item.kinds.map(kind => labels.kinds[kind])].filter(Boolean).join(" · ")}</span>
+                      </span>
+                      <small>{item.description ?? item.entry.id}</small>
+                    </span>
+                    {item.entry.candidate && item.entry.api2 && <span className="extension-badge">{text("待审核更新", "Update to review")}</span>}
+                    <PackageStatusBadge status={item.displayStatus} language={language} />
+                    <PlayerIcon name="chevronDown" />
+                  </button>
+                </div>
+                {expanded && <div className="plugin-menu-drawer" role="region" aria-label={text("插件详情", "Extension details")}>
+                  {item.entry.api2
+                    ? <Api2PluginCard item={item} language={language} busy={busy || pending.includes(entry.id)} perform={perform} />
+                    : <ArchivedCard item={item} language={language} perform={perform} />}
                 </div>}
-            </div>
-          </div> : <div className="extension-surface plugin-empty">
-            <span aria-hidden="true"><PlayerIcon name="plugin" /></span>
-            <div><strong>{text("还没有安装扩展", "No extensions installed")}</strong>
-              <p>{text("导入 .nmplugin 扩展包后，可在这里管理。", "Import a .nmplugin package to manage it here.")}</p>
-            </div>
-          </div>}
-        </section>
+              </article>;
+            }) : <div className="plugin-menu-empty">
+              <span className="plugin-card-icon" aria-hidden="true"><PlayerIcon name="plugin" /></span>
+              <div>
+                <strong>{hasFilters ? text("没有符合筛选条件的插件", "No matching plugins") : text("还没有安装任何插件", "No plugins installed yet")}</strong>
+                <p>{hasFilters
+                  ? text("试试修改关键词或切换筛选范围。", "Try a different keyword or reset the filters.")
+                  : text("点击上方「导入扩展包」安装本地 .nmplugin 插件。", "Use Import package above to install a local .nmplugin package.")}</p>
+                {hasFilters && <button type="button" onClick={resetFilters}>{text("重置筛选", "Reset filters")}</button>}
+              </div>
+            </div>}
+          </div>
+        </div>
         <RetiredChoices language={language} perform={perform} />
       </fieldset>
     </section>
   </div>;
+}
+
+function InternalPluginMenuItem({
+  descriptor,
+  name,
+  description,
+  expanded,
+  busy,
+  language,
+  onToggleExpand,
+  onInstall,
+}: {
+  descriptor: InternalPluginDescriptor;
+  name: string;
+  description: string;
+  expanded: boolean;
+  busy: boolean;
+  language: string;
+  onToggleExpand: () => void;
+  onInstall: () => void;
+}) {
+  const text = (zh: string, en: string) => language === "en" ? en : zh;
+  const labels = packageLabels(language);
+  const metaLine = [`v${descriptor.version}`, text("内置", "Built-in"), ...descriptor.kinds.map(kind => labels.kinds[kind])].join(" · ");
+  return <article className={`plugin-menu-item${expanded ? " is-expanded" : ""}`} role="listitem">
+    <div className="plugin-menu-row">
+      <button type="button" className="plugin-menu-main" aria-expanded={expanded} onClick={onToggleExpand}>
+        <span className="plugin-card-icon has-image" aria-hidden="true">
+          <img src={descriptor.iconUrl} alt="" />
+        </span>
+        <span className="plugin-menu-copy">
+          <span className="plugin-menu-title-line">
+            <strong>{name}</strong>
+            <span className="plugin-menu-meta-inline">{metaLine}</span>
+          </span>
+          <small>{description}</small>
+        </span>
+      </button>
+      <div className="plugin-menu-actions">
+        <span className="plugin-status-dot" data-state="uninstalled">{text("未安装", "Not installed")}</span>
+        <button type="button" className="extension-primary plugin-row-btn" disabled={busy} onClick={onInstall}
+          aria-label={text(`安装随附的${name}`, `Install bundled ${name}`)}>
+          {text("安装", "Install")}
+        </button>
+        <button
+          type="button"
+          className={`plugin-expand-btn${expanded ? " is-open" : ""}`}
+          aria-expanded={expanded}
+          aria-label={expanded ? text("收起详情", "Collapse details") : text("展开详情", "Expand details")}
+          onClick={onToggleExpand}
+        >
+          <PlayerIcon name="chevronDown" />
+        </button>
+      </div>
+    </div>
+    {expanded && <div className="plugin-menu-drawer">
+      <p className="plugin-drawer-desc">{description}</p>
+      <dl className="plugin-meta-grid">
+        <div><dt>{text("插件 ID", "Package ID")}</dt><dd><code className="plugin-meta-code">{descriptor.id}</code></dd></div>
+        <div><dt>{text("版本与来源", "Version & Source")}</dt><dd>v{descriptor.version} · {text("内置插件", "Built-in plugin")}</dd></div>
+        <div><dt>{text("作者", "Author")}</dt><dd>{descriptor.author}</dd></div>
+        <div><dt>{text("许可证", "License")}</dt><dd>{descriptor.license}</dd></div>
+      </dl>
+    </div>}
+  </article>;
 }
 
 function Api2PluginCard({ item, language, busy, perform }: {

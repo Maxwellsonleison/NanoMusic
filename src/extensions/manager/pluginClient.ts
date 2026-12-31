@@ -15,6 +15,7 @@ export type Task = {
   downloaded: number;
   total?: number | null;
   savedPath?: string | null;
+  filename?: string | null;
   replacementFor?: string | null;
   discardable?: boolean;
   packageId: string;
@@ -67,11 +68,15 @@ type Commands = {
   sourceApply: [Query & { preview: string }, void];
   sourceCancel: [Query, void];
   audioCancel: [Query, void];
+  audioDefaultDirectory: [Record<string, never>, { directory: string }];
+  audioPickDirectory: [{ english: boolean }, { directory: string } | null];
+  audioOpenDirectory: [{ path: string }, { opened: boolean }];
+  audioClearCompleted: [{ id?: string }, { removed: number }];
   audioTasks: [{ offset: number }, Task[]];
   audioNext: [Query, Page];
   audioRecover: [Query & { id: string; input: string }, Page];
   audioResolve: [Source & { input: string }, Page];
-  audioPropose: [Query & { selections: { itemId: string; qualityId: string }[]; english: boolean }, Review];
+  audioPropose: [Query & { selections: { itemId: string; qualityId: string; filename?: string }[]; english: boolean; directory?: string }, Review];
   audioConfirm: [{ operationId: string; proof: string }, string[]];
   audioDismissReview: [{ proof: string }, void];
   audioContinueBatch: [{ ids: string[] }, ContinueResult[]];

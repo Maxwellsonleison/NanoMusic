@@ -24,6 +24,10 @@ internal class NativeListeningJournal(context: Context) {
   private var recover = false
   private val helper = JournalDatabase(context.applicationContext)
   private var rowCount = -1L
+  private var currentSession: String? = null
+  private var source = "queue"
+  private var mode = "order"
+  private var durationMs = 0L
 
   private fun database(): SQLiteDatabase = helper.writableDatabase.also { db ->
     if (recover) {
@@ -36,7 +40,7 @@ internal class NativeListeningJournal(context: Context) {
     }
   }
 
-  private fun insert(id: String, kind: Int, path: String, atMs: Long): Boolean {
+  private fun insert(id: String, kind: Int, path: String, atMs: Long, reason: String? = null): Boolean {
     val db = database()
     db.rawQuery("SELECT id FROM journal_events WHERE id=?", arrayOf(id)).use { if (it.moveToFirst()) return true }
     if (rowCount < 0 || rowCount >= MAX_ROWS) rowCount = DatabaseUtils.queryNumEntries(db, "journal_events")
@@ -46,14 +50,27 @@ internal class NativeListeningJournal(context: Context) {
     }
     db.insertOrThrow("journal_events", null, ContentValues().apply {
       put("id", id); put("kind", kind); put("path", path)
-      put("start_ms", atMs); put("end_ms", atMs); put("closed", if (kind == 0) 1 else 0)
+      put("start_ms", atMs); put("end_ms", atMs); put("closed", if (kind == 1) 0 else 1)
+      put("session_id", if (kind == 0) id else currentSession)
+      if (kind == 0) {
+        put("source", source); put("repeat_mode", mode)
+        put("utc_offset_min", java.util.TimeZone.getDefault().getOffset(atMs) / 60000)
+        if (durationMs > 0) put("duration_ms", durationMs)
+      }
+      if (reason != null) put("end_reason", reason)
     })
     rowCount++
     return true
   }
 
   private val clock = NativeListeningClock(object : NativeListeningClock.Sink {
-    override fun play(id: String, path: String, atMs: Long) = insert(id, 0, path, atMs)
+    override fun play(id: String, path: String, atMs: Long) = insert(id, 0, path, atMs).also {
+      currentSession = if (it) id else null
+    }
+    override fun finish(id: String, path: String, atMs: Long, reason: String) {
+      insert("end:$id", 2, path, atMs, reason)
+      currentSession = null
+    }
     override fun open(id: String, path: String, atMs: Long) = insert(id, 1, path, atMs)
     override fun advance(id: String, endMs: Long, closed: Boolean) {
       val changed = database().update("journal_events", ContentValues().apply {
@@ -86,10 +103,14 @@ internal class NativeListeningJournal(context: Context) {
     }
   })
 
-  fun observe(path: String?, playing: Boolean, newPlay: Boolean = false) {
+  fun observe(path: String?, playing: Boolean, newPlay: Boolean = false, reason: String = "skip",
+              origin: String = "queue", repeat: String = "order", duration: Long = 0L) {
     if (closed.get()) return
     val wall = System.currentTimeMillis(); val elapsed = SystemClock.elapsedRealtime()
-    handler.post { write { clock.observe(path, playing, wall, elapsed, newPlay) } }
+    handler.post { write {
+      source = origin; mode = repeat; durationMs = duration
+      clock.observe(path, playing, wall, elapsed, newPlay, reason)
+    } }
   }
 
   private fun write(action: () -> Unit) {
@@ -106,14 +127,15 @@ internal class NativeListeningJournal(context: Context) {
   fun close() {
     if (!closed.compareAndSet(false, true)) return
     val wall = System.currentTimeMillis(); val elapsed = SystemClock.elapsedRealtime()
-    handler.post { try { write { clock.observe(null, false, wall, elapsed) } } finally { helper.close() } }
+    handler.post { try { write { clock.observe(null, false, wall, elapsed, reason = "closed") } } finally { helper.close() } }
     thread.quitSafely()
   }
 
-  private class JournalDatabase(context: Context) : SQLiteOpenHelper(context, "native-listening.sqlite3", null, 1) {
+  private class JournalDatabase(context: Context) : SQLiteOpenHelper(context, "native-listening.sqlite3", null, 2) {
     init { setWriteAheadLoggingEnabled(true) }
     override fun onCreate(db: SQLiteDatabase) {
       db.execSQL("CREATE TABLE journal_events(seq INTEGER PRIMARY KEY AUTOINCREMENT,id TEXT UNIQUE NOT NULL,kind INTEGER NOT NULL,path TEXT NOT NULL,start_ms INTEGER NOT NULL,end_ms INTEGER NOT NULL,closed INTEGER NOT NULL)")
+      addSessions(db)
       db.execSQL("CREATE TABLE journal_meta(key TEXT PRIMARY KEY NOT NULL,value INTEGER NOT NULL)")
       for (key in listOf("skipped_ms", "skipped_intervals", "capacity_rejections", "io_failures")) {
         db.execSQL("INSERT INTO journal_meta(key,value) VALUES(?,0)", arrayOf(key))
@@ -131,7 +153,13 @@ internal class NativeListeningJournal(context: Context) {
       db.execSQL("UPDATE journal_events SET closed=1 WHERE kind=1 AND closed=0")
     }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-      error("Unsupported native listening journal schema $oldVersion -> $newVersion")
+      check(oldVersion == 1 && newVersion == 2)
+      addSessions(db)
+    }
+    private fun addSessions(db: SQLiteDatabase) {
+      for (column in listOf("session_id TEXT", "source TEXT", "repeat_mode TEXT", "utc_offset_min INTEGER", "duration_ms INTEGER", "end_reason TEXT")) {
+        db.execSQL("ALTER TABLE journal_events ADD COLUMN $column")
+      }
     }
   }
 

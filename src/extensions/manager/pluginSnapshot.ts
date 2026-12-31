@@ -53,6 +53,7 @@ export type ManagerSnapshot = {
     sessionId: string;
     sequence: number;
     staging: number;
+    storageDir?: string | null;
     updating: string[];
     deferredRecovery: string[];
     stopping: string[];

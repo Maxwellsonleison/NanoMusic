@@ -597,6 +597,61 @@ fn inspect_content(
 }
 
 pub(super) const BUNDLED_BILIBILI_ID: &str = "com.example.nanomusic.bilibili-audio";
+pub(super) const BUNDLED_DAYLIGHT_ID: &str = "com.example.nanomusic.daylight";
+
+pub(super) fn inspect_bundled_daylight() -> Result<InspectedPackage> {
+    let files: [(&str, &[u8]); 3] = [
+        (
+            "manifest.json",
+            include_bytes!("../../../examples/plugins/daylight/manifest.json"),
+        ),
+        (
+            "icon.png",
+            include_bytes!("../../../examples/plugins/daylight/icon.png"),
+        ),
+        (
+            "LICENSE.txt",
+            include_bytes!("../../../examples/plugins/daylight/LICENSE.txt"),
+        ),
+    ];
+    let l = limits();
+    if files.len() > l.file_count
+        || files
+            .iter()
+            .any(|(_, bytes)| bytes.len() as u64 > l.file_bytes)
+        || files
+            .iter()
+            .map(|(_, bytes)| bytes.len() as u64)
+            .sum::<u64>()
+            > l.expanded_bytes
+    {
+        return Err(fault(
+            "RESOURCE_LIMIT",
+            "package",
+            "bundled package size limit",
+        ));
+    }
+    let package = inspect_content(
+        files
+            .into_iter()
+            .map(|(name, bytes)| (name.into(), Arc::new(bytes.to_vec())))
+            .collect(),
+        &l,
+    )?;
+    if package
+        .report
+        .plugin
+        .as_ref()
+        .is_none_or(|manifest| manifest.id != BUNDLED_DAYLIGHT_ID)
+    {
+        return Err(fault(
+            "INTEGRITY_ERROR",
+            "manifest.json",
+            "unexpected bundled package identity",
+        ));
+    }
+    Ok(package)
+}
 
 // The files are compiled into the app. Validate them once, and reuse their
 // immutable bytes for the same staging path as a user-selected archive.
@@ -609,6 +664,11 @@ pub(super) fn bundled_packages() -> &'static [InspectedPackage] {
                 Ok(package) => packages.push(package),
                 Err(error) => eprintln!("Bundled audio package unavailable ({})", error.code),
             }
+        }
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
+        match inspect_bundled_daylight() {
+            Ok(package) => packages.push(package),
+            Err(error) => eprintln!("Bundled theme unavailable ({})", error.code),
         }
         packages
     })

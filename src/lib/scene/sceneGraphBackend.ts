@@ -342,7 +342,7 @@ export type ResourceGraphBackendHost = {
   /** Mobile idle-pool policy, independent of desktop storage/projection. */
   mobileResourcePool?: boolean;
   /** Cull unused layer branches and retire transient attachments after their last reader. */
-  windows2DTargetLifetimes?: boolean;
+  desktop2DTargetLifetimes?: boolean;
   targetPoolBytes?: number;
   nodeMesh(nodeId: string): THREE.Mesh | undefined;
   /** True only for an MDL Puppet mesh.  Its base texture is a sparse parts
@@ -2615,7 +2615,7 @@ export class ResourceGraphBackend {
     }
     const key = this.host.mobileResourcePool && this.mobileTargetResidencyEnabled ? descriptor?.key ?? `${target.width}x${target.height}:${target.texture.type}` : `${target.width}x${target.height}:${target.texture.type}`;
     const pool = this.targetPool.get(key) ?? [];
-    if (this.host.windows2DTargetLifetimes) this.lastPooledFrame.set(target, this.poolFrame);
+    if (this.host.desktop2DTargetLifetimes) this.lastPooledFrame.set(target, this.poolFrame);
     pool.push(target);
     this.targetPool.set(key, pool);
     if (this.host.mobileResourcePool) this.pooledTargetOrder.add(target);
@@ -2761,7 +2761,7 @@ export class ResourceGraphBackend {
       meanCpuMs: Math.round(this.meanFrameCpuMs * 100) / 100,
       peakCpuMs: Math.round(this.peakFrameCpuMs * 100) / 100,
       samples: this.timedFrameCount,
-      ...(this.host.mobileResourcePool || this.host.windows2DTargetLifetimes ? { demandPrunedPasses: this.lastEvents.filter(e => e.demandPruned).length, demandPlanBuilds: this.demandPlanBuilds } : {}),
+      ...(this.host.mobileResourcePool || this.host.desktop2DTargetLifetimes ? { demandPrunedPasses: this.lastEvents.filter(e => e.demandPruned).length, demandPlanBuilds: this.demandPlanBuilds } : {}),
       ...(topPassCpu ? { topPassCpu,
         targetAllocations: this.targetAllocations, targetReuses: this.targetReuses, targetDisposals: this.targetDisposals, targetAllocatedMiB: this.targetAllocatedBytes / 1048576,
         passCosts: [...this.passCosts].map(([passId, cost]) => ({ passId, kind: this.passById.get(passId)?.kind, ...cost })).sort((a, b) => b.cpuMs - a.cpuMs),
@@ -3055,10 +3055,10 @@ export class ResourceGraphBackend {
     borrowedOutput: ({ pass, inputs, output }) => {
       if (!pass.output || !output || output.resource.kind === "scene-output") return undefined;
       const texture = this.chainByResource.get(pass.output)?.texture;
-      if (!texture || texture === handleTexture(output.handle)) return undefined;
-      // Returning a source only reports what executePass already did. Every
-      // transient copy/tint/opacity still draws into its original format and
-      // dimensions. External asset borrowing never transfers GPU ownership.
+      if (!texture || (output.handle.kind === "target" && texture === output.handle.target.texture)) return undefined;
+      // A physical alias publishes a texture-only handle for drawing. Its
+      // actual backing may still be an executor-owned input target. Report
+      // that input so its lifetime extends through this alias's consumers.
       return inputs.find(input => handleTexture(input.handle) === texture)?.handle;
     },
     resolveExternal: (resource) => {
@@ -5014,11 +5014,11 @@ export class ResourceGraphBackend {
     const sceneSize = this.targetDimensions({ kind: "scene-output", width: designWidth, height: designHeight });
     const crop = scenePresentationUv(...sceneSize, finalCompositeTarget.width, finalCompositeTarget.height);
     this.presentUvScale = crop.scale;
-    if (this.host.mobileResourcePool || this.host.windows2DTargetLifetimes) this.poolFrame++;
+    if (this.host.mobileResourcePool || this.host.desktop2DTargetLifetimes) this.poolFrame++;
     // Keep the larger Windows allowance for attachments reused across frames.
     // Drop old viewport sizes and previously visible branches after a frame
     // of inactivity; the pinned presentation target is outside this pool.
-    if (this.host.windows2DTargetLifetimes && this.pooledBytes > DEFAULT_TARGET_POOL_BYTES) {
+    if (this.host.desktop2DTargetLifetimes && this.pooledBytes > DEFAULT_TARGET_POOL_BYTES) {
       for (const [key, bucket] of this.targetPool) {
         for (let index = bucket.length - 1; index >= 0; index--) {
           const target = bucket[index]!;
@@ -5051,7 +5051,7 @@ export class ResourceGraphBackend {
     }
     this.host.updateTransforms();
     let frameDemand: SceneFrameDemand | undefined;
-    if (((this.host.mobileResourcePool && this.mobileDemandPruningEnabled) || this.host.windows2DTargetLifetimes) && this.demandGraph) {
+    if (((this.host.mobileResourcePool && this.mobileDemandPruningEnabled) || this.host.desktop2DTargetLifetimes) && this.demandGraph) {
       const hidden = new Set<string>();
       for (const pass of this.demandGraph.passes) if (pass.kind === "final-composite" && pass.nodeId) {
         const mesh = this.host.nodeMesh(pass.nodeId);
@@ -5081,8 +5081,8 @@ export class ResourceGraphBackend {
       userPropertyValues: this.host.userPropertyValues(),
       profilePasses: this.profilePasses,
       frameDemand,
-      releaseExpiredSlots: this.host.windows2DTargetLifetimes || (this.host.mobileResourcePool && this.mobileTargetResidencyEnabled),
-      preciseMaterializedLifetimes: this.host.windows2DTargetLifetimes || (this.host.mobileResourcePool && !this.host.modelScene && this.mobilePreciseLifetimesEnabled),
+      releaseExpiredSlots: this.host.desktop2DTargetLifetimes || (this.host.mobileResourcePool && this.mobileTargetResidencyEnabled),
+      preciseMaterializedLifetimes: this.host.desktop2DTargetLifetimes || (this.host.mobileResourcePool && !this.host.modelScene && this.mobilePreciseLifetimesEnabled),
     });
     if (this.profilePasses) for (const event of this.lastEvents) {
       const cost = this.passCosts.get(event.passId) ?? { calls: 0, cpuMs: 0, peakMs: 0 };

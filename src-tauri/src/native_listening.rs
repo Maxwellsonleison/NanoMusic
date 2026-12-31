@@ -1,6 +1,7 @@
 //! Native journal import is atomic and replay-safe. The Android reader supplies
 //! app-private rows; the desktop listening path never calls this module.
 use rusqlite::{params, Connection};
+use crate::listening_history::{self, Session};
 use serde::Serialize;
 
 pub const MAX_BATCH: usize = 256;
@@ -9,11 +10,14 @@ pub const MAX_SEGMENT_MS: i64 = 615_000;
 #[derive(Debug, Clone)]
 pub struct Entry {
     pub id: String,
-    pub kind: i64, // 0: actual play event, 1: listening interval
+    pub kind: i64, // 0: actual play event, 1: listening interval, 2: session end
     pub path: String,
     pub start: i64,
     pub end: i64,
     pub closed: bool,
+    pub session_id: Option<String>,
+    pub session: Option<Session>,
+    pub reason: Option<String>,
 }
 
 #[derive(Debug)]
@@ -61,8 +65,8 @@ pub fn import(connection: &mut Connection, entries: &[Entry]) -> Result<ImportRe
             || !entry.id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b':')
             || entry.path.is_empty() || entry.path.len() > 4096 || entry.start < 0
             || entry.end < entry.start || entry.end - entry.start > MAX_SEGMENT_MS
-            || !matches!(entry.kind, 0 | 1)
-            || entry.kind == 0 && (!entry.closed || entry.end != entry.start) {
+            || !matches!(entry.kind, 0..=2)
+            || entry.kind != 1 && (!entry.closed || entry.end != entry.start) {
             return Err("Invalid native listening journal row".into());
         }
         let previous: Option<(i64, String, i64, i64)> = transaction.query_row(
@@ -77,27 +81,25 @@ pub fn import(connection: &mut Connection, entries: &[Entry]) -> Result<ImportRe
         let end = from.max(entry.end);
         let exists: bool = transaction.query_row("SELECT EXISTS(SELECT 1 FROM library_tracks WHERE path=?1)",
             params![entry.path], |r| r.get(0)).map_err(|e| e.to_string())?;
-        if !exists {
+        if entry.kind == 2 {
+            if let (Some(id),Some(reason))=(&entry.session_id,&entry.reason) {
+                listening_history::finish(&transaction,id,entry.start,reason).map_err(|e|e.to_string())?;
+            }
+        } else if !exists && (entry.kind == 0 || entry.session_id.is_none()) {
             result.ignored_removed_tracks += 1;
         } else if entry.kind == 0 && previous.is_none() {
-            transaction.execute("UPDATE library_tracks SET play_count=play_count+1,
-                last_played_ms=CASE WHEN last_played_ms IS NULL OR last_played_ms<?2 THEN ?2 ELSE last_played_ms END
-                WHERE path=?1", params![entry.path, entry.start]).map_err(|e| e.to_string())?;
-            transaction.execute("INSERT INTO play_history(track_path,played_at_ms,duration_ms) VALUES(?1,?2,0)",
-                params![entry.path, entry.start]).map_err(|e| e.to_string())?;
-            result.imported_plays += 1;
-            changed.insert(entry.path.clone());
-        } else if entry.kind == 1 && end > from {
-            let updated = transaction.execute("UPDATE listening_segments SET end_ms=?3 WHERE id=(
-                SELECT id FROM listening_segments WHERE track_path=?1 AND end_ms=?2 ORDER BY id DESC LIMIT 1)",
-                params![entry.path, from, end]).map_err(|e| e.to_string())?;
-            if updated == 0 {
-                transaction.execute("INSERT INTO listening_segments(track_path,start_ms,end_ms) VALUES(?1,?2,?3)",
-                    params![entry.path, from, end]).map_err(|e| e.to_string())?;
+            if listening_history::start(&transaction,&entry.path,entry.start,entry.session.as_ref()).map_err(|e|e.to_string())? {
+                result.imported_plays += 1;
+                changed.insert(entry.path.clone());
             }
-            result.interval_updates += 1;
-            result.listening_ms += end - from;
-            changed.insert(entry.path.clone());
+        } else if entry.kind == 1 && end > from {
+            if listening_history::checkpoint(&transaction,&entry.path,from,end,entry.session_id.as_deref()).map_err(|e|e.to_string())? {
+                result.interval_updates += 1;
+                result.listening_ms += end - from;
+                if exists { changed.insert(entry.path.clone()); }
+            } else {
+                result.ignored_removed_tracks += 1;
+            }
         }
         transaction.execute("INSERT INTO android_listening_receipts(id,kind,track_path,start_ms,imported_end_ms)
             VALUES(?1,?2,?3,?4,?5) ON CONFLICT(id) DO UPDATE SET imported_end_ms=MAX(imported_end_ms,excluded.imported_end_ms)",
@@ -152,15 +154,27 @@ pub fn sync(app: tauri::AppHandle) -> Result<SyncResult, String> {
     journal.busy_timeout(Duration::from_millis(100)).map_err(|e| e.to_string())?;
     let version: i64 = journal.query_row("PRAGMA user_version", [], |r| r.get(0)).map_err(|e| e.to_string())?;
     if version == 0 { return Ok(empty("INITIALIZING")); }
-    if version != 1 { return Err("Unsupported native listening journal schema; records preserved".into()); }
+    if !matches!(version,1|2) { return Err("Unsupported native listening journal schema; records preserved".into()); }
     // End this read before opening the library write transaction. Never hold
     // the native writer's database while waiting for a library lock.
     let entries = {
-        let mut statement = journal.prepare("SELECT id,kind,path,start_ms,end_ms,closed
-            FROM journal_events ORDER BY seq LIMIT ?1").map_err(|e| e.to_string())?;
-        let rows = statement.query_map(params![MAX_BATCH as i64], |r| Ok(Entry { id: r.get(0)?, kind: r.get(1)?,
-            path: r.get(2)?, start: r.get(3)?, end: r.get(4)?, closed: r.get(5)? }))
-            .map_err(|e| e.to_string())?;
+        // Version 1 rows may still be pending when the Android service upgrades.
+        let columns = if version == 1 { "NULL,NULL,NULL,NULL,NULL,NULL" }
+            else { "session_id,source,repeat_mode,utc_offset_min,duration_ms,end_reason" };
+        let mut statement = journal.prepare(&format!("SELECT id,kind,path,start_ms,end_ms,closed,{columns}
+            FROM journal_events ORDER BY seq LIMIT ?1")).map_err(|e| e.to_string())?;
+        let rows = statement.query_map(params![MAX_BATCH as i64], |r| {
+            let kind:i64=r.get(1)?;
+            let start=r.get(3)?;
+            let session_id:Option<String>=r.get(6)?;
+            let session=match (kind,session_id.clone()) {
+                (0,Some(id)) => Some(Session { id, started_ms:start,source:r.get(7)?,repeat_mode:r.get(8)?,
+                    utc_offset_min:r.get(9)?,duration_ms:r.get(10)? }),
+                _=>None,
+            };
+            Ok(Entry { id:r.get(0)?, kind, path:r.get(2)?, start, end:r.get(4)?,closed:r.get(5)?,
+                session_id,session,reason:r.get(11)? })
+        }).map_err(|e| e.to_string())?;
         let entries = rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?;
         entries
     };
@@ -191,15 +205,16 @@ pub fn sync(app: tauri::AppHandle) -> Result<SyncResult, String> {
 mod tests {
     use super::*;
     fn database() -> Connection {
-        let c = Connection::open_in_memory().unwrap();
+        let mut c = Connection::open_in_memory().unwrap();
         c.execute_batch("PRAGMA foreign_keys=ON;
-            CREATE TABLE library_tracks(path TEXT PRIMARY KEY,play_count INTEGER NOT NULL DEFAULT 0,last_played_ms INTEGER);
+            CREATE TABLE library_tracks(path TEXT PRIMARY KEY,title TEXT DEFAULT 'Title',artist TEXT DEFAULT 'Artist',album TEXT,cover_path TEXT,file_size INTEGER,file_modified_ms INTEGER,duration_ms INTEGER,play_count INTEGER NOT NULL DEFAULT 0,last_played_ms INTEGER);
             CREATE TABLE play_history(id INTEGER PRIMARY KEY,track_path TEXT REFERENCES library_tracks(path) ON DELETE CASCADE,played_at_ms INTEGER,duration_ms INTEGER);
             CREATE TABLE listening_segments(id INTEGER PRIMARY KEY,track_path TEXT REFERENCES library_tracks(path) ON DELETE CASCADE,start_ms INTEGER,end_ms INTEGER);
-            INSERT INTO library_tracks(path) VALUES('track');").unwrap(); c
+            INSERT INTO library_tracks(path) VALUES('track');").unwrap();
+        listening_history::migrate(&mut c).unwrap(); c
     }
     fn entry(id: &str, kind: i64, start: i64, end: i64, closed: bool) -> Entry {
-        Entry { id: id.into(), kind, path: "track".into(), start, end, closed }
+        Entry { id: id.into(), kind, path: "track".into(), start, end, closed, session:None,session_id:None,reason:None }
     }
     fn duration(c: &Connection) -> i64 {
         c.query_row("SELECT COALESCE(SUM(end_ms-start_ms),0) FROM listening_segments", [], |r| r.get(0)).unwrap()
@@ -216,6 +231,25 @@ mod tests {
         import(&mut c, &first).unwrap(); assert_eq!(duration(&c), 15000);
         assert_eq!(c.query_row("SELECT COUNT(*) FROM listening_segments", [], |r| r.get::<_, i64>(0)).unwrap(), 1);
         assert_eq!(c.query_row("SELECT play_count FROM library_tracks", [], |r| r.get::<_, i64>(0)).unwrap(), 1);
+    }
+    #[test]
+    fn session_end_replay_and_detached_final_checkpoint() {
+        let mut c=database();
+        let mut play=entry("play:7",0,1000,1000,true);
+        play.session=Some(Session{id:play.id.clone(),started_ms:1000,source:"favorites".into(),repeat_mode:"single".into(),duration_ms:Some(5000),utc_offset_min:480});
+        let mut interval=entry("segment:7",1,1000,3000,false);
+        interval.session_id=Some(play.id.clone());
+        import(&mut c,&[play,interval.clone()]).unwrap();
+        c.execute("DELETE FROM library_tracks",[]).unwrap();
+        interval.end=6000;
+        interval.closed=true;
+        let mut finish=entry("end:play:7",2,6000,6000,true);
+        finish.session_id=interval.session_id.clone();
+        finish.reason=Some("ended".into());
+        let batch=[interval,finish];
+        assert_eq!(import(&mut c,&batch).unwrap().listening_ms,3000);
+        assert_eq!(import(&mut c,&batch).unwrap().listening_ms,0);
+        assert_eq!(c.query_row("SELECT listened_ms FROM playback_sessions WHERE completion_ratio=1 AND end_reason='ended'",[],|r|r.get::<_,i64>(0)).unwrap(),5000);
     }
     #[test]
     fn import_failure_rolls_back_receipts_counts_and_intervals_together() {

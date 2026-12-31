@@ -73,6 +73,8 @@ struct Page {
 pub struct Selection {
     item_id: String,
     quality_id: String,
+    #[serde(default)]
+    filename: Option<String>,
 }
 
 fn missing_source() -> crate::extensions::package::ThemeFault {
@@ -400,6 +402,8 @@ impl Repository {
                 "请选择已解析的有限音频条目",
             ));
         }
+        let directory = Directory::capture(path)?;
+        let mut used_names = ledger::booked_filenames(&self.db, directory.display());
         let items = selections
             .iter()
             .map(|selection| {
@@ -408,7 +412,21 @@ impl Repository {
                     .iter()
                     .find(|(id, _)| id == &selection.item_id)
                     .ok_or_else(cancelled)?;
-                ApprovedItem::choose(item, &selection.quality_id)
+                let mut approved = ApprovedItem::choose(item, &selection.quality_id)?;
+                let desired = selection
+                    .filename
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|value| !value.is_empty())
+                    .unwrap_or(&item.title);
+                let ext = approved.quality.format.extension();
+                approved.filename = Some(ledger::allocate_unique_filename(
+                    directory.display(),
+                    desired,
+                    ext,
+                    &mut used_names,
+                ));
+                Ok(approved)
             })
             .collect::<Result<Vec<_>>>()?;
         let plan = Confirmation {
@@ -424,7 +442,7 @@ impl Repository {
             package_version: query.package_version.clone(),
             source_id: query.source.clone(),
             source_data_version: query.version,
-            directory: Directory::capture(path)?,
+            directory,
             items,
         };
         let proof = ledger::propose(&self.db, &plan)?;
@@ -501,6 +519,14 @@ impl Repository {
                 .or_insert_with(|| self.task_manifest(package)).as_ref()?;
             Some((digest.clone(), Compatibility::task(task, manifest)))
         })
+    }
+
+    pub(crate) fn clear_completed_audio(&mut self, id: Option<&str>) -> Result<Value> {
+        if self.read_only {
+            return Err(fault("INCOMPATIBLE", "tasks", "下载账本不可写入"));
+        }
+        let removed = ledger::clear_completed(&mut self.db, id)?;
+        Ok(json!({ "removed": removed }))
     }
 }
 

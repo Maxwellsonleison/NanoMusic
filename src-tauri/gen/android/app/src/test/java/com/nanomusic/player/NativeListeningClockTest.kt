@@ -7,6 +7,8 @@ class NativeListeningClockTest {
   private class Records : NativeListeningClock.Sink {
     val plays = mutableSetOf<String>()
     val segments = mutableMapOf<String, Triple<Long, Long, Boolean>>()
+    val endings = mutableListOf<Pair<String,String>>()
+    override fun finish(id: String, path: String, atMs: Long, reason: String) { endings.add(id to reason) }
     var skipped = 0L
     val corrections = mutableListOf<Pair<Long, Long>>()
     var admit = true
@@ -30,6 +32,23 @@ class NativeListeningClockTest {
     // A media-position jump is never an input to this clock.
     clock.observe("track", true, 29000, 28000, newPlay = true)
     assertEquals(16000L, sink.duration); assertEquals(2, sink.plays.size)
+  }
+
+  @Test fun previewPauseAndNaturalRepeatKeepDistinctSessions() {
+    val sink = Records()
+    val clock = NativeListeningClock(sink)
+    clock.observe("a", true, 1000, 0)
+    clock.observe("a", false, 2000, 1000)
+    clock.observe("a", true, 10000, 9000)
+    assertTrue(sink.endings.isEmpty())
+    val original = sink.plays.single()
+    clock.observe("a", true, 11000, 10000, newPlay = true, reason = "ended")
+    clock.observe("b", true, 12000, 11000, newPlay = true)
+    clock.observe(null, false, 13000, 12000, reason = "closed")
+    assertEquals(original to "ended", sink.endings.first())
+    assertEquals(listOf("ended", "skip", "closed"), sink.endings.map { it.second })
+    assertEquals(3, sink.plays.size)
+    assertEquals(4000L, sink.duration)
   }
 
   @Test fun longUnobservedGapsStaySkippedAcrossLaterClockCorrections() {

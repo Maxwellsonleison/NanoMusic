@@ -100,11 +100,24 @@ pub enum Request {
         query: String,
     },
     #[cfg(any(target_os = "macos", target_os = "windows"))]
+    AudioDefaultDirectory,
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    AudioPickDirectory {
+        #[serde(default)]
+        english: bool,
+    },
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    AudioOpenDirectory {
+        path: String,
+    },
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     AudioPropose {
         query: String,
         selections: Vec<super::repository::audio::Selection>,
         #[serde(default)]
         english: bool,
+        #[serde(default)]
+        directory: Option<String>,
     },
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     AudioDismissReview {
@@ -120,6 +133,11 @@ pub enum Request {
     AudioTasks {
         #[serde(default)]
         offset: u32,
+    },
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    AudioClearCompleted {
+        #[serde(default)]
+        id: Option<String>,
     },
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     AudioPause {
@@ -149,6 +167,7 @@ pub enum Request {
     Snapshot,
     // Refresh authority after a source call without starting unrelated update workers.
     SourceSnapshot,
+    RevealStorage,
     InterfaceImage {
         id: String,
         digest: String,
@@ -513,7 +532,53 @@ async fn dispatch(app: AppHandle, request: Request) -> Result<Value> {
             Ok(Value::Null)
         }
         #[cfg(any(target_os = "macos", target_os = "windows"))]
-        Request::AudioPropose { query, selections, english } => {
+        Request::AudioDefaultDirectory => {
+            let base = app
+                .path()
+                .download_dir()
+                .or_else(|_| app.path().audio_dir())
+                .map_err(|_| fault("STORAGE_FAILED", "target", "无法获取默认下载目录"))?;
+            let dir = base.join("NanoMusic");
+            std::fs::create_dir_all(&dir)
+                .map_err(|_| fault("STORAGE_FAILED", "target", "无法创建默认下载目录"))?;
+            Ok(serde_json::json!({ "directory": dir.to_string_lossy() }))
+        }
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
+        Request::AudioPickDirectory { english } => {
+            use tauri_plugin_dialog::DialogExt;
+            let (sender, selected) = tokio::sync::oneshot::channel();
+            let title = if english { "Choose Audio Download Folder" } else { "选择音频下载目录" };
+            app.dialog().file().set_title(title).pick_folder(move |path| {
+                let _ = sender.send(path);
+            });
+            let Some(picked) = selected.await.ok().flatten() else {
+                return Ok(Value::Null);
+            };
+            let path = picked
+                .into_path()
+                .map_err(|_| fault("INVALID_REFERENCE", "target", "请选择本地下载目录"))?;
+            Ok(serde_json::json!({ "directory": path.to_string_lossy() }))
+        }
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
+        Request::AudioOpenDirectory { path } => {
+            let dir = std::path::PathBuf::from(path.trim());
+            if !dir.is_dir() {
+                return Err(fault("INVALID_REFERENCE", "target", "下载目录不存在"));
+            }
+            #[cfg(target_os = "macos")]
+            std::process::Command::new("open")
+                .arg(&dir)
+                .spawn()
+                .map_err(|error| fault("RUNTIME_FAILED", "target", error.to_string()))?;
+            #[cfg(target_os = "windows")]
+            std::process::Command::new("explorer")
+                .arg(&dir)
+                .spawn()
+                .map_err(|error| fault("RUNTIME_FAILED", "target", error.to_string()))?;
+            Ok(serde_json::json!({ "opened": true }))
+        }
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
+        Request::AudioPropose { query, selections, english, directory } => {
             if super::CAPABILITIES.download_mode != super::DownloadMode::Plugin {
                 return Err(fault(
                     "INCOMPATIBLE",
@@ -521,19 +586,27 @@ async fn dispatch(app: AppHandle, request: Request) -> Result<Value> {
                     "audio task creation is still a development preview",
                 ));
             }
-            use tauri_plugin_dialog::DialogExt;
-            let (sender, selected) = tokio::sync::oneshot::channel();
-            let title = if english { "Choose Audio Download Folder" } else { "选择音频下载目录" };
-            app.dialog().file().set_title(title).pick_folder(move |path| {
-                let _ = sender.send(path);
-            });
-            let path = selected
-                .await
-                .ok()
-                .flatten()
-                .ok_or_else(|| fault("CANCELLED", "target", "未选择下载目录"))?
-                .into_path()
-                .map_err(|_| fault("INVALID_REFERENCE", "target", "请选择本地下载目录"))?;
+            let path = if let Some(raw) = directory.as_deref().map(str::trim).filter(|value| !value.is_empty()) {
+                let candidate = std::path::PathBuf::from(raw);
+                if !candidate.exists() {
+                    let _ = std::fs::create_dir_all(&candidate);
+                }
+                candidate
+            } else {
+                use tauri_plugin_dialog::DialogExt;
+                let (sender, selected) = tokio::sync::oneshot::channel();
+                let title = if english { "Choose Audio Download Folder" } else { "选择音频下载目录" };
+                app.dialog().file().set_title(title).pick_folder(move |path| {
+                    let _ = sender.send(path);
+                });
+                selected
+                    .await
+                    .ok()
+                    .flatten()
+                    .ok_or_else(|| fault("CANCELLED", "target", "未选择下载目录"))?
+                    .into_path()
+                    .map_err(|_| fault("INVALID_REFERENCE", "target", "请选择本地下载目录"))?
+            };
             repository(app, move |_, repo| {
                 repo.propose_audio_batch(&query, selections, &path)
             })
@@ -604,6 +677,10 @@ async fn dispatch(app: AppHandle, request: Request) -> Result<Value> {
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         Request::AudioTasks { offset } => {
             repository(app, move |_, repo| repo.audio_tasks(offset)).await
+        }
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
+        Request::AudioClearCompleted { id } => {
+            repository(app, move |_, repo| repo.clear_completed_audio(id.as_deref())).await
         }
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         Request::AudioImport { id, operation_id } => {
@@ -799,7 +876,10 @@ impl Request {
                     .map_err(|_| fault("RUNTIME_FAILED", "settings", "could not display settings preview"))
             }
             #[cfg(any(target_os = "macos", target_os = "windows"))]
-            Request::AudioResolve { .. }
+            Request::AudioDefaultDirectory
+            | Request::AudioPickDirectory { .. }
+            | Request::AudioOpenDirectory { .. }
+            | Request::AudioResolve { .. }
             | Request::AudioNext { .. }
             | Request::AudioRecover { .. }
             | Request::AudioCancel { .. }
@@ -807,6 +887,7 @@ impl Request {
             | Request::AudioDismissReview { .. }
             | Request::AudioConfirm { .. }
             | Request::AudioTasks { .. }
+            | Request::AudioClearCompleted { .. }
             | Request::AudioPause { .. }
             | Request::AudioDiscard { .. }
             | Request::AudioContinue { .. }
@@ -818,6 +899,31 @@ impl Request {
             )),
             Request::Capabilities => Ok(serde_json::json!(super::CAPABILITIES)),
             Request::Snapshot | Request::SourceSnapshot => r.refresh_snapshot(),
+            Request::RevealStorage => {
+                let dir = r.storage_dir().ok_or_else(|| {
+                    fault("STORAGE_FAILED", "repository", "extension storage path unavailable")
+                })?;
+                std::fs::create_dir_all(dir)
+                    .map_err(|error| fault("STORAGE_FAILED", "repository", error.to_string()))?;
+                #[cfg(target_os = "macos")]
+                std::process::Command::new("open")
+                    .arg(dir)
+                    .spawn()
+                    .map_err(|error| fault("RUNTIME_FAILED", "repository", error.to_string()))?;
+                #[cfg(target_os = "windows")]
+                std::process::Command::new("explorer")
+                    .arg(dir)
+                    .spawn()
+                    .map_err(|error| fault("RUNTIME_FAILED", "repository", error.to_string()))?;
+                #[cfg(target_os = "linux")]
+                std::process::Command::new("xdg-open")
+                    .arg(dir)
+                    .spawn()
+                    .map_err(|error| fault("RUNTIME_FAILED", "repository", error.to_string()))?;
+                #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
+                return Err(fault("INCOMPATIBLE", "repository", "opening storage directory requires desktop"));
+                Ok(serde_json::json!({ "opened": true, "path": dir.to_string_lossy() }))
+            }
             Request::InterfaceImage {
                 id,
                 digest,

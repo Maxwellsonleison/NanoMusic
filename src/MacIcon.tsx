@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 
-export type MacIconName = "home" | "music" | "download" | "chart" | "settings" | "search" | "plus" | "heart" | "clock" | "shuffle" | "folder" | "play" | "arrow" | "album" | "palette" | "plugin";
+export type MacIconName = "home" | "music" | "download" | "chart" | "settings" | "search" | "plus" | "heart" | "clock" | "shuffle" | "folder" | "play" | "arrow" | "album" | "palette" | "plugin" | "more" | "close";
 
 const paths: Record<MacIconName, ReactNode> = {
   palette: <><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 1.6 1.6 0 0 1 1.2-2.7H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z" /><path d="M7.5 12h.01M9 7.8h.01M14 7h.01M17.5 10.5h.01" strokeWidth="2.5" /></>,
@@ -19,6 +19,8 @@ const paths: Record<MacIconName, ReactNode> = {
   play: <path d="m8 4 12 8-12 8Z" />,
   arrow: <path d="M4 12h16m-6-6 6 6-6 6" />,
   album: <><rect x="3" y="3" width="18" height="18" rx="4" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></>,
+  more: <><circle cx="5" cy="12" r="1.2" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1.2" fill="currentColor" stroke="none" /></>,
+  close: <path d="m6 6 12 12M6 18 18 6" />,
 };
 
 export default function MacIcon({ name, style }: { name: MacIconName; style?: CSSProperties }) {

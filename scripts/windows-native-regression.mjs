@@ -300,7 +300,11 @@ async function runDesktop() {
     assert.ok(bounds.left >= bounds.navRight);
   });
   await check('Visual resource types open and toggle through native clicks', async () => {
+    const weToggle = '.wallpaper-engine-setting .setting-toggle';
+    assert.equal(await execute(`return Boolean(document.querySelector('.visual-kind-filter'));`), false);
+    await click(weToggle, { retryOnIntercept: false });
     const summary = '.visual-kind-filter summary';
+    await waitFor(`document.querySelector(${JSON.stringify(summary)})`, 'wallpaper engine section expands');
     await click(summary, { retryOnIntercept: false });
     await waitFor(`document.querySelector('.visual-kind-filter[open]')`, 'visual type disclosure opens');
 
@@ -312,6 +316,8 @@ async function runDesktop() {
     await waitFor(`document.querySelector(${JSON.stringify(checkbox)}).checked === ${checked}`, 'visual type restored');
     await click(summary, { retryOnIntercept: false });
     await waitFor(`document.querySelector('.visual-kind-filter:not([open])')`, 'visual type disclosure closes');
+    await click(weToggle, { retryOnIntercept: false });
+    await waitFor(`!document.querySelector('.visual-kind-filter')`, 'wallpaper engine section collapses');
   });
   await check('Theme configuration opens in the home content and retains the selected background', async () => {
     await nav('Interface Themes');

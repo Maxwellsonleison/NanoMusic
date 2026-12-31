@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 3,
+  "id": "com.example.nanomusic.daylight",
+  "version": "1.0.0",
+  "name": { "en": "Daylight", "zh-CN": "晴昼浅色" },
+  "description": {
+    "en": "A crisp alabaster light interface theme with refined indigo accents.",
+    "zh-CN": "通透明净的浅色纸感界面，搭配柔和靛青强调色。"
+  },
+  "author": { "name": "NanoMusic" },
+  "icon": "icon.png",
+  "license": "CC0-1.0",
+  "licenseFile": "LICENSE.txt",
+  "hostApi": { "major": 2, "minMinor": 0 },
+  "platforms": ["macos", "windows"],
+  "permissions": { "required": [], "optional": [] },
+  "settings": { "version": 1, "fields": [] },
+  "contributions": [
+    {
+      "type": "ui.theme",
+      "id": "daylight",
+      "name": { "en": "Daylight", "zh-CN": "晴昼浅色" },
+      "palette": {
+        "accent": "#5B52D6",
+        "base": "#F5F6F9",
+        "chrome": "#ECEEF3",
+        "panel": "#FFFFFF"
+      },
+      "radius": "standard"
+    }
+  ]
+}

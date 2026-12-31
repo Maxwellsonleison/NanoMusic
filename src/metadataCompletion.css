@@ -1,0 +1,28 @@
+.metadata-dialog {
+  box-sizing: border-box;
+  margin: auto;
+  padding: 24px;
+  width: min(418px, 92vw);
+  max-height: 88dvh;
+  border: 1px solid var(--browse-border-strong, #ffffff21);
+  border-radius: 18px;
+  background: var(--browse-surface, #171820);
+  color: var(--browse-text, #f1f2f6);
+  box-shadow: 0 18px 72px #0004;
+  text-align: left;
+  white-space: normal;
+  font-size: 14px;
+}
+.metadata-dialog::backdrop { background: #08091080; }
+.metadata-dialog h2 { margin: 0; font-size: 18px; }
+.metadata-dialog p { margin: 12px 0; font-size: 13px; line-height: 1.65; color: inherit; opacity: .78; }
+.metadata-dialog label { display: flex; align-items: center; gap: 8px; margin-top: 20px; cursor: pointer; }
+.metadata-dialog input { width: 16px; height: 16px; margin: 0; }
+.metadata-dialog progress, .metadata-dialog input { accent-color: var(--nm-accent, #9a80f0); }
+.metadata-dialog progress { width: 100%; }
+.metadata-dialog .metadata-current { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.metadata-dialog dl > div { display: flex; justify-content: space-between; padding: 5px 0; }
+.metadata-dialog dd { font-variant-numeric: tabular-nums; }
+.metadata-dialog footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.metadata-open:disabled { opacity: .5; cursor: default; }
+.library-hero .metadata-open { margin-top: 8px; }

@@ -34,6 +34,20 @@ class PlaybackService : MediaSessionService() {
   private var session: MediaSession? = null
   private lateinit var player: ExoPlayer
   private lateinit var listening: NativeListeningJournal
+  private var listeningPath: String? = null
+  private var previewing = false
+  private var playSource = "queue"
+  private fun observeListening(newPlay: Boolean = false, reason: String = "skip") {
+    if (previewing) return
+    val mode = when {
+      player.shuffleModeEnabled -> "shuffle"
+      player.repeatMode == Player.REPEAT_MODE_ONE -> "single"
+      player.repeatMode == Player.REPEAT_MODE_ALL -> "all"
+      else -> "order"
+    }
+    listening.observe(player.currentMediaItem?.mediaId, player.isPlaying, newPlay, reason, playSource, mode, player.duration)
+  }
+  private var fading = false
   private val analysis = PcmAnalysis { SystemClock.elapsedRealtime() }
   private var queueRevision = 0L
   private var queueIds = emptyList<String>()
@@ -43,12 +57,14 @@ class PlaybackService : MediaSessionService() {
   private val sleep = Runnable { player.pause(); sleepDeadline = 0L; saveState() }
   private val persist = object : Runnable {
     override fun run() {
-      if (player.isPlaying) { saveState(); listening.observe(player.currentMediaItem?.mediaId, true) }
+      if (player.isPlaying && !previewing) { saveState(); observeListening() }
       handler.postDelayed(this, 5000)
     }
   }
 
   companion object {
+    const val SOURCE = "nanomusic.play.source"
+    const val PREVIEW = "nanomusic.report.preview"
     const val SNAPSHOT = "nanomusic.snapshot"
     const val SLEEP = "nanomusic.sleep"
   }
@@ -72,12 +88,34 @@ class PlaybackService : MediaSessionService() {
           saveState()
           // Volume/metadata changes must not become extra journal writes.
           // The existing 5s heartbeat checkpoints uninterrupted playback.
-          if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) {
-            listening.observe(player.currentMediaItem?.mediaId, player.isPlaying)
+          if (!previewing && events.contains(Player.EVENT_IS_PLAYING_CHANGED)) {
+            observeListening()
           }
         }
+        override fun onPlaybackStateChanged(playbackState: Int) {
+          if (!previewing && playbackState == Player.STATE_ENDED) listening.observe(null, false, reason = "ended")
+        }
+        override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+          if (!previewing) listening.observe(null, false, reason = "error")
+        }
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-          listening.observe(mediaItem?.mediaId, this@PlaybackService.player.isPlaying, newPlay = true)
+          // Keep the interrupted journal entry paused throughout a report.
+          val wasPreview = previewing
+          previewing = mediaItem?.mediaMetadata?.extras?.getBoolean(PREVIEW) == true
+          if (previewing) {
+            if (!wasPreview) listening.observe(listeningPath, false)
+          } else {
+            listeningPath = mediaItem?.mediaId
+            val auto = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO
+            val repeat = reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
+            if (!wasPreview) playSource = when {
+              repeat -> "repeat"
+              auto -> if (this@PlaybackService.player.shuffleModeEnabled) "shuffle" else "auto"
+              reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK -> "queue"
+              else -> mediaItem?.mediaMetadata?.extras?.getString(SOURCE) ?: "queue"
+            }
+            observeListening(!wasPreview, if (auto || repeat) "ended" else if (mediaItem == null) "removed" else "skip")
+          }
         }
       })
     }
@@ -103,6 +141,14 @@ class PlaybackService : MediaSessionService() {
             if (milliseconds !in 0L..86400000L) return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE))
             setSleepTimer(milliseconds)
           } else if (command.customAction != SNAPSHOT) return super.onCustomCommand(session, controller, command, args)
+          // Keep intermediate fade levels out of the persisted player state.
+          if (args.containsKey("fadeVolume")) {
+            fading = true
+            player.volume = args.getFloat("fadeVolume").coerceIn(0f, 1f)
+          } else if (args.getBoolean("endFade") && fading) {
+            fading = false
+            saveState()
+          }
           val started = if (BuildConfig.DEBUG) SystemClock.elapsedRealtimeNanos() / 1e6 else 0.0
           val value = snapshot(args.getBoolean("analysis"), args.getLong("knownQueueRevision", -1))
           val encodingStarted = if (BuildConfig.DEBUG) SystemClock.elapsedRealtimeNanos() / 1e6 else 0.0
@@ -171,7 +217,7 @@ class PlaybackService : MediaSessionService() {
   }
 
   private fun saveState() {
-    if (!::player.isInitialized) return
+    if (!::player.isInitialized || previewing || fading) return
     val items = JSONArray()
     for (index in 0 until player.mediaItemCount) {
       val item = player.getMediaItemAt(index)

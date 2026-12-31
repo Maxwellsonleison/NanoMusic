@@ -219,6 +219,13 @@ fn set_macos_menu(app: &tauri::AppHandle, language: &str) -> tauri::Result<()> {
         true,
         Some("Cmd+,"),
     )?;
+    let check_updates = MenuItem::with_id(
+        app,
+        "check-updates",
+        text("检查更新…", "Check for Updates…"),
+        true,
+        None::<&str>,
+    )?;
     let open = MenuItem::with_id(
         app,
         "open-audio",
@@ -281,6 +288,7 @@ fn set_macos_menu(app: &tauri::AppHandle, language: &str) -> tauri::Result<()> {
         true,
         &[
             &PredefinedMenuItem::about(app, Some(text("关于 NanoMusic", "About NanoMusic")), None)?,
+            &check_updates,
             &PredefinedMenuItem::separator(app)?,
             &settings,
             &PredefinedMenuItem::separator(app)?,
@@ -402,7 +410,7 @@ pub fn setup_macos_desktop(app: &tauri::App, window: &tauri::WebviewWindow) -> t
             let _ = app.emit("nanomusic://tray-control", event.id().as_ref());
         }
         "select-all" => crate::macos_settings::select_all(app),
-        "open-audio" | "import-music" | "import-files" | "search" => {
+        "open-audio" | "import-music" | "import-files" | "search" | "check-updates" => {
             show_macos_main_window(app);
             let _ = app.emit("nanomusic://menu-control", event.id().as_ref());
         }

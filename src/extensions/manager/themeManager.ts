@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { readPreference, writePreference } from "../../lib/preferences.ts";
 import { isTauriRuntime } from "../../lib/nativeDialog.ts";
 import type { InspectedThemePackage } from "../contracts/package.ts";
 import {
@@ -167,7 +168,10 @@ export class ThemeManager {
         await listen<ManagerSnapshot>("plugin-update-state", ({ payload }) => this.accept(payload));
         this.#subscribed = true;
       }
-      if (this.pluginStoreStatus !== "ready") await this.request("snapshot");
+      if (this.pluginStoreStatus !== "ready") {
+        await this.request("snapshot");
+        await this.run(() => this.seedBundledTheme()).catch(() => undefined);
+      }
     } catch (error) {
       this.error = error && typeof error === "object" && "message" in error ? String(error.message) : String(error);
       this.snapshot = {
@@ -180,6 +184,25 @@ export class ThemeManager {
     }
     await capabilities;
   }
+  // Only the bundled static theme is seeded. Download sources require explicit approval.
+  private async seedBundledTheme() {
+    const id = "com.example.nanomusic.daylight";
+    const item = this.snapshot.runtime.bundledPackages.find(pkg => pkg.id === id);
+    if (!item || this.snapshot.readOnly || this.snapshot.state.safeMode) return;
+    const key = "builtinPluginsSeeded";
+    const saved = await readPreference<string[]>(key);
+    const seeded = Array.isArray(saved) ? saved.filter(value => typeof value === "string") : [];
+    if (seeded.includes(id)) return;
+    if (item.action === "install") {
+      const { ticket } = await this.transport({ op: "inspectBundled", digest: item.digest }) as { ticket: string };
+      const installed = await this.request("install", { ticket });
+      const entry = installed.state.packages.find(pkg => pkg.id === id);
+      if (entry?.current === item.digest && !installed.state.safeMode) {
+        await this.request("toggle", { id, enabled: true });
+      }
+    }
+    await writePreference(key, [...seeded, id]);
+  }
   inspectExtension(input: { path: string } | { digest: string }) {
     const request = "path" in input
       ? { op: "inspect" as const, path: input.path }
@@ -189,6 +212,7 @@ export class ThemeManager {
         ticket: string;
         report: InspectedThemePackage;
         repair?: boolean;
+        iconDataUrl?: string | null;
         replacingCandidate?: { digest: string; version: string } | null;
       };
       try {
@@ -199,6 +223,9 @@ export class ThemeManager {
         throw error;
       }
     });
+  }
+  revealStorage() {
+    return this.run(() => this.transport({ op: "revealStorage" }));
   }
   async interfaceImage(id: string, digest: string, themeId?: string, signal?: AbortSignal) {
     const value = await this.transport({ op: "interfaceImage", id, digest, themeId });
