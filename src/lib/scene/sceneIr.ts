@@ -268,6 +268,9 @@ export type ParticlePresetIR = {
   };
   /** Lifetime-normalized scalar curve supplied by alphachange. */
   alphaChange?: { startTime: number; endTime: number; startValue: number; endValue: number };
+  additionalAlphaChanges?: NonNullable<ParticlePresetIR["alphaChange"]>[];
+  additionalColorChanges?: NonNullable<ParticlePresetIR["colorChange"]>[];
+  additionalFades?: { fadeInTime: number; fadeOutTime: number }[];
   /** Lifetime-normalized per-channel multiplier supplied by colorchange. */
   colorChange?: {
     startTime: number;
@@ -2066,6 +2069,16 @@ function boundedVec3(value: unknown, fallback: [number, number, number], limit: 
   return result.map((item) => Math.min(limit, Math.max(-limit, item))) as [number, number, number];
 }
 
+// Bound both work per sprite and the product of high-gain color curves.
+const MAX_PARTICLE_CURVES = 8;
+
+function particleCurveWindow(change: JsonRecord) {
+  return {
+    startTime: Math.min(1, Math.max(0, finite(change.starttime, 0))),
+    endTime: Math.min(1, Math.max(0, finite(change.endtime, 1))),
+  };
+}
+
 function particlePreset(source: unknown): ParticlePresetIR | undefined {
   if (!isRecord(source)) return undefined;
   const spriteRenderer = namedRecord(source.renderer, "sprite");
@@ -2111,8 +2124,7 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
   const sizeOscillation = namedRecord(source.operator, "oscillatesize");
   const sizeOperators = namedRecords(source.operator, "sizechange");
   const sizeChanges = sizeOperators.slice(0, 32).map((change) => ({
-    startTime: Math.min(1, Math.max(0, finite(change.starttime, 0))),
-    endTime: Math.min(1, Math.max(0, finite(change.endtime, 1))),
+    ...particleCurveWindow(change),
     startValue: Math.min(100, Math.max(0, finite(change.startvalue, 1))),
     endValue: Math.min(100, Math.max(0, finite(change.endvalue, 0))),
   }));
@@ -2139,7 +2151,11 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     });
   const remappedVelocity = namedRecords(source.operator, "remapvalue").find((item) => String(item.output ?? "").toLowerCase() === "velocity"
     && String(item.operation ?? "remap").toLowerCase() === "remap");
-  const alphaFade = namedRecord(source.operator, "alphafade");
+  const fadeOperators = namedRecords(source.operator, "alphafade");
+  const fades = fadeOperators.slice(0, MAX_PARTICLE_CURVES).map(fade => ({
+    fadeInTime: Math.min(10, Math.max(0, finite(fade.fadeintime, 0.5))),
+    fadeOutTime: Math.min(10, Math.max(0, finite(fade.fadeouttime, 0.5))),
+  }));
   const angularMotion = namedRecord(source.operator, "angularmovement");
   const velocityTurbulence = namedRecord(source.operator, "turbulence");
   const vortices = namedRecords(source.operator, "vortex");
@@ -2149,8 +2165,18 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
   const calibratedPlanar = vortices.length === 1 && !alternateVortices.length && finite(vortex.flags, 0) === 0
     && finite(vortex.audioprocessingmode, 0) === 0 && axis[0] === 0 && axis[1] === 0 && Math.abs(axis[2]) === 1
     && finite(vortex.distanceouter, 650) > finite(vortex.distanceinner, 500);
-  const alphaChange = namedRecord(source.operator, "alphachange");
-  const colorChange = namedRecord(source.operator, "colorchange");
+  const alphaOperators = namedRecords(source.operator, "alphachange");
+  const colorOperators = namedRecords(source.operator, "colorchange");
+  const alphaChanges = alphaOperators.slice(0, MAX_PARTICLE_CURVES).map(change => ({
+    ...particleCurveWindow(change),
+    startValue: Math.min(255, Math.max(-255, finite(change.startvalue, 1))),
+    endValue: Math.min(255, Math.max(-255, finite(change.endvalue, 0))),
+  }));
+  const colorChanges = colorOperators.slice(0, MAX_PARTICLE_CURVES).map(change => ({
+    ...particleCurveWindow(change),
+    startValue: boundedVec3(change.startvalue, [1, 1, 1], 255).map(value => Math.max(0, value)) as [number, number, number],
+    endValue: boundedVec3(change.endvalue, [0, 0, 0], 255).map(value => Math.max(0, value)) as [number, number, number],
+  }));
   const names = (modules: unknown) => (Array.isArray(modules) ? modules : [])
     .flatMap((module) => isRecord(module) && typeof module.name === "string" ? [module.name.toLowerCase()] : []);
   const initializerNames = names(source.initializer);
@@ -2174,9 +2200,9 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     ...(remappedVelocity ? ["remapvalue:velocity"] : []),
     ...(velocityTurbulence ? ["turbulence:curl-noise-kernel"] : []),
     ...(turbulence ? ["initializer:turbulentvelocityrandom-noise", ...(turbulence.speedmin === undefined || turbulence.speedmax === undefined ? ["initializer:turbulentvelocityrandom-default-speed"] : [])] : []),
-    // Missing alpha endpoints are calibrated defaults. An inverted fade
-    // window, however, combines overlapping ramps differently in WE.
-    ...(alphaFade && finite(alphaFade.fadeintime, 0.5) > finite(alphaFade.fadeouttime, 0.5) ? ["alphafade-overlap"] : []),
+    ...(fadeOperators.length > MAX_PARTICLE_CURVES ? ["alphafade-chain"] : []),
+    ...(alphaOperators.length > MAX_PARTICLE_CURVES ? ["alphachange-chain"] : []),
+    ...(colorOperators.length > MAX_PARTICLE_CURVES ? ["colorchange-chain"] : []),
     // The calibrated fixtures cover paired ramps and two opposing fields.
     ...(sizeOperators.length > 2 ? ["sizechange-chain"] : []),
     ...(attractionOperators.length > 2 ? ["controlpointattract-chain"] : []),
@@ -2327,18 +2353,10 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
         },
       } : {}),
     } : undefined,
-    alphaChange: alphaChange ? {
-      startTime: Math.min(1, Math.max(0, finite(alphaChange.starttime, 0))),
-      endTime: Math.min(1, Math.max(0, finite(alphaChange.endtime, 1))),
-      startValue: Math.min(4, Math.max(-4, finite(alphaChange.startvalue, 1))),
-      endValue: Math.min(4, Math.max(-4, finite(alphaChange.endvalue, 0))),
-    } : undefined,
-    colorChange: colorChange ? {
-      startTime: Math.min(1, Math.max(0, finite(colorChange.starttime, 0))),
-      endTime: Math.min(1, Math.max(0, finite(colorChange.endtime, 1))),
-      startValue: boundedVec3(colorChange.startvalue, [1, 1, 1], 4).map((value) => Math.max(0, value)) as [number, number, number],
-      endValue: boundedVec3(colorChange.endvalue, [1, 1, 1], 4).map((value) => Math.max(0, value)) as [number, number, number],
-    } : undefined,
+    alphaChange: alphaChanges[0],
+    colorChange: colorChanges[0],
+    ...(alphaChanges.length > 1 ? { additionalAlphaChanges: alphaChanges.slice(1) } : {}),
+    ...(colorChanges.length > 1 ? { additionalColorChanges: colorChanges.slice(1) } : {}),
     turbulence: turbulence ? {
       // Compatibility defaults from the independently implemented parser;
       // missing values remain explicitly classified as unverified defaults.
@@ -2390,8 +2408,9 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     sizeOverLife: sizeChange !== undefined,
     sizeChange,
     sizeChanges: sizeChanges.length ? sizeChanges : undefined,
-    fadeInTime: Math.min(10, Math.max(0, finite(alphaFade?.fadeintime, alphaFade ? 0.5 : 0))),
-    fadeOutTime: Math.min(10, Math.max(0, finite(alphaFade?.fadeouttime, alphaFade ? 0.5 : 1))),
+    fadeInTime: fades[0]?.fadeInTime ?? 0,
+    fadeOutTime: fades[0]?.fadeOutTime ?? 1,
+    ...(fades.length > 1 ? { additionalFades: fades.slice(1) } : {}),
     prewarmSeconds: Math.min(60, Math.max(0, finite(source.starttime, 0))),
     movementEnabled: movement !== undefined,
     perspectiveRendering: (Math.floor(finite(source.flags, 0)) & 4) !== 0,

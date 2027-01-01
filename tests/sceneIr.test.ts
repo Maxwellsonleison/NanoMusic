@@ -2801,7 +2801,16 @@ test("an empty AlphaFade module uses a lifetime envelope while an absent module 
   assert.deepEqual(fade.preset.capability.approximatedOperators, []);
   const overlap = parse([{ name: "alphafade", fadeintime: 0.8, fadeouttime: 0.2 }]);
   assert.ok(overlap.kind === "particle");
-  assert.ok(overlap.preset.capability.approximatedOperators.includes("alphafade-overlap"));
+  assert.deepEqual(overlap.preset.capability.approximatedOperators, []);
+  const stack = parse(["alphachange", "colorchange", "alphafade"].flatMap(name =>
+    Array.from({ length: 9 }, () => ({ name }))));
+  assert.ok(stack.kind === "particle");
+  assert.deepEqual(stack.preset.colorChange?.endValue, [0, 0, 0]);
+  assert.equal(stack.preset.additionalAlphaChanges?.length, 7);
+  assert.equal(stack.preset.additionalColorChanges?.length, 7);
+  assert.equal(stack.preset.additionalFades?.length, 7);
+  assert.deepEqual(stack.preset.capability.approximatedOperators,
+    ["alphafade-chain", "alphachange-chain", "colorchange-chain"]);
 });
 test("reports an authored perspective camera without flagging ordinary default 2D scenes", () => {
   const perspective = parseSceneIr({ camera: { eye: "0 0 10", center: "0 0 0" }, general: { orthogonalprojection: null, fov: 50 }, objects: [] });

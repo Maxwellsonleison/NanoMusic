@@ -6756,6 +6756,7 @@ export class SceneRuntime {
         node.initialBurstPending = false;
         node.points.geometry.instanceCount = node.activeCount;
       }
+      const colorAttribute = node.points.geometry.getAttribute("particleColor") as THREE.BufferAttribute;
       const alphaAttribute = node.points.geometry.getAttribute("particleAlpha") as THREE.BufferAttribute;
       const sizeAttribute = node.points.geometry.getAttribute("particleSize") as THREE.BufferAttribute;
       const rotationAttribute = node.points.geometry.getAttribute("particleRotation") as THREE.BufferAttribute;
@@ -6814,12 +6815,20 @@ export class SceneRuntime {
           appendParticleTrail(samples, age, node.positions.subarray(offset, offset + 3), preset.renderer.length);
           writeParticleTrailRow(node.trail.pixels, index, samples, age, preset.renderer.length);
         }
-        const alphaFade = particleAlphaFadeMultiplier(preset.fadeInTime, preset.fadeOutTime, age, lifetime);
+        let alpha = particleAlphaFadeMultiplier(preset.fadeInTime, preset.fadeOutTime, age, lifetime);
+        if (preset.additionalFades) {
+          for (const fade of preset.additionalFades) {
+            alpha *= particleAlphaFadeMultiplier(fade.fadeInTime, fade.fadeOutTime, age, lifetime);
+          }
+        }
+        if (preset.alphaChange) alpha *= particleAlphaChangeMultiplier(preset.alphaChange, age, lifetime);
+        if (preset.additionalAlphaChanges) {
+          for (const change of preset.additionalAlphaChanges) alpha *= particleAlphaChangeMultiplier(change, age, lifetime);
+        }
         const alphaOscillation = preset.alphaOscillation
           ? randomWave(age, node.alphaFrequencies[index], node.alphaPhases[index], preset.alphaOscillation.scale)
           : 1;
-        alphaAttribute.array[index] = node.baseAlphas[index] * instanceAlpha * alphaFade * alphaOscillation
-          * (preset.alphaChange ? particleAlphaChangeMultiplier(preset.alphaChange, age, lifetime) : 1);
+        alphaAttribute.array[index] = node.baseAlphas[index] * instanceAlpha * alpha * alphaOscillation;
         const sizeOscillation = preset.sizeOscillation
           ? randomWave(age, node.sizeFrequencies[index], node.sizePhases[index], preset.sizeOscillation.scale)
           : 1;
@@ -6828,11 +6837,14 @@ export class SceneRuntime {
           : preset.sizeChange ? particleAlphaChangeMultiplier(preset.sizeChange, age, lifetime) : preset.sizeOverLife ? Math.max(0, 1 - age / lifetime) : 1;
         sizeAttribute.array[index] = node.baseSizes[index] * sizeOscillation * sizeOverLife;
         if (preset.colorChange) {
-          const multiplier = particleColorChangeMultiplier(preset.colorChange, age, lifetime);
-          const colorAttribute = node.points.geometry.getAttribute("particleColor") as THREE.BufferAttribute;
-          colorAttribute.array[offset] = node.baseColors[offset] * multiplier[0];
-          colorAttribute.array[offset + 1] = node.baseColors[offset + 1] * multiplier[1];
-          colorAttribute.array[offset + 2] = node.baseColors[offset + 2] * multiplier[2];
+          const position = particleLifetimePosition(age, lifetime);
+          for (let channel = 0; channel < 3; channel++) {
+            let gain = particleColorGain(preset.colorChange, position, channel);
+            if (preset.additionalColorChanges) {
+              for (const change of preset.additionalColorChanges) gain *= particleColorGain(change, position, channel);
+            }
+            colorAttribute.array[offset + channel] = node.baseColors[offset + channel] * gain;
+          }
           node.colorDirty = true;
         }
         if (preset.renderer.kind === "sprite-trail") {
@@ -6868,7 +6880,6 @@ export class SceneRuntime {
       (node.points.geometry.getAttribute("particlePosition") as THREE.BufferAttribute).needsUpdate = true;
       (node.points.geometry.getAttribute("particleVelocity") as THREE.BufferAttribute).needsUpdate = true;
       (node.points.geometry.getAttribute("particleTilt") as THREE.BufferAttribute).needsUpdate = true;
-      const colorAttribute = node.points.geometry.getAttribute("particleColor") as THREE.BufferAttribute;
       if (node.colorDirty) {
         for (const attribute of node.trailOffsets) attribute.needsUpdate = true;
         colorAttribute.needsUpdate = true;
@@ -9632,25 +9643,35 @@ export function particleAlphaChangeMultiplier(change: ParticleAlphaChange | numb
   );
 }
 
+function particleColorGain(change: ParticleColorChange, position: number, channel: number) {
+  return particleLifetimeCurve(position, change.startTime, change.endTime, change.startValue[channel], change.endValue[channel]);
+}
+
 /** WPE colorchange multiplies the initializer color over normalized lifetime. */
 export function particleColorChangeMultiplier(change: ParticleColorChange, age: number, lifetime: number): [number, number, number] {
   const position = particleLifetimePosition(age, lifetime);
-  return [0, 1, 2].map((channel) => particleLifetimeCurve(
-    position,
-    change.startTime,
-    change.endTime,
-    change.startValue[channel],
-    change.endValue[channel],
-  )) as [number, number, number];
+  return [particleColorGain(change, position, 0), particleColorGain(change, position, 1), particleColorGain(change, position, 2)];
 }
+
+// The native overlap samples match a bitwise union of two masked float32
+// ramps. Keep the gain above one until it has multiplied the emitter alpha.
+// Reuse a single scratch word in this synchronous hot path.
+const fadeFloat = new Float32Array(1);
+const fadeBits = new Uint32Array(fadeFloat.buffer);
 
 /** WPE alphafade fields are normalized transition boundaries, not seconds. */
 export function particleAlphaFadeMultiplier(fadeIn: number, fadeOut: number, age: number, lifetime: number) {
   const position = particleLifetimePosition(age, lifetime);
-  let multiplier = 1;
-  if (fadeIn > 0 && position <= fadeIn) multiplier *= particleLifetimeCurve(position, 0, fadeIn, 0, 1);
-  if (fadeOut < 1 && position > fadeOut) multiplier *= 1 - particleLifetimeCurve(position, fadeOut, 1, 0, 1);
-  return THREE.MathUtils.clamp(multiplier, 0, 1);
+  if (position < fadeIn && position > fadeOut) {
+    fadeFloat[0] = position / fadeIn;
+    const incoming = fadeBits[0];
+    fadeFloat[0] = (1 - position) / (1 - fadeOut);
+    fadeBits[0] |= incoming;
+    return fadeFloat[0];
+  }
+  if (position < fadeIn) return position / fadeIn;
+  if (position > fadeOut) return (1 - position) / (1 - fadeOut);
+  return 1;
 }
 
 /** Map WPE particle audio-processing mode 3 onto NanoMusic's player-owned

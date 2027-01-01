@@ -113,6 +113,22 @@ test("evaluates WPE alpha curves against normalized particle lifetime", () => {
   assert.ok(Math.abs(particleAlphaFadeMultiplier(0.2, 0.8, 9, 10) - 0.5) < 1e-12);
 });
 
+test("overlapping AlphaFade ramps retain native peaks before opacity modulation", () => {
+  // WE 2.9.74, white sprites at 1/8 opacity on black. Two workshop timings.
+  for (const [fadeIn, fadeOut, ...samples] of [
+    [0.6, 0.1, 61, 55, 25, 24, 22, 28],
+    [0.5, 0.01, 56, 24, 24, 24, 27, 30],
+  ]) {
+    for (const [i, level] of samples.entries()) {
+      const gain = particleAlphaFadeMultiplier(fadeIn, fadeOut, 21 + 5 * i, 100);
+      assert.ok(Math.abs(Math.round(gain * 255 / 8) - level) <= 1);
+    }
+  }
+  assert.equal(particleAlphaFadeMultiplier(1, 0, 0, 4), 0);
+  assert.equal(particleAlphaFadeMultiplier(1, 0, 4, 4), 0);
+  assert.equal(particleAlphaFadeMultiplier(0.5, 0.5, 2, 4), 1);
+});
+
 test("evaluates WPE colorchange as a normalized multiplier of the initializer color", () => {
   const change = {
     startTime: 0.2,
@@ -370,6 +386,27 @@ test("retiring a particle moves all GPU state and remaps EventFollow parent slot
     assert.ok(Math.abs(actual - expected) < 1e-6);
   }
   assert.equal(node.colorDirty && node.frameDirty && node.stretchDirty, true);
+});
+
+test("stacked particle curves multiply the original alpha and color without frame feedback", () => {
+  const fade = { name: "alphafade", fadeintime: 0.5, fadeouttime: 0.5 };
+  const { node, advance } = particleSimulation({
+    emitter: [{ name: "boxrandom", instantaneous: 1, rate: 0 }],
+    initializer: [{ name: "lifetimerandom", min: 4, max: 4 },
+      { name: "alpharandom", min: 0.5, max: 0.5 },
+      { name: "colorrandom", min: "255 255 255", max: "255 255 255" }],
+    operator: [fade, { name: "alphachange", startvalue: 0, endvalue: 1 }, fade, { name: "alphachange" },
+      { name: "colorchange", startvalue: "10 1 0.5", endvalue: "10 1 0.5" }, { name: "colorchange" }],
+  });
+  for (const t of [0.25, 0.5, 0.75]) {
+    advance(1);
+    const alpha = node.points.geometry.getAttribute("particleAlpha").array[0];
+    const rgb = node.points.geometry.getAttribute("particleColor").array;
+    assert.ok(Math.abs(alpha - 0.5 * t * (1 - t) * (2 * Math.min(t, 1 - t)) ** 2) < 1e-5);
+    for (const [channel, gain] of [10, 1, 0.5].entries()) {
+      assert.ok(Math.abs(rgb[channel] - gain * (1 - t)) < 1e-4);
+    }
+  }
 });
 
 test("movement applies instance speed to gravity before damping, with independent angular drag", () => {
