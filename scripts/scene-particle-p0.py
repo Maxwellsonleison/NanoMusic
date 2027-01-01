@@ -5,7 +5,7 @@ The synthetic projects contain only generated solid textures. For another
 renderer, use --generate-only and then --verify <capture root>.
 """
 from PIL import Image
-from scene_gpu import project, run
+from scene_gpu import particle, project, run
 
 A = [.05, .1, .125, .15, .175, .2, .25, .375, .5, .625, .75, 1]
 B = [.01, .08, .13, .19, .24, .33, .44, .6, .72, .78, .9, .98]
@@ -17,29 +17,6 @@ CASES = {
     "blue": ((36, 64, 96), WHITE, B, [(.12, .53, .92), (.4, .73, .5)]),
     "tinted": ((170, 65, 32), (.42, .67, .93), B, [(.2, .63, .75), (.16, .82, .84)]),
 }
-
-
-def particle(entries, tag, xy, alpha=1, cut=None, tint=None, color="255 255 255",
-             blend="translucent", world=False, offset=0, cp=0, box=False, **props):
-    mat, path = f"materials/p{tag}.json", f"particles/p{tag}.json"
-    values = {"ui_editor_properties_cutout_" + k: v for k, v in zip(("start", "end", "opacity"), cut or [])}
-    entries[mat] = dict(passes=[dict(shader="genericparticle", textures=["dot"], blending=blend,
-        depthtest="disabled", depthwrite="disabled", cullmode="nocull",
-        combos={"CUTOUT": int(bool(cut))}, constantshadervalues=values)])
-    emitter = dict(id=2, name="sphererandom", instantaneous=1, rate=0, origin=f"{offset} 0 0",
-                   distancemin=.1, distancemax=.2, directions="1 1 1", speedmin=0, speedmax=0)
-    if box:
-        emitter.update(name="boxrandom", instantaneous=64, distancemin="40 30 0", distancemax="40 30 0")
-    fields = [("lifetimerandom", 100), ("sizerandom", 80), ("alpharandom", alpha)]
-    if color is not None:
-        fields.append(("colorrandom", color))
-    entries[path] = dict(flags=int(world), material=mat, maxcount=emitter["instantaneous"], emitter=[emitter],
-        controlpoint=[dict(id=0, flags=0, offset=f"{cp} 0 0")],
-        initializer=[dict(id=i, name=k, min=v, max=v) for i, (k, v) in enumerate(fields, 3)],
-        operator=[], renderer=[dict(id=7, name="sprite")])
-    if tint:
-        props["instanceoverride"] = dict(id=tag + 1000, colorn=" ".join(map(str, tint)))
-    return dict(id=tag, particle=path, origin=f"{xy[0]} {xy[1]} 0", **props)
 
 
 def fixtures(folder):

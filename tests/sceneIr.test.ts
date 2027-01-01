@@ -2739,7 +2739,7 @@ test("keeps repeated authored particle operators and distinguishes absent alpha 
   assert.deepEqual(node.preset.alpha, [0.05, 1]);
   assert.equal(node.preset.sizeChanges?.length, 2);
   assert.deepEqual(node.preset.attractors?.map(a => a.scale), [-600, 500]);
-  assert.ok(node.preset.capability.approximatedOperators.includes("initializer:alpharandom-default-min"));
+  assert.ok(!node.preset.capability.approximatedOperators.includes("initializer:alpharandom-default-min"));
   const opaque = parse([]);
   if (opaque.kind !== "particle") throw new Error("particle missing");
   assert.deepEqual(opaque.preset.alpha, [1, 1]);
@@ -2755,7 +2755,10 @@ test("an empty AlphaFade module uses a lifetime envelope while an absent module 
   if (fade.kind !== "particle" || opaque.kind !== "particle") throw new Error("particle missing");
   assert.deepEqual([fade.preset.fadeInTime, fade.preset.fadeOutTime], [0.5, 0.5]);
   assert.deepEqual([opaque.preset.fadeInTime, opaque.preset.fadeOutTime], [0, 1]);
-  assert.ok(fade.preset.capability.approximatedOperators.includes("alphafade-default-window"));
+  assert.deepEqual(fade.preset.capability.approximatedOperators, []);
+  const overlap = parse([{ name: "alphafade", fadeintime: 0.8, fadeouttime: 0.2 }]);
+  assert.ok(overlap.kind === "particle");
+  assert.ok(overlap.preset.capability.approximatedOperators.includes("alphafade-overlap"));
 });
 test("reports an authored perspective camera without flagging ordinary default 2D scenes", () => {
   const perspective = parseSceneIr({ camera: { eye: "0 0 10", center: "0 0 0" }, general: { orthogonalprojection: null, fov: 50 }, objects: [] });

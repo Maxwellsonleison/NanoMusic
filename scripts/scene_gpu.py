@@ -49,7 +49,30 @@ def project(folder, name, bg, objects, entries):
     return dest
 
 
-def run(fixtures, verify, prefix):
+def particle(entries, tag, xy, alpha=1, cut=None, tint=None, color="255 255 255",
+             blend="translucent", world=False, offset=0, cp=0, box=False, **props):
+    mat, path = f"materials/p{tag}.json", f"particles/p{tag}.json"
+    values = {"ui_editor_properties_cutout_" + k: v for k, v in zip(("start", "end", "opacity"), cut or [])}
+    entries[mat] = dict(passes=[dict(shader="genericparticle", textures=["dot"], blending=blend,
+        depthtest="disabled", depthwrite="disabled", cullmode="nocull",
+        combos={"CUTOUT": int(bool(cut))}, constantshadervalues=values)])
+    emitter = dict(id=2, name="sphererandom", instantaneous=1, rate=0, origin=f"{offset} 0 0",
+                   distancemin=.1, distancemax=.2, directions="1 1 1", speedmin=0, speedmax=0)
+    if box:
+        emitter.update(name="boxrandom", instantaneous=64, distancemin="40 30 0", distancemax="40 30 0")
+    fields = [("lifetimerandom", 100), ("sizerandom", 80), ("alpharandom", alpha)]
+    if color is not None:
+        fields.append(("colorrandom", color))
+    entries[path] = dict(flags=int(world), material=mat, maxcount=emitter["instantaneous"], emitter=[emitter],
+        controlpoint=[dict(id=0, flags=0, offset=f"{cp} 0 0")],
+        initializer=[dict(id=i, name=k, min=v, max=v) for i, (k, v) in enumerate(fields, 3)],
+        operator=[], renderer=[dict(id=7, name="sprite")])
+    if tint:
+        props["instanceoverride"] = dict(id=tag + 1000, colorn=" ".join(map(str, tint)))
+    return dict(id=tag, particle=path, origin=f"{xy[0]} {xy[1]} 0", **props)
+
+
+def run(fixtures, verify, prefix, *, wall_clock=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, help="New or empty working directory")
     parser.add_argument("--verify", type=Path, help="Check existing graph capture directory")
@@ -67,6 +90,8 @@ def run(fixtures, verify, prefix):
         if not args.generate_only:
             command = ["node", "--experimental-strip-types", "scripts/scene-graph-capture.ts",
                        "--out", str(work / "capture"), "--live-startup", "--timepoint", "0", "--timepoint", "2"]
+            if wall_clock is not None:
+                command.extend(["--wall-clock", wall_clock])
             for directory in projects:
                 command.extend(["--directory", str(directory)])
             subprocess.run(command, cwd=ROOT, check=True)

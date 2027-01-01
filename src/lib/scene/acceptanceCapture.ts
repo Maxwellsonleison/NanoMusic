@@ -524,9 +524,9 @@ export async function runLightingV1Probe(
     });
     try {
       diagnosticRuntime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
+      diagnosticRuntime.setCaptureWallClockEpoch(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS);
       const diagnosticLoad = await diagnosticRuntime.load(ir, buildArtifacts(prepared), graph, prepared.gpuMemory);
       diagnosticRuntime.setPlaying(false);
-      diagnosticRuntime.setCaptureWallClockEpoch(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS);
       diagnosticRuntime.resetSimulationState();
       const accepted = diagnosticRuntime.setRenderBackend("resource-graph");
       diagnosticRuntime.setGraphPassProbeRecording(true);
@@ -551,9 +551,9 @@ export async function runLightingV1Probe(
   };
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
+    runtime.setCaptureWallClockEpoch(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS);
     const load = await runtime.load(ir, buildArtifacts(prepared), graph, prepared.gpuMemory);
     runtime.setPlaying(false);
-    runtime.setCaptureWallClockEpoch(DEFAULT_ACCEPTANCE_WALL_CLOCK_EPOCH_MS);
     runtime.resetSimulationState();
     runtime.renderAtTime(0);
     files.push(await saveArtifact(sceneId, "lighting-v1_t0_legacy.png", dataUrlToBytes(canvas.toDataURL("image/png"))));
@@ -1102,6 +1102,7 @@ async function renderVariant(
   const runtime = new SceneRuntime(canvas, { enableParticles: true, renderBackend: "legacy-node-pipeline", pixelRatio: 1, macMediaCompatibility, ...modelCaptureOptions(prepared, Boolean(ir.modelScene)) });
   try {
     runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
+    runtime.setCaptureWallClockEpoch(wallClockEpochMs, warmupSeconds);
     await runtime.load(ir, buildArtifacts(prepared, Boolean(ir.modelScene)), graph, prepared.gpuMemory);
     const appliedAudioFixture = applyAcceptanceAudioFixture(runtime, audioFixture);
     runtime.setPuppetPlaybackMode(puppetPlaybackMode ?? "full");
@@ -1232,6 +1233,9 @@ async function captureScene(
       runtime.setRenderBackend("resource-graph");
       runtime.setPlaying(true);
     }
+    // load() executes the first script tick and snapshots its results for
+    // resetSimulationState(). Pin civil time before that snapshot too.
+    runtime.setCaptureWallClockEpoch(wallClockEpochMs, warmupSeconds);
     const resizeDuringLoad = options?.liveStartup
       ? window.setInterval(() => runtime.resize(CAPTURE_WIDTH, CAPTURE_HEIGHT), 16)
       : undefined;

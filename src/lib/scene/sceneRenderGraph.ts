@@ -708,7 +708,12 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
   // that point, rather than above every authored layer.
   const drawable = scene.nodes.filter((node): node is GraphVisualNode =>
     node.kind === "model" || node.kind === "image" || node.kind === "solid-layer" || node.kind === "scene-composite" || node.kind === "particle");
-  const visibleIds = new Set(drawable.filter((node) => node.kind === "model" || evaluateProperty(node.visible, 0, scene.userPropertyValues)).map((node) => node.id));
+  // A script or timeline can switch a layer on after graph compilation.
+  // Retain its producer chain even if its serialized fallback starts off.
+  // The runtime draw still checks effective visibility on every frame.
+  const visibleIds = new Set(drawable.filter((node) => node.kind === "model"
+    || node.visible.kind === "script" || node.visible.kind === "timeline"
+    || evaluateProperty(node.visible, 0, scene.userPropertyValues)).map((node) => node.id));
   const requiredIds = new Set(visibleIds);
   // Hidden solid layers and Mac composition masks can be authored
   // render-to-texture producers. Visibility excludes their screen draw,

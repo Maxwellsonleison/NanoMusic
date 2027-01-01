@@ -294,6 +294,14 @@ export function wpeDisplayColorGradingFragment(source: string) {
     .replace(write, "gl_FragColor = vec4(wpeSceneDecodeSrgb(albedo.rgb), albedo.a);");
 }
 
+/** Converted control points already reflect Y. Rotating the reflected
+ * axis by +90 degrees would select the opposite half of the image. */
+export function wpeSwingFragment(source: string) {
+  const normal = /\bvec2\s+axisOrtho\s*=\s*vec2\(\s*-\s*axis\.y\s*,\s*axis\.x\s*\)\s*;/;
+  if (!source.includes("distanceAlongAxis") || !source.includes("distanceOrtho") || !source.includes("g_CenterPos")) return source;
+  return source.replace(normal, "vec2 axisOrtho = vec2(axis.y, -axis.x);");
+}
+
 /** The WaterWaves phase uses the editor's top-origin UV. The perspective
  * branch already supplies that phase via the converted control points.
  * Leave texture and mask reads in framebuffer UV and reflect the offset. */

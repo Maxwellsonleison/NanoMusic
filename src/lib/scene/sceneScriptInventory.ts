@@ -186,15 +186,18 @@ function scanBinding(binding: RawBinding, index: number): SceneScriptBindingInve
   if (translated || (hostReferences.length === 0 && imports.length === 0 && exportedEvents.has("update"))) capabilities.add("script-static-value");
   const deferredReferences = hostReferences.filter((reference) => !CORE_HOST_REFERENCES.has(reference) && !reference.startsWith("shared."));
   if (forbiddenIdentifiers.length > 0 || source.length > MAX_SOURCE_LENGTH) capabilities.add("script-unsupported");
+  // WEMath namespace bindings are VM intrinsics. No external module
+  // lookup is performed; the compiler checks the import form.
+  const externalImports = imports.filter(name => name !== "WEMath");
   const reasons: string[] = [];
   let compatibility: SceneScriptCompatibility;
   if (source.length > MAX_SOURCE_LENGTH) reasons.push(`source exceeds ${MAX_SOURCE_LENGTH} characters`);
   if (forbiddenIdentifiers.length > 0) reasons.push(`forbidden identifiers: ${forbiddenIdentifiers.join(", ")}`);
   if (source.length > MAX_SOURCE_LENGTH || forbiddenIdentifiers.length > 0) compatibility = "rejected";
   else if (translated) { compatibility = "translated"; reasons.push("mapped to a declarative dynamic-text binding"); }
-  else if (imports.length > 0 || deferredReferences.length > 0 || [...capabilities].some((capability) => ["script-audio", "script-input", "script-media", "script-dynamic-scene"].includes(capability))) {
+  else if (externalImports.length > 0 || deferredReferences.length > 0 || [...capabilities].some((capability) => ["script-audio", "script-input", "script-media", "script-dynamic-scene"].includes(capability))) {
     compatibility = "deferred";
-    if (imports.length > 0) reasons.push(`module resolver required: ${imports.join(", ")}`);
+    if (externalImports.length > 0) reasons.push(`module resolver required: ${externalImports.join(", ")}`);
     if (deferredReferences.length > 0) reasons.push(`host APIs deferred: ${deferredReferences.join(", ")}`);
   } else { compatibility = "core-candidate"; reasons.push("eligible for the bounded SceneScript Core whitelist"); }
   const propertyNames = isRecord(binding.scriptProperties) ? Object.keys(binding.scriptProperties).slice(0, 128).sort() : [];

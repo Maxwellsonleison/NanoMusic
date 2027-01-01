@@ -337,3 +337,35 @@ test("Mac bounded vector module state can alias an earlier literal without invok
     assert.equal(compileBoundedScriptModule(`let timer=${initializer};let later=1;export function update(value){return timer;}`, { allowVectorInitializers: true }).module, undefined);
   }
 });
+
+test("local expressions snapshot parameters and handle visibility ranges across midnight", () => {
+  const source = `
+    function within(t, a, b) {
+      if (a < b) { return t >= a && t < b; }
+      else { return t >= a || t < b; }
+    }
+    export function update(value) {
+      const start = 18;
+      return within(engine.timeOfDay * 24, start, 6);
+    }`;
+  const result = compileBoundedScriptModule(source);
+  assert.ok(result.module, result.reason);
+  const module = result.module;
+  for (const hour of [0, 5, 6, 12, 17, 18, 23]) {
+    const input = { ...context(false), date: new Date(2026, 1, 1, hour) };
+    assert.equal(invokeBoundedScript(module, "update", input, createBoundedModuleState(module)).value, hour < 6 || hour >= 18);
+  }
+  for (const invalid of ["within(t,a,b)", "start", "engine.timeOfDay", "t++"]) {
+    assert.ok(!compileBoundedScriptModule(source.replace("t >= a && t < b", invalid)).module);
+  }
+});
+
+test("WEMath smoothStep clamps the normalized interval before interpolating", () => {
+  const compiled = compileBoundedScriptModule(`import * as Curve from "WEMath";
+    export function update(value) { return Curve.smoothStep(0.25, 0.75, value); }`);
+  assert.ok(compiled.module, compiled.reason);
+  const module = compiled.module;
+  for (const [x, y] of [[0, 0], [0.25, 0], [0.375, 0.15625], [0.5, 0.5], [0.625, 0.84375], [0.75, 1], [1, 1]]) {
+    assert.equal(invokeBoundedScript(module, "update", context(x), createBoundedModuleState(module)).value, y);
+  }
+});

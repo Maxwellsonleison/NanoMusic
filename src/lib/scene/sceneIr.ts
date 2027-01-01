@@ -85,7 +85,7 @@ export type BuiltinEffectIR = (
     maskTextureId?: string;
   }
   | { kind: "foliage-sway"; speed: number; strength: number; phase: number; power: number; noiseScale: number; ratio: number; direction: number; maskTextureId: string }
-  | { kind: "swing"; speed: number; amount: number; phase: number; center: number; feather: number; point0: [number, number]; point1: [number, number]; size: number; maskTextureId: string }
+  | { kind: "swing"; speed: number; amount: number; phase: number; center: number; feather: number; point0: [number, number]; point1: [number, number]; size: number; maskTextureId?: string; doubleSided?: boolean; noise?: boolean }
   | { kind: "water-ripple"; animationSpeed: number; scale: number; scrollSpeed: number; direction: number; ratio: number; strength: number; maskTextureId: string; normalTextureId: string }
   | { kind: "water-flow"; speed: number; feather: number; phaseScale: number; strength: number; flowTextureId: string; phaseTextureId: string }
   | { kind: "perspective"; points: PerspectivePoints }
@@ -1508,22 +1508,26 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
       });
     } else if (/(?:^|\/)swing(?:\/|$)/.test(file)) {
       const textures = Array.isArray(firstPass.textures) ? firstPass.textures : [];
-      const maskTextureId = effectTextureId(textures[1]);
-      if (!maskTextureId) {
-        diagnostics.push({ code: "SwingMaskMissing", severity: "warning", nodeId, message: `节点 ${nodeId} 的 Swing 缺少位移遮罩，已隔离该效果。` });
+      const combos = isRecord(firstPass.combos) ? firstPass.combos : {};
+      const masked = finite(combos.MASK ?? combos.mask, textures[1] ? 1 : 0) !== 0;
+      const maskTextureId = masked ? effectTextureId(textures[1]) : undefined;
+      if (masked && !maskTextureId) {
+        diagnostics.push({ code: "SwingMaskMissing", severity: "warning", nodeId, message: `节点 ${nodeId} 的 Swing 启用了位移遮罩但未提供纹理，已隔离该效果。` });
         continue;
       }
       result.push({
         kind: "swing",
-        speed: Math.min(10, Math.max(0, finite(constants.speed, 1))),
-        amount: Math.min(1, Math.max(-1, finite(constants.amount, 0.1))),
+        speed: Math.min(10, Math.max(-10, finite(constants.speed, 2))),
+        amount: Math.min(1, Math.max(-1, finite(constants.amount, 0.2))),
         phase: Math.min(Math.PI * 4, Math.max(-Math.PI * 4, finite(constants.phase, 0))),
-        center: Math.min(8, Math.max(0.1, finite(constants.center, 1))),
-        feather: Math.min(1, Math.max(0.0001, finite(constants.feather, 0.01))),
-        point0: vec2(constants.point0, [0.5, 0]),
-        point1: vec2(constants.point1, [0.5, 0]),
-        size: Math.min(4, Math.max(0.0001, finite(constants.size, 1))),
-        maskTextureId,
+        center: Math.min(8, Math.max(0, finite(constants.center, 0.5))),
+        feather: Math.min(1, Math.max(0.00001, finite(constants.feather, 0.01))),
+        point0: vec2(constants.point0, [0.25, 0.5]),
+        point1: vec2(constants.point1, [0.75, 0.5]),
+        size: Math.min(4, Math.max(0, finite(constants.size, 0.4))),
+        ...(maskTextureId ? { maskTextureId } : {}),
+        ...(finite(combos.DOUBLESIDED ?? combos.doublesided, 0) ? { doubleSided: true } : {}),
+        ...(finite(combos.NOISE ?? combos.noise, 0) ? { noise: true } : {}),
       });
     } else if (/(?:^|\/)shake(?:\/|$)/.test(file)) {
       const combos = isRecord(firstPass.combos) ? firstPass.combos : {};
@@ -2153,8 +2157,9 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     ...(remappedVelocity ? ["remapvalue:velocity"] : []),
     ...(velocityTurbulence ? ["turbulence:curl-noise-kernel"] : []),
     ...(turbulence ? ["initializer:turbulentvelocityrandom-noise", ...(turbulence.speedmin === undefined || turbulence.speedmax === undefined ? ["initializer:turbulentvelocityrandom-default-speed"] : [])] : []),
-    ...(alpha && alpha.min === undefined ? ["initializer:alpharandom-default-min"] : []),
-    ...(alphaFade && (alphaFade.fadeintime === undefined || alphaFade.fadeouttime === undefined) ? ["alphafade-default-window"] : []),
+    // Missing alpha endpoints are calibrated defaults. An inverted fade
+    // window, however, combines overlapping ramps differently in WE.
+    ...(alphaFade && finite(alphaFade.fadeintime, 0.5) > finite(alphaFade.fadeouttime, 0.5) ? ["alphafade-overlap"] : []),
     ...(sizeChanges.length > 1 ? ["sizechange-chain"] : []),
     ...(attractors.length > 1 ? ["controlpointattract-chain"] : []),
     ...(vortex ? ["vortex"] : []),

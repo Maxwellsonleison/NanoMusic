@@ -240,8 +240,42 @@ function collectLocals(statementValue: unknown, result = new Set<string>()) {
   return result;
 }
 
+/** Lower a local pure helper to an expression. The helper may only read
+ * its parameters, never the caller's locals or host. Calls, loops and
+ * assignments are excluded, so expansion cannot recurse or mutate state. */
+function inlineHelperResult(declaration: AstNode, parameters: Map<string, string>): AstNode {
+  const translate = (value: unknown, depth: number): AstNode => {
+    if (depth > MAX_AST_DEPTH) throw new VmFault("helper depth exceeded");
+    const node = ast(value);
+    const child = (item: unknown) => translate(item, depth + 1);
+    switch (node.type) {
+      case "BlockStatement":
+        if (node.body.length === 1) return child(node.body[0]);
+        break;
+      case "ReturnStatement": return child(node.argument);
+      case "IfStatement":
+      case "ConditionalExpression":
+        if (node.alternate) return { type: "ConditionalExpression", test: child(node.test),
+          consequent: child(node.consequent), alternate: child(node.alternate) };
+        break;
+      case "Literal": return node;
+      case "Identifier":
+        if (parameters.has(node.name)) return { type: "Identifier", name: parameters.get(node.name) };
+        break;
+      case "LogicalExpression":
+      case "BinaryExpression":
+        return { type: node.type, operator: node.operator, left: child(node.left), right: child(node.right) };
+      case "UnaryExpression":
+        return { type: node.type, operator: node.operator, argument: child(node.argument) };
+    }
+    throw new VmFault(`unsupported local helper expression ${node.type}`);
+  };
+  return translate(declaration.body, 0);
+}
+
 function compileFunction(
   nodeValue: unknown,
+  helpers: ReadonlyMap<string, AstNode>,
   moduleNames: ReadonlySet<string>,
   hostNames: ReadonlySet<string>,
   writableThisLayerMembers: ReadonlySet<string>,
@@ -323,6 +357,24 @@ function compileFunction(
       if (!Array.isArray(item.arguments) || item.arguments.length > 8) throw new VmFault("call argument limit exceeded");
       const callee = ast(item.callee);
       if (callee.type === "Identifier") {
+        const helper = helpers.get(callee.name);
+        if (helper && !localNames.has(callee.name) && !hostNames.has(callee.name)) {
+          if (helper.async || helper.generator || item.arguments.length !== helper.params.length || helper.params.length > 4) {
+            throw new VmFault("unsupported local helper signature");
+          }
+          const bindings = new Map<string, string>();
+          for (const [index, param] of helper.params.entries()) {
+            if (param.type !== "Identifier") throw new VmFault("unsupported local helper parameter");
+            // Snapshot each argument once. ':' cannot occur in a JS identifier.
+            expression(item.arguments[index], depth + 1);
+            const name = `helper:${code.length}`;
+            localNames.add(name);
+            emit({ kind: "store", scope: "local", name, operator: "=" });
+            bindings.set(param.name, name);
+          }
+          expression(inlineHelperResult(helper, bindings), depth + 1);
+          return;
+        }
         if (callee.name !== "Vec2" && callee.name !== "Vec3") throw new VmFault(`call ${String(callee.name)} is not allowed`);
         item.arguments.forEach((argument: unknown) => expression(argument, depth + 1));
         emit({ kind: "call", name: callee.name, arguments: item.arguments.length });
@@ -460,6 +512,7 @@ export function compileBoundedScriptModule(source: string, options: CompileBound
     const root = parse(source, { ecmaVersion: "latest", sourceType: "module" }) as unknown as AstNode;
     const initialState: Record<string, unknown> = Object.create(null);
     const declarations: AstNode[] = [];
+    const helpers = new Map<string, AstNode>();
     const hostNames = new Set(HOST_NAMES);
     const writableThisLayerMembers = new Set(options.writableThisLayerMembers ?? []);
     const writableScriptProperties = new Set((options.writableScriptProperties ?? []).filter((name) => /^[A-Za-z_$][\w$]*$/.test(name) && !FORBIDDEN_MEMBERS.has(name)).slice(0, 16));
@@ -480,6 +533,7 @@ export function compileBoundedScriptModule(source: string, options: CompileBound
       const declaration = statement.type === "ExportNamedDeclaration" && statement.declaration ? ast(statement.declaration) : statement;
       if (declaration.type === "FunctionDeclaration") {
         if (statement.type === "ExportNamedDeclaration") declarations.push(declaration);
+        else helpers.set(declaration.id.name, declaration);
         continue;
       }
       if (declaration.type !== "VariableDeclaration" || statement.type === "ExportNamedDeclaration") continue;
@@ -497,6 +551,7 @@ export function compileBoundedScriptModule(source: string, options: CompileBound
     for (const declaration of declarations) {
       const compiled = compileFunction(
         declaration,
+        helpers,
         moduleNames,
         hostNames,
         writableThisLayerMembers,
@@ -607,6 +662,12 @@ function callMember(object: unknown, name: string, args: unknown[], actionContex
   hostActions: ScriptVmHostAction[];
 }) {
   if (object && typeof object === "object" && (object as Record<string, unknown>).__vmKind === "wemath") {
+    if (name === "smoothStep" && args.length === 3) {
+      const [start, end, value] = args.map(finite);
+      if (start === end) throw new VmFault("WEMath.smoothStep requires distinct bounds");
+      const t = Math.min(1, Math.max(0, (value - start) / (end - start)));
+      return t * t * (3 - 2 * t);
+    }
     if (name !== "mix" || args.length !== 3) throw new VmFault(`WEMath.${name} is not allowed`);
     const factor = finite(args[2]);
     if (typeof args[0] === "number" && typeof args[1] === "number") return finite(args[0] + (args[1] - args[0]) * factor);

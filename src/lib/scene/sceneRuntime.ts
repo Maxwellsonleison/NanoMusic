@@ -306,8 +306,9 @@ type LayerDisplacementOrder =
   | { kind: "iris"; index: number }
   | { kind: "water-wave"; index: number }
   | { kind: "foliage-sway" }
-  | { kind: "swing" }
+  | { kind: "swing"; index: number }
   | { kind: "water-ripple" };
+type SwingBinding = { effect: SwingEffectIR; mask?: THREE.Texture };
 type MultiStageWaveTextureBinding = { effect: MultiStageWaveEffectIR; effectIndex: number; mask?: THREE.Texture };
 type ShakeTextureBinding = { effect: ShakeLocalEffectIR; effectIndex: number; flowMap: THREE.Texture; opacityMask?: THREE.Texture };
 type WaterFlowTextureBinding = { effect: WaterFlowEffectIR; flowMap: THREE.Texture; phase: THREE.Texture };
@@ -2313,10 +2314,17 @@ export class SceneRuntime {
       const foliageMask = foliageEffect ? await loadMaskTexture(foliageEffect.maskTextureId, node.id, "FoliageSway", puppet ? "puppet-atlas" : "layer") : undefined;
       const foliageBinding = foliageEffect && foliageMask ? { effect: foliageEffect, mask: foliageMask } : undefined;
       const sourceSwingEffects = node.effects.filter((effect): effect is SwingEffectIR => effect.kind === "swing");
-      if (sourceSwingEffects.length > 1) diagnostics.push({ code: "SwingEffectLimit", severity: "warning", nodeId: node.id, message: "每图层仅启用首个 Swing 位移效果。" });
-      const swingEffect = sourceSwingEffects[0];
-      const swingMask = swingEffect ? await loadMaskTexture(swingEffect.maskTextureId, node.id, "Swing", puppet ? "puppet-atlas" : "layer") : undefined;
-      const swingBinding = swingEffect && swingMask ? { effect: swingEffect, mask: swingMask } : undefined;
+      const swingBindings: SwingBinding[] = [];
+      // Leave texture units for the base, iris, wave atlases and ripple samplers.
+      const swingLimit = 6;
+      if (sourceSwingEffects.length > swingLimit) diagnostics.push({ code: "SwingEffectLimit", severity: "warning", nodeId: node.id, message: `每图层最多支持 ${swingLimit} 组 Swing 位移效果。` });
+      for (const effect of sourceSwingEffects.slice(0, swingLimit)) {
+        // The graph executes the authored noise lookup. The compatibility
+        // shader only handles the analytic axis deformation.
+        if (effect.noise) continue;
+        const mask = effect.maskTextureId ? await loadMaskTexture(effect.maskTextureId, node.id, "Swing", puppet ? "puppet-atlas" : "layer") : undefined;
+        if (!effect.maskTextureId || mask) swingBindings.push({ effect, mask });
+      }
       const sourceRippleEffects = node.effects.filter((effect): effect is WaterRippleEffectIR => effect.kind === "water-ripple");
       if (sourceRippleEffects.length > 1) diagnostics.push({ code: "WaterRippleEffectLimit", severity: "warning", nodeId: node.id, message: "每图层仅启用首个 WaterRipple 效果。" });
       const rippleEffect = sourceRippleEffects[0];
@@ -2415,12 +2423,12 @@ export class SceneRuntime {
       const opacity = rasterTextBakesStyle
         ? 1
         : THREE.MathUtils.clamp(evaluateProperty(node.opacity, 0, this.userPropertyValues), 0, 1);
-      const hasDisplacementEffects = irisBindings.length > 0 || waterWaveBindings.length > 0 || foliageBinding !== undefined || swingBinding !== undefined || rippleBinding !== undefined;
+      const hasDisplacementEffects = irisBindings.length > 0 || waterWaveBindings.length > 0 || foliageBinding !== undefined || swingBindings.length > 0 || rippleBinding !== undefined;
       const displacementByEffectIndex = new Map<number, LayerDisplacementOrder>();
       irisBindings.forEach(({ effect }, index) => displacementByEffectIndex.set(node.effects.indexOf(effect), { kind: "iris", index }));
       waterWaveBindings.forEach(({ effect }, index) => displacementByEffectIndex.set(node.effects.indexOf(effect), { kind: "water-wave", index }));
       if (foliageBinding) displacementByEffectIndex.set(node.effects.indexOf(foliageBinding.effect), { kind: "foliage-sway" });
-      if (swingBinding) displacementByEffectIndex.set(node.effects.indexOf(swingBinding.effect), { kind: "swing" });
+      swingBindings.forEach(({ effect }, index) => displacementByEffectIndex.set(node.effects.indexOf(effect), { kind: "swing", index }));
       if (rippleBinding) displacementByEffectIndex.set(node.effects.indexOf(rippleBinding.effect), { kind: "water-ripple" });
       const allDisplacementOrder = [...displacementByEffectIndex.entries()].sort(([left], [right]) => left - right).map(([, order]) => order);
       const shakeByEffectIndex = new Map(shakeBindings.map((binding) => [binding.effectIndex, binding]));
@@ -2569,6 +2577,7 @@ export class SceneRuntime {
         return segment.kind === "displacement"
           && !puppet
           && ((graphPassKinds.has("uv-displacement") && segment.order.every((effect) => effect.kind === "water-wave"))
+            || (graphPassKinds.has("swing") && segment.order.every((effect) => effect.kind === "swing"))
             || (graphPassKinds.has("iris") && segment.order.every((effect) => effect.kind === "iris"))
             || (graphPassKinds.has("water-ripple") && segment.order.every((effect) => effect.kind === "water-ripple")));
       });
@@ -2647,7 +2656,7 @@ export class SceneRuntime {
               shakeMaterials.push(shakeMaterial);
               appendPass(shakeMaterial);
             } else if (segment.kind === "displacement") {
-              const animationMaterial = createLayerAnimationMaterial(layerInputTexture, irisBindings.map(({ mask, uvScale }) => ({ texture: mask, uvScale })), waterWaveBindings, waterWaveTextures, packWaves, foliageBinding, swingBinding, rippleBinding, layerPassWidth / layerPassHeight, segment.order, new THREE.Color(1, 1, 1), 1, true);
+              const animationMaterial = createLayerAnimationMaterial(layerInputTexture, irisBindings.map(({ mask, uvScale }) => ({ texture: mask, uvScale })), waterWaveBindings, waterWaveTextures, packWaves, foliageBinding, swingBindings, rippleBinding, layerPassWidth / layerPassHeight, segment.order, new THREE.Color(1, 1, 1), 1, true);
               animationMaterials.push(animationMaterial);
               appendPass(animationMaterial);
             } else if (segment.kind === "multi-stage-wave") {
@@ -2783,7 +2792,7 @@ export class SceneRuntime {
         const hasGraphUvDisplacement = graphAdapterSegments.some((segment) => segment.kind === "displacement");
         const hasGraphMultiStageWave = graphAdapterSegments.some((segment) => segment.kind === "multi-stage-wave");
         material = hasDisplacementEffects && hasGraphUvDisplacement && isolatedEffectSegments.length === 0
-          ? createLayerAnimationMaterial(nodeTexture, irisBindings.map(({ mask, uvScale }) => ({ texture: mask, uvScale })), waterWaveBindings, waterWaveTextures, packWaves, foliageBinding, swingBinding, rippleBinding, layerPassWidth / layerPassHeight, allDisplacementOrder, tint, opacity, false)
+          ? createLayerAnimationMaterial(nodeTexture, irisBindings.map(({ mask, uvScale }) => ({ texture: mask, uvScale })), waterWaveBindings, waterWaveTextures, packWaves, foliageBinding, swingBindings, rippleBinding, layerPassWidth / layerPassHeight, allDisplacementOrder, tint, opacity, false)
           // A verified multi-stage wave is safe to retain on a Puppet even if
           // neighbouring optional effects are isolated.  The adapter samples
           // only the declared source texture and validated R8 masks; it does
@@ -5720,9 +5729,9 @@ export class SceneRuntime {
         }
       }
       if (runtimeParticle.initialBurstPending && runtimeParticle.source.spawnMode === "independent"
-        && runtimeParticle.source.preset.persistentPerspectiveBurst) {
-        // A one-shot background exists at activation, before the first fixed
-        // simulation step. The regular update also initializes GPU attributes.
+        && runtimeParticle.source.preset.instantaneous > 0) {
+        // Every independent instantaneous burst exists on the first draw.
+        // Use zero elapsed time so the first fixed step still ages it once.
         this.updateParticles(0, runtimeParticle);
       }
     }
@@ -8235,7 +8244,7 @@ function createLayerAnimationMaterial(
   waterWaveAtlases: THREE.Texture[],
   packWaves: boolean,
   foliage: { effect: FoliageSwayEffectIR; mask: THREE.Texture } | undefined,
-  swing: { effect: SwingEffectIR; mask: THREE.Texture } | undefined,
+  swings: SwingBinding[],
   ripple: { effect: WaterRippleEffectIR; mask: THREE.Texture; normal: THREE.Texture; maskUvScale: [number, number] } | undefined,
   baseAspect: number,
   effectOrder: LayerDisplacementOrder[],
@@ -8248,14 +8257,14 @@ function createLayerAnimationMaterial(
   const secondMask = irisMaskMaps[1]?.texture ?? firstMask;
   const waveMotion = ({ direction, speed, scale }: Pick<WaterWaveEffectIR, "direction" | "speed" | "scale">) =>
     new THREE.Vector4(-Math.sin(direction), Math.cos(direction), speed, scale);
-  const waveUniforms: Record<string, THREE.IUniform> = {};
-  const waveDeclarations: string[] = [];
-  function waveUniform(type: string, name: string, value: unknown) {
-    waveDeclarations.push(`uniform ${type} ${name};`);
-    waveUniforms[name] = { value };
+  const displacementUniforms: Record<string, THREE.IUniform> = {};
+  const displacementDeclarations: string[] = [];
+  function displacementUniform(type: string, name: string, value: unknown) {
+    displacementDeclarations.push(`uniform ${type} ${name};`);
+    displacementUniforms[name] = { value };
     return name;
   }
-  waterWaveAtlases.forEach((texture, index) => waveUniform("sampler2D", `uWaveAtlas${index}`, texture));
+  waterWaveAtlases.forEach((texture, index) => displacementUniform("sampler2D", `uWaveAtlas${index}`, texture));
   function waveSample(slot: number) {
     const { atlas, channel } = packWaves ? waterWaveShaderSlot(slot) : { atlas: slot, channel: "r" };
     return `texture2D(uWaveAtlas${atlas}, displacedUv).${channel}`;
@@ -8272,12 +8281,12 @@ function createLayerAnimationMaterial(
       const mask = maskSlot === undefined ? "1.0" : waveSample(maskSlot);
       // WE common.h defines M_PI_2 as a full turn.
       const phase = timeSlot === undefined ? "0.0" : `(${waveSample(timeSlot)} * 6.28318530718)`;
-      const matrix = projection ? waveUniform("mat3", `uWaveProjection${index}`, projection) : "mat3(1.0)";
-      waveUniform("vec4", `uWaveMotion${index}`, waveMotion(wave));
-      waveUniform("vec2", `uWaveShape${index}`, new THREE.Vector2(wave.exponent, wave.strength));
+      const matrix = projection ? displacementUniform("mat3", `uWaveProjection${index}`, projection) : "mat3(1.0)";
+      displacementUniform("vec4", `uWaveMotion${index}`, waveMotion(wave));
+      displacementUniform("vec2", `uWaveShape${index}`, new THREE.Vector2(wave.exponent, wave.strength));
       if (secondWave) {
-        waveUniform("vec4", `uSecondMotion${index}`, waveMotion(secondWave));
-        waveUniform("vec2", `uSecondShape${index}`, new THREE.Vector2(secondWave.exponent, secondWave.offset));
+        displacementUniform("vec4", `uSecondMotion${index}`, waveMotion(secondWave));
+        displacementUniform("vec2", `uSecondShape${index}`, new THREE.Vector2(secondWave.exponent, secondWave.offset));
       }
       return `{
         vec3 projected = ${matrix} * vec3(displacedUv.x, 1.0 - displacedUv.y, 1.0);
@@ -8289,7 +8298,15 @@ function createLayerAnimationMaterial(
       }`;
     }
     if (effect.kind === "foliage-sway") return "displacedUv = applyFoliageSway(displacedUv);";
-    if (effect.kind === "swing") return "displacedUv = applySwing(displacedUv);";
+    if (effect.kind === "swing") {
+      const { effect: swing, mask } = swings[effect.index];
+      const suffix = effect.index;
+      const motion = displacementUniform("vec4", `uSwingMotion${suffix}`, new THREE.Vector4(swing.speed, swing.amount, swing.phase, swing.center));
+      const points = displacementUniform("vec4", `uSwingPoints${suffix}`, new THREE.Vector4(...swing.point0, ...swing.point1));
+      const shape = displacementUniform("vec3", `uSwingShape${suffix}`, new THREE.Vector3(swing.size, swing.feather, swing.doubleSided ? 1 : 0));
+      const weight = mask ? `texture2D(${displacementUniform("sampler2D", `uSwingMask${suffix}`, mask)}, displacedUv).r` : "1.0";
+      return `displacedUv = applySwing(displacedUv, ${motion}, ${points}, ${shape}, ${weight});`;
+    }
     return "displacedUv = applyWaterRipple(displacedUv);";
   }).join("\n        ");
   return new THREE.ShaderMaterial({
@@ -8303,16 +8320,11 @@ function createLayerAnimationMaterial(
       uIrisOffset1: { value: new THREE.Vector2() },
       uIrisCount: { value: irisMaskMaps.length },
       uWaveCount: { value: waterWaves.length },
-      ...waveUniforms,
+      ...displacementUniforms,
       uFoliageMask: { value: foliage?.mask ?? fallbackMask },
       uFoliageEnabled: { value: foliage ? 1 : 0 },
       uFoliageMotion: { value: new THREE.Vector4(foliage?.effect.speed ?? 0, foliage?.effect.strength ?? 0, foliage?.effect.phase ?? 0, foliage?.effect.power ?? 1) },
       uFoliageSpace: { value: new THREE.Vector4(foliage?.effect.noiseScale ?? 0, foliage?.effect.ratio ?? 1, foliage?.effect.direction ?? 0, 0) },
-      uSwingMask: { value: swing?.mask ?? fallbackMask },
-      uSwingEnabled: { value: swing ? 1 : 0 },
-      uSwingMotion: { value: new THREE.Vector4(swing?.effect.speed ?? 0, swing?.effect.amount ?? 0, swing?.effect.phase ?? 0, swing?.effect.center ?? 1) },
-      uSwingPoints: { value: new THREE.Vector4(...(swing?.effect.point0 ?? [0.5, 0]), ...(swing?.effect.point1 ?? [0.5, 0])) },
-      uSwingShape: { value: new THREE.Vector2(swing?.effect.size ?? 1, swing?.effect.feather ?? 0.01) },
       uRippleMask: { value: ripple?.mask ?? fallbackMask },
       uRippleNormal: { value: ripple?.normal ?? fallbackMask },
       uRippleMaskUvScale: { value: new THREE.Vector2(...(ripple?.maskUvScale ?? [1, 1])) },
@@ -8342,16 +8354,11 @@ function createLayerAnimationMaterial(
       uniform vec2 uIrisOffset0;
       uniform vec2 uIrisOffset1;
       uniform float uIrisCount;
-      ${waveDeclarations.join("\n      ")}
+      ${displacementDeclarations.join("\n      ")}
       uniform sampler2D uFoliageMask;
       uniform float uFoliageEnabled;
       uniform vec4 uFoliageMotion;
       uniform vec4 uFoliageSpace;
-      uniform sampler2D uSwingMask;
-      uniform float uSwingEnabled;
-      uniform vec4 uSwingMotion;
-      uniform vec4 uSwingPoints;
-      uniform vec2 uSwingShape;
       uniform sampler2D uRippleMask;
       uniform sampler2D uRippleNormal;
       uniform vec2 uRippleMaskUvScale;
@@ -8410,16 +8417,28 @@ function createLayerAnimationMaterial(
         vec2 directionScale = rotateVector(vec2(1.0 / aspect, aspect), uFoliageSpace.z);
         return clamp(sourceUv + vec2(directionScale.x * sineSum, directionScale.y * cosineSum) * amplitude, vec2(0.0), vec2(1.0));
       }
-      vec2 applySwing(vec2 sourceUv) {
-        if (uSwingEnabled < 0.5) return sourceUv;
-        vec2 pivot = (uSwingPoints.xy + uSwingPoints.zw) * 0.5;
-        vec2 local = sourceUv - pivot;
-        float reach = smoothstep(max(0.0, uSwingShape.x - uSwingShape.y), uSwingShape.x, length(local));
-        reach = pow(clamp(reach, 0.0, 1.0), uSwingMotion.w);
-        float maskValue = texture2D(uSwingMask, sourceUv).r;
-        float angle = sin(uTime * uSwingMotion.x + uSwingMotion.z) * uSwingMotion.y;
-        vec2 swung = pivot + rotateVector(local, angle);
-        return clamp(mix(sourceUv, swung, clamp(maskValue * reach, 0.0, 1.0)), vec2(0.0), vec2(1.0));
+      vec2 applySwing(vec2 sourceUv, vec4 motion, vec4 points, vec3 shape, float weight) {
+        // Work in top-origin, aspect-corrected space. Phase is in cycles.
+        vec2 aspect = vec2(uBaseAspect, 1.0);
+        vec2 line = (points.zw - points.xy) * aspect;
+        float span = length(line);
+        if (span < 0.000001) return sourceUv;
+        vec2 along = line / span;
+        vec2 across = vec2(-along.y, along.x);
+        vec2 relative = (vec2(sourceUv.x, 1.0 - sourceUv.y) - points.xy) * aspect;
+        float height = dot(relative, across);
+        float position = dot(relative, along);
+        float wave = sin(uTime * motion.x + motion.z * 6.28318530718) * motion.y;
+        vec2 delta = wave * height * (along * (position - span * motion.w) + across * wave);
+        // End caps clip the displaced coordinate. The side falloff uses the
+        // original distance from the axis, including the single-sided gate.
+        float x = position + dot(delta, along);
+        float edge = shape.y;
+        float coverage = smoothstep(-edge, 0.0, x) * (1.0 - smoothstep(span, span + edge, x));
+        float reach = shape.x * (1.0 - abs(wave) * motion.y * 0.5);
+        coverage *= 1.0 - smoothstep(reach - edge, reach + edge, height);
+        coverage *= shape.z > 0.5 ? 1.0 - smoothstep(reach - edge, reach + edge, -height) : step(0.0, height);
+        return clamp(sourceUv + vec2(delta.x / aspect.x, -delta.y) * coverage * weight, 0.0, 1.0);
       }
       vec2 applyWaterRipple(vec2 sourceUv) {
         float maskValue = texture2D(uRippleMask, sourceUv * uRippleMaskUvScale).r;
