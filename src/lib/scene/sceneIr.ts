@@ -190,6 +190,16 @@ export type PuppetAnimationLayerIR = {
 export const SCENE_PARTICLE_BUDGET = 8_192;
 export const MAX_TRAIL_SAMPLES = 4;
 
+export type ParticleOscillationIR = {
+  frequency: [number, number];
+  scale: [number, number];
+  phase: [number, number];
+  blendIn?: [number, number];
+  blendOut?: [number, number];
+  onlyWhenMoving?: boolean;
+};
+export type ParticlePositionOscillationIR = ParticleOscillationIR & { mask: [number, number, number] };
+
 export type ParticlePresetIR = {
   renderer: { kind: "sprite" } | { kind: "sprite-trail" | "rope-trail"; length: number; minLength: number; maxLength: number };
   /** `renderer` is optional in WE presets; its engine default is a sprite.
@@ -239,9 +249,12 @@ export type ParticlePresetIR = {
   emitterBoxInner?: [number, number, number];
   gravity: [number, number, number];
   drag: number;
-  oscillation?: { frequency: [number, number]; scale: [number, number]; mask: [number, number, number] };
-  alphaOscillation?: { frequency: [number, number]; scale: [number, number] };
-  sizeOscillation?: { frequency: [number, number]; scale: [number, number] };
+  oscillation?: ParticlePositionOscillationIR;
+  alphaOscillation?: ParticleOscillationIR;
+  sizeOscillation?: ParticleOscillationIR;
+  additionalOscillations?: ParticlePositionOscillationIR[];
+  additionalAlphaOscillations?: ParticleOscillationIR[];
+  additionalSizeOscillations?: ParticleOscillationIR[];
   /** The angularmovement operator owns integration of angularvelocityrandom. */
   angularMotion?: { force: number; force3D?: [number, number, number]; drag: number };
   /** Bounded approximation of the operator-level turbulence force. */
@@ -2079,6 +2092,24 @@ function particleCurveWindow(change: JsonRecord) {
   };
 }
 
+function particleOscillation(source: JsonRecord, kind: "position" | "alpha" | "size"): ParticleOscillationIR {
+  const position = kind === "position";
+  const size = kind === "size";
+  const wave: ParticleOscillationIR = {
+    frequency: boundedPair(source.frequencymin, source.frequencymax, position ? [1, 5] : [1, 2], 0, 200),
+    scale: boundedPair(source.scalemin, source.scalemax, position ? [0, 10] : size ? [0.8, 1.2] : [0, 1], 0, position ? 2000 : size ? 4 : 2),
+    phase: boundedPair(source.phasemin, source.phasemax, [0, Math.PI * 2], -200, 200),
+  };
+  if (source.blendinstart !== undefined || source.blendinend !== undefined) {
+    wave.blendIn = boundedPair(source.blendinstart, source.blendinend, [0, 0], 0, 1);
+  }
+  if (source.blendoutstart !== undefined || source.blendoutend !== undefined) {
+    wave.blendOut = boundedPair(source.blendoutstart, source.blendoutend, [1, 1], 0, 1);
+  }
+  if (position && source.onlywhenmoving === true) wave.onlyWhenMoving = true;
+  return wave;
+}
+
 function particlePreset(source: unknown): ParticlePresetIR | undefined {
   if (!isRecord(source)) return undefined;
   const spriteRenderer = namedRecord(source.renderer, "sprite");
@@ -2119,9 +2150,15 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
   const operators = Array.isArray(source.operator) ? source.operator : [];
   const movementIndex = operators.indexOf(movement);
   const afterMovement = (op: JsonRecord) => movementIndex >= 0 && operators.indexOf(op) > movementIndex;
-  const oscillation = namedRecord(source.operator, "oscillateposition");
-  const alphaOscillation = namedRecord(source.operator, "oscillatealpha");
-  const sizeOscillation = namedRecord(source.operator, "oscillatesize");
+  const positionWaves = namedRecords(source.operator, "oscillateposition");
+  const alphaWaves = namedRecords(source.operator, "oscillatealpha");
+  const sizeWaves = namedRecords(source.operator, "oscillatesize");
+  const oscillations = positionWaves.slice(0, MAX_PARTICLE_CURVES).map(op => ({
+    ...particleOscillation(op, "position"),
+    mask: boundedVec3(op.mask, [1, 1, 0], 2),
+  }));
+  const alphaOscillations = alphaWaves.slice(0, MAX_PARTICLE_CURVES).map(op => particleOscillation(op, "alpha"));
+  const sizeOscillations = sizeWaves.slice(0, MAX_PARTICLE_CURVES).map(op => particleOscillation(op, "size"));
   const sizeOperators = namedRecords(source.operator, "sizechange");
   const sizeChanges = sizeOperators.slice(0, 32).map((change) => ({
     ...particleCurveWindow(change),
@@ -2200,6 +2237,9 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     ...(remappedVelocity ? ["remapvalue:velocity"] : []),
     ...(velocityTurbulence ? ["turbulence:curl-noise-kernel"] : []),
     ...(turbulence ? ["initializer:turbulentvelocityrandom-noise", ...(turbulence.speedmin === undefined || turbulence.speedmax === undefined ? ["initializer:turbulentvelocityrandom-default-speed"] : [])] : []),
+    ...(positionWaves.length > MAX_PARTICLE_CURVES ? ["oscillateposition-chain"] : []),
+    ...(alphaWaves.length > MAX_PARTICLE_CURVES ? ["oscillatealpha-chain"] : []),
+    ...(sizeWaves.length > MAX_PARTICLE_CURVES ? ["oscillatesize-chain"] : []),
     ...(fadeOperators.length > MAX_PARTICLE_CURVES ? ["alphafade-chain"] : []),
     ...(alphaOperators.length > MAX_PARTICLE_CURVES ? ["alphachange-chain"] : []),
     ...(colorOperators.length > MAX_PARTICLE_CURVES ? ["colorchange-chain"] : []),
@@ -2302,19 +2342,12 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     ],
     gravity: boundedVec3(movement?.gravity, [0, 0, 0], 10_000),
     drag: Math.min(100, Math.max(0, finite(movement?.drag, 0))),
-    oscillation: oscillation ? {
-      frequency: boundedPair(oscillation.frequencymin, oscillation.frequencymax, [0.5, 1], 0, 30),
-      scale: boundedPair(oscillation.scalemin, oscillation.scalemax, [0, 0], 0, 2_000),
-      mask: boundedVec3(oscillation.mask, [1, 1, 0], 2),
-    } : undefined,
-    alphaOscillation: alphaOscillation ? {
-      frequency: boundedPair(alphaOscillation.frequencymin, alphaOscillation.frequencymax, [1, 2], 0, 60),
-      scale: boundedPair(alphaOscillation.scalemin, alphaOscillation.scalemax, [0.5, 1], 0, 2),
-    } : undefined,
-    sizeOscillation: sizeOscillation ? {
-      frequency: boundedPair(sizeOscillation.frequencymin, sizeOscillation.frequencymax, [1, 2], 0, 60),
-      scale: boundedPair(sizeOscillation.scalemin, sizeOscillation.scalemax, [0.75, 1.25], 0, 4),
-    } : undefined,
+    oscillation: oscillations[0],
+    alphaOscillation: alphaOscillations[0],
+    sizeOscillation: sizeOscillations[0],
+    ...(oscillations.length > 1 ? { additionalOscillations: oscillations.slice(1) } : {}),
+    ...(alphaOscillations.length > 1 ? { additionalAlphaOscillations: alphaOscillations.slice(1) } : {}),
+    ...(sizeOscillations.length > 1 ? { additionalSizeOscillations: sizeOscillations.slice(1) } : {}),
     angularMotion: angularMotion ? {
       force: boundedVec3(angularMotion.force, [0, 0, 0], Math.PI * 200)[2],
       force3D: boundedVec3(angularMotion.force, [0, 0, 0], Math.PI * 200),

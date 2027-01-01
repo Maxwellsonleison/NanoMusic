@@ -388,6 +388,51 @@ test("retiring a particle moves all GPU state and remaps EventFollow parent slot
   assert.equal(node.colorDirty && node.frameDirty && node.stretchDirty, true);
 });
 
+test("position waves accumulate masked displacement from birth and gate only on velocity", () => {
+  const wave = { name: "oscillateposition", mask: "1 0 0", frequencymin: 0.75, frequencymax: 0.75,
+    phasemin: 1, phasemax: 1, scalemin: 24, scalemax: 24 };
+  const make = (onlywhenmoving: boolean) => particleSimulation({
+    emitter: [{ name: "boxrandom", instantaneous: 1, rate: 0, min: "0 0 0", max: "0 0 0" }],
+    initializer: [{ name: "lifetimerandom", min: 10, max: 10 }],
+    operator: [{ name: "movement" }, { ...wave, onlywhenmoving }, { ...wave, mask: "-0.5 0 0", onlywhenmoving }],
+  });
+  const free = make(false);
+  free.advance(2);
+  assert.ok(Math.abs(free.node.positions[0] - 12 * (Math.sin(2.25) - Math.sin(0.75))) < 0.001);
+  const gated = make(true);
+  gated.advance(1);
+  assert.equal(gated.node.positions[0], 0);
+  gated.node.velocities[1] = 1;
+  gated.advance(1);
+  assert.ok(Math.abs(gated.node.positions[0] - 12 * (Math.sin(2.25) - Math.sin(1.5))) < 0.001);
+});
+
+test("per-particle oscillation peaks survive retirement and do not perturb unrelated initializers", () => {
+  const make = (operator: unknown[]) => particleSimulation({
+    emitter: [{ name: "boxrandom", instantaneous: 3, rate: 0 }],
+    initializer: [{ name: "lifetimerandom", min: 8, max: 10 }, { name: "alpharandom", min: 0.3, max: 1 }],
+    operator,
+  });
+  const alpha = { name: "oscillatealpha", scalemin: 0.2, scalemax: 0.95, frequencymin: 1, frequencymax: 1,
+    phasemin: 0.25, phasemax: 0.25 };
+  const motion = { name: "oscillateposition", scalemin: 20, scalemax: 20 };
+  const single = make([alpha, motion]);
+  const stacked = make([alpha, alpha, motion, motion]);
+  single.advance(1);
+  stacked.advance(1);
+  const { node, runtime } = stacked;
+  assert.deepEqual(node.baseAlphas, single.node.baseAlphas);
+  assert.deepEqual(node.lifetimes, single.node.lifetimes);
+  const peaks = node.alphaWaves.map((wave: { peak: Float32Array }) => wave.peak[2]);
+  const displacement = node.waveOffsets.slice(6, 9);
+  runtime.retireParticle(node, 0);
+  assert.deepEqual(node.waveOffsets.slice(0, 3), displacement);
+  stacked.advance(1);
+  let expected = node.baseAlphas[0];
+  for (const peak of peaks) expected *= 0.2 + (peak - 0.2) * (1 + Math.sin(2.25)) / 2;
+  assert.ok(Math.abs(node.points.geometry.getAttribute("particleAlpha").array[0] - expected) < 1e-5);
+});
+
 test("stacked particle curves multiply the original alpha and color without frame feedback", () => {
   const fade = { name: "alphafade", fadeintime: 0.5, fadeouttime: 0.5 };
   const { node, advance } = particleSimulation({

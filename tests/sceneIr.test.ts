@@ -1807,8 +1807,8 @@ test("maps bounded advanced particle operators and a BoxRandom emitter", () => {
   assert.deepEqual(node.preset.emitterBox, [[-30, -40, 0], [30, 40, 0]]);
   assert.deepEqual(node.preset.gravity, [30, 0, 55]);
   assert.equal(node.preset.drag, 20);
-  assert.deepEqual(node.preset.alphaOscillation, { frequency: [2, 15], scale: [0.5, 0.8] });
-  assert.deepEqual(node.preset.sizeOscillation, { frequency: [10, 25], scale: [0.75, 1.25] });
+  assert.deepEqual(node.preset.alphaOscillation, { frequency: [2, 15], scale: [0.5, 0.8], phase: [0, 2 * Math.PI] });
+  assert.deepEqual(node.preset.sizeOscillation, { frequency: [10, 25], scale: [0.8, 1.2], phase: [0, 2 * Math.PI] });
   assert.deepEqual(node.preset.rotation, [-1, 1]);
   assert.deepEqual(node.preset.angularVelocity, [-2, 2]);
   assert.deepEqual(node.preset.turbulence, { speed: [35, 100], scale: 0.5, offset: 3, phase: [0, 0.1], timeScale: 0.1, forward: [0, 1, 0], normal: [0, 0, 1] });
@@ -2765,6 +2765,27 @@ test("keeps repeated authored particle operators and distinguishes absent alpha 
   const opaque = parse([]);
   if (opaque.kind !== "particle") throw new Error("particle missing");
   assert.deepEqual(opaque.preset.alpha, [1, 1]);
+});
+
+test("particle waves preserve authored phase, lifetime windows and bounded repetitions", () => {
+  const path = "particles/test.json";
+  const node = parseSceneIr({ objects: [{ id: 1, particle: path }] }, manifest, {
+    [path]: { emitter: [{ name: "sphererandom" }], renderer: [{ name: "sprite" }],
+      operator: [{ name: "oscillateposition", onlywhenmoving: true, phasemin: -0.5, phasemax: -0.5,
+        blendinstart: 0.2, blendinend: 0.5, blendoutstart: 0.7, blendoutend: 1 },
+        { name: "oscillateposition", mask: "-1 0 0" },
+        ...Array.from({ length: 9 }, () => ({ name: "oscillatealpha", frequencymax: 100 }))] },
+  }).nodes[0];
+  assert.ok(node.kind === "particle");
+  assert.deepEqual(node.preset.oscillation, {
+    frequency: [1, 5], scale: [0, 10], mask: [1, 1, 0], phase: [-0.5, -0.5],
+    onlyWhenMoving: true, blendIn: [0.2, 0.5], blendOut: [0.7, 1],
+  });
+  assert.deepEqual(node.preset.additionalOscillations?.[0].mask, [-1, 0, 0]);
+  assert.deepEqual(node.preset.alphaOscillation?.scale, [0, 1]);
+  assert.equal(node.preset.alphaOscillation?.frequency[1], 100);
+  assert.equal(node.preset.additionalAlphaOscillations?.length, 7);
+  assert.deepEqual(node.preset.capability.approximatedOperators, ["oscillatealpha-chain"]);
 });
 
 test("long particle chains and uncalibrated vortex modes retain approximation diagnostics", () => {

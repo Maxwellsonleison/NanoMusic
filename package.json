@@ -29,6 +29,7 @@
     "test:scene:p4": "python scripts/scene-render-p4.py",
     "test:scene:p5": "python scripts/scene-render-p5.py",
     "test:scene:p6": "python scripts/scene-render-p6.py",
+    "test:scene:p7": "python scripts/scene-render-p7.py",
     "test:scene:conformance": "node --experimental-strip-types scripts/scene-conformance.ts",
     "scene:native:sync": "node --experimental-strip-types scripts/scene-native-baselines.ts sync",
     "scene:native:check": "node --experimental-strip-types scripts/scene-native-baselines.ts check",

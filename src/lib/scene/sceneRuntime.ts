@@ -14,7 +14,7 @@ import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
 import { getMacVisualPolicy, startVisualAnimation, visualPixelRatio, observeSceneResolution, subscribeMacVisualPolicy } from "../macVisualPolicy.ts";
 import { fitSceneLegacyTargets, sceneHighResolutionPixelRatio, SCENE_LEGACY_MAX_PIXELS } from "./sceneResolution.ts";
 import { SceneFrameBudget } from "./sceneFrameBudget.ts";
-import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, ParticlePresetIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCameraParallaxIR, SceneCameraShakeIR, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SceneParticleEnvironmentIR, SolidLayerNodeIR } from "./sceneIr.ts";
+import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, ParticleOscillationIR, ParticlePositionOscillationIR, ParticlePresetIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCameraParallaxIR, SceneCameraShakeIR, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SceneParticleEnvironmentIR, SolidLayerNodeIR } from "./sceneIr.ts";
 import { MAX_TRAIL_SAMPLES, SCENE_PARTICLE_BUDGET, evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects, wallpaperLayerHitOrder, wallpaperLayerPaintOrder } from "./sceneIr.ts";
 import { evaluateDynamicText, recognizeDynamicTextBinding } from "./sceneDynamicText.ts";
 import { captureWallClockDate, captureWallClockMilliseconds } from "./sceneCaptureClock.ts";
@@ -461,6 +461,14 @@ function puppetAtlasController(
   } : undefined;
 }
 
+type ParticleWave<T extends ParticleOscillationIR = ParticleOscillationIR> = {
+  op: T;
+  phase: Float32Array;
+  frequency: Float32Array;
+  peak: Float32Array;
+  axisPhases?: Float32Array;
+};
+
 type RuntimeParticleNode = {
   trail?: { samples: ParticleTrailSample[][]; pixels: Float32Array<ArrayBuffer>; texture: THREE.DataTexture };
   source: ParticleNodeIR;
@@ -473,9 +481,10 @@ type RuntimeParticleNode = {
   baseColors: Float32Array<ArrayBuffer>;
   ages: Float32Array<ArrayBuffer>;
   lifetimes: Float32Array<ArrayBuffer>;
-  phases: Float32Array<ArrayBuffer>;
-  frequencies: Float32Array<ArrayBuffer>;
-  oscillationScales: Float32Array<ArrayBuffer>;
+  positionWaves: ParticleWave<ParticlePositionOscillationIR>[];
+  alphaWaves: ParticleWave[];
+  sizeWaves: ParticleWave[];
+  waveOffsets?: Float32Array;
   turbulenceSpeeds: Float32Array<ArrayBuffer>;
   operatorTurbulenceSpeeds: Float32Array<ArrayBuffer>;
   operatorTurbulencePhases: Float32Array<ArrayBuffer>;
@@ -484,11 +493,7 @@ type RuntimeParticleNode = {
   tilts: Float32Array<ArrayBuffer>;
   tiltVelocities: Float32Array<ArrayBuffer>;
   angularVelocities: Float32Array<ArrayBuffer>;
-  alphaFrequencies: Float32Array<ArrayBuffer>;
-  alphaPhases: Float32Array<ArrayBuffer>;
   baseAlphas: Float32Array<ArrayBuffer>;
-  sizeFrequencies: Float32Array<ArrayBuffer>;
-  sizePhases: Float32Array<ArrayBuffer>;
   frameSeeds: Float32Array<ArrayBuffer>;
   frames: Float32Array<ArrayBuffer>;
   stretches: Float32Array<ArrayBuffer>;
@@ -6008,9 +6013,6 @@ export class SceneRuntime {
     const alphas = new Float32Array(count);
     const ages = new Float32Array(count);
     const lifetimes = new Float32Array(count);
-    const phases = new Float32Array(count);
-    const frequencies = new Float32Array(count);
-    const oscillationScales = new Float32Array(count);
     const turbulenceSpeeds = new Float32Array(count);
     const operatorTurbulenceSpeeds = new Float32Array(count);
     const operatorTurbulencePhases = new Float32Array(count);
@@ -6019,11 +6021,7 @@ export class SceneRuntime {
     const tilts = new Float32Array(count * 2);
     const tiltVelocities = new Float32Array(count * 2);
     const angularVelocities = new Float32Array(count);
-    const alphaFrequencies = new Float32Array(count);
-    const alphaPhases = new Float32Array(count);
     const baseAlphas = new Float32Array(count);
-    const sizeFrequencies = new Float32Array(count);
-    const sizePhases = new Float32Array(count);
     const frameSeeds = new Float32Array(count);
     const frames = new Float32Array(count);
     const stretches = new Float32Array(count);
@@ -6365,9 +6363,10 @@ export class SceneRuntime {
       baseColors,
       ages,
       lifetimes,
-      phases,
-      frequencies,
-      oscillationScales,
+      positionWaves: particleWaves(source.preset.oscillation, source.preset.additionalOscillations, count),
+      alphaWaves: particleWaves(source.preset.alphaOscillation, source.preset.additionalAlphaOscillations, count),
+      sizeWaves: particleWaves(source.preset.sizeOscillation, source.preset.additionalSizeOscillations, count),
+      waveOffsets: source.preset.oscillation ? new Float32Array(count * 3) : undefined,
       turbulenceSpeeds,
       operatorTurbulenceSpeeds,
       operatorTurbulencePhases,
@@ -6376,11 +6375,7 @@ export class SceneRuntime {
       tilts,
       tiltVelocities,
       angularVelocities,
-      alphaFrequencies,
-      alphaPhases,
       baseAlphas,
-      sizeFrequencies,
-      sizePhases,
       frameSeeds,
       frames,
       stretches,
@@ -6577,9 +6572,8 @@ export class SceneRuntime {
     const age = Math.min(initialAge, lifetime * 0.95);
     node.ages[index] = age;
     node.lifetimes[index] = lifetime;
-    node.phases[index] = random() * Math.PI * 2;
-    node.frequencies[index] = preset.oscillation ? randomBetween(preset.oscillation.frequency[0], preset.oscillation.frequency[1], random) : 0;
-    node.oscillationScales[index] = preset.oscillation ? randomBetween(preset.oscillation.scale[0], preset.oscillation.scale[1], random) : 0;
+    sampleParticleWaves(node.positionWaves, index, random, true);
+    if (node.waveOffsets) node.waveOffsets.fill(0, offset, offset + 3);
     node.turbulenceSpeeds[index] = preset.turbulence ? randomBetween(preset.turbulence.speed[0], preset.turbulence.speed[1], random) : 0;
     node.operatorTurbulenceSpeeds[index] = preset.velocityTurbulence ? randomBetween(preset.velocityTurbulence.speed[0], preset.velocityTurbulence.speed[1], random) : 0;
     node.operatorTurbulencePhases[index] = preset.velocityTurbulence
@@ -6593,10 +6587,8 @@ export class SceneRuntime {
       node.tiltVelocities[index * 2 + axis] = velocityBounds ? velocityBounds[0][axis] === velocityBounds[1][axis] ? velocityBounds[0][axis] : randomBetween(velocityBounds[0][axis], velocityBounds[1][axis], random) : 0;
     }
     node.angularVelocities[index] = randomBetween(preset.angularVelocity[0], preset.angularVelocity[1], random);
-    node.alphaFrequencies[index] = preset.alphaOscillation ? randomBetween(preset.alphaOscillation.frequency[0], preset.alphaOscillation.frequency[1], random) : 0;
-    node.alphaPhases[index] = random() * Math.PI * 2;
-    node.sizeFrequencies[index] = preset.sizeOscillation ? randomBetween(preset.sizeOscillation.frequency[0], preset.sizeOscillation.frequency[1], random) : 0;
-    node.sizePhases[index] = random() * Math.PI * 2;
+    sampleParticleWaves(node.alphaWaves, index, random, false);
+    sampleParticleWaves(node.sizeWaves, index, random, false);
     node.frameSeeds[index] = node.source.sequence ? Math.floor(random() * node.source.sequence.frameCount) : 0;
     node.frames[index] = node.source.sequence ? particleSpriteFrame(node.source.sequence, age, lifetime, node.source.sequenceMultiplier ?? 1, node.frameSeeds[index]) : 0;
     node.stretches[index] = 1;
@@ -6804,10 +6796,10 @@ export class SceneRuntime {
             node.basePositions[offset + axis] += node.velocities[offset + axis] * deltaSeconds * motionRate;
             node.velocities[offset + axis] *= dragFactor;
           }
-          const oscillation = preset.oscillation
-            ? Math.sin(age * node.frequencies[index] * Math.PI * 2 + node.phases[index]) * node.oscillationScales[index] * preset.oscillation.mask[axis]
-            : 0;
-          node.positions[offset + axis] = node.basePositions[offset + axis] + oscillation;
+          node.positions[offset + axis] = node.basePositions[offset + axis];
+        }
+        if (node.waveOffsets) {
+          advanceParticleWaves(node, index, age, lifetime, deltaSeconds, node.waveOffsets);
         }
         if (fieldsAfter) applyFields(offset, true);
         if (node.trail && preset.renderer.kind === "rope-trail") {
@@ -6825,13 +6817,9 @@ export class SceneRuntime {
         if (preset.additionalAlphaChanges) {
           for (const change of preset.additionalAlphaChanges) alpha *= particleAlphaChangeMultiplier(change, age, lifetime);
         }
-        const alphaOscillation = preset.alphaOscillation
-          ? randomWave(age, node.alphaFrequencies[index], node.alphaPhases[index], preset.alphaOscillation.scale)
-          : 1;
+        const alphaOscillation = particleWaveGain(node.alphaWaves, index, age, lifetime);
         alphaAttribute.array[index] = node.baseAlphas[index] * instanceAlpha * alpha * alphaOscillation;
-        const sizeOscillation = preset.sizeOscillation
-          ? randomWave(age, node.sizeFrequencies[index], node.sizePhases[index], preset.sizeOscillation.scale)
-          : 1;
+        const sizeOscillation = particleWaveGain(node.sizeWaves, index, age, lifetime);
         const sizeOverLife = preset.sizeChanges?.length
           ? particleSizeChangeMultiplier(preset.sizeChanges, age, lifetime)
           : preset.sizeChange ? particleAlphaChangeMultiplier(preset.sizeChange, age, lifetime) : preset.sizeOverLife ? Math.max(0, 1 - age / lifetime) : 1;
@@ -6911,10 +6899,19 @@ export class SceneRuntime {
     for (const array of [node.positions, node.basePositions, node.velocities, node.baseColors, node.followParentPositions]) copy(array, 3);
     for (const attribute of node.trailOffsets) copy(attribute.array as Float32Array, 3);
     for (const array of [node.tilts, node.tiltVelocities]) copy(array, 2);
-    for (const array of [node.ages, node.lifetimes, node.phases, node.frequencies, node.oscillationScales,
+    if (node.waveOffsets) copy(node.waveOffsets, 3);
+    for (const group of [node.positionWaves, node.alphaWaves, node.sizeWaves]) {
+      for (const wave of group) {
+        copy(wave.frequency);
+        copy(wave.phase);
+        copy(wave.peak);
+        if (wave.axisPhases) copy(wave.axisPhases, 2);
+      }
+    }
+    for (const array of [node.ages, node.lifetimes,
       node.turbulenceSpeeds, node.operatorTurbulenceSpeeds, node.operatorTurbulencePhases, node.baseSizes,
-      node.rotations, node.angularVelocities, node.alphaFrequencies, node.alphaPhases, node.baseAlphas,
-      node.sizeFrequencies, node.sizePhases, node.frameSeeds, node.frames, node.stretches, node.followParentIndices]) copy(array);
+      node.rotations, node.angularVelocities, node.baseAlphas,
+      node.frameSeeds, node.frames, node.stretches, node.followParentIndices]) copy(array);
     for (const name of ["particleColor", "particleSize", "particleAlpha"]) {
       const attribute = node.points.geometry.getAttribute(name) as THREE.BufferAttribute;
       copy(attribute.array as Float32Array, attribute.itemSize);
@@ -9745,9 +9742,70 @@ export function particleTurbulenceVelocityDelta(
   return particleTurbulenceVelocityVector(time, speed, phase, scale, timeScale, mask, deltaSeconds, position)[axis] ?? 0;
 }
 
-function randomWave(age: number, frequency: number, phase: number, scale: [number, number]) {
-  const amount = Math.sin(age * frequency * Math.PI * 2 + phase) * 0.5 + 0.5;
-  return scale[0] + (scale[1] - scale[0]) * amount;
+function particleWaves<T extends ParticleOscillationIR>(first: T | undefined, additional: T[] | undefined, count: number): ParticleWave<T>[] {
+  if (!first) return [];
+  return [first, ...(additional ?? [])].map(op => ({
+    op, phase: new Float32Array(count), frequency: new Float32Array(count), peak: new Float32Array(count),
+    axisPhases: "mask" in op ? new Float32Array(count * 2) : undefined,
+  }));
+}
+
+function sampleParticleWaves(waves: ParticleWave[], index: number, random: () => number, position: boolean) {
+  // Preserve the emitter's existing draw count, even when the module is
+  // absent. Extra operators and scalar peaks use a separate local stream.
+  const phase = random();
+  if (!waves.length) return;
+  let seed = ((phase * 0x1_0000_0000) ^ 0x6d2b79f5) >>> 0;
+  const extra = () => (seed = nextParticleRandomState(seed)) / 0x1_0000_0000;
+  for (let i = 0; i < waves.length; i++) {
+    const wave = waves[i];
+    const op = wave.op;
+    wave.phase[index] = THREE.MathUtils.lerp(op.phase[0], op.phase[1], i ? extra() : phase);
+    wave.frequency[index] = randomBetween(...op.frequency, i ? extra : random);
+    wave.peak[index] = randomBetween(...op.scale, position && !i ? random : extra);
+    // Native vertical motion varies even with a fixed authored phase.
+    // Approximate the additional axis phases with repeatable local samples.
+    if (wave.axisPhases) {
+      wave.axisPhases[index * 2] = extra() * Math.PI * 2;
+      wave.axisPhases[index * 2 + 1] = extra() * Math.PI * 2;
+    }
+  }
+}
+
+function particleWaveWeight(op: ParticleOscillationIR, t: number) {
+  const up = op.blendIn ? particleLifetimeCurve(t, ...op.blendIn, 0, 1) : 1;
+  const down = op.blendOut ? particleLifetimeCurve(t, ...op.blendOut, 1, 0) : 1;
+  return up * down;
+}
+
+function particleWaveGain(waves: ParticleWave[], index: number, age: number, lifetime: number) {
+  let gain = 1;
+  for (const wave of waves) {
+    const amount = 0.5 + 0.5 * Math.sin((age + wave.phase[index]) * wave.frequency[index]);
+    const value = THREE.MathUtils.lerp(wave.op.scale[0], wave.peak[index], amount);
+    gain *= THREE.MathUtils.lerp(1, value, particleWaveWeight(wave.op, age / lifetime));
+  }
+  return gain;
+}
+
+function advanceParticleWaves(node: RuntimeParticleNode, index: number, age: number, lifetime: number, dt: number, offsets: Float32Array) {
+  const offset = index * 3;
+  for (const wave of node.positionWaves) {
+    const { op } = wave;
+    if (op.onlyWhenMoving && !node.velocities[offset] && !node.velocities[offset + 1] && !node.velocities[offset + 2]) continue;
+    const scale = wave.peak[index] * particleWaveWeight(op, age / lifetime);
+    if (!scale || !dt) continue;
+    const frequency = wave.frequency[index];
+    // Incremental displacement keeps the birth position fixed. Blending
+    // scales the current step, never the accumulated displacement.
+    const angle = (age + wave.phase[index]) * frequency;
+    for (let axis = 0; axis < 3; axis++) {
+      if (!op.mask[axis]) continue;
+      const end = angle + (axis ? wave.axisPhases![index * 2 + axis - 1] : 0);
+      offsets[offset + axis] += (Math.sin(end) - Math.sin(end - dt * frequency)) * scale * op.mask[axis];
+    }
+  }
+  for (let axis = 0; axis < 3; axis++) node.positions[offset + axis] += offsets[offset + axis];
 }
 
 function hsvToRgb(hue: number, saturation: number, value: number): [number, number, number] {
