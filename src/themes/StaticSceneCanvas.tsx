@@ -60,10 +60,10 @@ export default function StaticSceneCanvas({ scene, analysisRef, playing, macMedi
   ), [propertyOverrides, scene.projectProperties]);
   const effectiveUserPropertyValues = useMemo(() => Object.fromEntries(Object.entries(effectiveProjectProperties).map(([name, definition]) => [name, definition.value])), [effectiveProjectProperties]);
   const ir = useMemo(() => scene.scene ? parseSceneIr(
-    scene.scene, scene.manifest, scene.particlePresets, effectiveProjectProperties, { macSceneCompatibility: macMediaCompatibility, standaloneModels: enableModels3D },
-  ) : undefined, [effectiveProjectProperties, scene.manifest, scene.particlePresets, scene.scene, macMediaCompatibility, enableModels3D]);
+    scene.scene, scene.manifest, scene.particlePresets, effectiveProjectProperties, { desktopParticleBindings: macMediaCompatibility || isWindows, standaloneModels: enableModels3D },
+  ) : undefined, [effectiveProjectProperties, scene.manifest, scene.particlePresets, scene.scene, macMediaCompatibility, isWindows, enableModels3D]);
   const renderGraph = useMemo(() => ir ? compileRenderGraph(ir, scene.manifest, {
-    mediaTextures: macMediaCompatibility,
+    mediaTextures: macMediaCompatibility || isWindows,
     // A hidden mask may still feed a visible layer through a virtual sampler.
     hiddenCompositionProducers: macMediaCompatibility || mobileMediaCompatibility || isWindows,
     identityProjectCopies: macMediaCompatibility, logicalLayerAliases: macMediaCompatibility,

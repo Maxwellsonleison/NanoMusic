@@ -268,7 +268,7 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
               remain stuck on their preview without ever trying the renderer. */}
           {preparedScene?.scene && preparedScene.compatibility.level !== "failed" && <div className={`static-scene-host ${showSceneCanvas ? "is-ready" : ""}${SCENE_DIAGNOSTICS_ENABLED ? " scene-dev-interactive" : ""}${independentWallpaperPlayback && missingModels.length ? " scene-model-interactive" : ""}`}>
             <SceneRuntimeBoundary cacheKey={preparedScene.cacheKey} onFailure={independentWallpaperPlayback ? handleSceneFailure : undefined}>
-              <StaticSceneCanvas scene={preparedScene} analysisRef={analysisRef} playing={playing} macMediaCompatibility={macVideoPlayback} mobileMediaCompatibility={independentWallpaperPlayback} audioIntensity={sceneAudioIntensity} media={sceneMedia} mediaArtworkUrl={macVideoPlayback ? coverUrl : undefined} onReady={handleSceneReady} onFailure={handleSceneFailure} />
+              <StaticSceneCanvas scene={preparedScene} analysisRef={analysisRef} playing={playing} macMediaCompatibility={macVideoPlayback} mobileMediaCompatibility={independentWallpaperPlayback} audioIntensity={sceneAudioIntensity} media={sceneMedia} mediaArtworkUrl={coverUrl} onReady={handleSceneReady} onFailure={handleSceneFailure} />
             </SceneRuntimeBoundary>
           </div>}
           {independentWallpaperPlayback && sceneRuntimeNodes === 0 && <div className="mobile-visual-status" role="status">{failure ? "此场景暂时无法播放" : preparedScene ? "正在创建场景画面…" : "正在准备场景资源…"}{failure && <button onClick={() => { setSceneRuntimeError(undefined); setRetryEpoch(n => n + 1); }}>重试</button>}</div>}

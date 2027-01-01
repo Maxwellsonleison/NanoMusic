@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-import { evaluateWpePreprocessorCondition, harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, rewriteWpeAudioBarShapeUv, stripGlslComments, WPE_ENGINE_HEADERS, wpeActiveCodeReferencesIdentifier, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
+import { evaluateWpePreprocessorCondition, harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, rewriteWpeAudioBarShapeUv, stripGlslComments, WPE_ENGINE_HEADERS, wpeActiveCodeReferencesIdentifier, wpeDisplayAudioFragment, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
 
 const FIXTURES_ROOT = path.resolve(process.env.NANOMUSIC_SCENE_FIXTURES ?? "tests/.scene-fixtures");
 const HAS_FIXTURES = fs.existsSync(path.join(FIXTURES_ROOT, "index.json"));
@@ -297,6 +297,58 @@ fixtureTest("Simple Audio Bars evaluates generated shapes in WPE's top-left UV d
   assert.match(rewritten, /vec2 circleCoord = \(vec2\(v_TexCoord\.x, 1\.0 - v_TexCoord\.y\) - 0\.5\) \* 2\.0;/);
   assert.match(rewritten, /texSample2D\(g_Texture0, v_TexCoord\)/, "the previous scene image must not be vertically mirrored");
   assert.equal(rewriteWpeAudioBarShapeUv("vec2 shapeCoord = v_TexCoord;"), "vec2 shapeCoord = v_TexCoord;", "partial name matches are not enough to opt in");
+});
+
+test("enhanced audio bars flip the shape before deformation without flipping the captured image", () => {
+  const vertex = `
+    #define BOTTOM 0
+    #define STEREO_V 9
+    varying vec2 p_TexCoord;
+    varying vec2 v_TexCoord;
+    #if BAR_STYLE == 1
+    varying float i_DCorrectingFactor;
+    #endif
+    void main() {
+      p_TexCoord = a_TexCoord;
+      v_TexCoord = a_TexCoord;
+      v_TexCoord = applyFx(v_TexCoord);
+    }`;
+  const { source } = processWpeShader(vertex, { stage: "vertex", combos: { BAR_STYLE: 1 } });
+  assert.match(source, /p_TexCoord = a_TexCoord;\s*v_TexCoord = vec2\(a_TexCoord.x, 1.0 - a_TexCoord.y\);\s*v_TexCoord = applyFx/);
+  const unrelated = vertex.replace("i_DCorrectingFactor", "aspect");
+  assert.equal(rewriteWpeAudioBarShapeUv(unrelated), unrelated);
+  const converted = rewriteWpeAudioBarShapeUv(vertex);
+  assert.equal(rewriteWpeAudioBarShapeUv(converted), converted);
+});
+
+test("legacy audio circles accept integer scale literals", () => {
+  const source = `#define BOTTOM 0
+    uniform float u_BarCount, g_AudioSpectrum64Right[64];
+    uniform vec2 u_BarBounds;
+    vec2 shapeCoord;
+    vec2 circleCoord = (v_TexCoord - 0.5) * 2;`;
+  assert.match(rewriteWpeAudioBarShapeUv(source), /circleCoord = \(vec2\(v_TexCoord.x, 1.0 - v_TexCoord.y\) - 0.5\) \* 2.0;/);
+});
+
+test("audio bars and rings blend in display RGB and preserve authored alpha", () => {
+  const header = "uniform float g_AudioSpectrum32Left[32];\n";
+  const bars = header + `uniform vec2 u_BarBounds; uniform float u_BarCount; uniform vec3 u_BarColor;
+    void main() {
+      vec4 scene = texSample2D(g_Texture0, p_TexCoord);
+      vec3 finalColor = ApplyBlending(31, scene.rgb, u_BarColor, 1.0);
+      float alpha = scene.a;
+      gl_FragColor = vec4(finalColor, alpha);
+    }`;
+  const ring = header + `uniform float u_Brightness, u_Radius;
+    void main() {
+      vec4 albedo = texSample2D(g_Texture0, v_TexCoord.xy);
+      albedo.rgb = ApplyBlending(31, albedo.rgb, circleIllumination(u_Radius), u_Brightness);
+      gl_FragColor = vec4(max(0, albedo.rgb), albedo.a);
+    }`;
+  assert.match(wpeDisplayAudioFragment(bars), /scene.rgb = wpeSceneEncodeSrgb\(scene.rgb\);[\s\S]+vec4\(finalColor, alpha\);\s*gl_FragColor.rgb = wpeSceneDecodeSrgb/);
+  assert.match(wpeDisplayAudioFragment(ring), /albedo.rgb = wpeSceneEncodeSrgb\(albedo.rgb\);[\s\S]+albedo.a\);\s*gl_FragColor.rgb = wpeSceneDecodeSrgb/);
+  const unrelated = bars.replace(header, "");
+  assert.equal(wpeDisplayAudioFragment(unrelated), unrelated);
 });
 
 fixtureTest("material combos override [COMBO] metadata defaults", () => {

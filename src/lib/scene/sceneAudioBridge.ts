@@ -219,7 +219,7 @@ export function wpeAudioConstantKind(value: unknown): WpeAudioConstantKind | und
  * input is already a post-gate, smoothed linear amplitude, so no byte-domain
  * conversion belongs at this boundary.
  */
-export function wpeAudioSpectrum(frame: SceneAudioFrame, channel: "left" | "right", count: number): Float32Array {
+export function wpeAudioSpectrum(frame: SceneAudioFrame, channel: "left" | "right", count: number, gain = 1): Float32Array {
   const source = channel === "left" ? frame.left : frame.right;
   const length = Math.max(1, Math.floor(count));
   const output = new Float32Array(length);
@@ -228,7 +228,7 @@ export function wpeAudioSpectrum(frame: SceneAudioFrame, channel: "left" | "righ
     const end = Math.min(source.length, Math.max(start + 1, Math.floor((index + 1) * source.length / length)));
     let sum = 0;
     for (let sample = start; sample < end; sample += 1) sum += source[sample] ?? 0;
-    output[index] = clamp01(sum / Math.max(1, end - start));
+    output[index] = clamp01(gain * sum / Math.max(1, end - start));
   }
   return output;
 }

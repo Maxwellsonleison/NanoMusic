@@ -519,6 +519,39 @@ test("initializes the movable-origin profile from bounded position properties", 
   assert.deepEqual(property.defaultValue, [960, 540, -2]);
 });
 
+test("deferred drag scripts retain linked slider offsets relative to the authored origin", () => {
+  const scriptRef = `${ORIGIN_DRAG_SOURCE}
+    var weizhi = { x: 0, y: 0, z: 0 };
+    var weizhix = 0, weizhiy = 0, weizhiz = 0;
+    export function init(value) {
+      weizhi = value;
+      weizhix = value.x;
+      weizhiy = value.y;
+      weizhiz = value.z;
+      return value;
+    }
+    export function update(value) {
+      value = weizhi;
+      value.x = scriptProperties.weizhix + weizhix;
+      value.y = scriptProperties.weizhiy + weizhiy;
+      value.z = scriptProperties.weizhiz + weizhiz;
+      return value;
+    }`;
+  const property: RuntimeProperty<number[]> = {
+    kind: "script", defaultValue: [10, -5, 2], scriptRef,
+    scriptProperties: { weizhix: 20, weizhiy: 0, weizhiz: -1 },
+    scriptPropertyLinks: { weizhix: "left", weizhiy: "bottom" },
+  };
+  const runtime = runtimeFor("ring", "origin", property);
+  assert.equal(runtime.register("ring", ["origin"], property)?.status, "deferred");
+  assert.deepEqual(evaluateProperty(property, 0, { left: 2870, bottom: 1149 }), [2880, 1144, 1]);
+  assert.deepEqual(evaluateProperty(property, 1, { left: -10 }), [0, -5, 1]);
+  assert.deepEqual(property.defaultValue, [10, -5, 2]);
+  const other = { ...property, originOffsetKeys: undefined, scriptRef: scriptRef.replace(" + weizhix;", " - weizhix;") };
+  runtimeFor("other", "origin", other).register("other", ["origin"], other);
+  assert.deepEqual(evaluateProperty(other, 0, { left: 200 }), [10, -5, 2]);
+});
+
 test("maps the real movable-origin writeback pattern on top of a Timeline base", () => {
   const source = `${ORIGIN_DRAG_SOURCE.replace(
     "if (isDragging) thisLayer.origin = event.worldPosition.add(dragOffset);",
@@ -1149,4 +1182,24 @@ test('Android keeps live scene queries and implicit cross-layer visibility write
   runtime.advance(0);const a=p.defaultValue;runtime.registerNodeIdentity('bg','Background',{visible:false});runtime.advance(1/60);return[a,p.defaultValue];
  };
  assert.deepEqual(run(true),['on','off']);assert.deepEqual(run(true),run(false));
+});
+
+test("desktop media delivers thumbnail colour to particles without Mac angle conversion", () => {
+  const runtime = new SceneScriptCoreRuntime({ desktopMedia: true });
+  const script = `let color=new Vec3(1,1,1);
+    export function mediaThumbnailChanged(e){color=e.primaryColor;}
+    export function update(value){return color;}`;
+  const angleScript = "export function update(value){return thisLayer.angles.z;}";
+  const colorn = { kind: "script", defaultValue: [1, 1, 1], scriptRef: script } as RuntimeProperty<unknown>;
+  const alpha = { kind: "script", defaultValue: 0, scriptRef: angleScript } as RuntimeProperty<unknown>;
+  runtime.reset(scanSceneScriptInventory({ objects: [{ id: "node",
+    instanceoverride: { colorn: { value: [1, 1, 1], script } }, alpha: { value: 0, script: angleScript },
+  }] }));
+  assert.equal(runtime.register("node", ["instanceoverride.colorn"], colorn)?.status, "mapped");
+  runtime.register("node", ["alpha"], alpha);
+  runtime.registerNodeIdentity("node", "node", { angles: [0, 0, Math.PI / 2] });
+  runtime.setMediaThumbnailSnapshot({ generation: 1, hasThumbnail: true, primaryColor: [0.2, 0.4, 0.8] });
+  runtime.advance(0);
+  assert.deepEqual(colorn.defaultValue, [0.2, 0.4, 0.8]);
+  assert.equal(alpha.defaultValue, Math.PI / 2);
 });

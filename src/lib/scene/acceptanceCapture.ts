@@ -1092,8 +1092,9 @@ async function renderVariant(
 ): Promise<{ backendAccepted: boolean; status?: ReturnType<SceneRuntime["graphBackendStatus"]>; graph: ReturnType<typeof compileRenderGraph> }> {
   const projectProperties = withPropertyOverrides(prepared, overrides);
   const macMediaCompatibility = /^Mac/i.test(navigator.platform);
-  const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties, { macSceneCompatibility: macMediaCompatibility, standaloneModels: runtimePlatform() === "windows" });
-  const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: macMediaCompatibility, hiddenCompositionProducers: macMediaCompatibility || runtimePlatform() === "windows", identityProjectCopies: macMediaCompatibility, logicalLayerAliases: macMediaCompatibility });
+  const desktopMedia = macMediaCompatibility || runtimePlatform() === "windows";
+  const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties, { desktopParticleBindings: desktopMedia, standaloneModels: runtimePlatform() === "windows" });
+  const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: desktopMedia, hiddenCompositionProducers: desktopMedia, identityProjectCopies: macMediaCompatibility, logicalLayerAliases: macMediaCompatibility });
   const historyFrames = graph.resources.some((resource) => resource.persistenceKey) ? 30 : 0;
   const canvas = document.createElement("canvas");
   canvas.width = CAPTURE_WIDTH;
@@ -1212,8 +1213,9 @@ async function captureScene(
   const projectProperties = withPropertyOverrides(prepared, options?.userPropertyOverrides ?? {});
   const effectivePrepared = { ...prepared, projectProperties };
   const macMediaCompatibility = /^Mac/i.test(navigator.platform);
-  const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties, { macSceneCompatibility: macMediaCompatibility, standaloneModels: runtimePlatform() === "windows" });
-  const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: macMediaCompatibility, hiddenCompositionProducers: macMediaCompatibility || runtimePlatform() === "windows", identityProjectCopies: macMediaCompatibility, logicalLayerAliases: macMediaCompatibility });
+  const desktopMedia = macMediaCompatibility || runtimePlatform() === "windows";
+  const ir = parseSceneIr(prepared.scene, prepared.manifest, prepared.particlePresets, projectProperties, { desktopParticleBindings: desktopMedia, standaloneModels: runtimePlatform() === "windows" });
+  const graph = compileRenderGraph(ir, prepared.manifest, { mediaTextures: desktopMedia, hiddenCompositionProducers: desktopMedia, identityProjectCopies: macMediaCompatibility, logicalLayerAliases: macMediaCompatibility });
   const historyFrames = Math.max(graph.resources.some((resource) => resource.persistenceKey) ? 30 : 0, options?.statePrerollFrames ?? 0);
   const shared = ir.modelScene ? undefined : sharedCaptureRuntime;
   const ownsCaptureRuntime = shared === undefined;

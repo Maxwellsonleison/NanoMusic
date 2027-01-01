@@ -364,9 +364,31 @@ export function compileSceneScriptCore(source: string, options: CompileBoundedSc
   */
 }
 
+// Some drag presets also position the layer on every frame, even with
+// dragging disabled. Only recognize the straight-line slider assignments
+// inside the exported functions, never commented code or pointer handlers.
+function hasOriginSliderOffsets(program: ReturnType<typeof parse>, source: string) {
+  const statements = (name: string) => {
+    for (const item of program.body) {
+      if (item.type !== "ExportNamedDeclaration" || item.declaration?.type !== "FunctionDeclaration") continue;
+      const fn = item.declaration;
+      if (fn.id?.name !== name || fn.params.length !== 1 || fn.params[0].type !== "Identifier" || fn.params[0].name !== "value") continue;
+      return fn.body.body.map(statement => source.slice(statement.start, statement.end).replace(/[\s;]/g, ""));
+    }
+    return [];
+  };
+  const init = statements("init");
+  const update = statements("update");
+  return init[0] === "weizhi=value" && update[0] === "value=weizhi" && update.at(-1) === "returnvalue"
+    && ["x", "y", "z"].every((axis, index) =>
+      init[index + 1] === `weizhi${axis}=value.${axis}`
+      && update[index + 1] === `value.${axis}=scriptProperties.weizhi${axis}+weizhi${axis}`);
+}
+
 export function recognizeSceneScriptOriginDrag(source: string) {
   if (source.length === 0 || source.length > 65_536) return undefined;
-  try { parse(source, { ecmaVersion: "latest", sourceType: "module" }); } catch { return undefined; }
+  let program: ReturnType<typeof parse>;
+  try { program = parse(source, { ecmaVersion: "latest", sourceType: "module" }); } catch { return undefined; }
   if (!/export\s+function\s+cursorDown\s*\(/.test(source)
     || !/export\s+function\s+cursorMove\s*\(/.test(source)
     || !/export\s+function\s+cursorUp\s*\(/.test(source)
@@ -375,6 +397,7 @@ export function recognizeSceneScriptOriginDrag(source: string) {
   const gateProperty = /scriptProperties\.(gifMove|isMovable)/.exec(source)?.[1];
   return {
     gateProperty,
+    addsOriginOffsets: hasOriginSliderOffsets(program, source),
     initializesFromPositionProperties: /scriptProperties\.weizhix/.test(source)
       && /scriptProperties\.weizhiy/.test(source)
       && /scriptProperties\.weizhiz/.test(source),
@@ -719,6 +742,7 @@ export class SceneScriptCoreRuntime {
   private mediaSnapshot = createSceneScriptMediaSnapshot({});
   private readonly clockMode: SceneScriptClockMode;
   private readonly macSceneCompatibility: boolean;
+  private readonly desktopMedia: boolean;
   private modelScripts?: SceneModelScripts;
   useModelScripts(scripts: SceneModelScripts) { this.modelScripts = scripts; }
   private readonly degreeAngleNodeIds = new Set<string>();
@@ -741,8 +765,9 @@ export class SceneScriptCoreRuntime {
   private readonly recentFaults: Omit<SceneScriptRuntimeFault, "disabled">[] = [];
   private deterministicBaseline: DeterministicBaseline | undefined;
 
-  constructor(options: { clockMode?: SceneScriptClockMode; macSceneCompatibility?: boolean; mobileHostData?: boolean } = {}) {
+  constructor(options: { clockMode?: SceneScriptClockMode; macSceneCompatibility?: boolean; desktopMedia?: boolean; mobileHostData?: boolean } = {}) {
     this.macSceneCompatibility = options.macSceneCompatibility === true;
+    this.desktopMedia = this.macSceneCompatibility || options.desktopMedia === true;
     this.mobileHostDataEnabled = options.mobileHostData === true;
     this.clockMode = options.clockMode ?? "fixed-deterministic";
   }
@@ -1094,7 +1119,7 @@ export class SceneScriptCoreRuntime {
         media: this.mediaHost(),
       }, entry.moduleState);
       if (result.value !== undefined) {
-        const batch = validateSceneScriptMutations(this.inventory, [{ bindingId: entry.binding.id, value: result.value }], { particleColors: this.macSceneCompatibility, effectVectorLength: this.macSceneCompatibility && Array.isArray(entry.property.defaultValue) ? entry.property.defaultValue.length : 0 });
+        const batch = validateSceneScriptMutations(this.inventory, [{ bindingId: entry.binding.id, value: result.value }], { particleColors: this.desktopMedia, effectVectorLength: this.desktopMedia && Array.isArray(entry.property.defaultValue) ? entry.property.defaultValue.length : 0 });
         if (batch.accepted.length !== 1) throw new CoreFault(batch.rejected[0]?.reason ?? "init mutation was rejected");
         entry.shadowValue = cloneValue(batch.accepted[0].value);
         entry.property.defaultValue = this.rotationValue(entry, batch.accepted[0].value, false);
@@ -1151,7 +1176,7 @@ export class SceneScriptCoreRuntime {
     // while explicit invalid values (NaN, Infinity, wrong types) still cross
     // the normal bounded mutation validator and remain hard faults.
     if (output !== undefined) {
-      const batch = validateSceneScriptMutations(this.inventory, [{ bindingId: entry.binding.id, value: output }], { particleColors: this.macSceneCompatibility, effectVectorLength: this.macSceneCompatibility && Array.isArray(entry.property.defaultValue) ? entry.property.defaultValue.length : 0 });
+      const batch = validateSceneScriptMutations(this.inventory, [{ bindingId: entry.binding.id, value: output }], { particleColors: this.desktopMedia, effectVectorLength: this.desktopMedia && Array.isArray(entry.property.defaultValue) ? entry.property.defaultValue.length : 0 });
       if (batch.accepted.length !== 1) throw new CoreFault(batch.rejected[0]?.reason ?? "mutation was rejected");
       entry.shadowValue = cloneValue(batch.accepted[0].value);
       entry.property.defaultValue = this.rotationValue(entry, batch.accepted[0].value, false);
@@ -1196,9 +1221,9 @@ export class SceneScriptCoreRuntime {
     }
   }
 
-  /** Called only by the Mac frame evaluator with player-owned decoded artwork. */
+  /** Called by the desktop frame evaluator with player-owned decoded artwork. */
   setMediaThumbnailSnapshot(snapshot: { generation: number; hasThumbnail: boolean; primaryColor: readonly number[] }) {
-    if (!this.macSceneCompatibility || this.thumbnailGeneration === snapshot.generation) return;
+    if (!this.desktopMedia || this.thumbnailGeneration === snapshot.generation) return;
     this.thumbnailGeneration = snapshot.generation;
     const event = { hasThumbnail: snapshot.hasThumbnail, primaryColor: snapshot.primaryColor.slice(0, 3), source: "nanomusic-current-media" };
     for (const entry of this.entries.values()) if (entry.mode === "media-event-vm") this.dispatchMediaHandler(entry, "mediaThumbnailChanged", event);
@@ -1214,7 +1239,7 @@ export class SceneScriptCoreRuntime {
         title: current.title,
         trackTitle: current.title,
         artist: current.artist,
-        ...(this.macSceneCompatibility ? { albumArtist: current.artist } : {}),
+        ...(this.desktopMedia ? { albumArtist: current.artist } : {}),
         album: current.album,
         albumTitle: current.album,
         currentLyric: current.currentLyric,
@@ -1223,7 +1248,7 @@ export class SceneScriptCoreRuntime {
       }) || dispatched;
     }
     if (initial || previous.playing !== current.playing) {
-      const stopped = this.macSceneCompatibility && !current.playing && !current.title && !current.artist && !current.album && current.durationSeconds === 0;
+      const stopped = this.desktopMedia && !current.playing && !current.title && !current.artist && !current.album && current.durationSeconds === 0;
       const event = {
         state: current.playing ? 1 : stopped ? 0 : 2,
         playbackState: current.playing ? "playing" : stopped ? "stopped" : "paused",
@@ -1419,7 +1444,7 @@ export class SceneScriptCoreRuntime {
       if (binding.imports.length > 0 || binding.capabilities.includes("script-dynamic-scene")) {
         return { status: "deferred", bindingId: binding.id, reason: "audio Host VM does not allow imports or dynamic scene writes" };
       }
-      const lowered = compileBoundedScriptModule(property.scriptRef, { allowVectorInitializers: this.macSceneCompatibility });
+      const lowered = compileBoundedScriptModule(property.scriptRef, { allowVectorInitializers: this.desktopMedia });
       if (!lowered.module) return { status: "deferred", bindingId: binding.id, reason: `audio Host VM lowering failed: ${lowered.reason ?? "unknown error"}` };
       if (!lowered.module.functions.update) return { status: "deferred", bindingId: binding.id, reason: "audio Host VM requires export function update" };
       if (lowered.module.hostCapabilities.audioBufferResolutions.length === 0) {
@@ -1466,7 +1491,12 @@ export class SceneScriptCoreRuntime {
         writableThisLayerMembers: ["origin"],
         writableScriptProperties: writablePositionProperties,
       });
-      if (!lowered.module) return { status: "deferred", bindingId: binding.id, reason: `origin-drag VM lowering failed: ${lowered.reason ?? "unknown error"}` };
+      if (!lowered.module) {
+        // Keep input handlers deferred. The offsets can still follow project
+        // settings without executing the package script.
+        if (drag.addsOriginOffsets) property.originOffsetKeys = writablePositionProperties;
+        return { status: "deferred", bindingId: binding.id, reason: `origin-drag VM lowering failed: ${lowered.reason ?? "unknown error"}` };
+      }
       if (!lowered.module.functions.cursorDown || !lowered.module.functions.cursorMove || !lowered.module.functions.cursorUp
         || !lowered.module.hostCapabilities.writableThisLayerMembers.includes("origin")) {
         return { status: "deferred", bindingId: binding.id, reason: "origin-drag VM requires down/move/up handlers and the owned origin mutation capability" };
@@ -1510,7 +1540,7 @@ export class SceneScriptCoreRuntime {
       if (!Array.isArray(property.defaultValue) || property.defaultValue.length < 3 || !property.defaultValue.slice(0, 3).every((value) => typeof value === "number" && Number.isFinite(value))) {
         return { status: "deferred", bindingId: binding.id, reason: "hover scale requires a finite Vec3 binding" };
       }
-      const lowered = compileBoundedScriptModule(property.scriptRef, { allowVectorInitializers: this.macSceneCompatibility });
+      const lowered = compileBoundedScriptModule(property.scriptRef, { allowVectorInitializers: this.desktopMedia });
       if (!lowered.module) return { status: "deferred", bindingId: binding.id, reason: `hover-scale VM lowering failed: ${lowered.reason ?? "unknown error"}` };
       if (!lowered.module.functions.update || !lowered.module.functions.cursorEnter || !lowered.module.functions.cursorLeave
         || lowered.module.hostCapabilities.weMathBindings.length === 0) {
@@ -1613,7 +1643,7 @@ export class SceneScriptCoreRuntime {
     }
     const exportedInputHandlers = INPUT_EVENT_HANDLERS.filter((name) => binding.exports.includes(name));
     if (exportedInputHandlers.length > 0 && binding.imports.length === 0 && !binding.capabilities.includes("script-dynamic-scene")) {
-      const lowered = compileBoundedScriptModule(property.scriptRef, { allowVectorInitializers: this.macSceneCompatibility });
+      const lowered = compileBoundedScriptModule(property.scriptRef, { allowVectorInitializers: this.desktopMedia });
       if (!lowered.module) return { status: "deferred", bindingId: binding.id, reason: `input event VM lowering failed: ${lowered.reason ?? "unknown error"}` };
       if (!lowered.module.functions.update) return { status: "deferred", bindingId: binding.id, reason: "input event VM requires export function update" };
       const entry: InputEventVmEntry = {
@@ -1651,9 +1681,9 @@ export class SceneScriptCoreRuntime {
         reason: `mapped ${exportedInputHandlers.length} bounded input event handler(s) with read-only thisLayer/input hosts`,
       };
     }
-    const exportedMediaHandlers = [...MEDIA_EVENT_HANDLERS, ...(this.macSceneCompatibility ? ["mediaThumbnailChanged" as const] : [])].filter((name) => binding.exports.includes(name));
+    const exportedMediaHandlers = [...MEDIA_EVENT_HANDLERS, ...(this.desktopMedia ? ["mediaThumbnailChanged" as const] : [])].filter((name) => binding.exports.includes(name));
     if (exportedMediaHandlers.length > 0 && binding.imports.length === 0 && !binding.capabilities.includes("script-dynamic-scene")) {
-      const lowered = compileBoundedScriptModule(property.scriptRef, { allowVectorInitializers: this.macSceneCompatibility });
+      const lowered = compileBoundedScriptModule(property.scriptRef, { allowVectorInitializers: this.desktopMedia });
       if (!lowered.module) return { status: "deferred", bindingId: binding.id, reason: `media event VM lowering failed: ${lowered.reason ?? "unknown error"}` };
       if (!lowered.module.functions.update) return { status: "deferred", bindingId: binding.id, reason: "media event VM requires export function update" };
       const entry: MediaEventEntry = {

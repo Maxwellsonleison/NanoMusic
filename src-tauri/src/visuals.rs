@@ -52,9 +52,10 @@ const MANIFEST_LIMIT: u64 = 1024 * 1024;
 // value is 0x00011000 (not the integer-looking 0x00010001); stale v23 caches
 // incorrectly reject valid packaged fonts such as MiSans Heavy.
 // v27 resolves depth-tested solid models and Mac embedded AVC level-6 cache surfaces.
-#[cfg(not(target_os = "macos"))]
+// Windows v28 omitted system samplers. Rebuild those manifests on next use.
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 const SCENE_MANIFEST_VERSION: u32 = 28;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 const SCENE_MANIFEST_VERSION: u32 = 30;
 
 /// Scene preparation is normally invoked from a React effect. Development
@@ -2420,9 +2421,8 @@ fn effect_texture_references(
         .enumerate()
         .filter_map(|(slot_index, texture)| {
             // System texture objects are host bindings, never filesystem
-            // paths. Preserve the two media samplers supported on Mac while
-            // retaining the existing Windows manifest and rendering contract.
-            #[cfg(target_os = "macos")]
+            // paths. Only the two player-owned artwork slots are supported.
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
             if texture.get("type").and_then(Value::as_str) == Some("system") {
                 let name = texture.get("name").and_then(Value::as_str)?;
                 return matches!(name, "$mediaThumbnail" | "$mediaPreviousThumbnail")
@@ -2555,7 +2555,7 @@ fn material_dependency_from_value(
             shader: shader_path.clone(),
             blend_mode: pass_blend_mode,
             textures: pass_textures,
-            user_textures: if cfg!(target_os = "macos") {
+            user_textures: if cfg!(any(target_os = "macos", target_os = "windows")) {
                 effect_texture_references(pass.get("usertextures").and_then(Value::as_array), asset_paths, &format!("pass{pass_index}:user"))
             } else { Vec::new() },
             combos,
@@ -4500,7 +4500,7 @@ mod tests {
         fs::remove_dir_all(asset_root).unwrap();
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     #[test]
     fn retains_media_system_samplers_without_treating_them_as_files() {
         let value = serde_json::json!({"passes":[{

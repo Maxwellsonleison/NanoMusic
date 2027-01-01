@@ -285,6 +285,21 @@ export function wpeDisplayColorGradingFragment(source: string) {
     .replace(write, "gl_FragColor = vec4(wpeSceneDecodeSrgb(albedo.rgb), albedo.a);");
 }
 
+/** These effects blend authored display colors with the previous scene pixel.
+ * Only convert the sampled RGB and final RGB, keeping the effect's alpha mode. */
+export function wpeDisplayAudioFragment(source: string) {
+  if (!/\bg_AudioSpectrum(?:16|32|64)(?:Left|Right)\b/.test(source) || !source.includes("ApplyBlending")) return source;
+  const bars = /\bu_BarCount\b/.test(source) && /\bu_BarBounds\b/.test(source) && /\bu_BarColor\b/.test(source);
+  const ring = /\bcircleIllumination\b/.test(source) && /\bu_Radius\b/.test(source) && /\bu_Brightness\b/.test(source);
+  if (!bars && !ring) return source;
+  const read = /\bvec4\s+(scene|albedo)\s*=\s*texSample2D\(\s*g_Texture0\s*,\s*[vp]_TexCoord(?:\.xy)?\s*\)\s*;/;
+  const write = /\bgl_FragColor\s*=\s*vec4\(\s*(?:finalColor\s*,\s*alpha|max\(\s*0(?:\.0)?\s*,\s*albedo\.rgb\s*\)\s*,\s*albedo\.a)\s*\)\s*;/;
+  if (!read.test(source) || !write.test(source)) return source;
+  return WPE_SCENE_COLOR_TRANSFER + source
+    .replace(read, "$&\n  $1.rgb = wpeSceneEncodeSrgb($1.rgb);")
+    .replace(write, "$&\n  gl_FragColor.rgb = wpeSceneDecodeSrgb(clamp(gl_FragColor.rgb, 0.0, 1.0));");
+}
+
 export function wpeDirectSceneOverlayFragment(source: string) {
   return source.replace(/\bvoid\s+main\s*\(/, "void wpeDrawOverlay(") + `
     ${WPE_SCENE_COLOR_TRANSFER}
@@ -1900,6 +1915,15 @@ function rewriteFragmentInputs(body: string, diagnostics: string[]): string {
  * accidental variable-name match.
  */
 export function rewriteWpeAudioBarShapeUv(source: string) {
+  // Enhanced variants split the captured scene (p) and shape (v) in the
+  // vertex stage. Convert before the authored deformation and rotation.
+  if (source.includes("i_DCorrectingFactor") && /#define\s+BOTTOM\s+0\b/.test(source)
+    && /#define\s+STEREO_V\s+9\b/.test(source) && /\bBAR_STYLE\b/.test(source)
+    && /\bp_TexCoord\s*=\s*a_TexCoord(?:\.xy)?\s*;/.test(source)) {
+    return source.replace(/\bv_TexCoord\s*=\s*a_TexCoord(?:\.xy)?\s*;/,
+      "v_TexCoord = vec2(a_TexCoord.x, 1.0 - a_TexCoord.y);");
+  }
+
   const isAudioBarFamily = [
     /\bu_BarCount\b/,
     /\bu_BarBounds\b/,
@@ -1914,7 +1938,7 @@ export function rewriteWpeAudioBarShapeUv(source: string) {
     .replace(/\bvec2\s+shapeCoord\s*=\s*v_TexCoord(?:\.xy)?\s*;/g, `vec2 shapeCoord = ${topLeftUv};`)
     .replace(/\bvec2\s+shapeCoord\s*=\s*v_TexCoord\.yx\s*;/g, `vec2 shapeCoord = ${topLeftUv}.yx;`)
     .replace(
-      /\bvec2\s+circleCoord\s*=\s*\(\s*v_TexCoord(?:\.xy)?\s*-\s*0\.5\s*\)\s*\*\s*2\.0\s*;/g,
+      /\bvec2\s+circleCoord\s*=\s*\(\s*v_TexCoord(?:\.xy)?\s*-\s*0\.5\s*\)\s*\*\s*2(?:\.0)?\s*;/g,
       `vec2 circleCoord = (${topLeftUv} - 0.5) * 2.0;`,
     );
 }
@@ -1976,8 +2000,8 @@ export function processWpeShader(source: string, options: ProcessWpeShaderOption
       uniforms = uniforms.filter(uniform => !unused.has(uniform.name));
     }
   }
+  body = rewriteWpeAudioBarShapeUv(body);
   if (stage === "fragment") {
-    body = rewriteWpeAudioBarShapeUv(body);
     body = rewriteWpeVhsZeroBlend(body);
   }
 

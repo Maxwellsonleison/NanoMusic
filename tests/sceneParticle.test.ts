@@ -189,7 +189,10 @@ test("two size windows grow petals after birth and shrink them before death", ()
 
 // Exercise the actual CPU simulation and Three attributes without needing a
 // WebGL context. No alternate lifecycle implementation is used by this test.
-function particleSimulation(preset: Record<string, unknown>, instanceoverride: Record<string, unknown> = {}) {
+function particleSimulation(
+  preset: Record<string, unknown>, instanceoverride: Record<string, unknown> = {},
+  userProperties: Parameters<typeof parseSceneIr>[3] = {},
+) {
   const ir = parseSceneIr({ objects: [{ id: "probe", particle: "particles/probe.json", instanceoverride }] }, undefined, {
     "particles/probe.json": {
       emitter: [{ name: "boxrandom", rate: 2, min: "0 0 0", max: "0 0 0" }],
@@ -197,7 +200,7 @@ function particleSimulation(preset: Record<string, unknown>, instanceoverride: R
       renderer: [{ name: "sprite" }], operator: [{ name: "movement" }], maxcount: 30,
       ...preset,
     },
-  });
+  }, userProperties);
   const source = ir.nodes[0];
   assert.equal(source.kind, "particle");
   const runtime = Object.create(SceneRuntime.prototype);
@@ -216,6 +219,18 @@ function particleSimulation(preset: Record<string, unknown>, instanceoverride: R
   };
   return { runtime, node, advance };
 }
+
+test("particle overrides use slider values before allocation and native sprite sizing", () => {
+  const { node } = particleSimulation({ flags: 4 }, {
+    count: { user: "snow", value: 0.3 }, size: { value: 2 }, lifetime: 0.5, speed: 0,
+  });
+  const { count, size, lifetime, speed } = node.source.instanceOverride;
+  assert.deepEqual([count, size, lifetime, speed], [0.3, 2, 0.5, 0]);
+  assert.equal(node.points.material.uniforms.uParticleQuadScale.value, 0.5);
+  const snow = particleSimulation({}, { count: { user: "density", value: 1 } },
+    { density: { type: "slider", value: 0.3 } });
+  assert.equal(snow.node.source.instanceOverride.count, 0.3);
+});
 
 test("authored alpha and lifetime exponents bias the same birth samples independently", () => {
   const burst = (alpha: number | undefined, lifetime: number | undefined) => {
@@ -367,7 +382,7 @@ test("Mac particle toggles seed a user-linked script value before graph visibili
   const scene={objects:[{id:"matrix",particle:"particles/matrix.json",visible:{user:"matrixOn",value:false,script:"export function update(value){return value;}"}}]};
   const presets={"particles/matrix.json":{emitter:[{name:"boxrandom",rate:1}],renderer:[{name:"sprite"}],maxcount:10}};
   const properties={matrixOn:{value:true,type:"bool"}} as never;
-  const mac=parseSceneIr(scene,undefined,presets,properties,{macSceneCompatibility:true});
+  const mac=parseSceneIr(scene,undefined,presets,properties,{desktopParticleBindings:true});
   const old=parseSceneIr(scene,undefined,presets,properties);
   assert.equal(mac.nodes[0].kind,"particle");
   if(mac.nodes[0].kind==="particle" && old.nodes[0].kind==="particle") {

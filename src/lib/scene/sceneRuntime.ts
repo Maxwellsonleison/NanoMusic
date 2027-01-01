@@ -1212,8 +1212,9 @@ export class SceneRuntime {
     this.mobileMediaCompatibility = options.mobileMediaCompatibility === true;
     this.windowsVideoSync = runtimePlatform() === "windows";
     this.continuousVideoPlayback = this.macMediaCompatibility || this.windowsVideoSync;
-    this.scriptCore = new SceneScriptCoreRuntime({ clockMode: "render-synchronized", macSceneCompatibility: this.macMediaCompatibility, mobileHostData: this.mobileMediaCompatibility });
-    this.mediaTextures = this.macMediaCompatibility ? new SceneMediaTextureOwner() : undefined;
+    const desktopMedia = this.macMediaCompatibility || this.windowsVideoSync;
+    this.scriptCore = new SceneScriptCoreRuntime({ clockMode: "render-synchronized", macSceneCompatibility: this.macMediaCompatibility, desktopMedia, mobileHostData: this.mobileMediaCompatibility });
+    this.mediaTextures = desktopMedia ? new SceneMediaTextureOwner() : undefined;
     // Android also needs scene ownership: text nodes often share a large font,
     // and unowned FontFaces survive scene teardown in document.fonts.
     this.macFonts = this.macMediaCompatibility || this.mobileMediaCompatibility ? new SceneFontOwner() : undefined;
@@ -1504,7 +1505,7 @@ export class SceneRuntime {
     // ordinary layer properties; this gives audio/time/user-property scripts
     // one owner and prevents the GPU backend from growing a second evaluator.
     const graphMaterialScriptRegistrations = (renderGraph?.passes ?? []).flatMap((pass) => {
-      if ((pass.kind !== "wpe-shader" && !(this.macMediaCompatibility && pass.sourceShaderPaths)) || !pass.nodeId || !pass.constantBindingPaths) return [];
+      if ((pass.kind !== "wpe-shader" && !(this.mediaTextures && pass.sourceShaderPaths)) || !pass.nodeId || !pass.constantBindingPaths) return [];
       return Object.entries(pass.constantBindingPaths).flatMap(([name, paths]) => {
         const value = pass.constants[name];
         return value && typeof value === "object" && (value as { kind?: unknown }).kind === "script"
@@ -1547,7 +1548,7 @@ export class SceneRuntime {
     ]), graphMaterialScriptRegistrations).filter((registration) => registration !== undefined);
     this.modelRuntime?.registerBindings();
     const mappedScripts = scriptRegistrations.filter((registration) => registration.status === "mapped");
-    if (this.macMediaCompatibility && mappedScripts.some(registration => ir.scriptInventory.bindings.some(binding => binding.id === registration.bindingId && binding.exports.includes("mediaThumbnailChanged")))) {
+    if (this.mediaTextures && mappedScripts.some(registration => ir.scriptInventory.bindings.some(binding => binding.id === registration.bindingId && binding.exports.includes("mediaThumbnailChanged")))) {
       diagnostics.push({ code: "SceneMediaPrimaryColorApproximated", severity: "warning", message: "媒体封面 primaryColor 使用每次解码一次的 16×16 透明度加权 RGB 均值；原生引擎的主色选择算法尚未验证，粒子及材质取色为近似还原。" });
     }
     const mappedAudioScripts = mappedScripts.filter((registration) => registration.profile === "audio-host-vm");
@@ -3079,7 +3080,7 @@ export class SceneRuntime {
       puppetClipTexture: (path) => this.puppetClipTextures.get(path),
       systemTexture: (name) => this.mediaTextures?.texture(name),
       mediaThumbnailElapsedSeconds: () => this.mediaTextures?.elapsedSeconds(this.elapsedSeconds),
-      designSpaceLayerProjection: this.macMediaCompatibility,
+      designSpaceLayerProjection: this.macMediaCompatibility || windows,
       mobileResourcePool: this.mobileMediaCompatibility,
       desktop2DTargetLifetimes: desktop2D,
       targetPoolBytes,
@@ -3100,6 +3101,7 @@ export class SceneRuntime {
       sceneTimeSeconds: () => this.elapsedSeconds,
       sceneFrameDeltaSeconds: () => this.frameDeltaSeconds,
       sceneAudioFrame: () => this.frameSnapshot.audio as SceneAudioFrame,
+      sceneAudioIntensity: () => this.frameSnapshot.audioIntensity,
       artifactUrl: (path) => artifactForPath(path)?.url,
       artifactTexture: (path) => { const model = this.modelRuntime?.textureForPath(path); if (model) return model; const url = artifactForPath(path)?.url; return url ? this.videoSurfaces.get(url)?.texture : undefined; },
       artifact: artifactForPath,
@@ -3350,10 +3352,7 @@ export class SceneRuntime {
     const bounds = [projection.left, projection.right, projection.bottom, projection.top] as const;
     const particleMatrix = particlePerspectiveViewProjection(this.designSize, this.particlePerspective, bounds);
     for (const node of this.particleNodes.values()) {
-      const uniforms = node.points.material.uniforms;
-      uniforms.uParticleViewProjection.value.copy(node.source.preset.persistentPerspectiveBurst
-        ? particlePerspectiveViewProjection(this.designSize, uniforms.uParticleProjectionSettings.value, bounds)
-        : particleMatrix);
+      node.points.material.uniforms.uParticleViewProjection.value.copy(particleMatrix);
     }
   }
 
@@ -5893,20 +5892,17 @@ export class SceneRuntime {
     const spriteImage = spriteTexture?.image as { width?: number; height?: number } | undefined;
     const textureRatio = (spriteImage?.height ?? 1) / (source.sequence?.rows ?? 1) / ((spriteImage?.width ?? 1) / (source.sequence?.columns ?? 1));
     const basis = particleOrientationBasis(source.preset.orientation);
-    let projectionSettings = this.particlePerspective ?? { fov: 50, near: 0.01, far: 10000, distance: 1000 };
-    if (source.preset.persistentPerspectiveBurst) {
-      // Match the orthographic scene scale at z=0, keeping the full
-      // background volume in front of the perspective camera.
-      const distance = this.designSize[1] / (2 * Math.tan(THREE.MathUtils.degToRad(projectionSettings.fov) / 2));
-      projectionSettings = { ...projectionSettings, distance, far: projectionSettings.far + distance };
-    }
+    const projectionSettings = this.particlePerspective ?? { fov: 50, near: 0.01, far: 10000, distance: 1000 };
+    const trailMode = source.preset.renderer.kind !== "sprite" || source.fallbackShape === "soft-trail";
+    const displayEmission = !refract && (source.preset.persistentPerspectiveBurst
+      || (trailMode && source.preset.perspectiveRendering && source.blendMode === "additive"));
     const material = new THREE.ShaderMaterial({
       uniforms: {
         uViewportScale: { value: this.height / this.designSize[1] * this.renderer.getPixelRatio() },
         uParticlePerspective: { value: source.preset.perspectiveRendering ? 1 : 0 },
-        // Native's world-space perspective burst fixture sends half the
-        // authored size to the sprite vertex stage (128 is delivered as 64).
-        uParticleQuadScale: { value: source.preset.persistentPerspectiveBurst ? 0.5 : 1 },
+        // Native probes with sprite, trail, world-space and perspective
+        // renderers all produce a 64-unit quad for a 128-unit size.
+        uParticleQuadScale: { value: 0.5 },
         uParticleViewProjection: { value: particlePerspectiveViewProjection(this.designSize, projectionSettings) },
         uParticleProjectionSettings: { value: projectionSettings },
         uParticleEye: { value: new THREE.Vector3(this.designSize[0] / 2, this.designSize[1] / 2, projectionSettings.distance) },
@@ -5940,7 +5936,7 @@ export class SceneRuntime {
         // A missing, recognised global lightning mask is represented by the
         // same bounded primitive as a SpriteTrail.  This remains a visible
         // semantic fallback, not a claim that the absent artwork was loaded.
-        uTrailMode: { value: source.preset.renderer.kind !== "sprite" || source.fallbackShape === "soft-trail" ? 1 : 0 },
+        uTrailMode: { value: trailMode ? 1 : 0 },
         uRopeMode: { value: trail ? 1 : 0 },
         uTrailHistory: { value: trail?.texture ?? null },
         uTrailHistorySize: { value: new THREE.Vector2(PARTICLE_TRAIL_SEGMENTS + 1, count) },
@@ -6068,7 +6064,7 @@ export class SceneRuntime {
         uniform float uFrameCount;
         uniform float uFrameBlend;
         uniform float uTrailMode;
-        ${source.preset.persistentPerspectiveBurst ? WPE_SCENE_COLOR_TRANSFER : ""}
+        ${displayEmission ? WPE_SCENE_COLOR_TRANSFER : ""}
         vec2 frameUv(float frame, vec2 spriteUv) {
           float column = mod(frame, uAtlasGrid.x);
           float row = floor(frame / uAtlasGrid.x);
@@ -6113,7 +6109,7 @@ export class SceneRuntime {
             vec2 screenUv = gl_FragCoord.xy / max(uViewport, vec2(1.0));
             outputColor *= texture2D(uSceneColor, clamp(screenUv + offset, 0.0, 1.0)).rgb;
           }
-          ${source.preset.persistentPerspectiveBurst ? `
+          ${displayEmission ? `
             // The native particle pass clamps its display-space source
             // before applying straight alpha. Decode the weighted emission
             // for our linear target, which matches the native mix over black.
@@ -8751,6 +8747,7 @@ function createSceneLutMaterial(lut: THREE.Texture, multiply: number, translucen
       uniform float uMultiply;
       uniform float uTranslucentCompensation;
       uniform float uQuadSize;
+      ${WPE_SCENE_COLOR_TRANSFER}
       vec3 sampleTiledLut(vec3 source) {
         float blue = source.b * (uQuadSize - 1.0);
         float grid = sqrt(uQuadSize);
@@ -8770,9 +8767,11 @@ function createSceneLutMaterial(lut: THREE.Texture, multiply: number, translucen
         vec2 sceneUv = gl_FragCoord.xy / max(uViewport, vec2(1.0));
         vec4 source = texture2D(uSceneColor, sceneUv);
         source = clamp(source, 0.0, 1.0);
+        // The LUT axes and entries both use display RGB.
+        source.rgb = wpeSceneEncodeSrgb(source.rgb);
         vec3 graded = sampleTiledLut(source.rgb);
         float amount = clamp(uMultiply + uTranslucentCompensation * (1.0 - source.a), 0.0, 1.5);
-        vec3 color = mix(source.rgb, graded, amount) * uTint;
+        vec3 color = wpeSceneDecodeSrgb(mix(source.rgb, graded, amount)) * uTint;
         gl_FragColor = vec4(color, source.a * uOpacity);
       }
     `,
@@ -8833,6 +8832,7 @@ function createProceduralWorleyMaterial(pass: RenderPassIR, size: [number, numbe
       uniform vec3 uTint;
       uniform float uOpacity;
       uniform float uTime;
+      ${WPE_SCENE_COLOR_TRANSFER}
       uniform mat3 uInversePerspective;
       uniform vec2 uRatio;
       uniform vec2 uNoiseScale;
@@ -8868,7 +8868,7 @@ function createProceduralWorleyMaterial(pass: RenderPassIR, size: [number, numbe
             vec2 neighbor = vec2(float(x), float(y));
             vec2 pos = (indexUv + neighbor) * ratio;
             vec2 p = hash23(vec3(pos, seed));
-            p = sin(uv.z + 1.57079632679 * p) * magnitude + 0.5;
+            p = sin(uv.z + 6.28318530718 * p) * magnitude + 0.5;
             float clampedDistance = clamp(length(neighbor + p - fractUv), 0.0, 1.0);
             values.w = (1.0 - clampedDistance) + values.w * clampedDistance;
             values.rgb = vec3(values.w) * 0.75;
@@ -8880,10 +8880,12 @@ function createProceduralWorleyMaterial(pass: RenderPassIR, size: [number, numbe
       void main() {
         vec2 sceneUv = gl_FragCoord.xy / max(uViewport, vec2(1.0));
         vec4 source = texture2D(uSceneColor, sceneUv);
-        vec3 projected = uInversePerspective * vec3(vUv, 1.0);
+        // The authored quad is in top-left coordinates. The captured
+        // framebuffer above stays in bottom-left texture coordinates.
+        vec3 projected = uInversePerspective * vec3(vUv.x, 1.0 - vUv.y, 1.0);
         vec2 period = uNoiseScale * 10.0 * uRatio;
         vec2 scroll = vec2(sin(-uScrollDirection), cos(uScrollDirection)) * uTime * uScrollSpeed * 10.0;
-        vec2 coord = projected.xy / max(abs(projected.z), 0.0001) + (uOffset + scroll) * uRatio * period;
+        vec2 coord = projected.xy * period / max(abs(projected.z), 0.0001) + (uOffset + scroll) * uRatio * period;
         float animate = uTime * uAnimationSpeed * 4.0 + uSeed;
         vec4 value = vec4(0.0);
         float influence = 0.5;
@@ -8895,12 +8897,14 @@ function createProceduralWorleyMaterial(pass: RenderPassIR, size: [number, numbe
           period *= uFractalScale;
         }
         vec4 cloud = max(vec4(0.0), (value + 0.25) * 2.0);
-        cloud = max(vec4(0.0), (pow(cloud, vec4(uExponent)) - uThreshold.x) / max(0.001, uThreshold.y - uThreshold.x)) + uThresholdOffset;
+        // A reversed threshold ramp inverts the noise field.
+        float span = uThreshold.y - uThreshold.x;
+        cloud = max(vec4(0.0), (pow(cloud, vec4(uExponent)) - uThreshold.x) / (span == 0.0 ? 0.001 : span)) + uThresholdOffset;
         vec3 gradient = clamp((cloud.rgb - 0.5) / max(0.001, uGradient) + 0.5, 0.0, 1.0);
         cloud.rgb = mix(uColorLow, uColorHigh, gradient);
         cloud.a = mix(0.0, 1.0, clamp((clamp(cloud.a, 0.0, 1.0) - 0.5) / max(0.001, uGradient) + 0.5, 0.0, 1.0));
         float fade = clamp(smoothstep(0.0, 1.0, projected.z) / max(0.001, uDepthFade), 0.0, 1.0);
-        vec3 color = mix(source.rgb, cloud.rgb, uNoiseOpacity * cloud.a * fade) * uTint;
+        vec3 color = wpeSceneDecodeSrgb(mix(wpeSceneEncodeSrgb(source.rgb), cloud.rgb, uNoiseOpacity * cloud.a * fade)) * uTint;
         gl_FragColor = vec4(color, source.a * uOpacity);
       }
     `,

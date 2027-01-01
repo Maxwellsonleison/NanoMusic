@@ -15,7 +15,7 @@ import type { RuntimeProperty } from "./sceneIr";
 import type { RenderExecutionEvent, RenderPassAdapter, SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRenderGraph.ts";
 import { createGraphRenderTarget, graphColorTargetType, graphTargetBytes, readGraphTargetRgba8, supportsGraphHalfFloat, wpeDisplayColorToLinear } from "./sceneColorBoundary.ts";
-import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, wpeActiveCodeReferencesIdentifier, wpeDirectSceneOverlayFragment, wpeDisplayColorGradingFragment, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
+import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, wpeActiveCodeReferencesIdentifier, wpeDirectSceneOverlayFragment, wpeDisplayAudioFragment, wpeDisplayColorGradingFragment, WPE_SCENE_COLOR_TRANSFER, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
 import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
 import { evaluateWpeAudioConstant, silentSceneAudioFrame, wpeAudioSpectrum, wpeAudioConstantKind } from "./sceneAudioBridge.ts";
 import type { SceneAudioFrame, WpeAudioConstantState } from "./sceneAudioBridge.ts";
@@ -332,6 +332,7 @@ export type ResourceGraphBackendHost = {
   sceneFrameDeltaSeconds?(): number;
   /** Player-owned analyser frame, adapted once by SceneAudioBridge. */
   sceneAudioFrame?(): SceneAudioFrame;
+  sceneAudioIntensity?(): number;
   puppetClipTexture?(path: string): THREE.Texture | undefined;
   nodeTexture(nodeId: string): THREE.Texture | undefined;
   systemTexture?(name: SceneMediaTexture): THREE.Texture | undefined;
@@ -432,8 +433,10 @@ export function evaluatedLayerTintOpacity(
   material: THREE.Material | undefined,
   fallbackColor: readonly [number, number, number],
   fallbackOpacity: number,
+  tintAlreadyApplied = false,
 ) {
   const linearTint = (color: THREE.Color) => {
+    if (tintAlreadyApplied) return new THREE.Color(1, 1, 1);
     const linear = wpeDisplayColorToLinear([color.r, color.g, color.b]);
     return new THREE.Color(linear[0], linear[1], linear[2]);
   };
@@ -445,7 +448,7 @@ export function evaluatedLayerTintOpacity(
       return { color: linearTint(tint), opacity: typeof opacity === "number" && Number.isFinite(opacity) ? opacity : fallbackOpacity };
     }
   }
-  const linearFallback = wpeDisplayColorToLinear(fallbackColor);
+  const linearFallback = tintAlreadyApplied ? [1, 1, 1] : wpeDisplayColorToLinear(fallbackColor);
   return {
     color: new THREE.Color(linearFallback[0], linearFallback[1], linearFallback[2]),
     opacity: fallbackOpacity,
@@ -509,7 +512,7 @@ export function wpeEngineUniformNeedsLiveHost(name: string): boolean {
 /**
  * Serialized scene values are not universally expressed in a shader
  * uniform's editor range.  In particular, the WPE circular-text material
- * stores its centre-distance in the legacy layout unit (six serialized units
+ * can store its centre-distance in the legacy scrolling layout unit (six serialized units
  * per shader unit).  A native D3D capture witnesses scene value -12 becoming
  * the script base value -2, then the material's audio script producing the
  * observed -1.936 uniform.  The shader annotation range is presentation
@@ -1237,6 +1240,7 @@ export class ResourceGraphBackend {
       uniform float uMultiply;
       uniform float uTranslucentCompensation;
       uniform float uQuadSize;
+      ${WPE_SCENE_COLOR_TRANSFER}
       vec3 sampleTiledLut(vec3 source) {
         float blue = source.b * (uQuadSize - 1.0);
         float grid = sqrt(uQuadSize);
@@ -1254,9 +1258,11 @@ export class ResourceGraphBackend {
       }
       void main() {
         vec4 source = clamp(texture2D(uMap, vUv), 0.0, 1.0);
+        // The LUT axes and entries both use display RGB.
+        source.rgb = wpeSceneEncodeSrgb(source.rgb);
         vec3 graded = sampleTiledLut(source.rgb);
         float amount = clamp(uMultiply + uTranslucentCompensation * (1.0 - source.a), 0.0, 1.5);
-        gl_FragColor = vec4(mix(source.rgb, graded, amount), source.a);
+        gl_FragColor = vec4(wpeSceneDecodeSrgb(mix(source.rgb, graded, amount)), source.a);
       }
     `,
     blending: THREE.NoBlending,
@@ -1269,6 +1275,7 @@ export class ResourceGraphBackend {
   private readonly flowSamplerTextures = new Map<string, THREE.Texture>();
   private readonly wpeProgramsByKey = new Map<string, WpeProgram>();
   private readonly wpeProgramByPass = new Map<string, WpeProgram>();
+  private readonly tintedSolidInputs = new Set<string>();
   private readonly wpeProgramErrors = new Map<string, string>();
   /** A shader/FBO validation read is synchronous in WebGL. Validate each
    * prepared pass once, not after every animated draw. */
@@ -1729,6 +1736,7 @@ export class ResourceGraphBackend {
     this.lightingProfileByNode.clear();
     this.emissiveBaseByNode.clear();
     this.wpeProgramByPass.clear();
+    this.tintedSolidInputs.clear();
     this.wpeProgramErrors.clear();
     this.validatedWpePasses.clear();
     this.clearGpuFrameQueries();
@@ -2104,6 +2112,7 @@ export class ResourceGraphBackend {
    * effect-name path.
    */
   private async prepareWpePrograms(graph: RenderGraphIR): Promise<void> {
+    const solidNodes = new Set(graph.passes.filter(pass => pass.kind === "solid-color").map(pass => pass.nodeId));
     const sourceCache = new Map<string, string>();
     const load = async (path: string) => {
       const key = path.replaceAll("\\", "/").toLowerCase();
@@ -2137,6 +2146,7 @@ export class ResourceGraphBackend {
       let fragmentSource = authoredFragment;
       if (pass.directSceneOverlay) fragmentSource = wpeDirectSceneOverlayFragment(authoredFragment);
       else if (displayColorGrading) fragmentSource = wpeDisplayColorGradingFragment(authoredFragment);
+      else if (pass.geometry === "effect-quad" && pass.colorSpace === "linear") fragmentSource = wpeDisplayAudioFragment(authoredFragment);
       const resolveInclude = (name: string) => sourceCache.get(name.replaceAll("\\", "/").toLowerCase()) ?? null;
       const configuredCombos = Array.isArray(pass.combos) ? {} : pass.combos;
       // Compile-time combos must be identical across stages. In-file [COMBO]
@@ -2157,6 +2167,21 @@ export class ResourceGraphBackend {
         { ...vertexDefaults, ...fragmentDefaults },
         configuredCombos,
       );
+      // A retained scrolling strategy may outlive the scrolling effect.
+      // A plain virtual text layer uses its full width unless the parent
+      // compatibility switch was explicitly enabled by the author.
+      const virtualText = pass.samplers.some(sampler => sampler.resourceId?.endsWith(":virtual-text"));
+      if (virtualText && fragmentDefaults.COMPAT_TS === 0 && !("COMPAT_TS" in configuredCombos)) {
+        stageCombos.COMPAT_TS = 0;
+      }
+      if (virtualText && stageCombos.COMPAT_TS === 0 && fragmentSource.includes("u_CenterDistance")) {
+        // The radial transform generates top-down glyph UVs. Convert only
+        // the virtual text lookup, leaving the scene and angular order intact.
+        fragmentSource = fragmentSource.replace(
+          /texSample2D\(\s*g_Texture1\s*,\s*v_TexCoord\.xy\s*\)/g,
+          "texSample2D(g_Texture1, vec2(v_TexCoord.x, 1.0 - v_TexCoord.y))",
+        );
+      }
       let processedVertex = processWpeShader(vertexSource, { stage: "vertex", combos: stageCombos, resolveInclude });
       let processedFragment = processWpeShader(fragmentSource, { stage: "fragment", combos: stageCombos, resolveInclude });
       // A virtual sampler declared by the material is the authoritative switch
@@ -2260,8 +2285,13 @@ export class ResourceGraphBackend {
         this.debugStates.push({ passId: pass.id, varyingAbi: varyingAbi.mismatches });
       }
       const key = `${vertex}\u0000${fragment}\u0000${JSON.stringify(effectiveCombos)}`;
-      const fragmentDomain = pass.directSceneOverlay ? "direct-overlay" : displayColorGrading ? "display-grading" : "authored";
+      const fragmentDomain = pass.directSceneOverlay ? "direct-overlay" : displayColorGrading ? "display-grading" : fragmentSource !== authoredFragment ? "display-audio" : "authored";
       const programKey = `${key}\u0000${fragmentDomain}`;
+      // Audio bars blend against the authored solid fill. Deferring the
+      // tint to the final composite would feed white into ApplyBlending.
+      if (fragmentDomain === "display-audio" && pass.nodeId && solidNodes.has(pass.nodeId)) {
+        this.tintedSolidInputs.add(pass.nodeId);
+      }
       const cached = this.wpeProgramsByKey.get(programKey);
       if (cached) {
         this.wpeProgramByPass.set(pass.id, cached);
@@ -3713,7 +3743,7 @@ export class ResourceGraphBackend {
       if (!destination || uniform.type === "sampler2D") continue;
       const spectrum = /^g_AudioSpectrum(16|32|64)(Left|Right)$/.exec(uniform.name);
       if (spectrum) {
-        const value = wpeAudioSpectrum(this.sceneAudioFrame(), spectrum[2] === "Left" ? "left" : "right", Number(spectrum[1]));
+        const value = wpeAudioSpectrum(this.sceneAudioFrame(), spectrum[2] === "Left" ? "left" : "right", Number(spectrum[1]), this.host.sceneAudioIntensity?.());
         this.setWpeUniform(uniform, destination, value);
         bindings.uniforms[uniform.name] = Array.from(value);
         continue;
@@ -3807,7 +3837,8 @@ export class ResourceGraphBackend {
       const constantName = uniform.property ?? uniform.name;
       const raw = pass.constants[constantName];
       const constantEvaluation = raw === undefined ? undefined : this.evaluateWpePassConstant(pass, uniform, constantName, raw, uniform.defaultValue);
-      const authoredValue = constantEvaluation?.value
+      const fullTextDistance = uniform.name === "u_CenterDistance" && program.defines.COMPAT_TS === 0;
+      const authoredValue = (fullTextDistance ? constantEvaluation?.preNormalizationValue : constantEvaluation?.value)
         ?? (uniform.defaultValue ?? wpeEngineUniformFallback(uniform.name));
       if (raw && typeof raw === "object" && (raw as { kind?: unknown }).kind === "script") {
         const source = pass.constantScriptSources?.[constantName];
@@ -3818,7 +3849,7 @@ export class ResourceGraphBackend {
           scriptProperties: source?.scriptProperties,
           preNormalizationValue: constantEvaluation?.preNormalizationValue,
           runtimeValue: authoredValue,
-          scalarEncoding: wpeScalarValueEncoding(uniform),
+          scalarEncoding: fullTextDistance ? "literal" : wpeScalarValueEncoding(uniform),
           source: constantEvaluation?.source,
           scriptMapped: (raw as { scriptMapped?: unknown }).scriptMapped === true,
           shaderRange: uniform.range,
@@ -4154,7 +4185,14 @@ export class ResourceGraphBackend {
       }
       case "solid-color": {
         const color = this.evaluateConstant<[number, number, number, number]>(pass.constants.color, [1, 1, 1, 1]);
-        (this.solidMaterial.uniforms.uColor.value as THREE.Vector4).set(color[0], color[1], color[2], color[3]);
+        const fill = this.solidMaterial.uniforms.uColor.value as THREE.Vector4;
+        if (pass.nodeId && this.tintedSolidInputs.has(pass.nodeId)) {
+          const material = this.host.nodeMesh(pass.nodeId)?.material as THREE.Material | undefined;
+          const tint = evaluatedLayerTintOpacity(material, [1, 1, 1], 1).color;
+          fill.set(tint.r, tint.g, tint.b, color[3]);
+        } else {
+          fill.set(color[0], color[1], color[2], color[3]);
+        }
         this.drawFullscreen(this.solidMaterial, target, pass.clear);
         if (pass.output) this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
         if (pass.output) this.drawnResources.add(pass.output);
@@ -4373,7 +4411,8 @@ export class ResourceGraphBackend {
           const puppetRasterBounds = pass.nodeId && this.host.nodeIsPuppet?.(pass.nodeId)
             ? this.puppetRasterAncestor(pass.inputs[0])
             : undefined;
-          const evaluatedLayer = evaluatedLayerTintOpacity(sourceMaterial, layerChain.color, layerChain.alpha);
+          const evaluatedLayer = evaluatedLayerTintOpacity(sourceMaterial, layerChain.color, layerChain.alpha,
+            this.tintedSolidInputs.has(pass.nodeId!));
           const flatLighting = pass.nodeId && this.emissiveBaseByNode.has(pass.nodeId) ? this.flatImageLighting : undefined;
           let directLightIds: string[] | undefined;
           if (puppetRasterBounds) {
@@ -4934,7 +4973,8 @@ export class ResourceGraphBackend {
         // evaluated values (covers script/timeline/user bindings uniformly);
         // the alias-chain factors are the fallback for non-basic materials.
         if (graphMaterial instanceof THREE.MeshBasicMaterial) {
-          const evaluatedLayer = evaluatedLayerTintOpacity(sourceMaterial, layerChain.color, layerChain.alpha);
+          const evaluatedLayer = evaluatedLayerTintOpacity(sourceMaterial, layerChain.color, layerChain.alpha,
+            this.tintedSolidInputs.has(pass.nodeId!));
           graphMaterial.color.copy(evaluatedLayer.color);
           graphMaterial.opacity = evaluatedLayer.opacity;
         }
@@ -5234,6 +5274,7 @@ export class ResourceGraphBackend {
     }
     this.wpeProgramsByKey.clear();
     this.wpeProgramByPass.clear();
+    this.tintedSolidInputs.clear();
     this.samplerTextures.clear();
     this.puppetAtlasSamplerTextures.clear();
     this.flowSamplerTextures.clear();

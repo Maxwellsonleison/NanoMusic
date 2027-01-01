@@ -235,6 +235,17 @@ test("effect-backed layers preserve SceneRuntime's evaluated tint at the graph b
   material.dispose();
 });
 
+test("audio effects on colored solids consume tint before blending while opacity stays on the composite", () => {
+  const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.45, 0.3, 0.4), opacity: 0.7 });
+  const fill = evaluatedLayerTintOpacity(material, [1, 1, 1], 1);
+  assert.deepEqual(fill.color.toArray().map(value => Number(value.toFixed(4))), [0.1706, 0.0732, 0.1329]);
+  const composite = evaluatedLayerTintOpacity(material, [1, 1, 1], 1, true);
+  assert.deepEqual(composite.color.toArray(), [1, 1, 1]);
+  assert.equal(composite.opacity, 0.7);
+  assert.deepEqual(material.color.toArray(), [0.45, 0.3, 0.4]);
+  material.dispose();
+});
+
 test("region capture UV maps the design-space quad into scene UV and clamps", () => {
   const bounds = new THREE.Box3(new THREE.Vector3(960, 270, 0), new THREE.Vector3(2880, 810, 0));
   assert.deepEqual(regionCaptureUv(bounds, [3840, 1080]), [0.25, 0.25, 0.5, 0.5]);

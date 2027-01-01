@@ -22,5 +22,16 @@ test("cover crop maps the same perspective centre into the legacy viewport", () 
 test("scene perspective override and clipping settings survive IR parsing", () => {
   const ir = parseSceneIr({ general: { orthogonalprojection: { width: 4000, height: 2000 }, fov: 50,
     perspectiveoverridefov: 30, nearz: 0.1, farz: 5000 }, objects: [] });
-  assert.deepEqual(ir.particlePerspective, { fov: 30, distance: 1000, near: 0.1, far: 5000 });
+  assert.deepEqual(ir.particlePerspective, { fov: 30, distance: 1000 / Math.tan(Math.PI / 12), near: 0.1, far: 5000 });
+});
+
+test("90-unit sprite widths follow the native 720p perspective probes", () => {
+  for (const [fov, widths] of [[30, [45, 53, 40, 33]], [95, [45, 114, 28, 17]]] as const) {
+    const ir = parseSceneIr({ general: { orthogonalprojection: { width: 1280, height: 720 }, fov }, objects: [] });
+    const matrix = particlePerspectiveViewProjection(ir.designSize, ir.particlePerspective!);
+    [0, 200, -200, -500].forEach((z, i) => {
+      const edge = new Vector4(640 + 45, 360, z, 1).applyMatrix4(matrix);
+      assert.ok(Math.abs(edge.x / edge.w * 640 - widths[i]) <= 1);
+    });
+  }
 });

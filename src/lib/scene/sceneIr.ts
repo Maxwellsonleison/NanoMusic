@@ -16,6 +16,7 @@ export type RuntimeProperty<T> =
     scriptPropertyLinks?: Record<string, string>;
     timeline?: { defaultValue: T; tracks: TimelineTrack<T>[] };
     scriptMapped?: boolean;
+    originOffsetKeys?: readonly string[];
   }
   | { kind: "user-property"; defaultValue: T; propertyName: string }
   | { kind: "user-condition"; defaultValue: T; inactiveValue: T; propertyName: string; condition: string };
@@ -2671,7 +2672,7 @@ export function parseSceneIr(
   manifest?: SceneManifest,
   particlePresets: Record<string, unknown> = {},
   userProperties: Record<string, SceneUserPropertyDefinition> = {},
-  options: { macSceneCompatibility?: boolean; standaloneModels?: boolean } = {},
+  options: { desktopParticleBindings?: boolean; standaloneModels?: boolean } = {},
 ): SceneIR {
   const diagnostics: SceneDiagnostic[] = [];
   let scriptInventory = scanSceneScriptInventory(source);
@@ -2715,9 +2716,12 @@ export function parseSceneIr(
     Math.max(1, finite(projection.height, 1080)),
   ];
   const perspectiveNear = Math.max(0.001, finite(general.nearz, 0.01));
+  const particleFov = Math.min(170, Math.max(5, finite(general.perspectiveoverridefov, finite(general.fov, 50))));
   const particlePerspective = {
-    fov: Math.min(170, Math.max(5, finite(general.perspectiveoverridefov, finite(general.fov, 50)))),
-    near: perspectiveNear, far: Math.max(perspectiveNear + 1, finite(general.farz, 10000)), distance: 1000,
+    fov: particleFov,
+    near: perspectiveNear, far: Math.max(perspectiveNear + 1, finite(general.farz, 10000)),
+    // At z=0 the perspective and orthographic design planes coincide.
+    distance: designSize[1] / (2 * Math.tan(particleFov * Math.PI / 360)),
   };
   const clear = evaluateProperty(runtimeProperty(general.clearcolor, [0, 0, 0], vec3), 0, userPropertyValues);
   const clearColor: [number, number, number, number] = [clear[0], clear[1], clear[2], general.clearenabled === false ? 0 : 1];
@@ -2828,7 +2832,7 @@ export function parseSceneIr(
       const presetRecord = isRecord(presetSource) ? presetSource : {};
       if ((Math.floor(finite(presetRecord.flags, 0)) & 4) !== 0) {
         diagnostics.push({ code: "ParticlePerspectiveProjectionApproximated", severity: "warning", nodeId: id,
-          message: `粒子节点 ${name ?? id} 请求透视深度；已启用独立透视投影及 Z 深度；相机距离采用${preset.persistentPerspectiveBurst ? "场景平面等比例投影" : "兼容参考 1000"}，尚无原生相机矩阵见证，粒子透明排序／场景深度交互仍未还原。` });
+          message: `粒子节点 ${name ?? id} 请求透视深度；已启用独立透视投影及 Z 深度；相机按设计平面和垂直视角定位，粒子透明排序与场景深度交互仍未还原。` });
       }
       if (preset.renderer.kind !== "sprite" && namedRecords(presetRecord.operator, "remapvalue").some((item) => String(item.output ?? "").toLowerCase() === "velocity")) {
         diagnostics.push({ code: "ParticleVelocityRemapApproximated", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 的显式速度 Remap 已按有界随机初速度近似。` });
@@ -2910,6 +2914,12 @@ export function parseSceneIr(
       }
       if (!textureId) diagnostics.push({ code: "ParticleTextureUnresolved", severity: "warning", nodeId: id, message: `粒子节点 ${name ?? id} 未解析到 Sprite TEX，将使用软圆点降级。` });
       const instanceOverride = isRecord(object.instanceoverride) ? object.instanceoverride : {};
+      // Capacity and spawn parameters are fixed when building a particle
+      // system. Resolve serialized { user, value } sliders before allocation.
+      const instanceMultiplier = (raw: unknown) => {
+        const property = runtimeProperty(raw, 1, finite);
+        return Math.min(100, Math.max(0, evaluateProperty(property, 0, userPropertyValues)));
+      };
       const instanceAlphaProperty = runtimeProperty(instanceOverride.alpha, 1,
         (value, fallback) => Math.min(8, Math.max(0, finite(value, fallback))));
       const instanceRateProperty = runtimeProperty(
@@ -2922,7 +2932,7 @@ export function parseSceneIr(
         id,
         name,
         parentId,
-        visible: runtimeProperty(options.macSceneCompatibility && isRecord(object.visible) && typeof object.visible.script === "string" && typeof object.visible.user === "string" && Object.hasOwn(userPropertyValues, object.visible.user)
+        visible: runtimeProperty(options.desktopParticleBindings && isRecord(object.visible) && typeof object.visible.script === "string" && typeof object.visible.user === "string" && Object.hasOwn(userPropertyValues, object.visible.user)
           ? { ...object.visible, value: userPropertyValues[object.visible.user] } : object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
         position: runtimeProperty(object.position ?? object.origin, vec3(object.origin ?? object.position, parentId ? [0, 0, 0] : [designSize[0] / 2, designSize[1], 0]), vec3),
         scale: runtimeProperty(object.scale, [1, 1, 1], vec3),
@@ -2938,13 +2948,13 @@ export function parseSceneIr(
           alpha: evaluateProperty(instanceAlphaProperty, 0, userPropertyValues),
           ...(instanceAlphaProperty.kind !== "constant" ? { alphaProperty: instanceAlphaProperty } : {}),
           color: boundedVec3(instanceOverride.colorn ?? instanceOverride.color, [1, 1, 1], 8),
-          ...(options.macSceneCompatibility ? { colorProperty: runtimeProperty(instanceOverride.colorn ?? instanceOverride.color, [1, 1, 1] as [number, number, number], (value, fallback) => boundedVec3(value, fallback, 8)) } : {}),
-          count: Math.min(100, Math.max(0, finite(instanceOverride.count, 1))),
-          size: Math.min(100, Math.max(0, finite(instanceOverride.size, 1))),
-          lifetime: Math.min(100, Math.max(0, finite(instanceOverride.lifetime, 1))),
+          ...(options.desktopParticleBindings ? { colorProperty: runtimeProperty(instanceOverride.colorn ?? instanceOverride.color, [1, 1, 1] as [number, number, number], (value, fallback) => boundedVec3(value, fallback, 8)) } : {}),
+          count: instanceMultiplier(instanceOverride.count),
+          size: instanceMultiplier(instanceOverride.size),
+          lifetime: instanceMultiplier(instanceOverride.lifetime),
           rate: evaluateProperty(instanceRateProperty, 0, userPropertyValues),
           ...(instanceRateProperty.kind !== "constant" ? { rateProperty: instanceRateProperty } : {}),
-          speed: Math.min(100, Math.max(0, finite(instanceOverride.speed, 1))),
+          speed: instanceMultiplier(instanceOverride.speed),
         },
         sequence,
         sequenceMultiplier: Math.min(100, Math.max(0, finite(presetRecord.sequencemultiplier, 1))),
@@ -3668,10 +3678,16 @@ export function evaluateProperty<T>(property: RuntimeProperty<T>, timeSeconds = 
     return matches ? true as T : property.inactiveValue;
   }
   if (property.kind === "script") {
-    if (property.timeline && property.scriptMapped !== true) {
-      return evaluateTimelineTracks(property.timeline.defaultValue, property.timeline.tracks, timeSeconds);
-    }
-    return property.defaultValue;
+    if (property.scriptMapped) return property.defaultValue;
+    const base = evaluateScriptTimelineBase(property, timeSeconds);
+    const keys = property.originOffsetKeys;
+    if (!keys || !Array.isArray(base)) return base;
+    return base.map((component, axis) => {
+      const key = keys[axis];
+      const user = property.scriptPropertyLinks?.[key];
+      const offset = finite(property.scriptProperties?.[key], 0);
+      return component + (user ? finite(userPropertyValues[user], offset) : offset);
+    }) as T;
   }
   return evaluateTimelineTracks(property.defaultValue, property.tracks, timeSeconds);
 }

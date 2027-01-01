@@ -83,6 +83,16 @@ test("adapts player bands to the WPE 16/32/64 spectrum ABI", () => {
   assert.ok(spectrum32[0]! < spectrum32[31]!);
 });
 
+test("shader spectrum applies the scene intensity once after downsampling and leaves input intact", () => {
+  const frame = constantSceneAudioFrame(0.5);
+  frame.left[0] = 1;
+  assert.equal(wpeAudioSpectrum(frame, "left", 32, 0.5)[0], 0.375);
+  assert.equal(wpeAudioSpectrum(frame, "left", 64, 1.6)[0], 1);
+  assert.equal(wpeAudioSpectrum(frame, "right", 16, 0)[0], 0);
+  assert.equal(frame.left[0], 1);
+  assert.equal(frame.right[0], 0.5);
+});
+
 test("creates a stable non-silent frame for deterministic audio-gated acceptance", () => {
   const frame = constantSceneAudioFrame(0.42);
   assert.equal(frame.left.length, 64);
