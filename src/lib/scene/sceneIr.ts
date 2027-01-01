@@ -179,6 +179,7 @@ export type PuppetAnimationLayerIR = {
   startOnAnimationEvent?: { name: string; once: boolean };
 };
 export const SCENE_PARTICLE_BUDGET = 8_192;
+export const MAX_TRAIL_SAMPLES = 4;
 
 export type ParticlePresetIR = {
   renderer: { kind: "sprite" } | { kind: "sprite-trail" | "rope-trail"; length: number; minLength: number; maxLength: number };
@@ -195,12 +196,16 @@ export type ParticlePresetIR = {
   instantaneous: number;
   persistentPerspectiveBurst?: boolean;
   maxCount: number;
+  /** Authored visual density before applying CPU simulation limits. */
+  trailRenderCount?: number;
   lifetime: [number, number];
   lifetimeExponent?: number;
   size: [number, number];
   sizeExponent?: number;
   velocity: [[number, number, number], [number, number, number]];
   color: [[number, number, number], [number, number, number]];
+  /** Explicit white colorrandom and an absent initializer have different override behavior. */
+  hasColorRandom?: boolean;
   /** Authored initializer alpha. This multiplies alpha-fade at runtime. */
   alpha: [number, number];
   alphaExponent?: number;
@@ -221,6 +226,8 @@ export type ParticlePresetIR = {
    * multiplier; module-local audio modifiers remain separately inventoried. */
   audioEmission?: { mode: 3; bounds: [number, number]; frequency: [number, number] };
   emitterBox: [[number, number, number], [number, number, number]];
+  /** Minimum absolute distances on the three axes of a symmetric BoxRandom. */
+  emitterBoxInner?: [number, number, number];
   gravity: [number, number, number];
   drag: number;
   oscillation?: { frequency: [number, number]; scale: [number, number]; mask: [number, number, number] };
@@ -464,12 +471,14 @@ export type ParticleNodeIR = {
    * remains a continuous approximation.
    */
   eventSpawn?: { probability: number; sizeScale: number };
-  /** Object-level particle modifiers multiply, rather than replace, preset values. */
+  /** Most instance modifiers multiply the preset. An explicit normalized
+   * color replaces the birth color, including in child emitters. */
   instanceOverride: {
     alpha: number;
     alphaProperty?: RuntimeProperty<number>;
     color: [number, number, number];
     colorProperty?: RuntimeProperty<[number, number, number]>;
+    replaceColor?: boolean;
     count: number;
     size: number;
     lifetime: number;
@@ -479,7 +488,7 @@ export type ParticleNodeIR = {
     rateProperty?: RuntimeProperty<number>;
     speed: number;
   };
-  sequence?: { frameCount: number; columns: number; rows: number; fps: number; mode: "sequence" | "random-frame" };
+  sequence?: { frameCount: number; columns: number; rows: number; fps: number; mode: "sequence" | "random-frame"; cellUv?: [number, number] };
   /** Particle sheets span normalized lifetime; TEX frame durations are image metadata only. */
   sequenceMultiplier?: number;
   frameBlending?: boolean;
@@ -1666,20 +1675,33 @@ function particleSpriteSequence(
     const authoredFrame = textureAnimation.frames[0];
     const authoredWidth = Math.max(1, authoredFrame?.width ?? textureAnimation.frameWidth);
     const authoredHeight = Math.max(1, authoredFrame?.height ?? textureAnimation.frameHeight);
-    const columns = Math.round(textureWidth / authoredWidth);
-    const rows = Math.round(textureHeight / authoredHeight);
+    let columns = Math.round(textureWidth / authoredWidth);
+    let rows = Math.round(textureHeight / authoredHeight);
     const frameCount = textureAnimation.frames.length;
     const regular = columns >= 1
       && rows >= 1
       && frameCount <= columns * rows
       && Math.abs(columns * authoredWidth - textureWidth) <= 1
       && Math.abs(rows * authoredHeight - textureHeight) <= 1;
-    if (regular) {
+    // A regular row-major sheet can occupy just the top left of a padded
+    // texture. Verify the actual frame origins before inferring its stride.
+    if (!regular) {
+      columns = Math.round(Math.max(...textureAnimation.frames.map(frame => frame.x)) / authoredWidth) + 1;
+      rows = Math.ceil(frameCount / columns);
+    }
+    const padded = !regular && columns >= 1 && rows >= 1
+      && columns * authoredWidth <= textureWidth + 0.01 && rows * authoredHeight <= textureHeight + 0.01
+      && textureAnimation.frames.every((frame, i) => frame.imageIndex === 0
+        && Math.abs(frame.x - (i % columns) * authoredWidth) < 0.01
+        && Math.abs(frame.y - Math.floor(i / columns) * authoredHeight) < 0.01
+        && Math.abs(frame.width - authoredWidth) < 0.01 && Math.abs(frame.height - authoredHeight) < 0.01);
+    if (regular || padded) {
       return {
         sequence: {
           frameCount,
           columns,
           rows,
+          ...(padded ? { cellUv: [authoredWidth / textureWidth, authoredHeight / textureHeight] as [number, number] } : {}),
           fps: Math.min(60, Math.max(0.1, frameCount / Math.max(0.001, textureAnimation.totalDuration))),
           // Static particle presets still select a shape at birth. Only an
           // explicit `sequence` playback declaration advances that selection.
@@ -2064,18 +2086,22 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     Math.min(1, Math.max(0, finite(emitter.audioprocessingfrequencyend, 1))),
   ];
   const flags = Math.max(0, Math.floor(finite(source.flags, 0)));
-  const rate = Math.min(1_000, Math.max(0, finite(emitter.rate, 10)));
+  const perspectiveTrails = !!trailRenderer && !ropeTrailRenderer && (flags & 4) !== 0;
+  const trailLimit = SCENE_PARTICLE_BUDGET * MAX_TRAIL_SAMPLES;
+  const rate = Math.min(perspectiveTrails ? trailLimit : 1_000, Math.max(0, finite(emitter.rate, 10)));
   const instantaneous = Math.max(0, Math.floor(finite(emitter.instantaneous, 0)));
   // World-space perspective sprite bursts can describe an entire persistent
   // starfield. Let one use the existing shared scene budget without raising it.
   const persistentBurst = !!spriteRenderer && (flags & 5) === 5 && rate === 0 && instantaneous > 0;
-  const particleLimit = persistentBurst ? SCENE_PARTICLE_BUDGET : 2_048;
+  const particleLimit = persistentBurst || perspectiveTrails ? SCENE_PARTICLE_BUDGET : 2_048;
   const color = persistentBurst ? colorInitializers.at(-1) : colorInitializers[0];
   const lifetimeRange = boundedPair(lifetime?.min, lifetime?.max, [4, 8], 0.1, persistentBurst ? 10_000 : 120);
   const sizeRange = boundedPair(size?.min, size?.max, [4, 12], 0.25, 512);
   const velocityMin = velocity?.min ?? remappedVelocity?.outputrangemin;
   const velocityMax = velocity?.max ?? remappedVelocity?.outputrangemax;
   const boxDistance = boundedVec3(boxEmitter?.distancemax, [100, 100, 0], 20_000);
+  const distanceBox = boxEmitter?.distancemax != null;
+  const boxInner = boundedVec3(boxEmitter?.distancemin, [0, 0, 0], 20_000);
   // ObjectParser defaults used when spritetrail serializes only its name.
   // The former 1/1 clamp disabled velocity stretching for these common
   // presets and turned Native's long rays into square sparks.
@@ -2101,6 +2127,8 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     instantaneous: Math.min(particleLimit, instantaneous),
     ...(persistentBurst ? { persistentPerspectiveBurst: true } : {}),
     maxCount: Math.min(particleLimit, Math.max(1, Math.floor(finite(source.maxcount, 256)))),
+    ...(perspectiveTrails && finite(source.maxcount, 0) > particleLimit
+      ? { trailRenderCount: Math.min(trailLimit, Math.floor(finite(source.maxcount, 0))) } : {}),
     lifetime: lifetimeRange,
     lifetimeExponent: finite(lifetime?.exponent, 1),
     size: sizeRange,
@@ -2109,6 +2137,7 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     // velocity initializers add to it independently at spawn time.
     velocity: [boundedVec3(velocityMin, [0, 0, 0], 10_000), boundedVec3(velocityMax, [0, 0, 0], 10_000)],
     color: [boundedVec3(color?.min, [255, 255, 255], 255), boundedVec3(color?.max, [255, 255, 255], 255)],
+    ...(color ? { hasColorRandom: true } : {}),
     alpha: boundedPair(alpha?.min, alpha?.max, alpha ? [0.05, 1] : [1, 1], 0, 1),
     alphaExponent: finite(alpha?.exponent, 1),
     hsvColor: hsvColor ? {
@@ -2136,9 +2165,10 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
         frequency: audioFrequency,
       },
     } : {}),
+    ...(distanceBox ? { emitterBoxInner: boxInner } : {}),
     emitterBox: [
-      boundedVec3(boxEmitter?.min ?? boxEmitter?.boxmin, boxDistance.map((value) => value === 0 ? 0 : -Math.abs(value)) as [number, number, number], 20_000),
-      boundedVec3(boxEmitter?.max ?? boxEmitter?.boxmax, [Math.abs(boxDistance[0]), Math.abs(boxDistance[1]), Math.abs(boxDistance[2])], 20_000),
+      boundedVec3(distanceBox ? undefined : boxEmitter?.min ?? boxEmitter?.boxmin, boxDistance.map((value) => value === 0 ? 0 : -Math.abs(value)) as [number, number, number], 20_000),
+      boundedVec3(distanceBox ? undefined : boxEmitter?.max ?? boxEmitter?.boxmax, [Math.abs(boxDistance[0]), Math.abs(boxDistance[1]), Math.abs(boxDistance[2])], 20_000),
     ],
     gravity: boundedVec3(movement?.gravity, [0, 0, 0], 10_000),
     drag: Math.min(100, Math.max(0, finite(movement?.drag, 0))),
@@ -3079,6 +3109,7 @@ export function parseSceneIr(
           alpha: evaluateProperty(instanceAlphaProperty, 0, userPropertyValues),
           ...(instanceAlphaProperty.kind !== "constant" ? { alphaProperty: instanceAlphaProperty } : {}),
           color: boundedVec3(instanceOverride.colorn ?? instanceOverride.color, [1, 1, 1], 8),
+          ...(instanceOverride.colorn != null ? { replaceColor: true } : {}),
           ...(options.desktopParticleBindings ? { colorProperty: runtimeProperty(instanceOverride.colorn ?? instanceOverride.color, [1, 1, 1] as [number, number, number], (value, fallback) => boundedVec3(value, fallback, 8)) } : {}),
           count: instanceMultiplier(instanceOverride.count),
           size: instanceMultiplier(instanceOverride.size),
@@ -3743,6 +3774,7 @@ export function parseSceneIr(
           alpha: parent.instanceOverride.alpha,
           ...(parent.instanceOverride.alphaProperty ? { alphaProperty: parent.instanceOverride.alphaProperty } : {}),
           color: [...parent.instanceOverride.color],
+          ...(parent.instanceOverride.replaceColor ? { replaceColor: true } : {}),
           ...(parent.instanceOverride.colorProperty ? { colorProperty: parent.instanceOverride.colorProperty } : {}),
           count: parent.instanceOverride.count,
           size: parent.instanceOverride.size * eventSpawnSizeScale,

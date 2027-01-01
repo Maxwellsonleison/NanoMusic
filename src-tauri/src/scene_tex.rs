@@ -15,7 +15,7 @@ const MAX_TEXTURE_ANIMATION_DURATION: f32 = 3_600.0;
 // Alpha-grid inference is part of the manifest contract. Bump this whenever
 // its acceptance rules change so existing scene manifests are rebuilt instead
 // of retaining stale "single sprite" descriptors.
-pub const DECODER_SCHEMA_VERSION: u32 = 10;
+pub const DECODER_SCHEMA_VERSION: u32 = 11;
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -150,6 +150,31 @@ fn texture_format(value: u32) -> TextureFormat {
         9 => TextureFormat::R8,
         value => TextureFormat::Unknown(value),
     }
+}
+
+// TEXS follows the last mip, not necessarily the image decoded for display.
+// Walk declared records only. A missing optional tail must not invalidate
+// the base image, and a marker inside compressed pixels is not a frame table.
+fn animation_offset(bytes: &[u8], mut offset: usize, levels: u32) -> Option<usize> {
+    if bytes.get(offset..)?.starts_with(b"TEXS") {
+        return Some(offset);
+    }
+    if !(2..=16).contains(&levels) {
+        return None;
+    }
+    for _ in 1..levels {
+        let header = bytes.get(offset..offset.checked_add(20)?)?;
+        let word = |i: usize| u32::from_le_bytes(header[i..i + 4].try_into().unwrap());
+        if !(1..=MAX_TEXTURE_DIMENSION).contains(&word(0))
+            || !(1..=MAX_TEXTURE_DIMENSION).contains(&word(4))
+            || word(8) > 1
+            || u64::from(word(16)) > MAX_TEXTURE_PAYLOAD
+        {
+            return None;
+        }
+        offset = offset.checked_add(20)?.checked_add(word(16) as usize)?;
+    }
+    bytes.get(offset..)?.starts_with(b"TEXS").then_some(offset)
 }
 
 fn parse_texture_animation(
@@ -342,25 +367,15 @@ fn parse_tex(bytes: &[u8]) -> Result<(TextureDescriptor, usize), String> {
                 payload_size,
             )
         } else {
-            let (mipmap_count, width, height) = if block_version.ends_with('2') {
-                skip(&mut offset, 4, bytes.len(), "TEXB0002 图像保留字段")?;
-                (
-                    None,
-                    read_u32(bytes, &mut offset, "纹理逻辑宽度")?,
-                    read_u32(bytes, &mut offset, "纹理逻辑高度")?,
-                )
-            } else {
-                skip(&mut offset, 8, bytes.len(), "图像保留字段")?;
-                let mipmap_count = block_version
-                    .ends_with('4')
-                    .then(|| read_u32(bytes, &mut offset, "mipmap 数量"))
-                    .transpose()?;
-                (
-                    mipmap_count,
-                    read_u32(bytes, &mut offset, "纹理逻辑宽度")?,
-                    read_u32(bytes, &mut offset, "纹理逻辑高度")?,
-                )
+            let reserved = match block_version.as_str() {
+                "TEXB0002" => 0,
+                "TEXB0004" => 8,
+                _ => 4,
             };
+            skip(&mut offset, reserved, bytes.len(), "图像保留字段")?;
+            let mipmap_count = Some(read_u32(bytes, &mut offset, "mipmap 数量")?);
+            let width = read_u32(bytes, &mut offset, "纹理逻辑宽度")?;
+            let height = read_u32(bytes, &mut offset, "纹理逻辑高度")?;
             let lz4_compressed = read_u32(bytes, &mut offset, "LZ4 标志")? == 1;
             let decompressed_size = read_u32(bytes, &mut offset, "解压后大小")? as u64;
             let payload_size = read_u32(bytes, &mut offset, "数据大小")? as u64;
@@ -421,8 +436,13 @@ fn parse_tex(bytes: &[u8]) -> Result<(TextureDescriptor, usize), String> {
             "unknown".to_string(),
         ),
     };
+    let tail = if image_count == 1 && !block_version.ends_with('1') {
+        animation_offset(bytes, payload_end, mipmap_count.unwrap_or(1)).unwrap_or(payload_end)
+    } else {
+        payload_end
+    };
     let (animation, animation_diagnostic) =
-        match parse_texture_animation(bytes, payload_end, image_count, width, height) {
+        match parse_texture_animation(bytes, tail, image_count, width, height) {
             Ok(animation) => (animation, None),
             Err(error) => (None, Some(error)),
         };
@@ -1170,6 +1190,29 @@ mod tests {
             bytes.extend_from_slice(&0_f32.to_le_bytes());
             bytes.extend_from_slice(&height.to_le_bytes());
         }
+    }
+
+    #[test]
+    fn reads_sprite_frames_after_mip_chain_without_scanning_compressed_pixels() {
+        let mut bytes = tex_bytes(0, b"TEXB0003", 16, 16, &[0; 16]);
+        let levels = bytes.len() - 16 - 20 - 4;
+        bytes[levels..levels + 4].copy_from_slice(&3_u32.to_le_bytes());
+        for edge in [8_u32, 4] {
+            for field in [edge, edge, 1, edge * edge * 4, 8] {
+                bytes.extend_from_slice(&field.to_le_bytes());
+            }
+            bytes.extend_from_slice(b"TEXS0003");
+        }
+        assert!(inspect_tex(&bytes).unwrap().animation.is_none());
+        append_texs_v3(
+            &mut bytes,
+            5,
+            5,
+            &[(0, 0.1, 0., 0., 5., 5.), (0, 0.1, 5., 0., 5., 5.)],
+        );
+        let descriptor = inspect_tex(&bytes).unwrap();
+        assert_eq!(descriptor.mipmap_count, Some(3));
+        assert_eq!(descriptor.animation.unwrap().frames.len(), 2);
     }
 
     #[test]

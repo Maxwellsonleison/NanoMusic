@@ -81,6 +81,122 @@ pub fn desktop_platform() -> DesktopPlatform {
 }
 
 #[cfg(target_os = "windows")]
+mod tray_window {
+    use std::sync::Mutex;
+    use tauri::{PhysicalPosition, PhysicalSize, WebviewWindow};
+
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    struct Bounds {
+        position: PhysicalPosition<i32>,
+        size: PhysicalSize<u32>,
+    }
+
+    impl Bounds {
+        fn read(window: &WebviewWindow) -> tauri::Result<Self> {
+            Ok(Self {
+                position: window.outer_position()?,
+                size: window.inner_size()?,
+            })
+        }
+
+        fn reachable(self, area: Self) -> bool {
+            // Keep a draggable part of the title bar on a real monitor.
+            // Negative positions are valid on monitors left of the primary.
+            let x = i64::from(self.position.x) - i64::from(area.position.x);
+            let y = i64::from(self.position.y) - i64::from(area.position.y);
+            self.size.width >= 320
+                && self.size.height >= 200
+                && x + i64::from(self.size.width) >= 96
+                && x + 96 <= i64::from(area.size.width)
+                && y >= -16
+                && y + 32 <= i64::from(area.size.height)
+        }
+    }
+
+    #[derive(Default)]
+    pub(super) struct Placement(Mutex<Option<Bounds>>);
+
+    impl Placement {
+        pub(super) fn remember(&self, window: &WebviewWindow) {
+            if window.is_minimized().unwrap_or(true)
+                || window.is_maximized().unwrap_or(true)
+                || window.is_fullscreen().unwrap_or(true)
+            {
+                return;
+            }
+            let Ok(bounds) = Bounds::read(window) else {
+                return;
+            };
+            if bounds.size.width >= 320
+                && bounds.size.height >= 200
+                && bounds.position.x != -32000
+                && bounds.position.y != -32000
+            {
+                if let Ok(mut saved) = self.0.lock() {
+                    *saved = Some(bounds);
+                }
+            }
+        }
+
+        pub(super) fn show(&self, window: &WebviewWindow) -> tauri::Result<()> {
+            let saved = self.0.lock().ok().and_then(|saved| *saved);
+            if window.is_minimized()? {
+                window.unminimize()?;
+            }
+            window.show()?;
+            // A hidden iconic window can report "normal" after ShowWindow
+            // while still occupying the minimized icon's off-screen rectangle.
+            if !window.is_fullscreen()? && !window.is_maximized()? {
+                let monitors = window.available_monitors()?;
+                let reachable = |bounds: Bounds| {
+                    monitors.iter().any(|monitor| {
+                        let area = monitor.work_area();
+                        bounds.reachable(Bounds {
+                            position: area.position,
+                            size: area.size,
+                        })
+                    })
+                };
+                if !monitors.is_empty() && !reachable(Bounds::read(window)?) {
+                    if let Some(bounds) = saved.filter(|bounds| reachable(*bounds)) {
+                        window.set_size(bounds.size)?;
+                        window.set_position(bounds.position)?;
+                    } else {
+                        let monitor = window
+                            .primary_monitor()?
+                            .unwrap_or_else(|| monitors[0].clone());
+                        let area = monitor.work_area();
+                        let scale = monitor.scale_factor();
+                        let w = ((1280.0 * scale) as u32).min(area.size.width);
+                        let h = ((820.0 * scale) as u32).min(area.size.height);
+                        window.set_size(PhysicalSize::new(w, h))?;
+                        window.set_position(PhysicalPosition::new(
+                            area.position.x + ((area.size.width - w) / 2) as i32,
+                            area.position.y + ((area.size.height - h) / 2) as i32,
+                        ))?;
+                    }
+                }
+            }
+            window.set_focus()
+        }
+    }
+
+    #[test]
+    fn tray_restore_rejects_icon_rect_and_accepts_secondary_displays() {
+        let rect = |x, y, w, h| Bounds {
+            position: PhysicalPosition::new(x, y),
+            size: PhysicalSize::new(w, h),
+        };
+        let screen = rect(0, 0, 3840, 2088);
+        assert!(!rect(-32000, -32000, 237, 39).reachable(screen));
+        assert!(!rect(100, 100, 237, 39).reachable(screen));
+        assert!(!rect(3900, 20, 1280, 820).reachable(screen));
+        assert!(rect(960, 444, 1920, 1200).reachable(screen));
+        assert!(rect(-1800, 40, 1280, 820).reachable(rect(-1920, 0, 1920, 1080)));
+    }
+}
+
+#[cfg(target_os = "windows")]
 pub fn setup_windows_desktop(app: &tauri::App, window: &tauri::WebviewWindow) -> tauri::Result<()> {
     use tauri::menu::MenuBuilder;
     use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -88,12 +204,15 @@ pub fn setup_windows_desktop(app: &tauri::App, window: &tauri::WebviewWindow) ->
 
     fn show_main_window(app: &tauri::AppHandle) {
         if let Some(window) = app.get_webview_window("main") {
-            let _ = window.unminimize();
-            let _ = window.show();
-            let _ = window.set_focus();
+            if let Err(error) = app.state::<tray_window::Placement>().show(&window) {
+                eprintln!("Could not restore the NanoMusic window: {error}");
+            }
         }
     }
 
+    let placement = tray_window::Placement::default();
+    placement.remember(window);
+    app.manage(placement);
     let platform = desktop_platform();
     let menu = MenuBuilder::new(app)
         .text("show", "打开 NanoMusic")
@@ -142,7 +261,19 @@ pub fn setup_windows_desktop(app: &tauri::App, window: &tauri::WebviewWindow) ->
             let _ = window_to_hide.hide();
         }
         WindowEvent::Resized(_) if window_to_hide.is_minimized().unwrap_or(false) => {
-            let _ = window_to_hide.hide();
+            // On a native minimize Tao may not have received SC_MINIMIZE.
+            // Its hide() then rewrites GWL_STYLE without WS_MINIMIZE and
+            // Windows saves the icon rectangle as the normal placement.
+            // Hide without changing the style so SW_RESTORE keeps the
+            // original bounds and the restore-to-maximized flag.
+            use windows_sys::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE};
+            if let Ok(hwnd) = window_to_hide.hwnd() {
+                // SAFETY: this event runs on the owning thread of the live window.
+                unsafe { ShowWindow(hwnd.0, SW_HIDE) };
+            }
+        }
+        WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
+            window_to_hide.state::<tray_window::Placement>().remember(&window_to_hide);
         }
         _ => {}
     });

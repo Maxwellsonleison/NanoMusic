@@ -345,9 +345,20 @@ export const WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER = `
   uniform sampler2D uSceneColor;
   uniform sampler2D uLayerColor;
   uniform int uBlendMode;
+  uniform int uParticleBlend;
   void main() {
     vec4 backdrop = texture2D(uSceneColor, vUv);
     vec4 source = texture2D(uLayerColor, vUv);
+    // A particle layer was accumulated against clear black with hardware
+    // blending. Its RGB is already alpha-weighted in display space. Do not
+    // apply alpha again, or encode the entire scene once per particle.
+    if (uParticleBlend != 0) {
+      if (source.a <= 0.0 && all(equal(source.rgb, vec3(0.0)))) { gl_FragColor = backdrop; return; }
+      float keep = uParticleBlend == 2 ? 1.0 : 1.0 - source.a;
+      vec3 rgb = source.rgb + keep * wpeSceneEncodeSrgb(backdrop.rgb);
+      gl_FragColor = vec4(wpeSceneDecodeSrgb(rgb), min(1.0, source.a + keep * backdrop.a));
+      return;
+    }
     vec3 encoded = ApplyBlending(
       uBlendMode,
       wpeSceneEncodeSrgb(backdrop.rgb),

@@ -1170,6 +1170,7 @@ export class ResourceGraphBackend {
   /** Image-level effectpassthrough blend: scene accumulator + rendered layer. */
   private readonly colorBlendMaterial = new THREE.ShaderMaterial({
     uniforms: {
+      uParticleBlend: { value: 0 },
       uSceneColor: { value: null },
       uLayerColor: { value: null },
       uBlendMode: { value: 0 },
@@ -4515,6 +4516,7 @@ export class ResourceGraphBackend {
           this.colorBlendMaterial.uniforms.uSceneColor.value = this.feedbackSafeSource(sceneTexture, target, pass.id);
           this.colorBlendMaterial.uniforms.uLayerColor.value = layerTarget.texture;
           this.colorBlendMaterial.uniforms.uBlendMode.value = pass.colorBlendMode ?? 0;
+          this.colorBlendMaterial.uniforms.uParticleBlend.value = 0;
           this.drawFullscreen(this.colorBlendMaterial, target, pass.clear);
           this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
           this.drawnResources.add(pass.output);
@@ -4596,19 +4598,23 @@ export class ResourceGraphBackend {
         // Particle presets already have a generic GPU primitive (instanced
         // quads + a data-driven sprite/trail material) prepared by
         // SceneRuntime. The
-        // graph owns where it is composited: copy the immutable lower
-        // scene:color into this SSA output, then render exactly this one
-        // particle system on top.  This is intentionally not a callback to
-        // the legacy scene-composition/effect-name pipeline.
+        // graph owns where it is composited. Ordinary display-space sprites
+        // accumulate on a cleared layer, so overlaps use hardware blending
+        // and the lower SceneColor remains immutable until the final mix.
         const sceneChain = this.chainForInput(pass, inputs, pass.inputs[0]);
         const sceneTexture = sceneChain?.texture;
         const sourcePoints = pass.nodeId ? this.host.particlePoints?.(pass.nodeId) : undefined;
-        if (sceneTexture) {
+        let visible = sourcePoints?.visible ?? false;
+        for (let parent = sourcePoints?.parent; visible && parent; parent = parent.parent) visible = parent.visible;
+        const particleBlend = visible && sourcePoints && sourcePoints.geometry.instanceCount > 0
+          && pass.constants.controllerOnly !== true && pass.kind === "particle-sprite"
+          ? sourcePoints.material.userData.particleDisplayBlend : 0;
+        if (sceneTexture && !particleBlend) {
           this.blitMaterial.uniforms.uMap.value = this.feedbackSafeSource(sceneTexture, target, pass.id);
           (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
           (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
           this.drawFullscreen(this.blitMaterial, target, false);
-        } else {
+        } else if (!particleBlend) {
           this.host.renderer.setRenderTarget(target);
           this.host.renderer.setClearColor(0x000000, 0);
           this.host.renderer.clear(true, false, false);
@@ -4638,8 +4644,6 @@ export class ResourceGraphBackend {
           });
           return;
         }
-        let visible = sourcePoints.visible;
-        for (let parent = sourcePoints.parent; visible && parent; parent = parent.parent) visible = parent.visible;
         if (!visible || sourcePoints.geometry.instanceCount <= 0) {
           const preset = pass.constants.preset as { rate?: unknown; maxCount?: unknown; prewarmSeconds?: unknown } | undefined;
           record({
@@ -4699,10 +4703,28 @@ export class ResourceGraphBackend {
         }
         const renderer = this.host.renderer;
         const previousAutoClear = renderer.autoClear;
-        renderer.autoClear = false;
-        renderer.setRenderTarget(target);
-        renderer.render(this.particleScene, this.designCamera);
-        renderer.autoClear = previousAutoClear;
+        const layer = particleBlend ? this.acquireTarget({
+          id: `scratch:particles:${pass.id}`, width: target.width, height: target.height, colorSpace: "linear",
+        } as RenderResourceIR) : undefined;
+        try {
+          renderer.autoClear = false;
+          renderer.setRenderTarget(layer ?? target);
+          if (layer) {
+            renderer.setClearColor(0, 0);
+            renderer.clear(true, false, false);
+          }
+          renderer.render(this.particleScene, this.designCamera);
+          if (layer) {
+            const uniforms = this.colorBlendMaterial.uniforms;
+            uniforms.uSceneColor.value = sceneTexture ? this.feedbackSafeSource(sceneTexture, target, pass.id) : null;
+            uniforms.uLayerColor.value = layer.texture;
+            uniforms.uParticleBlend.value = particleBlend;
+            this.drawFullscreen(this.colorBlendMaterial, target, false);
+          }
+        } finally {
+          renderer.autoClear = previousAutoClear;
+          if (layer) this.releaseTarget(layer);
+        }
         record({
           drewParticle: true,
           perspectiveRendering: material.uniforms.uParticlePerspective?.value > 0.5,

@@ -555,6 +555,19 @@ function passAdapterSupportsInterface(kind: RenderPassKind | undefined, combos: 
   return true;
 }
 
+const cutoutFields = ["start", "end", "opacity"].map(field => "ui_editor_properties_cutout_" + field);
+
+/** undefined means disabled. A malformed active range cannot be sent to smoothstep. */
+export function particleCutoutParameters(material: ParticleNodeIR["material"]): [number, number, number] | undefined | null {
+  if (!material || !Object.entries(comboRecord(material.combos))
+    .some(([name, value]) => name.toUpperCase() === "CUTOUT" && comboIsEnabled(value))) return undefined;
+  const [lo, hi, opacity] = cutoutFields.map((key, i) => {
+    const value = material.constants[key] ?? [0.1, 0.2, 1][i];
+    return typeof value === "number" || (typeof value === "string" && value.trim()) ? Number(value) : NaN;
+  });
+  return lo >= 0 && lo < hi && hi <= 1 && opacity >= 0 && opacity <= 1 ? [lo, hi, opacity] : null;
+}
+
 function particleAdapterKind(
   node: ParticleNodeIR,
   textureByPath: ReadonlyMap<string, NonNullable<SceneManifest["assets"]>[number]>,
@@ -566,9 +579,10 @@ function particleAdapterKind(
   // The verified adapter implements the ordinary color sprite permutation.
   // REFRACT multiplies albedo by immutable SceneColor. The original engine
   // permits an absent normal map: that permutation samples without displacement.
-  const allowedConstants = Object.keys(material.constants).every((name) => name === "ui_editor_properties_overbright" || name === "ui_editor_properties_refract_amount");
+  const allowedConstants = Object.keys(material.constants).every((name) => name === "ui_editor_properties_overbright"
+    || name === "ui_editor_properties_refract_amount" || cutoutFields.includes(name));
   if (!allowedConstants) return undefined;
-  if (active.length === 0) {
+  if (active.length === 0 || (active.length === 1 && active[0] === "CUTOUT" && particleCutoutParameters(material))) {
     // genericparticle declares slot 1 only under REFRACT || LIGHTING.
     // Presets may retain that dormant normal map after both are disabled.
     if (material.textures.length > 1 && !(material.textures.length === 2

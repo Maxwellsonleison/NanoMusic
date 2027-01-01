@@ -1928,6 +1928,7 @@ test("preserves particle initializer alpha and object instance multipliers", () 
   assert.deepEqual(node.instanceOverride, {
     alpha: 0.6,
     color: [0.75, 0.5, 0.25],
+    replaceColor: true,
     count: 1.5,
     size: 1,
     lifetime: 1.25,
@@ -2028,6 +2029,36 @@ test("maps a padded particle atlas only when native alpha coverage verifies its 
   if (node.kind !== "particle") return;
   assert.deepEqual(node.sequence, { frameCount: 24, columns: 8, rows: 3, fps: 10, mode: "sequence" });
   assert.ok(ir.diagnostics.some((entry) => entry.code === "ParticleSequenceAlphaGridMapped" && entry.nodeId === "94"));
+});
+
+test("a padded particle sheet uses the declared cells and inherits its parent color and opacity", () => {
+  const parent = "particles/controller.json", child = "particles/letters.json";
+  const texture = "materials/letters.tex", material = "materials/letters.json";
+  const frames = Array.from({ length: 71 }, (_, i) => ({
+    x: (i % 10) * 50, y: Math.floor(i / 10) * 50, imageIndex: 0, width: 50, height: 50, duration: 0.05,
+  }));
+  const ir = parseSceneIr({ objects: [{
+    id: 2, particle: parent, instanceoverride: { colorn: "0.68 0.36 0.36", alpha: 0.19 },
+  }] }, {
+    assets: [{ path: texture, texture: { width: 512, height: 512,
+      alphaGrid: { columns: 2, rows: 2, frameCount: 4 },
+      animation: { version: "TEXS0003", frames, totalDuration: 3.55, frameWidth: 50, frameHeight: 50 },
+    } }],
+    dependencies: { nodes: [], materials: [{ path: material, textures: [{ path: texture, slot: "pass0[0]" }], shaders: [], referencedByNodes: [] }] },
+  } as never, {
+    [parent]: { children: [{ name: child }], emitter: [{ name: "sphererandom", rate: 1 }] },
+    [child]: { material, emitter: [{ name: "sphererandom", rate: 2 }], renderer: [{ name: "sprite" }],
+      initializer: [{ name: "colorrandom", min: "15 255 0", max: "28 146 0" }] },
+  });
+  const node = ir.nodes[1];
+  assert.ok(node?.kind === "particle");
+  assert.equal(node.sequence?.frameCount, 71);
+  assert.equal(node.sequence?.columns, 10);
+  assert.equal(node.sequence?.rows, 8);
+  assert.deepEqual(node.sequence?.cellUv, [50 / 512, 50 / 512]);
+  assert.equal(node.instanceOverride.replaceColor, true);
+  assert.deepEqual(node.instanceOverride.color, [0.68, 0.36, 0.36]);
+  assert.equal(node.instanceOverride.alpha, 0.19);
 });
 
 test("maps a static transparent particle shape library to a random birth cell", () => {
@@ -2383,6 +2414,7 @@ test("maps eventspawn particle children to a bounded birth event", () => {
   assert.deepEqual(child.instanceOverride, {
     alpha: 0.5,
     color: [0.8, 0.7, 0.6],
+    replaceColor: true,
     count: 0.4,
     size: 0.75 * 0.2,
     lifetime: 1.2,

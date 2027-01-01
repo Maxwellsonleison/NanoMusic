@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Matrix4, Vector3 } from "three";
+import { Group, Matrix4, Vector3 } from "three";
 
 import { particleSizeChangeMultiplier, particleRandomScalar, particleOrientationBasis, integrateParticleAngularVelocity, particleAlphaChangeMultiplier, particleAlphaFadeMultiplier, particleColorChangeMultiplier, particleEventFollowDelta, particleMapSequenceAroundControlPoint, particleMapSequenceBetweenControlPoints, particleRandomTrace, particleSpriteFrame, particleTurbulentBirthVelocity, particleSeedForId, particleTurbulenceVelocityDelta, particleVortexVelocityDelta, sampleSphereRandomOffset } from "../src/lib/scene/sceneRuntime.ts";
-import { particleCurlNoise, particleTurbulenceVelocityVector } from "../src/lib/scene/sceneRuntime.ts";
+import { particleBoxDistance, particleCurlNoise, particleTurbulenceVelocityVector } from "../src/lib/scene/sceneRuntime.ts";
 import { SceneRuntime } from "../src/lib/scene/sceneRuntime.ts";
 import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
 import { GRAPH_BACKEND_PASS_KINDS } from "../src/lib/scene/sceneGraphBackend.ts";
@@ -211,6 +211,7 @@ function particleSimulation(
   });
   const node = runtime.createParticleNode(source);
   runtime.particleNodes.set(source.id, node);
+  runtime.resetParticleNode(node);
   const advance = (seconds: number) => {
     for (let frame = 0; frame < Math.round(seconds * 60); frame++) {
       runtime.elapsedSeconds += 1 / 60;
@@ -219,6 +220,59 @@ function particleSimulation(
   };
   return { runtime, node, advance };
 }
+
+test("a world emitter transforms its control point at birth but not the sprite's own offset", () => {
+  for (const flags of [0, 1]) {
+    const { node, advance } = particleSimulation({
+      flags, controlpoint: [{ id: 0, offset: "15 0 0" }],
+      emitter: [{ name: "boxrandom", rate: 0, instantaneous: 1, origin: "20 0 0", distancemax: "0 0 0" }],
+    });
+    const parent = new Group();
+    parent.position.set(140, 360, 0);
+    parent.rotation.z = Math.PI / 2;
+    parent.scale.set(2, 1, 1);
+    node.points.position.set(0, 0, 0);
+    parent.add(node.points);
+    advance(1 / 60);
+    const center = () => {
+      const p = new Vector3().fromArray(node.positions);
+      return flags ? p : node.points.localToWorld(p);
+    };
+    assert.ok(center().distanceTo(flags ? new Vector3(160, 390, 0) : new Vector3(140, 430, 0)) < 0.001);
+    parent.position.x += 70;
+    advance(1 / 60);
+    assert.equal(Math.round(center().x), flags ? 160 : 210);
+  }
+});
+
+test("box emission excludes the inner interval on each axis and keeps flattened axes fixed", () => {
+  assert.deepEqual([-40, -20, 20, 40].map(x => particleBoxDistance(x, 10, 40)), [-40, -25, 25, 40]);
+  const { node, advance } = particleSimulation({
+    emitter: [{ name: "boxrandom", rate: 0, instantaneous: 30, directions: "1 0 1",
+      distancemin: "40 30 0", distancemax: "40 30 0", min: "99 99 99", max: "99 99 99" }],
+  });
+  advance(1 / 60);
+  const xs = new Set<number>();
+  for (let i = 0; i < node.activeCount; i++) {
+    xs.add(node.positions[i * 3]);
+    assert.equal(Math.abs(node.positions[i * 3 + 1]), 0);
+    assert.equal(Math.abs(node.positions[i * 3 + 2]), 0);
+  }
+  assert.deepEqual(xs, new Set([-40, 40]));
+});
+
+test("display particle tint distinguishes absent, white and green birth color initializers", () => {
+  for (const color of [undefined, "255 255 255", "0 255 0"]) {
+    const { node, advance } = particleSimulation({
+      emitter: [{ name: "boxrandom", rate: 0, instantaneous: 1 }],
+      initializer: color ? [{ name: "colorrandom", min: color, max: color }] : [],
+    }, { colorn: "0.447059 0.086275 0.086275" });
+    node.points.material.userData.particleDisplayBlend = 2;
+    advance(1 / 60);
+    assert.deepEqual(Array.from(node.baseColors.slice(0, 3), (v: number) => Math.round(v * 255)),
+      color ? [51, 2, 2] : [114, 22, 22]);
+  }
+});
 
 test("particle overrides use slider values before allocation and native sprite sizing", () => {
   const { node } = particleSimulation({ flags: 4 }, {

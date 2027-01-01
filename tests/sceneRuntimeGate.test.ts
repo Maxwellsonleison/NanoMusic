@@ -4,7 +4,35 @@ import * as THREE from "three";
 
 import { SceneRuntime, allocateParticleInstanceCapacities, layerWaterWaveCapacity, legacyColorPassTargetSize, legacyEffectPipelineSurface, legacySceneCompositeLutVisible, legacyShakeFlowChannels, legacyWaterFlowVector, orderedShakePassBindings, particleAudioEmissionMultiplier, particleControlPointVelocityDelta, particleInstanceCapacity, pulseMaterialPassIsIsolated, resourceGraphOwnsAuthoredEffectChain, resourceGraphOwnsPuppetEffectChain, sceneCameraProjection, shouldApplyRootShake, wallpaperSceneEulerRadians, wallpaperShakeCyclePhase, wallpaperTextPointSizePixels, waterWaveShaderSlot } from "../src/lib/scene/sceneRuntime.ts";
 import { constantSceneAudioFrame, silentSceneAudioFrame } from "../src/lib/scene/sceneAudioBridge.ts";
-import { sceneLiveFrameStep } from "../src/lib/scene/sceneRuntime.ts";
+import { particleEmitterDemand, particleTrailSamples, sceneLiveFrameStep } from "../src/lib/scene/sceneRuntime.ts";
+
+test("dense trail samples stay bounded by authored density and exclude directional bursts", () => {
+  const node = {
+    spawnMode: "independent",
+    preset: { renderer: { kind: "sprite-trail" }, emitterShape: "sphere",
+      emitterSpeed: [0, 0], trailRenderCount: 20000, maxCount: 5751 },
+    instanceOverride: { count: 1 },
+  } as Parameters<typeof particleTrailSamples>[0];
+  assert.equal(particleTrailSamples(node), 3);
+  assert.equal(particleTrailSamples({ ...node, preset: { ...node.preset, maxCount: 100 } }), 4);
+  assert.equal(particleTrailSamples({ ...node, preset: { ...node.preset, instantaneous: 1 } }), 1);
+  assert.equal(particleTrailSamples({ ...node, preset: { ...node.preset, emitterSign: [1, 0, 0] } }), 1);
+  assert.equal(particleTrailSamples({ ...node, preset: { ...node.preset, trailRenderCount: undefined } }), 1);
+});
+
+test("only fixed-rate followers release unused particle slots for other emitters", () => {
+  const node = {
+    spawnMode: "event-follow",
+    preset: { rate: 10, lifetime: [0.1, 0.7], instantaneous: 0 },
+    instanceOverride: { count: 1, rate: 1, lifetime: 1 },
+  } as Parameters<typeof particleEmitterDemand>[0];
+  assert.equal(particleEmitterDemand(node, 100), 8);
+  assert.equal(particleEmitterDemand(node, 4), 4);
+  assert.equal(particleEmitterDemand({ ...node, spawnMode: "event-spawn" }, 100), 100);
+  assert.equal(particleEmitterDemand({ ...node, preset: {
+    ...node.preset, audioEmission: { mode: 3, bounds: [0, 2], frequency: [0, 1] },
+  } }, 100), 100);
+});
 
 test("Mac host progress coalesces to one scene frame without extra graph draws", () => {
   let commits = 0, draws = 0, committedPosition = 0;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { parseSceneIr } from "../src/lib/scene/sceneIr.ts";
-import { compileRenderGraph, effectFramebufferDimensions, samplerIndex } from "../src/lib/scene/sceneRenderGraph.ts";
+import { compileRenderGraph, effectFramebufferDimensions, particleCutoutParameters, samplerIndex } from "../src/lib/scene/sceneRenderGraph.ts";
 import { scheduleIndependentBases } from "../src/lib/scene/sceneBaseSchedule.ts";
 import { validateRenderTargetAliases } from "../src/lib/scene/sceneRenderExecutor.ts";
 import type { RenderPassIR, RenderResourceIR } from "../src/lib/scene/sceneRenderGraph.ts";
@@ -1346,6 +1346,31 @@ test("routes only verified genericparticle color and refract interfaces through 
   assert.equal(pass?.supported, true);
   assert.equal(pass?.samplers[0]?.textureId, "materials/particles/drop.tex");
   assert.equal(pass?.feedback, "ping-pong");
+
+  const cutout = structuredClone(particleMaterial);
+  const sprite = cutout.passes[0];
+  sprite.combos = { CUTOUT: 1 };
+  const compileCutout = () => {
+    const input = { ...structuredClone(particleManifest as object), dependencies: { materials: [cutout], effects: [], nodes: [] } } as never;
+    const scene = parseSceneIr(source, input, { [presetPath]: preset });
+    return compileRenderGraph(scene, input).passes.find(candidate => candidate.nodeId === "rain");
+  };
+  assert.equal(compileCutout()?.kind, "particle-sprite");
+  const params = () => particleCutoutParameters({ path: cutout.path, constants: sprite.constants, combos: sprite.combos, textures: [] });
+  assert.deepEqual(params(), [0.1, 0.2, 1]);
+  sprite.constants = { ui_editor_properties_cutout_start: 0.25, ui_editor_properties_cutout_end: "0.75", ui_editor_properties_cutout_opacity: 0.8 };
+  assert.deepEqual(params(), [0.25, 0.75, 0.8]);
+  assert.equal(compileCutout()?.kind, "particle-sprite");
+  sprite.combos = { CUTOUT: 1, REFRACT: 1 };
+  assert.equal(compileCutout()?.supported, false);
+  sprite.combos = { CUTOUT: 1 };
+  for (const end of [0.25, 0.2, 1.1, "invalid"]) {
+    sprite.constants = { ...sprite.constants, ui_editor_properties_cutout_end: end };
+    assert.equal(compileCutout()?.supported, false);
+  }
+  sprite.combos = { CUTOUT: 0 };
+  assert.equal(params(), undefined);
+  assert.equal(compileCutout()?.kind, "particle-sprite");
 
   const refractManifest = structuredClone(particleManifest) as any;
   const material = refractManifest.dependencies.materials[0];
