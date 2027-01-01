@@ -61,6 +61,7 @@ export type ScriptVmAudioBuffer = {
 };
 
 export type ScriptVmContext = {
+  canvasSize?: readonly [number, number];
   value?: unknown;
   runtimeSeconds: number;
   frameTimeSeconds: number;
@@ -708,6 +709,7 @@ export function invokeBoundedScript(module: BoundedScriptModule, exportName: str
   const hosts: Record<string, unknown> = {
     engine: Object.assign(Object.create(null), {
       __vmKind: "engine",
+      canvasSize: context.canvasSize && [finite(context.canvasSize[0]), finite(context.canvasSize[1])],
       runtime: finite(context.runtimeSeconds),
       frametime: finite(context.frameTimeSeconds),
       timeOfDay: finite((context.date.getHours() * 3600 + context.date.getMinutes() * 60 + context.date.getSeconds() + context.date.getMilliseconds() / 1000) / 86_400),

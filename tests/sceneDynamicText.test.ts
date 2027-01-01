@@ -35,7 +35,38 @@ test("media dial shows elapsed playback time and bounded progress only for known
   assert.equal(render("percent", 250), "100%");
   assert.equal(render("time", 5, 0), "");
 });
-import { configureWpeTextBufferSampling, sceneTextContentBox, sceneTextLayoutLines, sceneTextRasterScale, WPE_TEXT_BUFFER_COLOR_SPACE } from "../src/lib/scene/sceneRuntime.ts";
+import { configureWpeTextBufferSampling, sceneCalendarTextWidth, sceneTextContentBox, sceneTextLayoutLines, sceneTextRasterScale, WPE_TEXT_BUFFER_COLOR_SPACE } from "../src/lib/scene/sceneRuntime.ts";
+
+test("measures live calendar labels with the selected font instead of squeezing them into the placeholder", () => {
+  const [node] = parseSceneIr({ objects: [{
+    id: 10, text: "DAY", size: "368 224", padding: 32, spacing: "2 0", horizontalalign: "center",
+  }] }).nodes;
+  assert.ok(node.kind === "image" && node.rasterText);
+  const text = node.rasterText;
+  const measure = (line: string) => line.length * 50;
+  text.dynamicBinding = { kind: "weekday-literals", labels: ["F R I", "W E D N E S D A Y"], refreshMs: 60000 };
+  assert.equal(sceneCalendarTextWidth(text, "F R I", 368, measure), 850 + 32 + 64);
+  assert.equal(sceneCalendarTextWidth({ ...text, limitWidth: true }, "F R I", 368, measure), 368);
+  assert.equal(sceneCalendarTextWidth(text, "F R I", 368, () => 20_000), 16_384);
+  assert.equal(sceneCalendarTextWidth({ ...text, dynamicBinding: undefined }, "DAY", 368, measure), 368);
+});
+
+test("a live frame-rate label waits for a measured sample instead of showing the exported 60 fps", () => {
+  const source = `export function update(value) {
+    let time = new Date();
+    let currentFrame = time.getTime();
+    let fps = 1000 / (currentFrame - oldFrame);
+    totFps += fps;
+    value = scriptProperties.label + ' ' + Math.round(totFps);
+    return value;
+  }`;
+  const binding = recognizeDynamicTextBinding(source, { active: true, label: "fps:", refreshInterval: 500 });
+  assert.ok(binding?.kind === "frame-rate");
+  assert.equal(binding.refreshMs, 500);
+  assert.equal(evaluateDynamicText(binding, new Date()), "");
+  assert.equal(evaluateDynamicText(binding, new Date(), { frameRate: 29.98 }), "fps: 30");
+  assert.equal(recognizeDynamicTextBinding(source, { active: false }), undefined);
+});
 
 test("renders literal scene text with authored whitespace, visibility and backdrop blending", () => {
   const label = "生\nL    I    F    E";
@@ -178,6 +209,11 @@ test("recognizes and formats a bounded Wallpaper Engine clock without executing 
     }
   `;
   const binding = recognizeDynamicTextBinding(source, { use24hFormat: false, showSeconds: true, delimiter: ":" });
+  const linked = recognizeDynamicTextBinding(source, {
+    use24hFormat: { user: "format", value: false }, showSeconds: { user: "seconds", value: true },
+    delimiter: { user: "sep", value: ":" },
+  }, { format: true, seconds: false, sep: "." });
+  assert.equal(linked && evaluateDynamicText(linked, new Date(2027, 0, 1, 15, 33)), "-15.33-");
   assert.deepEqual(binding, {
     kind: "clock",
     use24Hour: false,

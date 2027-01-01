@@ -364,19 +364,39 @@ export function compileSceneScriptCore(source: string, options: CompileBoundedSc
   */
 }
 
+function propertyStatements(program: ReturnType<typeof parse>, source: string, name: string) {
+  for (const item of program.body) {
+    if (item.type !== "ExportNamedDeclaration" || item.declaration?.type !== "FunctionDeclaration") continue;
+    const fn = item.declaration;
+    if (fn.id?.name !== name || fn.params.length !== 1 || fn.params[0].type !== "Identifier" || fn.params[0].name !== "value") continue;
+    return fn.body.body.map(statement => source.slice(statement.start, statement.end).replace(/[\s;]/g, ""));
+  }
+  return [];
+}
+
+// Repeated copies of the same two slider assignments (one per font variant)
+// can exhaust the VM binding budget before the parent group is registered.
+function canvasPositionKeys(source: string): readonly [string, string] | undefined {
+  if (!source.includes("engine.canvasSize") || source.length > 65_536) return;
+  let program: ReturnType<typeof parse>;
+  try { program = parse(source, { ecmaVersion: "latest", sourceType: "module" }); } catch { return; }
+  const update = propertyStatements(program, source, "update");
+  if (update.length === 3 && update[0] === "value.x=scriptProperties.x*engine.canvasSize.x"
+    && update[1] === "value.y=scriptProperties.y*engine.canvasSize.y" && update[2] === "returnvalue") return ["x", "y"];
+  // Shared hover animation presets expose the resting point independently
+  // of the unsupported shared-object writes and mouse transition.
+  if (update[0] === "constcanvasWidth=engine.canvasSize.x" && update[1] === "constcanvasHeight=engine.canvasSize.y"
+    && update[2] === "shared.animationParams.baseX=scriptProperties.baseX*canvasWidth"
+    && update[3] === "shared.animationParams.baseY=scriptProperties.baseY*canvasHeight"
+    && update.includes("value.x=baseX") && update.includes("consttargetY=baseY+(shared.mouse?moveDistance:0)")
+    && update.at(-1) === "returnvalue") return ["baseX", "baseY"];
+}
+
 // Some drag presets also position the layer on every frame, even with
 // dragging disabled. Only recognize the straight-line slider assignments
 // inside the exported functions, never commented code or pointer handlers.
 function hasOriginSliderOffsets(program: ReturnType<typeof parse>, source: string) {
-  const statements = (name: string) => {
-    for (const item of program.body) {
-      if (item.type !== "ExportNamedDeclaration" || item.declaration?.type !== "FunctionDeclaration") continue;
-      const fn = item.declaration;
-      if (fn.id?.name !== name || fn.params.length !== 1 || fn.params[0].type !== "Identifier" || fn.params[0].name !== "value") continue;
-      return fn.body.body.map(statement => source.slice(statement.start, statement.end).replace(/[\s;]/g, ""));
-    }
-    return [];
-  };
+  const statements = (name: string) => propertyStatements(program, source, name);
   const init = statements("init");
   const update = statements("update");
   return init[0] === "weizhi=value" && update[0] === "value=weizhi" && update.at(-1) === "returnvalue"
@@ -553,10 +573,11 @@ function vectorIndex(name: string) {
   return ({ x: 0, y: 1, z: 2, w: 3 } as Record<string, number>)[name];
 }
 
-function executeCore(program: CoreProgram, initialValue: unknown, runtimeSeconds: number, frameTimeSeconds: number, date: Date, scriptProperties: Readonly<Record<string, unknown>>, moduleState: Record<string, unknown>, thisLayer: Readonly<Record<string, unknown>> = {}, input: Readonly<Record<string, unknown>> = {}, shared: Record<string, unknown> = {}, thisScene: Readonly<Record<string, unknown>> = {}, audioBuffers: Readonly<Record<string, ScriptVmAudioBuffer>> = {}, media: Readonly<Record<string, unknown>> = {}, hostMutationSink?: ScriptVmHostMutation[]) {
+function executeCore(program: CoreProgram, initialValue: unknown, runtimeSeconds: number, frameTimeSeconds: number, date: Date, scriptProperties: Readonly<Record<string, unknown>>, moduleState: Record<string, unknown>, thisLayer: Readonly<Record<string, unknown>> = {}, input: Readonly<Record<string, unknown>> = {}, shared: Record<string, unknown> = {}, thisScene: Readonly<Record<string, unknown>> = {}, audioBuffers: Readonly<Record<string, ScriptVmAudioBuffer>> = {}, media: Readonly<Record<string, unknown>> = {}, hostMutationSink?: ScriptVmHostMutation[], canvasSize?: readonly [number, number]) {
   if (program.vm) {
     const result = invokeBoundedScript(program.vm, "update", {
       value: initialValue,
+      canvasSize,
       runtimeSeconds,
       frameTimeSeconds,
       date,
@@ -791,7 +812,10 @@ export class SceneScriptCoreRuntime {
     this.clockMode = options.clockMode ?? "fixed-deterministic";
   }
 
-  reset(inventory: SceneScriptInventory, userPropertyValues: Readonly<Record<string, unknown>> = {}) {
+  private canvasSize?: readonly [number, number];
+
+  reset(inventory: SceneScriptInventory, userPropertyValues: Readonly<Record<string, unknown>> = {}, canvasSize?: readonly [number, number]) {
+    this.canvasSize = canvasSize;
     for (const property of this.entries.keys()) {
       if (property.kind === "script") property.scriptMapped = false;
     }
@@ -1133,6 +1157,7 @@ export class SceneScriptCoreRuntime {
         scriptProperties: this.effectiveScriptProperties(entry.property),
         arguments: argumentName ? { [argumentName]: cloneValue(entry.shadowValue) } : undefined,
         thisLayer: this.layerHost(entry),
+        canvasSize: this.canvasSize,
         input: this.inputHost(),
         shared: this.sharedState,
         thisScene: this.sceneHost(),
@@ -1184,6 +1209,7 @@ export class SceneScriptCoreRuntime {
       audioBuffers,
       this.mediaHost(),
       hostMutations,
+      this.canvasSize,
     );
     if (entry.program.vm?.hostCapabilities.audioBufferResolutions.length
       && typeof output === "number" && Array.isArray(entry.shadowValue)) {
@@ -1225,6 +1251,7 @@ export class SceneScriptCoreRuntime {
         scriptProperties: this.effectiveScriptProperties(entry.property),
         arguments: argumentName ? { [argumentName]: event } : undefined,
         thisLayer: this.layerHost(entry),
+        canvasSize: this.canvasSize,
         input: this.inputHost(),
         shared: this.sharedState,
         thisScene: this.sceneHost(),
@@ -1303,6 +1330,7 @@ export class SceneScriptCoreRuntime {
         scriptProperties: this.effectiveScriptProperties(entry.property),
         arguments: argumentName ? { [argumentName]: event ?? {} } : undefined,
         thisLayer: this.layerHost(entry),
+        canvasSize: this.canvasSize,
         input: this.inputHost(),
         shared: this.sharedState,
         thisScene: this.sceneHost(),
@@ -1414,6 +1442,7 @@ export class SceneScriptCoreRuntime {
         scriptProperties: this.effectiveScriptProperties(entry.property),
         arguments: argumentName ? { [argumentName]: changedUserProperties } : undefined,
         thisLayer: this.layerHost(entry),
+        canvasSize: this.canvasSize,
         input: this.inputHost(),
         shared: this.sharedState,
         thisScene: this.sceneHost(),
@@ -1463,6 +1492,13 @@ export class SceneScriptCoreRuntime {
       && property.scriptRef.includes("s.energy") && property.scriptRef.includes("s.spin")) {
       this.mediaDial = true;
       return { status: "translated", bindingId: binding.id, compileSource: "static-translator" };
+    }
+    if (binding.targetProperty === "origin" && this.canvasSize && Array.isArray(property.defaultValue)) {
+      const keys = canvasPositionKeys(property.scriptRef);
+      if (keys && keys.every(key => typeof property.scriptProperties?.[key] === "number")) {
+        property.canvasOrigin = { keys, size: this.canvasSize };
+        return { status: "translated", bindingId: binding.id, compileSource: "static-translator" };
+      }
     }
     if (this.entries.size >= MAX_ACTIVE_BINDINGS) return { status: "deferred", bindingId: binding.id, reason: `active Core binding limit ${MAX_ACTIVE_BINDINGS} reached` };
     if (binding.capabilities.includes("script-audio")) {

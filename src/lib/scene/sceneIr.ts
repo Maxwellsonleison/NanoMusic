@@ -18,6 +18,7 @@ export type RuntimeProperty<T> =
     timeline?: { defaultValue: T; tracks: TimelineTrack<T>[] };
     scriptMapped?: boolean;
     originOffsetKeys?: readonly string[];
+    canvasOrigin?: { keys: readonly [string, string]; size: readonly [number, number] };
   }
   | { kind: "user-property"; defaultValue: T; propertyName: string }
   | { kind: "user-condition"; defaultValue: T; inactiveValue: T; propertyName: string; condition: string };
@@ -3860,6 +3861,18 @@ export function evaluateProperty<T>(property: RuntimeProperty<T>, timeSeconds = 
   if (property.kind === "script") {
     if (property.scriptMapped) return property.defaultValue;
     const base = evaluateScriptTimelineBase(property, timeSeconds);
+    const origin = property.canvasOrigin;
+    if (origin && Array.isArray(base)) {
+      const result = [...base];
+      origin.keys.forEach((key, axis) => {
+        const link = property.scriptPropertyLinks?.[key];
+        const fallback = finite(property.scriptProperties?.[key], base[axis] / origin.size[axis]);
+        const fraction = link ? finite(userPropertyValues[link], fallback) : fallback;
+        const coordinate = fraction * origin.size[axis];
+        if (Number.isFinite(coordinate) && Math.abs(coordinate) <= 1_000_000) result[axis] = coordinate;
+      });
+      return result as T;
+    }
     const keys = property.originOffsetKeys;
     if (!keys || !Array.isArray(base)) return base;
     return base.map((component, axis) => {

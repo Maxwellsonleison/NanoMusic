@@ -16,7 +16,7 @@ import { fitSceneLegacyTargets, sceneHighResolutionPixelRatio, SCENE_LEGACY_MAX_
 import { SceneFrameBudget } from "./sceneFrameBudget.ts";
 import type { AudioNodeIR, BuiltinEffectIR, GroupNodeIR, ImageNodeIR, LightNodeIR, ParticleNodeIR, ParticlePresetIR, PuppetAnimationLayerIR, RuntimeProperty, SceneCameraParallaxIR, SceneCameraShakeIR, SceneCompositeNodeIR, SceneIR, SceneDiagnostic, SceneParticleEnvironmentIR, SolidLayerNodeIR } from "./sceneIr.ts";
 import { SCENE_PARTICLE_BUDGET, evaluateIrisOffset, evaluateProperty, evaluateSceneCameraShake, evaluateSceneParticleEnvironment, evaluateScrollUv, evaluateSpriteSequenceFrame, isBuiltinEffectEnabled, partitionLocalShakeEffects, segmentOrderedLayerEffects, wallpaperLayerHitOrder, wallpaperLayerPaintOrder } from "./sceneIr.ts";
-import { evaluateDynamicText } from "./sceneDynamicText.ts";
+import { evaluateDynamicText, recognizeDynamicTextBinding } from "./sceneDynamicText.ts";
 import { captureWallClockDate, captureWallClockMilliseconds } from "./sceneCaptureClock.ts";
 import type { SceneAudioFrame } from "./sceneAudioBridge.ts";
 import { silentSceneAudioFrame, wpeAudioSpectrum } from "./sceneAudioBridge.ts";
@@ -360,7 +360,7 @@ type RuntimeNode = {
   colorPasses: RuntimeColorPass[];
   animatedImage: boolean;
   audioPrimary: boolean;
-  dynamicText?: { lastValue?: string; nextCheckAt: number };
+  dynamicText?: { lastValue?: string; nextCheckAt: number; frameSample?: { start: number; frames: number } };
   scriptText?: { property: RuntimeProperty<string>; lastValue?: string };
   /** Local transform after Scene properties/effects, before an MDAT parent is applied. */
   authoredLocalMatrix: THREE.Matrix4;
@@ -1457,7 +1457,7 @@ export class SceneRuntime {
     if (imageNodes.length < ir.nodes.filter((node) => node.kind === "image").length) {
       diagnostics.push({ code: "SceneNodeLimit", severity: "warning", message: "静态图层超过 512 个，超出部分已忽略。" });
     }
-    this.scriptCore.reset(ir.scriptInventory, ir.userPropertyValues);
+    this.scriptCore.reset(ir.scriptInventory, ir.userPropertyValues, ir.designSize);
     this.scriptCore.setMediaSnapshot(this.mediaSnapshot);
     if (ir.modelScene && this.modelOptions.enableModels3D) {
       const { SceneModelScripts } = await import("./sceneModelScripts.ts");
@@ -1955,7 +1955,7 @@ export class SceneRuntime {
       root.add(mesh);
       this.generatedNodes.set(node.id, { id: node.id, source: node, root, mesh });
     }
-    for (const node of imageNodes) {
+    for (let node of imageNodes) {
       const artifact = node.rasterText ? undefined : artifacts.get(node.textureId.toLocaleLowerCase());
       if (!node.rasterText && !artifact) {
         const primary = node.id === ir.primaryLayerId;
@@ -1987,6 +1987,10 @@ export class SceneRuntime {
             { textBuffer: graphVirtualTextNodeIds.has(node.id) },
             this.macFonts,
           ));
+          // Expand the local quad only. Scaling its parent would also stretch
+          // the child clock and date and change their authored offsets.
+          const logicalSize = texture.userData.sceneTextLogicalSize;
+          if (logicalSize[0] > node.size[0]) node = { ...node, size: [logicalSize[0], node.size[1]] };
           // A graph virtual-text node is consumed as a texture by its effect
           // chain; preserve the text-buffer sampler contract instead of
           // treating it like an ordinary decoded image.
@@ -3307,6 +3311,20 @@ export class SceneRuntime {
 
   setUserPropertyValues(values: Readonly<Record<string, unknown>>) {
     this.userPropertyValues = { ...values };
+    for (const { source, dynamicText } of this.nodes.values()) {
+      const text = source.rasterText;
+      const property = text?.valueProperty;
+      if (!dynamicText || !text || property?.kind !== "script" || !property.scriptPropertyLinks) continue;
+      const settings = { ...property.scriptProperties };
+      for (const [key, link] of Object.entries(property.scriptPropertyLinks)) {
+        if (typeof values[link] === typeof settings[key]) settings[key] = values[link];
+      }
+      const binding = recognizeDynamicTextBinding(property.scriptRef, settings, values);
+      if (binding) {
+        text.dynamicBinding = binding;
+        dynamicText.nextCheckAt = 0;
+      }
+    }
     this.syncSceneScriptNodeHosts();
     if (this.scriptCore.setUserPropertyValues(this.userPropertyValues)) {
       if (!this.playing && this.nodes.size > 0) {
@@ -4436,6 +4454,7 @@ export class SceneRuntime {
       if (node.dynamicText) {
         node.dynamicText.lastValue = undefined;
         node.dynamicText.nextCheckAt = 0;
+        node.dynamicText.frameSample = undefined;
       }
       if (node.scriptText) node.scriptText.lastValue = undefined;
     }
@@ -5373,8 +5392,21 @@ export class SceneRuntime {
       applyEffectScriptBindings(node, this.elapsedSeconds, this.userPropertyValues);
       if (runtimeNode.dynamicText && node.rasterText?.dynamicBinding) {
         const now = this.sceneWallClockMilliseconds();
+        const binding = node.rasterText.dynamicBinding;
+        let frameRate: number | undefined;
+        if (binding.kind === "frame-rate") {
+          const state = runtimeNode.dynamicText;
+          if (!state.frameSample || now < state.frameSample.start || now > state.nextCheckAt + 1000) {
+            state.frameSample = { start: now, frames: 0 };
+            state.nextCheckAt = now + binding.refreshMs;
+          } else if (deltaSeconds > 0) state.frameSample.frames++;
+          if (now >= state.nextCheckAt) {
+            frameRate = state.frameSample.frames * 1000 / Math.max(1, now - state.frameSample.start);
+            state.frameSample = { start: now, frames: 0 };
+          }
+        }
         if (now >= runtimeNode.dynamicText.nextCheckAt) {
-          const value = evaluateDynamicText(node.rasterText.dynamicBinding, new Date(now), { media: this.mediaSnapshot });
+          const value = evaluateDynamicText(binding, new Date(now), { media: this.mediaSnapshot, frameRate });
           if (value !== runtimeNode.dynamicText.lastValue) {
             const canvas = runtimeNode.texture.image;
             if (canvas instanceof HTMLCanvasElement) {
@@ -5386,7 +5418,7 @@ export class SceneRuntime {
               runtimeNode.dynamicText.lastValue = value;
             }
           }
-          runtimeNode.dynamicText.nextCheckAt = now + Math.min(1_000, node.rasterText.dynamicBinding.refreshMs);
+          runtimeNode.dynamicText.nextCheckAt = now + (binding.kind === "frame-rate" ? binding.refreshMs : Math.min(1_000, binding.refreshMs));
         }
       }
       if (runtimeNode.scriptText) {
@@ -7046,6 +7078,23 @@ function sceneTextRasterStyle(
   };
 }
 
+/** A scripted date can be exported with the bounds of "DAY" or "<Date>".
+ * Reserve the widest weekday so a midnight change needs no new GPU texture. */
+export function sceneCalendarTextWidth(
+  text: NonNullable<ImageNodeIR["rasterText"]>, value: string, width: number, measure: (line: string) => number,
+) {
+  const binding = text.dynamicBinding;
+  if (text.limitWidth || !binding || !["weekday-literals", "weekday", "calendar-date", "clock"].includes(binding.kind)) return width;
+  const labels = binding.kind === "weekday-literals" ? binding.labels : [value];
+  for (const label of labels) {
+    for (const line of label.split(/\r?\n/)) {
+      const advance = measure(line) + Math.max(0, Array.from(line).length - 1) * text.spacing[0];
+      width = Math.max(width, Math.ceil(advance + 2 * text.padding[0]));
+    }
+  }
+  return Math.min(16_384, width);
+}
+
 async function createRasterTextTexture(
   node: ImageNodeIR,
   fontArtifact?: TextureArtifact,
@@ -7057,16 +7106,7 @@ async function createRasterTextTexture(
   fontOwner?: SceneFontOwner,
 ) {
   if (!node.rasterText) throw new Error("缺少文本栅格描述。");
-  const safeWidth = Math.max(1, Math.min(16_384, node.size[0]));
-  const safeHeight = Math.max(1, Math.min(16_384, node.size[1]));
-  const rasterScale = sceneTextRasterScale(node, maxTextureSize, preferredDensity);
-  const width = Math.max(1, Math.floor(safeWidth * rasterScale));
-  const height = Math.max(1, Math.floor(safeHeight * rasterScale));
-  const pixels = width * height;
-  if (!Number.isSafeInteger(pixels) || pixels <= 0 || pixels > 4_194_304) throw new Error("文本纹理超过 4194304 像素上限。");
   const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
   let family = sceneTextCssFamily(node.rasterText.fontPath, node.id);
   const packageFont = isScenePackageFontPath(node.rasterText.fontPath);
   let fontStatus: "system" | "loaded" | "missing-artifact" | "load-failed" = packageFont ? "missing-artifact" : "system";
@@ -7085,7 +7125,23 @@ async function createRasterTextTexture(
       fontStatus = "load-failed";
     }
   }
-  drawRasterTextCanvas(node, canvas, value, style, { ...layout, fontFamily: family });
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("无法创建文本 Canvas 2D 上下文。");
+  const text = node.rasterText;
+  context.font = `${wallpaperTextPointSizePixels(text.pointSize)}px "${family}", "Microsoft YaHei", "PingFang SC", sans-serif`;
+  const authoredWidth = Math.max(1, Math.min(16_384, node.size[0]));
+  const safeWidth = layout.textBuffer ? authoredWidth
+    : sceneCalendarTextWidth(text, value, authoredWidth, line => context.measureText(line).width);
+  const safeHeight = Math.max(1, Math.min(16_384, node.size[1]));
+  const sizedNode = { ...node, size: [safeWidth, safeHeight] as [number, number] };
+  const rasterScale = sceneTextRasterScale(sizedNode, maxTextureSize, preferredDensity);
+  const width = Math.max(1, Math.floor(safeWidth * rasterScale));
+  const height = Math.max(1, Math.floor(safeHeight * rasterScale));
+  const pixels = width * height;
+  if (!Number.isSafeInteger(pixels) || pixels <= 0 || pixels > 4_194_304) throw new Error("文本纹理超过 4194304 像素上限。");
+  canvas.width = width;
+  canvas.height = height;
+  drawRasterTextCanvas(sizedNode, canvas, value, style, { ...layout, fontFamily: family });
   const texture = new THREE.CanvasTexture(canvas);
   // Wallpaper Engine exposes text-buffer render targets as RGBA UNORM to the
   // consuming effect shader. The canvas has already received the authored

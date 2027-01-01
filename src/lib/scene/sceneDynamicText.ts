@@ -40,6 +40,7 @@ export type DynamicTextBindingIR =
   | { kind: "meridiem"; letterSeparator: string; refreshMs: 60_000 }
   | { kind: "day-month"; digitSeparator: string; monthLetterSeparator: string; separator: string; refreshMs: 60_000 }
   | { kind: "time-period"; locale: "zh" | "en"; refreshMs: 60_000 }
+  | { kind: "frame-rate"; label: string; refreshMs: number }
   | { kind: "seconds"; suffix: string; hidden: boolean; refreshMs: 1_000 }
   | { kind: "media-field"; field: "title" | "artist"; refreshMs: 1_000 }
   | { kind: "media-progress"; field: "time" | "percent"; refreshMs: 1_000 }
@@ -141,8 +142,22 @@ export function recognizeDynamicTextBinding(scriptSource: unknown, scriptPropert
   // the equivalent legacy spelling `new Date`. Keep recognition declarative
   // while accepting both forms.
   if (!/\bnew\s+Date(?:\s*\(\s*\))?\s*[;.]/.test(scriptSource)) return undefined;
-  const properties = isRecord(scriptProperties) ? scriptProperties : {};
+  // The editor serializes a fallback next to each project-property link.
+  // A scene can enable 24-hour time even when the preset defaults to 12.
+  const properties = Object.fromEntries(Object.entries(isRecord(scriptProperties) ? scriptProperties : {}).map(([key, entry]) => {
+    if (!isRecord(entry)) return [key, entry];
+    const linked = typeof entry.user === "string" ? userProperties[entry.user] : undefined;
+    return [key, typeof linked === typeof entry.value && linked !== undefined ? linked : entry.value];
+  }));
   const has = (method: string) => scriptSource.includes(`.${method}(`);
+
+  if (has("getTime") && /1000\s*\/\s*\(\s*currentFrame\s*-\s*oldFrame\s*\)/.test(scriptSource)
+    && /scriptProperties\.label\s*\+\s*['"] ['"]\s*\+\s*Math\.round\(totFps\)/.test(scriptSource)
+    && booleanProperty(properties, "active", true)) {
+    const interval = Number.parseInt(String(properties.refreshInterval), 10);
+    return { kind: "frame-rate", label: stringProperty(properties, "label", "fps:"),
+      refreshMs: Number.isFinite(interval) ? Math.max(100, Math.min(interval, 10_000)) : 500 };
+  }
 
   if (scriptSource.includes("getFullLunarDate") && scriptSource.includes("getGanZhiHour")
     && scriptSource.includes("calculateKe") && scriptSource.includes("createTwoColumns")) {
@@ -412,9 +427,12 @@ function approximateSolarTerm(date: Date) {
 export function evaluateDynamicText(
   binding: DynamicTextBindingIR,
   date: Date,
-  context: { media?: { title?: string; artist?: string; positionSeconds?: number; durationSeconds?: number } } = {},
+  context: { frameRate?: number; media?: { title?: string; artist?: string; positionSeconds?: number; durationSeconds?: number } } = {},
 ) {
   if (!Number.isFinite(date.getTime())) return "";
+  if (binding.kind === "frame-rate") {
+    return Number.isFinite(context.frameRate) ? `${binding.label} ${Math.round(context.frameRate!)}` : "";
+  }
   if (binding.kind === "month-day-weekday") {
     const weekday = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"][date.getDay()];
     return pad2(date.getMonth() + 1) + " / " + pad2(date.getDate()) + " · " + weekday;

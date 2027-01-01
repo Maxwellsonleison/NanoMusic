@@ -48,6 +48,59 @@ function runtimeFor<T>(nodeId: string, path: string, property: RuntimeProperty<T
   return runtime;
 }
 
+test("canvas-relative text groups retain linked offsets without spending a VM slot per font", () => {
+  const script = `export function update(value) {
+    value.x = scriptProperties.x * engine.canvasSize.x;
+    value.y = scriptProperties.y * engine.canvasSize.y;
+    return value;
+  }`;
+  const runtime = new SceneScriptCoreRuntime();
+  const property: RuntimeProperty<number[]> = {
+    kind: "script", defaultValue: [10, 20, 3], scriptRef: script,
+    scriptProperties: { x: 0.5, y: 0.5 }, scriptPropertyLinks: { x: "offsetX", y: "offsetY" },
+  };
+  runtime.reset(scanSceneScriptInventory({ objects: [{ id: "clock", origin: { script, value: "10 20 3" } }] }), {}, [3840, 2160]);
+  assert.equal(runtime.register("clock", ["origin"], property)?.status, "translated");
+  assert.deepEqual(evaluateProperty(property, 0), [1920, 1080, 3]);
+  assert.deepEqual(evaluateProperty(property, 1, { offsetX: -0.25, offsetY: 0.75 }), [-960, 1620, 3]);
+});
+
+test("shared hover presets fall back to the resting slider position of the clock group", () => {
+  const script = `export function update(value) {
+    const canvasWidth = engine.canvasSize.x;
+    const canvasHeight = engine.canvasSize.y;
+    shared.animationParams.baseX = scriptProperties.baseX * canvasWidth;
+    shared.animationParams.baseY = scriptProperties.baseY * canvasHeight;
+    const { baseX, baseY, moveDistance } = shared.animationParams;
+    value.x = baseX;
+    const targetY = baseY + (shared.mouse ? moveDistance : 0);
+    value.y = targetY;
+    return value;
+  }`;
+  const runtime = new SceneScriptCoreRuntime();
+  const property: RuntimeProperty<number[]> = {
+    kind: "script", defaultValue: [10, 20, 0], scriptRef: script,
+    scriptProperties: { baseX: 0.5, baseY: 0.8 }, scriptPropertyLinks: { baseX: "left", baseY: "bottom" },
+  };
+  runtime.reset(scanSceneScriptInventory({ objects: [{ id: "group", origin: { script, value: "10 20 0" } }] }), {}, [3840, 2160]);
+  assert.equal(runtime.register("group", ["origin"], property)?.status, "translated");
+  assert.deepEqual(evaluateProperty(property, 0, { left: 0.25, bottom: 0.75 }), [960, 1620, 0]);
+});
+
+test("the bounded VM also exposes the design canvas to calculated origins", () => {
+  const script = `export function update(value) {
+    value.x = engine.canvasSize.x * 0.5 + 24;
+    value.y = engine.canvasSize.y * 0.25;
+    return value;
+  }`;
+  const runtime = new SceneScriptCoreRuntime();
+  const property: RuntimeProperty<number[]> = { kind: "script", defaultValue: [0, 0, 7], scriptRef: script };
+  runtime.reset(scanSceneScriptInventory({ objects: [{ id: "label", origin: { script, value: "0 0 7" } }] }), {}, [1920, 1080]);
+  assert.equal(runtime.register("label", ["origin"], property)?.status, "mapped");
+  runtime.advance(1, new Date());
+  assert.deepEqual(property.defaultValue, [984, 270, 7]);
+});
+
 test("executes a real runtime-driven rotation through the bounded Core interpreter", () => {
   const source = `
     export function update(value) {
