@@ -423,7 +423,7 @@ export default {
   "settings.language": "Interface Language",
   "settings.languageHint": "More language packs will be added over time",
   "settings.about": "About NanoMusic",
-  "settings.version": "v0.3.1",
+  "settings.version": "v0.3.2",
   "updates.autoCheck": "Check for updates on startup",
   "updates.autoCheckDesc": "Query GitHub at startup at most once every 6 hours. Requests may include the current version.",
   "updates.softwareUpdate": "Software Update",

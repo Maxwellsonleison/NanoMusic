@@ -16,13 +16,13 @@ Windows 与 macOS 本地音乐播放器
 
 ## 下载安装
 
-在 [GitHub Releases](https://github.com/Maxwellsonleison/NanoMusic/releases/latest) 获取最新版，或直接下载下表中的 [v0.3.1](https://github.com/Maxwellsonleison/NanoMusic/releases/tag/v0.3.1) 安装包。
+在 [GitHub Releases](https://github.com/Maxwellsonleison/NanoMusic/releases/latest) 获取最新版，或直接下载下表中的 [v0.3.2](https://github.com/Maxwellsonleison/NanoMusic/releases/tag/v0.3.2) 安装包。
 
 | 设备 | 安装包 |
 | --- | --- |
-| Windows x64 | [下载 EXE](https://github.com/Maxwellsonleison/NanoMusic/releases/download/v0.3.1/NanoMusic_0.3.1_x64-setup.exe) |
-| Mac · Apple 芯片 | [下载 ARM64 DMG](https://github.com/Maxwellsonleison/NanoMusic/releases/download/v0.3.1/NanoMusic_0.3.1_aarch64.dmg) |
-| Mac · Intel | [下载 x64 DMG](https://github.com/Maxwellsonleison/NanoMusic/releases/download/v0.3.1/NanoMusic_0.3.1_x64.dmg) |
+| Windows x64 | [下载 EXE](https://github.com/Maxwellsonleison/NanoMusic/releases/download/v0.3.2/NanoMusic_0.3.2_x64-setup.exe) |
+| Mac · Apple 芯片 | [下载 ARM64 DMG](https://github.com/Maxwellsonleison/NanoMusic/releases/download/v0.3.2/NanoMusic_0.3.2_aarch64.dmg) |
+| Mac · Intel | [下载 x64 DMG](https://github.com/Maxwellsonleison/NanoMusic/releases/download/v0.3.2/NanoMusic_0.3.2_x64.dmg) |
 
 Windows 用户运行安装程序即可。Mac 用户可在「关于本机」确认芯片类型，打开对应的 DMG 后将 NanoMusic 拖入「应用程序」。
 
