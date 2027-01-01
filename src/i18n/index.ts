@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { translations, SupportedLanguage, TranslationKey } from "./translations";
+import { translations, type SupportedLanguage, type TranslationKey } from "./translations/index.ts";
 
 export type { SupportedLanguage, TranslationKey };
 

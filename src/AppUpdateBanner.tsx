@@ -40,10 +40,12 @@ export default function AppUpdateBanner({ language, update, onDismiss, onOpenSet
   const version = update.latestVersion ?? "";
   const handleInstall = async () => {
     if (!update.downloadUrl || !version || installing) return;
+    setProgress(undefined);
     setInstalling(true);
     setError(undefined);
     try {
-      await installAppUpdate(update.downloadUrl, version, update.sha256);
+      const installed = await installAppUpdate(update.downloadUrl, version, update.sha256);
+      if (!["restarting", "launching-installer"].includes(installed.action)) setInstalling(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setInstalling(false);
@@ -66,7 +68,7 @@ export default function AppUpdateBanner({ language, update, onDismiss, onOpenSet
               : progress.stage === "verifying"
                 ? t("updates.verifying")
                 : t("updates.installing")
-            : error || t("updates.bannerHint")}
+            : error || t(update.canAutoInstall ? "updates.bannerHint" : "updates.manual")}
         </small>
       </div>
       <div className="app-update-banner-actions">
@@ -75,7 +77,7 @@ export default function AppUpdateBanner({ language, update, onDismiss, onOpenSet
             {installing ? t("updates.updatingShort") : t("updates.updateNow")}
           </button>
         ) : (
-          <button type="button" className="primary-button compact" onClick={() => { void openReleaseUrl(update.installerUrl || update.releaseUrl); }}>
+          <button type="button" className="primary-button compact" onClick={() => { void openReleaseUrl(update.installerUrl || update.releaseUrl).catch(() => setError(t("updates.openFailed"))); }}>
             {t("updates.downloadInstaller")}
           </button>
         )}

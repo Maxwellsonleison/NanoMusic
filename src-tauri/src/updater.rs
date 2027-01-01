@@ -260,8 +260,6 @@ struct ManifestPlatformAsset {
     size: Option<u64>,
     #[serde(default)]
     installer_url: Option<String>,
-    #[serde(default)]
-    installer_sha256: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -281,6 +279,8 @@ struct GitHubRelease {
 struct GitHubAsset {
     name: String,
     browser_download_url: String,
+    #[serde(default)]
+    digest: Option<String>,
     #[serde(default)]
     size: Option<u64>,
 }
@@ -343,20 +343,29 @@ fn manifest_url() -> String {
 fn is_allowed_download_url(url: &str) -> bool {
     let custom_manifest = std::env::var("NANOMUSIC_UPDATE_MANIFEST_URL").ok();
     if let Some(custom) = custom_manifest.as_deref() {
-        if (custom.starts_with("http://127.0.0.1:") || custom.starts_with("http://localhost:"))
-            && (url.starts_with("http://127.0.0.1:") || url.starts_with("http://localhost:"))
-        {
-            return true;
+        if let (Ok(feed), Ok(asset)) = (reqwest::Url::parse(custom), reqwest::Url::parse(url)) {
+            if feed.scheme() == "http"
+                && matches!(feed.host_str(), Some("127.0.0.1" | "localhost"))
+                && feed.origin() == asset.origin()
+            {
+                return true;
+            }
         }
     }
-    url.starts_with("https://github.com/Maxwellsonleison/NanoMusic/")
-        || url.starts_with("https://objects.githubusercontent.com/")
-        || url.starts_with("https://release-assets.githubusercontent.com/")
-        || url.starts_with("https://github-releases.githubusercontent.com/")
+    // Manifests must point to stable release assets. GitHub supplies the
+    // temporary CDN redirect itself when we request the asset.
+    url.starts_with(&format!("{DEFAULT_RELEASES_URL}/download/"))
+        && is_allowed_external_url(url)
 }
 
 pub fn is_allowed_external_url(url: &str) -> bool {
-    url.starts_with("https://github.com/Maxwellsonleison/NanoMusic")
+    (url == DEFAULT_RELEASES_URL || url.starts_with(&format!("{DEFAULT_RELEASES_URL}/")))
+        && url.bytes().all(|c| c.is_ascii_alphanumeric() || b":/._-+".contains(&c))
+        && !url.split('/').any(|part| matches!(part, "." | ".."))
+}
+
+fn valid_sha256(value: &str) -> bool {
+    value.len() == 64 && value.bytes().all(|c| c.is_ascii_hexdigit())
 }
 
 #[cfg(target_os = "macos")]
@@ -394,10 +403,10 @@ fn select_manifest_asset<'a>(
     None
 }
 
-fn match_github_assets(
-    assets: &[GitHubAsset],
+fn match_github_assets<'a>(
+    assets: &'a [GitHubAsset],
     target: &str,
-) -> (Option<String>, Option<String>, Option<u64>) {
+) -> (Option<&'a GitHubAsset>, Option<&'a GitHubAsset>) {
     let mut updater: Option<&GitHubAsset> = None;
     let mut installer: Option<&GitHubAsset> = None;
     for asset in assets {
@@ -426,7 +435,8 @@ fn match_github_assets(
                 }
             }
             "windows-x86_64" => {
-                if lower.ends_with("-setup.exe") || lower.ends_with(".msi") {
+                if !lower.contains("arm64") && !lower.contains("aarch64")
+                    && (lower.ends_with("-setup.exe") || lower.ends_with(".msi")) {
                     updater = Some(asset);
                     installer = Some(asset);
                 }
@@ -439,12 +449,7 @@ fn match_github_assets(
             _ => {}
         }
     }
-    let chosen = updater.or(installer);
-    (
-        chosen.map(|a| a.browser_download_url.clone()),
-        installer.map(|a| a.browser_download_url.clone()),
-        chosen.and_then(|a| a.size),
-    )
+    (updater, installer)
 }
 
 fn evaluate_manifest(
@@ -489,13 +494,7 @@ fn evaluate_manifest(
         .and_then(|entry| entry.installer_url.clone())
         .filter(|url| is_allowed_download_url(url))
         .or_else(|| download_url.clone());
-    let sha256 = asset.and_then(|entry| {
-        if download_url.as_deref() == Some(entry.url.as_str()) {
-            entry.sha256.clone()
-        } else {
-            entry.installer_sha256.clone()
-        }
-    });
+    let sha256 = asset.and_then(|entry| entry.sha256.clone()).filter(|s| valid_sha256(s));
 
     Ok(UpdateCheckResult {
         status: "available".into(),
@@ -506,11 +505,11 @@ fn evaluate_manifest(
         published_at: manifest.pub_date,
         release_notes: manifest.notes,
         release_url,
-        download_url: download_url.clone(),
+        can_auto_install: can_auto_install_on_platform() && download_url.is_some() && sha256.is_some(),
+        download_url,
         installer_url,
         sha256,
         file_size: asset.and_then(|entry| entry.size),
-        can_auto_install: can_auto_install_on_platform() && download_url.is_some(),
         source: "manifest".into(),
         message: None,
     })
@@ -551,9 +550,15 @@ fn evaluate_github_release(
         });
     }
 
-    let (download_url, installer_url, file_size) = match_github_assets(&release.assets, target);
-    let download_url = download_url.filter(|url| is_allowed_download_url(url));
-    let installer_url = installer_url.filter(|url| is_allowed_download_url(url));
+    let (updater, installer) = match_github_assets(&release.assets, target);
+    let updater = updater.filter(|asset| is_allowed_download_url(&asset.browser_download_url));
+    let download_url = updater.map(|asset| asset.browser_download_url.clone());
+    let installer_url = installer.map(|asset| asset.browser_download_url.clone())
+        .filter(|url| is_allowed_download_url(url));
+    let file_size = updater.or(installer).and_then(|asset| asset.size);
+    let sha256 = updater.and_then(|asset| asset.digest.as_deref())
+        .and_then(|digest| digest.strip_prefix("sha256:"))
+        .filter(|hash| valid_sha256(hash)).map(str::to_owned);
 
     Ok(UpdateCheckResult {
         status: "available".into(),
@@ -564,11 +569,11 @@ fn evaluate_github_release(
         published_at: release.published_at,
         release_notes: release.body,
         release_url,
-        download_url: download_url.clone(),
+        can_auto_install: can_auto_install_on_platform() && download_url.is_some() && sha256.is_some(),
+        download_url,
         installer_url,
-        sha256: None,
+        sha256,
         file_size,
-        can_auto_install: can_auto_install_on_platform() && download_url.is_some(),
         source: "github-api".into(),
         message: None,
     })
@@ -603,123 +608,114 @@ pub fn app_release_info(app: AppHandle) -> AppReleaseInfo {
 
 #[tauri::command]
 pub async fn check_app_update(app: AppHandle) -> Result<UpdateCheckResult, String> {
-    let current_version = app.package_info().version.to_string();
+    let version = app.package_info().version.to_string();
     let target = current_target_triple();
     let client = build_http_client()?;
     let url = manifest_url();
+    let fallback = (url == DEFAULT_MANIFEST_URL).then_some((
+        DEFAULT_RELEASES_URL,
+        DEFAULT_GITHUB_API_LATEST_URL,
+    ));
+    Ok(check_update(&client, &version, &target, &url, fallback).await)
+}
 
-    match client.get(&url).send().await {
-        Ok(response) if response.status().is_success() => {
-            if let Ok(manifest) = response.json::<ReleaseManifest>().await {
-                return evaluate_manifest(manifest, &current_version, &target);
+fn response_issue(response: &reqwest::Response) -> &'static str {
+    match response.status().as_u16() {
+        429 => "rate-limited",
+        403 if response.headers().get("x-ratelimit-remaining").is_some_and(|v| v == "0")
+            || response.headers().contains_key("retry-after") => "rate-limited",
+        401 | 403 | 404 => "unavailable",
+        _ => "network",
+    }
+}
+
+async fn read_release<T: serde::de::DeserializeOwned>(
+    request: reqwest::RequestBuilder,
+) -> Result<T, &'static str> {
+    let response = request.send().await.map_err(|_| "network")?;
+    if !response.status().is_success() {
+        return Err(response_issue(&response));
+    }
+    response.json().await.map_err(|_| "invalid-release")
+}
+
+async fn check_update(
+    client: &reqwest::Client,
+    current: &str,
+    target: &str,
+    manifest: &str,
+    fallback: Option<(&str, &str)>,
+) -> UpdateCheckResult {
+    let failure = |source: &str, reason: &str| UpdateCheckResult {
+        status: "error".into(),
+        reason: Some(reason.into()),
+        current_version: current.into(),
+        latest_version: None,
+        target: target.into(),
+        published_at: None,
+        release_notes: None,
+        release_url: DEFAULT_RELEASES_URL.into(),
+        download_url: None,
+        installer_url: None,
+        sha256: None,
+        file_size: None,
+        can_auto_install: false,
+        source: source.into(),
+        message: None,
+    };
+
+    let evaluate = |m| evaluate_manifest(m, current, target).map_err(|_| "invalid-release");
+    let issue = match read_release(client.get(manifest)).await.and_then(evaluate) {
+        Ok(result) => return result,
+        Err(reason) => reason,
+    };
+    // Local test feeds and explicitly configured update channels must not
+    // silently switch to the public production release.
+    let Some((releases, api)) = fallback else {
+        return failure("manifest", issue);
+    };
+
+    // GitHub's public latest-release redirect works independently of the
+    // REST quota. Only take the tag from it, never a new download origin.
+    let mut page_result = None;
+    if let Ok(response) = client.get(format!("{releases}/latest")).send().await {
+        let tag = response.url().as_str().strip_prefix(&format!("{releases}/tag/"));
+        if let Some(tag) = tag.filter(|tag| response.status().is_success()
+            && tag.bytes().all(|c| c.is_ascii_alphanumeric() || b".-+".contains(&c))
+            && SemVer::parse(tag).is_some())
+        {
+            let url = format!("{releases}/download/{tag}/latest.json");
+            if let Ok(data) = read_release::<ReleaseManifest>(client.get(url)).await {
+                if SemVer::parse(&data.version) == SemVer::parse(tag) {
+                    if let Ok(result) = evaluate(data) {
+                        return result;
+                    }
+                }
+            }
+            let release = GitHubRelease {
+                tag_name: tag.to_owned(),
+                html_url: Some(response.url().to_string()),
+                published_at: None,
+                body: None,
+                assets: vec![],
+            };
+            if let Ok(mut result) = evaluate_github_release(release, current, target) {
+                result.source = "github-release-page".into();
+                if result.status == "up-to-date" {
+                    return result;
+                }
+                page_result = Some(result);
             }
         }
-        Ok(response) if response.status().as_u16() != 404 => {
-            return Ok(UpdateCheckResult {
-                status: "error".into(),
-                reason: Some(format!("http-{}", response.status().as_u16())),
-                current_version,
-                latest_version: None,
-                target,
-                published_at: None,
-                release_notes: None,
-                release_url: DEFAULT_RELEASES_URL.into(),
-                download_url: None,
-                installer_url: None,
-                sha256: None,
-                file_size: None,
-                can_auto_install: can_auto_install_on_platform(),
-                source: "manifest".into(),
-                message: Some(format!("Update server returned HTTP {}", response.status().as_u16())),
-            });
-        }
-        Err(error) if url != DEFAULT_MANIFEST_URL => {
-            return Ok(UpdateCheckResult {
-                status: "error".into(),
-                reason: Some("network".into()),
-                current_version,
-                latest_version: None,
-                target,
-                published_at: None,
-                release_notes: None,
-                release_url: DEFAULT_RELEASES_URL.into(),
-                download_url: None,
-                installer_url: None,
-                sha256: None,
-                file_size: None,
-                can_auto_install: can_auto_install_on_platform(),
-                source: "manifest".into(),
-                message: Some(error.to_string()),
-            });
-        }
-        _ => {}
     }
 
-    // Fallback to GitHub Releases REST API when latest.json is absent.
-    match client
-        .get(DEFAULT_GITHUB_API_LATEST_URL)
-        .header("Accept", "application/vnd.github+json")
-        .send()
-        .await
-    {
-        Ok(response) if response.status().as_u16() == 404 => Ok(UpdateCheckResult {
-            status: "up-to-date".into(),
-            reason: Some("no-releases-yet".into()),
-            current_version,
-            latest_version: None,
-            target,
-            published_at: None,
-            release_notes: None,
-            release_url: DEFAULT_RELEASES_URL.into(),
-            download_url: None,
-            installer_url: None,
-            sha256: None,
-            file_size: None,
-            can_auto_install: can_auto_install_on_platform(),
-            source: "github-api".into(),
-            message: None,
-        }),
-        Ok(response) if response.status().is_success() => {
-            let release = response
-                .json::<GitHubRelease>()
-                .await
-                .map_err(|error| format!("Invalid GitHub release payload: {error}"))?;
-            evaluate_github_release(release, &current_version, &target)
-        }
-        Ok(response) => Ok(UpdateCheckResult {
-            status: "error".into(),
-            reason: Some(format!("http-{}", response.status().as_u16())),
-            current_version,
-            latest_version: None,
-            target,
-            published_at: None,
-            release_notes: None,
-            release_url: DEFAULT_RELEASES_URL.into(),
-            download_url: None,
-            installer_url: None,
-            sha256: None,
-            file_size: None,
-            can_auto_install: can_auto_install_on_platform(),
-            source: "github-api".into(),
-            message: Some(format!("GitHub API returned HTTP {}", response.status().as_u16())),
-        }),
-        Err(error) => Ok(UpdateCheckResult {
-            status: "error".into(),
-            reason: Some("network".into()),
-            current_version,
-            latest_version: None,
-            target,
-            published_at: None,
-            release_notes: None,
-            release_url: DEFAULT_RELEASES_URL.into(),
-            download_url: None,
-            installer_url: None,
-            sha256: None,
-            file_size: None,
-            can_auto_install: can_auto_install_on_platform(),
-            source: "github-api".into(),
-            message: Some(error.to_string()),
-        }),
+    let request = client.get(api).header("Accept", "application/vnd.github+json");
+    let result = read_release(request).await.and_then(|release| {
+        evaluate_github_release(release, current, target).map_err(|_| "invalid-release")
+    });
+    match result {
+        Ok(checked) => checked,
+        Err(reason) => page_result.unwrap_or_else(|| failure("github-api", reason)),
     }
 }
 
@@ -771,11 +767,18 @@ pub async fn install_app_update(
     sha256: Option<String>,
     expected_version: String,
 ) -> Result<UpdateInstallResult, String> {
+    static INSTALLING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _install = INSTALLING.try_lock().map_err(|_| "An update is already in progress")?;
     if !is_allowed_download_url(&download_url) {
         return Err("Update download URL is not from an authorized NanoMusic release source".into());
     }
+    let current = SemVer::parse(&app.package_info().version.to_string())
+        .ok_or("Invalid application version")?;
     let clean_version = SemVer::parse(&expected_version)
         .ok_or_else(|| format!("Invalid expected version: {expected_version}"))?;
+    if clean_version <= current {
+        return Err("Only newer versions can be installed".into());
+    }
     let version_dir_name = format!("v{}.{}.{}", clean_version.major, clean_version.minor, clean_version.patch);
     let cache_dir = app
         .path()
@@ -785,18 +788,42 @@ pub async fn install_app_update(
         .join(&version_dir_name);
     std::fs::create_dir_all(&cache_dir).map_err(|error| error.to_string())?;
 
-    let file_name = sanitize_filename(&download_url, &version_dir_name);
-    let dest_path = cache_dir.join(&file_name);
+    let dest_path = cache_dir.join(sanitize_filename(&download_url, &version_dir_name));
+    let expected_hash = sha256.as_deref().ok_or("Missing SHA-256 checksum")?;
+    download_verified(&download_url, &dest_path, expected_hash, |stage, bytes, total| {
+        emit_progress(&app, stage, bytes, total, stage);
+    }).await?;
+    emit_progress(&app, "installing", 0, None, "Preparing upgrade");
+    apply_downloaded_update(&app, &cache_dir, &dest_path)
+}
 
-    emit_progress(&app, "downloading", 0, None, "Starting update download");
+struct PendingDownload(PathBuf);
+
+impl Drop for PendingDownload {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+async fn download_verified(
+    url: &str,
+    dest_path: &Path,
+    expected_hash: &str,
+    progress: impl Fn(&str, u64, Option<u64>),
+) -> Result<(), String> {
+    if !valid_sha256(expected_hash) {
+        return Err("Invalid SHA-256 checksum".into());
+    }
+    progress("downloading", 0, None);
     let client = reqwest::Client::builder()
         .user_agent(format!("NanoMusic/{}", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(15))
+        .read_timeout(Duration::from_secs(60))
         .build()
         .map_err(|error| error.to_string())?;
 
     let response = client
-        .get(&download_url)
+        .get(url)
         .send()
         .await
         .map_err(|error| format!("Download failed: {error}"))?;
@@ -810,7 +837,9 @@ pub async fn install_app_update(
         }
     }
 
-    let mut file = tokio::fs::File::create(&dest_path)
+    // Only a completely verified file may appear under the installer's name.
+    let partial = PendingDownload(dest_path.with_extension("part"));
+    let mut file = tokio::fs::File::create(&partial.0)
         .await
         .map_err(|error| format!("Failed to create update file: {error}"))?;
     let mut hasher = Sha256::new();
@@ -822,7 +851,6 @@ pub async fn install_app_update(
         let bytes = chunk.map_err(|error| format!("Download interrupted: {error}"))?;
         downloaded = downloaded.saturating_add(bytes.len() as u64);
         if downloaded > MAX_UPDATE_BYTES {
-            let _ = tokio::fs::remove_file(&dest_path).await;
             return Err("Update artifact exceeds maximum allowed size".into());
         }
         hasher.update(&bytes);
@@ -832,7 +860,7 @@ pub async fn install_app_update(
             .map_err(|error| format!("Failed to write update file: {error}"))?;
         if last_emit.elapsed() >= Duration::from_millis(120) {
             last_emit = Instant::now();
-            emit_progress(&app, "downloading", downloaded, total_bytes, "Downloading update");
+            progress("downloading", downloaded, total_bytes);
         }
     }
     {
@@ -841,19 +869,16 @@ pub async fn install_app_update(
     }
     drop(file);
 
-    emit_progress(&app, "verifying", downloaded, total_bytes.or(Some(downloaded)), "Verifying SHA-256 checksum");
-    let computed_sha = hasher.finalize_hex();
-    if let Some(expected_sha) = sha256.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-        if !computed_sha.eq_ignore_ascii_case(expected_sha) {
-            let _ = std::fs::remove_file(&dest_path);
-            return Err(format!(
-                "SHA-256 verification failed (expected {expected_sha}, got {computed_sha})"
-            ));
-        }
+    if downloaded == 0 || total_bytes.is_some_and(|total| total != downloaded) {
+        return Err("Incomplete update download".into());
     }
-
-    emit_progress(&app, "installing", downloaded, total_bytes.or(Some(downloaded)), "Preparing upgrade");
-    apply_downloaded_update(&app, &cache_dir, &dest_path)
+    progress("verifying", downloaded, Some(downloaded));
+    if !hasher.finalize_hex().eq_ignore_ascii_case(expected_hash) {
+        return Err("SHA-256 verification failed".into());
+    }
+    tokio::fs::rename(&partial.0, dest_path)
+        .await
+        .map_err(|error| format!("Failed to save verified update: {error}"))
 }
 
 #[cfg(target_os = "macos")]
@@ -1010,8 +1035,20 @@ fn apply_downloaded_update(
         .unwrap_or_default()
         .to_lowercase();
     if lower.ends_with(".exe") {
-        std::process::Command::new(artifact)
-            .spawn()
+        let mut installer = std::process::Command::new(artifact);
+        if lower.ends_with("-setup.exe") {
+            // Tauri NSIS passive update keeps existing shortcuts and restarts
+            // NanoMusic. /D must be last and unquoted, including with spaces.
+            installer.args(["/P", "/UPDATE", "/NS", "/R"]);
+            let exe = std::env::current_exe().map_err(|error| error.to_string())?;
+            if let Some(dir) = exe.parent().filter(|path| path.join("uninstall.exe").is_file()) {
+                use std::os::windows::process::CommandExt;
+                let mut path = std::ffi::OsString::from("/D=");
+                path.push(dir);
+                installer.raw_arg(path);
+            }
+        }
+        installer.spawn()
             .map_err(|error| format!("Failed to launch Windows installer: {error}"))?;
     } else if lower.ends_with(".msi") {
         std::process::Command::new("msiexec")
@@ -1025,7 +1062,7 @@ fn apply_downloaded_update(
 
     let exit_handle = app.clone();
     tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(Duration::from_millis(400)).await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
         exit_handle.exit(0);
     });
 
@@ -1064,8 +1101,8 @@ pub fn open_external_url(url: String) -> Result<(), String> {
     }
     #[cfg(target_os = "windows")]
     {
-        std::process::Command::new("cmd")
-            .args(["/C", "start", "", &url])
+        std::process::Command::new("rundll32.exe")
+            .args(["url.dll,FileProtocolHandler", &url])
             .spawn()
             .map_err(|error| error.to_string())?;
         return Ok(());
@@ -1119,7 +1156,6 @@ mod tests {
                 sha256: Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".into()),
                 size: Some(12345),
                 installer_url: Some("https://github.com/Maxwellsonleison/NanoMusic/releases/download/v0.3.0/NanoMusic_0.3.0_aarch64.dmg".into()),
-                installer_sha256: None,
             },
         );
         let manifest = ReleaseManifest {
@@ -1144,5 +1180,148 @@ mod tests {
         assert!(is_allowed_external_url("https://github.com/Maxwellsonleison/NanoMusic/releases"));
         assert!(!is_allowed_external_url("https://evil.example.com/NanoMusic"));
         assert!(!is_allowed_external_url("file:///etc/passwd"));
+        assert!(!is_allowed_external_url("https://github.com/Maxwellsonleison/NanoMusicOther/releases"));
+        assert!(!is_allowed_download_url("https://github.com/Maxwellsonleison/NanoMusic/releases/download/../../other"));
+    }
+
+    async fn fixture(responses: Vec<(&'static str, &'static str, String)>) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            for (path, status, body) in responses {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let mut request = vec![0; 4096];
+                let len = stream.read(&mut request).await.unwrap();
+                assert!(String::from_utf8_lossy(&request[..len]).starts_with(&format!("GET {path} ")));
+                let response = format!(
+                    "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                stream.write_all(response.as_bytes()).await.unwrap();
+            }
+        });
+        url
+    }
+
+    async fn check_fixture(base: &str, current: &str) -> UpdateCheckResult {
+        let client = reqwest::Client::builder().no_proxy().timeout(Duration::from_secs(4)).build().unwrap();
+        check_update(&client, current, "windows-x86_64", &format!("{base}/latest.json"),
+            Some((base, &format!("{base}/api")))).await
+    }
+
+    #[tokio::test]
+    async fn update_check_prefers_manifest_and_recovers_via_release_redirect() {
+        let json = serde_json::json!({
+            "version": "0.3.1",
+            "platforms": { "windows-x86_64": {
+                "url": format!("{DEFAULT_RELEASES_URL}/download/v0.3.1/NanoMusic_0.3.1_x64-setup.exe"),
+                "sha256": "a".repeat(64), "size": 1234
+            }}
+        }).to_string();
+        let server = fixture(vec![("/latest.json", "200 OK", json.clone())]).await;
+        let current = check_fixture(&server, "0.3.1").await;
+        assert_eq!(current.status, "up-to-date");
+        let server = fixture(vec![
+            ("/latest.json", "403 Forbidden", String::new()),
+            ("/latest", "302 Found\r\nLocation: /tag/v0.3.1", String::new()),
+            ("/tag/v0.3.1", "200 OK", String::new()),
+            ("/download/v0.3.1/latest.json", "200 OK", json),
+        ]).await;
+        let update = check_fixture(&server, "0.3.0").await;
+        assert_eq!(update.status, "available");
+        assert_eq!(update.latest_version.as_deref(), Some("0.3.1"));
+        assert_eq!(update.file_size, Some(1234));
+        assert_eq!(update.can_auto_install, can_auto_install_on_platform());
+    }
+
+    #[tokio::test]
+    async fn update_check_never_claims_success_on_missing_or_rate_limited_feed() {
+        for (status, reason) in [
+            ("403 Forbidden\r\nX-RateLimit-Remaining: 0", "rate-limited"),
+            ("429 Too Many Requests", "rate-limited"),
+            ("404 Not Found", "unavailable"),
+            ("200 OK", "invalid-release"),
+        ] {
+            let server = fixture(vec![
+                ("/latest.json", "404 Not Found", String::new()),
+                ("/latest", "404 Not Found", String::new()),
+                ("/api", status, "not a release".into()),
+            ]).await;
+            let checked = check_fixture(&server, "0.3.0").await;
+            assert_eq!(checked.status, "error");
+            assert_eq!(checked.reason.as_deref(), Some(reason));
+            assert!(!checked.can_auto_install);
+        }
+    }
+
+    #[tokio::test]
+    async fn release_page_still_reports_version_when_api_quota_is_exhausted() {
+        let server = fixture(vec![
+            ("/latest.json", "200 OK", "invalid json".into()),
+            ("/latest", "302 Found\r\nLocation: /tag/v0.3.1", String::new()),
+            ("/tag/v0.3.1", "200 OK", String::new()),
+            ("/download/v0.3.1/latest.json", "404 Not Found", String::new()),
+            ("/api", "429 Too Many Requests", String::new()),
+        ]).await;
+        let checked = check_fixture(&server, "0.3.0").await;
+        assert_eq!(checked.status, "available");
+        assert_eq!(checked.source, "github-release-page");
+        assert!(!checked.can_auto_install);
+    }
+
+    #[test]
+    fn github_fallback_needs_matching_architecture_and_digest() {
+        for digest in [None, Some("invalid".to_string()), Some(format!("sha256:{}", "f".repeat(64)))] {
+            let release: GitHubRelease = serde_json::from_value(serde_json::json!({
+                "tag_name": "v0.3.1",
+                "assets": [
+                    {"name":"NanoMusic_x64-setup.exe", "digest":digest,
+                     "browser_download_url":format!("{DEFAULT_RELEASES_URL}/download/v0.3.1/NanoMusic_x64-setup.exe")},
+                    {"name":"NanoMusic_arm64-setup.exe",
+                     "browser_download_url":format!("{DEFAULT_RELEASES_URL}/download/v0.3.1/NanoMusic_arm64-setup.exe")}
+                ]
+            })).unwrap();
+            let checked = evaluate_github_release(release, "0.3.0", "windows-x86_64").unwrap();
+            assert!(checked.installer_url.unwrap().ends_with("x64-setup.exe"));
+            assert_eq!(checked.can_auto_install, can_auto_install_on_platform()
+                && digest.is_some_and(|d| d.starts_with("sha256:")));
+        }
+    }
+
+    #[tokio::test]
+    async fn update_download_only_promotes_a_complete_verified_artifact() {
+        let server = fixture(vec![("/file", "200 OK", "abc".into()), ("/file", "200 OK", "abc".into())]).await;
+        let url = format!("{server}/file");
+        let path = std::env::temp_dir().join(format!("nanomusic-verify-{}.bin", std::process::id()));
+        let sha = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert!(download_verified(&url, &path, "", |_, _, _| {}).await.is_err());
+        assert!(download_verified(&url, &path, &"0".repeat(64), |_, _, _| {}).await.unwrap_err().contains("SHA-256"));
+        assert!(!path.exists());
+        assert!(!path.with_extension("part").exists());
+        download_verified(&url, &path, sha, |_, _, _| {}).await.unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), b"abc");
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[tokio::test]
+    #[ignore = "requires a published GitHub release and downloads an installer without launching it"]
+    async fn live_windows_release_download() {
+        let client = build_http_client().unwrap();
+        let check = |current| check_update(&client, current, "windows-x86_64",
+            DEFAULT_MANIFEST_URL, Some((DEFAULT_RELEASES_URL, DEFAULT_GITHUB_API_LATEST_URL)));
+        let update = check("0.2.0").await;
+        assert_eq!(update.status, "available", "{update:?}");
+        let latest = update.latest_version.as_deref().unwrap();
+        let current = check(latest).await;
+        assert_eq!(current.status, "up-to-date");
+        let path = std::env::temp_dir().join(format!("nanomusic-smoke-{}.bin", std::process::id()));
+        download_verified(update.download_url.as_deref().unwrap(), &path,
+            update.sha256.as_deref().unwrap(), |_, _, _| {}).await.unwrap();
+        let data = std::fs::read(&path).unwrap();
+        std::fs::remove_file(path).unwrap();
+        assert!(data.starts_with(b"MZ"));
+        assert_eq!(Some(data.len() as u64), update.file_size);
+        println!("Verified {latest} via {} ({} bytes)", update.source, data.len());
     }
 }

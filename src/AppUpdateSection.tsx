@@ -60,6 +60,8 @@ export default function AppUpdateSection({ language, fallbackVersion }: Props) {
   const handleCheck = useCallback(async () => {
     if (!tauri || checking || installing) return;
     setChecking(true);
+    setResult(undefined);
+    setProgress(undefined);
     setErrorMessage(undefined);
     setInstallMessage(undefined);
     try {
@@ -67,10 +69,15 @@ export default function AppUpdateSection({ language, fallbackVersion }: Props) {
       setResult(checked);
       setLastCheckAt(Date.now());
       if (checked?.status === "error") {
-        setErrorMessage(checked.message || t("updates.checkFailed"));
+        switch (checked.reason) {
+          case "rate-limited": setErrorMessage(t("updates.rateLimited")); break;
+          case "unavailable": setErrorMessage(t("updates.unavailable")); break;
+          case "invalid-release": setErrorMessage(t("updates.invalid")); break;
+          default: setErrorMessage(t("updates.checkFailed"));
+        }
       }
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : String(error));
+    } catch {
+      setErrorMessage(t("updates.checkFailed"));
     } finally {
       setChecking(false);
     }
@@ -84,6 +91,7 @@ export default function AppUpdateSection({ language, fallbackVersion }: Props) {
 
   const handleInstall = async () => {
     if (!result?.downloadUrl || !result.latestVersion || installing) return;
+    setProgress(undefined);
     setInstalling(true);
     setErrorMessage(undefined);
     setInstallMessage(undefined);
@@ -104,6 +112,10 @@ export default function AppUpdateSection({ language, fallbackVersion }: Props) {
     } finally {
       setInstalling(false);
     }
+  };
+
+  const openRelease = (url: string) => {
+    void openReleaseUrl(url).catch(() => setErrorMessage(t("updates.openFailed")));
   };
 
   const toggleAutoCheck = (enabled: boolean) => {
@@ -149,9 +161,9 @@ export default function AppUpdateSection({ language, fallbackVersion }: Props) {
                 {checking
                   ? t("updates.checking")
                   : result?.status === "available"
-                    ? t("updates.availableDesc", { version: `v${result.latestVersion}` })
+                    ? (result.canAutoInstall ? t("updates.availableDesc", { version: `v${result.latestVersion}` }) : t("updates.manual"))
                     : result?.status === "up-to-date"
-                      ? (result.reason === "no-releases-yet" ? t("updates.noReleasesYet") : t("updates.upToDate"))
+                      ? t("updates.upToDate")
                       : formattedTime
                         ? t("updates.lastChecked", { time: formattedTime })
                         : t("updates.checkHint")}
@@ -169,7 +181,7 @@ export default function AppUpdateSection({ language, fallbackVersion }: Props) {
               <button
                 type="button"
                 className="secondary-button compact"
-                onClick={() => { void openReleaseUrl(result?.releaseUrl || info?.releasesUrl || "https://github.com/Maxwellsonleison/NanoMusic/releases"); }}
+                onClick={() => { openRelease(result?.releaseUrl || info?.releasesUrl || "https://github.com/Maxwellsonleison/NanoMusic/releases"); }}
               >
                 {t("updates.openReleases")}
               </button>
@@ -213,7 +225,7 @@ export default function AppUpdateSection({ language, fallbackVersion }: Props) {
                 <button
                   type="button"
                   className="secondary-button compact"
-                  onClick={() => { void openReleaseUrl(result.installerUrl || result.releaseUrl); }}
+                  onClick={() => { openRelease(result.installerUrl || result.releaseUrl); }}
                 >
                   {t("updates.downloadInstaller")}
                 </button>

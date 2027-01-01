@@ -63,11 +63,21 @@ jobs:
         env:
           VITE_NANOMUSIC_SCENE_DIAGNOSTICS: ""
         run: |
-          bun run tauri build \
-            --target "${{ matrix.target }}" \
-            --config src-tauri/tauri.macos.conf.json \
-            --bundles app,dmg \
-            -- --locked --no-default-features
+          target="${{ matrix.target }}"
+          build_bundle() {
+            bun run tauri build \
+              --target "$target" \
+              --config src-tauri/tauri.macos.conf.json \
+              --bundles app,dmg \
+              -- --locked --no-default-features
+          }
+          # A transient disk image failure can occur after the app is signed.
+          # Retry on this runner so the compiled release is reused.
+          if ! build_bundle; then
+            test -d "src-tauri/target/$target/release/bundle/macos/NanoMusic.app"
+            sleep 5
+            build_bundle
+          fi
       - name: Package updater tarball and normalize artifact names
         shell: bash
         run: |

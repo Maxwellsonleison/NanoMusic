@@ -1,5 +1,5 @@
-import zhCN from "./zh-CN";
-import en from "./en";
+import zhCN from "./zh-CN.ts";
+import en from "./en.ts";
 
 export const translations = {
   "zh-CN": zhCN,
