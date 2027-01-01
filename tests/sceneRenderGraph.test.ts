@@ -230,6 +230,21 @@ test("binds composelayer virtual textures to their graph-owned scene-capture out
   assert.ok(consumer?.inputs.includes("node:capture:base"), "virtual sampler resources must remain explicit graph dependencies");
   assert.ok(graph.passes.indexOf(capture!) < graph.passes.indexOf(consumer!), "the capture must be produced before its virtual sampler consumer");
   assert.equal(graph.resources.some((resource) => resource.logicalName === "materials/_rt_imageLayerComposite_capture_a.tex"), false, "runtime compositelayers are not filesystem assets");
+
+  const processed = structuredClone(compositeManifest);
+  const { nodes } = (processed as { dependencies: { nodes: Array<{ effects: unknown[] }> } }).dependencies;
+  nodes[0].effects = [{ index: 0, file: "effects/clip/effect.json", passes: [{ index: 0, textures: [], userTextures: [] }] }];
+  const filteredScene = parseSceneIr({
+    general: { orthogonalprojection: { width: 320, height: 180 } },
+    objects: [
+      { id: "capture", image: "models/util/composelayer.json", size: "320 180", effects: [{ file: "effects/clip/effect.json", passes: [{}] }] },
+      { id: "consumer", image: "models/base.json", size: "320 180", effects: [{ file: "effects/clip/effect.json", passes: [{ textures: [null, "_rt_imageLayerComposite_capture_a"] }] }] },
+    ],
+  }, processed);
+  const filtered = compileRenderGraph(filteredScene, processed);
+  const effect = filtered.passes.find(p => p.nodeId === "capture" && p.sourceShader === "workshop/clip");
+  const reader = filtered.passes.find(p => p.nodeId === "consumer" && p.sourceShader === "workshop/clip");
+  assert.ok(effect?.output && reader?.inputs.includes(effect.output), "a downstream layer must read the effect output, not the raw capture");
 });
 
 test("binds a generated solid-layer composite and schedules it before an earlier consumer", () => {
@@ -490,6 +505,23 @@ test("maps the allow-listed WaterWaves shader profile to a UV graph adapter", ()
   assert.equal(assembly?.inputs[0], waves[1].output);
   assert.equal(assembly?.inputDomain, "puppet-atlas");
 
+  // A painted flow field or iris mask alone also selects atlas space for
+  // the chain, even when the wave itself carries no mask.
+  const motion = parseSceneIr(source, waterWaveManifest);
+  const puppet = motion.nodes.find(node => node.id === "puppet");
+  assert.ok(puppet?.kind === "image");
+  const mask = "materials/masks/hair.tex";
+  const fields: typeof puppet.effects = [
+    { kind: "water-flow", speed: 1, feather: 1, phaseScale: 1, strength: 1, flowTextureId: mask, phaseTextureId: "phase.tex" },
+    { kind: "iris", profile: "standard", speed: 1, roughness: 1, noiseAmount: 0, scale: [1, 1], phase: 0, maskTextureId: mask },
+  ];
+  for (const field of fields) {
+    puppet.effects = [field];
+    const chain = compileRenderGraph(motion, waterWaveManifest);
+    const wave = chain.passes.find(p => p.kind === "uv-displacement");
+    assert.equal(wave?.inputDomain, "puppet-atlas", field.kind);
+    assert.equal(chain.passes.find(p => p.kind === "puppet-raster")?.inputs[0], wave?.output, field.kind);
+  }
 });
 
 test("rasterizes a Puppet attachment even when it has no effect dependency", () => {
@@ -1326,6 +1358,11 @@ test("routes only verified genericparticle color and refract interfaces through 
   assert.equal(refract?.kind, "particle-refract");
   assert.equal(refract?.supported, true);
   assert.deepEqual(refract?.samplers.map((sampler) => sampler.textureId), ["materials/particles/drop.tex", "materials/particles/drop-normal.tex"]);
+
+  const inactiveNormal = structuredClone(refractManifest);
+  inactiveNormal.dependencies.materials[0].passes[0].combos = {};
+  const ordinary = compileRenderGraph(parseSceneIr(source, inactiveNormal, { [presetPath]: preset }), inactiveNormal);
+  assert.equal(ordinary.passes.find(candidate => candidate.nodeId === "rain")?.kind, "particle-sprite");
 
   const noNormalManifest = structuredClone(refractManifest) as any;
   noNormalManifest.dependencies.materials[0].textures.pop();

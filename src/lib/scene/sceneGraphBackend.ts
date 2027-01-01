@@ -15,7 +15,7 @@ import type { RuntimeProperty } from "./sceneIr";
 import type { RenderExecutionEvent, RenderPassAdapter, SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRenderGraph.ts";
 import { createGraphRenderTarget, graphColorTargetType, graphTargetBytes, readGraphTargetRgba8, supportsGraphHalfFloat, wpeDisplayColorToLinear } from "./sceneColorBoundary.ts";
-import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, wpeActiveCodeReferencesIdentifier, wpeDirectSceneOverlayFragment, wpeDisplayAudioFragment, wpeDisplayColorGradingFragment, WPE_SCENE_COLOR_TRANSFER, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
+import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, wpeActiveCodeReferencesIdentifier, wpeDirectSceneOverlayFragment, wpeDisplayAudioFragment, wpeDisplayColorGradingFragment, wpeMultiStageWaveFragment, WPE_SCENE_COLOR_TRANSFER, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
 import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
 import { evaluateWpeAudioConstant, silentSceneAudioFrame, wpeAudioSpectrum, wpeAudioConstantKind } from "./sceneAudioBridge.ts";
 import type { SceneAudioFrame, WpeAudioConstantState } from "./sceneAudioBridge.ts";
@@ -48,6 +48,14 @@ export function wpeEffectQuadPointToThreeUv(value: unknown): unknown {
     : typeof value === "string" ? value.trim().split(/[\s,]+/).map(Number) : [];
   if (parts.length < 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) return value;
   return [parts[0], 1 - parts[1]];
+}
+
+// A perspective transform maps a unit square to the four destination
+// points. Converting only the destination Y would mirror even an identity
+// transform. Reverse the source corner order as well (TL,TR,BR,BL -> BL,BR,TR,TL).
+export function perspectivePointUniform(name: string) {
+  const point = /^g_Point([0-3])$/.exec(name);
+  return point ? "g_Point" + (3 - Number(point[1])) : name;
 }
 
 /**
@@ -299,19 +307,22 @@ export function baseTextureNeedsNodeLocalRaster(graph: Pick<RenderGraphIR, "pass
   return false;
 }
 
-/**
- * Multi-stage-wave stores every authored stage as ordinary material
- * constants, while NODE_COUNT is a compile-time shader permutation.  Some
- * wallpapers omit that redundant combo override; derive it from the ABI
- * constants only in that case.  The shader supports stages 2 through 11.
- */
-export function inferWpeNodeCount(constants: Readonly<Record<string, unknown>>): number | undefined {
-  let highest = 0;
-  for (const name of Object.keys(constants)) {
-    const match = /^(?:center|size|angle)(\d+)$/i.exec(name);
-    if (match) highest = Math.max(highest, Number(match[1]));
+/** Derive guarded sampler combos from the material's declared slot ABI. */
+export function wpeEffectiveCombos(
+  pass: RenderPassIR,
+  uniforms: WpeUniformBinding[],
+  configured: Record<string, unknown>,
+): Record<string, unknown> {
+  const effective = { ...configured };
+  for (const uniform of uniforms) {
+    if (uniform.type !== "sampler2D" || !uniform.combo || combosEnabled(effective[uniform.combo])) continue;
+    const index = wpeSamplerIndex(uniform.name);
+    if (index === undefined) continue;
+    if (pass.samplers.some((sampler) => wpeSamplerIndex(sampler.name) === index)) effective[uniform.combo] = 1;
   }
-  return highest >= 2 ? Math.min(highest, 11) : undefined;
+  // NODE_COUNT already includes the shader default or the instance override.
+  // The editor retains inactive centers when the author reduces the count.
+  return effective;
 }
 
 export type ResourceGraphBackendHost = {
@@ -1818,7 +1829,7 @@ export class ResourceGraphBackend {
       // resource-kind guard.
       if (
         pass.nodeId
-        && (pass.kind === "base-texture" || pass.kind === "video-texture" || pass.kind === "wpe-shader")
+        && (pass.kind === "base-texture" || pass.kind === "video-texture" || pass.kind === "wpe-shader" || pass.directImageMaterial)
         && pass.geometry === "layer"
         && this.resourceKindById.get(pass.inputs[0] ?? "") === "external-texture"
       ) {
@@ -1847,13 +1858,14 @@ export class ResourceGraphBackend {
         // image's top row (verified against the CPU reference on fixture-3),
         // so they must not be flipped at upload.
         const existing = paths.get(sampler.textureId);
-        const lutTable = pass.kind === "lut-color-grade";
+        const lutTable = pass.kind === "lut-color-grade" || (wpeSamplerIndex(sampler.name) === 1
+          && /(?:^|[/_])lut_grade$/i.test(pass.sourceShader ?? ""));
         const repeat = wpeAuxiliarySamplerRepeats(pass.kind, sampler.name, sampler.textureId);
         // One converted TEX can be referenced by more than one pass. LUT
         // semantics win for the shared upload: its atlas is an encoded colour
         // lookup table, not an auxiliary normal/flow map.
         paths.set(sampler.textureId, {
-          flipY: lutTable ? false : (existing?.flipY ?? true),
+          flipY: !lutTable && !existing?.lutTable && (existing?.flipY === true || !pass.directImageMaterial),
           lutTable: existing?.lutTable === true || lutTable,
           repeat: existing?.repeat === true || repeat,
         });
@@ -2133,7 +2145,7 @@ export class ResourceGraphBackend {
     };
     for (const pass of graph.passes) {
       if (this.disposed || this.preparationCancelled) return;
-      if (!WPE_PROGRAM_KINDS.has(pass.kind) || !pass.sourceShaderPaths) continue;
+      if ((!WPE_PROGRAM_KINDS.has(pass.kind) && !pass.directImageMaterial) || !pass.sourceShaderPaths) continue;
       const { vertex, fragment } = pass.sourceShaderPaths;
       const [vertexSource, authoredFragment] = await Promise.all([load(vertex), load(fragment)]);
       if (this.disposed || this.preparationCancelled) return;
@@ -2142,9 +2154,17 @@ export class ResourceGraphBackend {
         continue;
       }
       const displayColorGrading = pass.geometry === "effect-quad" && pass.colorSpace === "linear"
-        && /(?:^|\/)effects\/color_grading$/i.test(pass.sourceShader ?? "");
+        && /(?:^|\/)effects\/(?:color_grading|(?:\w+_)?lut_grade)$/i.test(pass.sourceShader ?? "");
       let fragmentSource = authoredFragment;
-      if (pass.directSceneOverlay) fragmentSource = wpeDirectSceneOverlayFragment(authoredFragment);
+      if (pass.directImageMaterial) {
+        fragmentSource = authoredFragment.replace(/\bvoid\s+main\s*\(/, "void wpeShadeImage(") + `
+          ${WPE_SCENE_COLOR_TRANSFER}
+          void main() {
+            wpeShadeImage();
+            gl_FragColor.rgb = wpeSceneDecodeSrgb(gl_FragColor.rgb);
+          }`;
+      } else if (pass.directSceneOverlay) fragmentSource = wpeDirectSceneOverlayFragment(authoredFragment);
+      else if (pass.kind === "multi-stage-wave" && pass.inputDomain !== "puppet-atlas") fragmentSource = wpeMultiStageWaveFragment(authoredFragment);
       else if (displayColorGrading) fragmentSource = wpeDisplayColorGradingFragment(authoredFragment);
       else if (pass.geometry === "effect-quad" && pass.colorSpace === "linear") fragmentSource = wpeDisplayAudioFragment(authoredFragment);
       const resolveInclude = (name: string) => sourceCache.get(name.replaceAll("\\", "/").toLowerCase()) ?? null;
@@ -2187,7 +2207,7 @@ export class ResourceGraphBackend {
       // A virtual sampler declared by the material is the authoritative switch
       // for its guarded ABI branch.  WE commonly omits ENABLE from the pass
       // combo object and infers it from a textbuffer/framebuffer binding.
-      const effectiveCombos = this.wpeEffectiveCombos(pass, [...processedVertex.uniforms, ...processedFragment.uniforms], stageCombos);
+      const effectiveCombos = wpeEffectiveCombos(pass, [...processedVertex.uniforms, ...processedFragment.uniforms], stageCombos);
       if (JSON.stringify(effectiveCombos) !== JSON.stringify(stageCombos)) {
         processedVertex = processWpeShader(vertexSource, { stage: "vertex", combos: effectiveCombos, resolveInclude });
         processedFragment = processWpeShader(fragmentSource, { stage: "fragment", combos: effectiveCombos, resolveInclude });
@@ -2285,7 +2305,7 @@ export class ResourceGraphBackend {
         this.debugStates.push({ passId: pass.id, varyingAbi: varyingAbi.mismatches });
       }
       const key = `${vertex}\u0000${fragment}\u0000${JSON.stringify(effectiveCombos)}`;
-      const fragmentDomain = pass.directSceneOverlay ? "direct-overlay" : displayColorGrading ? "display-grading" : fragmentSource !== authoredFragment ? "display-audio" : "authored";
+      const fragmentDomain = pass.directImageMaterial ? "direct-image" : pass.directSceneOverlay ? "direct-overlay" : displayColorGrading ? "display-grading" : pass.kind === "multi-stage-wave" && fragmentSource !== authoredFragment ? "wave-motion" : fragmentSource !== authoredFragment ? "display-audio" : "authored";
       const programKey = `${key}\u0000${fragmentDomain}`;
       // Audio bars blend against the authored solid fill. Deferring the
       // tint to the final composite would feed white into ApplyBlending.
@@ -2304,12 +2324,14 @@ export class ResourceGraphBackend {
         vertexShader: varyingAbi.vertexSource.replace(/^\s*#version\s+300\s+es\s*/i, ""),
         fragmentShader: varyingAbi.fragmentSource.replace(/^\s*#version\s+300\s+es\s*/i, ""),
         glslVersion: THREE.GLSL3,
+        side: pass.directImageMaterial ? THREE.DoubleSide : THREE.FrontSide,
         blending: THREE.NoBlending,
         depthTest: false,
         depthWrite: false,
         transparent: false,
         toneMapped: false,
       });
+      if (pass.directImageMaterial) material.forceSinglePass = true;
       material.name = `wpe:${pass.sourceShader ?? pass.id}`;
       const program = { material, uniforms: [...uniforms.values()], defines: processedFragment.defines };
       this.wpeProgramsByKey.set(programKey, program);
@@ -2383,30 +2405,6 @@ export class ResourceGraphBackend {
       for (const mesh of instances) mesh.dispose();
       warmup.clear();
     }
-  }
-
-  /** Derive guarded sampler combos from the material's declared slot ABI. */
-  private wpeEffectiveCombos(
-    pass: RenderPassIR,
-    uniforms: WpeUniformBinding[],
-    configured: Record<string, unknown>,
-  ): Record<string, unknown> {
-    const effective = { ...configured };
-    for (const uniform of uniforms) {
-      if (uniform.type !== "sampler2D" || !uniform.combo || combosEnabled(effective[uniform.combo])) continue;
-      const index = wpeSamplerIndex(uniform.name);
-      if (index === undefined) continue;
-      if (pass.samplers.some((sampler) => wpeSamplerIndex(sampler.name) === index)) effective[uniform.combo] = 1;
-    }
-    // NODE_COUNT is shader ABI, not an effect-name branch.  Respect an
-    // explicit authored permutation; otherwise recover the stage count from
-    // the supplied center/size/angle constants (335 hair has six stages).
-    const explicitNodeCount = !Array.isArray(pass.combos) && Object.hasOwn(pass.combos, "NODE_COUNT");
-    if (!explicitNodeCount) {
-      const inferred = inferWpeNodeCount(pass.constants);
-      if (inferred !== undefined && "NODE_COUNT" in effective) effective.NODE_COUNT = inferred;
-    }
-    return effective;
   }
 
   private wpeUniformDefault(uniform: WpeUniformBinding): unknown {
@@ -3565,7 +3563,7 @@ export class ResourceGraphBackend {
       // ordinary sampler cache instead flips it vertically before the mesh
       // raster, so limbs sample unrelated transparent atlas cells. Effects
       // consume temporary node-local targets and must keep their own binds.
-      if (index === 0 && inputChain && pass.geometry === "layer" && pass.nodeId
+      if (index === 0 && inputChain && !pass.directImageMaterial && pass.geometry === "layer" && pass.nodeId
         && this.host.nodeIsPuppet?.(pass.nodeId)
         && this.resourceKindById.get(pass.inputs[0] ?? "") === "external-texture") {
         return { texture: inputChain.texture, origin: `puppet-albedo:${pass.inputs[0]}` };
@@ -3711,7 +3709,8 @@ export class ResourceGraphBackend {
         return { error: `sampler-missing:${uniform.name}`, failedSampler: { name: uniform.name, property: uniform.property }, bindings };
       }
       const atlasMask = pass.inputDomain === "puppet-atlas" && uniform.textureMode?.includes("mask");
-      const samplerTexture = atlasMask ? this.puppetAtlasSamplerTexture(resolved.texture)
+      const needsTopOrigin = atlasMask || (pass.directImageMaterial && resolved.texture.flipY);
+      const samplerTexture = needsTopOrigin ? this.puppetAtlasSamplerTexture(resolved.texture)
         : uniform.textureMode === "flowmask" ? this.flowSamplerTexture(resolved.texture) : resolved.texture;
       const safeTexture = this.feedbackSafeSource(samplerTexture, target, pass.id);
       samplerTextures.set(index, safeTexture);
@@ -3739,7 +3738,9 @@ export class ResourceGraphBackend {
       if (destination) destination.value = safeTexture;
     }
     for (const uniform of program.uniforms) {
-      const destination = program.material.uniforms[uniform.name];
+      const destinationName = pass.kind === "perspective" && pass.geometry === "effect-quad"
+        ? perspectivePointUniform(uniform.name) : uniform.name;
+      const destination = program.material.uniforms[destinationName];
       if (!destination || uniform.type === "sampler2D") continue;
       const spectrum = /^g_AudioSpectrum(16|32|64)(Left|Right)$/.exec(uniform.name);
       if (spectrum) {
@@ -3757,6 +3758,18 @@ export class ResourceGraphBackend {
         bindings.uniforms[uniform.name] = value;
         continue;
       }
+      if (pass.directImageMaterial && layerDraw && uniform.name === "g_Color4") {
+        // Custom programs may encode animation controls in RGB. Pass the
+        // original layer values through without treating them as a tint.
+        const material = layerDraw.sourceMesh.material;
+        const color = material instanceof THREE.MeshBasicMaterial ? material.color
+          : material instanceof THREE.ShaderMaterial ? material.uniforms.uTint?.value : undefined;
+        const opacity = material instanceof THREE.ShaderMaterial ? material.uniforms.uOpacity?.value : undefined;
+        const value = [color?.r ?? 1, color?.g ?? 1, color?.b ?? 1, opacity ?? (material instanceof THREE.Material ? material.opacity : 1)];
+        this.setWpeUniform(uniform, destination, value);
+        bindings.uniforms[uniform.name] = value;
+        continue;
+      }
       if (uniform.name === "g_ModelViewProjectionMatrix") {
         if (layerDraw) {
           this.designCamera.updateMatrixWorld();
@@ -3768,8 +3781,9 @@ export class ResourceGraphBackend {
           // Mac layers draw into a full design-space accumulator. Applying
           // the present crop here doubles the horizontal scale of wide scenes.
           // Preserve the original Windows path behind the host capability.
-          destination.value = wpeLayerMvpForAccumulator(designMvp, this.presentUvScale, this.host.designSpaceLayerProjection === true);
-          bindings.uniforms[uniform.name] = this.host.designSpaceLayerProjection ? "layer-mvp-design" : "layer-mvp-present";
+          const designSpace = pass.directImageMaterial || this.host.designSpaceLayerProjection === true;
+          destination.value = wpeLayerMvpForAccumulator(designMvp, this.presentUvScale, designSpace);
+          bindings.uniforms[uniform.name] = designSpace ? "layer-mvp-design" : "layer-mvp-present";
           bindings.uniforms.g_ModelViewProjectionMatrixTrace = matrixTrace(destination.value as THREE.Matrix4);
           bindings.uniforms.g_ModelViewProjectionMatrixDesignTrace = matrixTrace(designMvp);
           bindings.uniforms.g_ModelViewProjectionMatrixAtPresentTrace = matrixTrace(presentMvp);
@@ -3859,7 +3873,7 @@ export class ResourceGraphBackend {
         ? wpeEffectQuadPointToThreeUv(authoredValue)
         : authoredValue;
       this.setWpeUniform(uniform, destination, value);
-      bindings.uniforms[uniform.name] = value;
+      bindings.uniforms[destinationName] = value;
     }
     if (layerDraw) {
       const position = layerDraw.mesh.geometry.getAttribute("position");
@@ -3868,7 +3882,12 @@ export class ResourceGraphBackend {
       // already exposes these aliases; terminal layer execution must do the
       // same without creating a second, differently transformed geometry.
       if (position && !layerDraw.mesh.geometry.getAttribute("a_Position")) layerDraw.mesh.geometry.setAttribute("a_Position", position);
-      if (texCoord && !layerDraw.mesh.geometry.getAttribute("a_TexCoord")) layerDraw.mesh.geometry.setAttribute("a_TexCoord", texCoord);
+      if (texCoord && !layerDraw.mesh.geometry.getAttribute("a_TexCoord")) {
+        const flip = pass.directImageMaterial && !this.host.nodeIsPuppet?.(pass.nodeId!);
+        const uv = flip ? texCoord.clone() : texCoord;
+        if (flip) for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
+        layerDraw.mesh.geometry.setAttribute("a_TexCoord", uv);
+      }
       layerDraw.mesh.material = program.material;
       layerDraw.mesh.matrix.copy(layerDraw.sourceMesh.matrixWorld);
       layerDraw.mesh.matrixWorld.copy(layerDraw.sourceMesh.matrixWorld);
@@ -4789,6 +4808,19 @@ export class ResourceGraphBackend {
         for (let parent = sourceMesh.parent; visible && parent; parent = parent.parent) visible = parent.visible;
         if (!visible) {
           record({ skipped: "layer-hidden" });
+          return;
+        }
+        if (pass.directImageMaterial) {
+          const mesh = this.graphLayerMesh(pass.nodeId!, sourceMesh, this.layerMaterial);
+          const result = this.executeWpeShader(pass, target, inputLayerChain, { mesh, sourceMesh });
+          if (result.error) {
+            // Keep the prefilled scene. Never fall through to a raw atlas.
+            this.skippedKinds.add("wpe-shader");
+            const failure = { passId: pass.id, error: result.error, shaderPaths: pass.sourceShaderPaths, fallback: "transparent" };
+            this.effectFailuresByKey.set(pass.id, failure);
+            this.firstEffectFailure ??= failure;
+          }
+          record({ execution: "direct-image-material", error: result.error, meshFound: true, drewLayer: !result.error, wpeBindings: result.bindings });
           return;
         }
         const atlasPuppet = pass.nodeId && this.host.nodePuppetEffectSpace?.(pass.nodeId) === "atlas";

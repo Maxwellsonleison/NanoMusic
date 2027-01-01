@@ -276,6 +276,15 @@ export const WPE_SCENE_COLOR_TRANSFER = `
 /** The Workshop grading tool receives a display-space framebuffer and
  * performs its own optional gamma conversion in the LINEAR permutation. */
 export function wpeDisplayColorGradingFragment(source: string) {
+  // Tiled LUTs authored in display space use encoded RGB both for slice
+  // addressing and for the luminance-preserving mix. Leave LUT reads raw.
+  const src = /\bvec4\s+src\s*=\s*texSample2D\(g_Texture0,\s*v_TexCoord\.xy\s*\);/;
+  const graded = /\bgl_FragColor\s*=\s*vec4\(\s*finalRgb,\s*src\.a\s*\);/;
+  if (source.includes("u_PreserveLuma") && source.includes("lutColor") && src.test(source) && graded.test(source)) {
+    return WPE_SCENE_COLOR_TRANSFER + source
+      .replace(src, sample => sample + "\n  src.rgb = wpeSceneEncodeSrgb(src.rgb);")
+      .replace(graded, "gl_FragColor = vec4(wpeSceneDecodeSrgb(finalRgb), src.a);");
+  }
   const read = /\bvec4\s+albedo\s*=\s*texSample2D\(g_Texture0,\s*v_TexCoord\.xy\s*\);/;
   const write = /\bgl_FragColor\s*=\s*albedo\s*;/;
   if (!source.includes("u_displayInitGamma") || !source.includes("u_channelMultiplier")
@@ -283,6 +292,18 @@ export function wpeDisplayColorGradingFragment(source: string) {
   return WPE_SCENE_COLOR_TRANSFER + source
     .replace(read, (sample) => sample + "\n  albedo.rgb = wpeSceneEncodeSrgb(albedo.rgb);")
     .replace(write, "gl_FragColor = vec4(wpeSceneDecodeSrgb(albedo.rgb), albedo.a);");
+}
+
+/** Wave control points and directions are in editor UVs (downward Y).
+ * The source and painted mask samplers already use the framebuffer UVs.
+ * Convert only the motion calculation and its resulting displacement. */
+export function wpeMultiStageWaveFragment(source: string) {
+  const motion = /\bvec2\s+texCoordMotion\s*=\s*v_TexCoord\.xy\s*;/;
+  const sample = /\bv_TexCoord\.xy\s*\+\s*texCoordOffset\b/;
+  if (!source.includes("calWaveData") || !motion.test(source) || !sample.test(source)) return source;
+  return source
+    .replace(motion, "vec2 texCoordMotion = vec2(v_TexCoord.x, 1.0 - v_TexCoord.y);")
+    .replace(sample, "v_TexCoord.xy + vec2(texCoordOffset.x, -texCoordOffset.y)");
 }
 
 /** These effects blend authored display colors with the previous scene pixel.
@@ -1149,6 +1170,12 @@ function rewriteDesktopVectorConveniences(source: string, injectedIntegerMacros:
   for (const match of result.matchAll(/\buint\s+([A-Za-z_]\w*)\b/g)) uintNames.add(match[1]);
   for (const match of result.matchAll(/^[ \t]*#define[ \t]+([A-Za-z_]\w*)[ \t]+-?\d+[ \t]*$/gm)) integerMacroNamesForVectorConvenience.add(match[1]);
   for (const name of injectedIntegerMacros) integerMacroNamesForVectorConvenience.add(name);
+  // GLSL ES does not promote integer literals for scalar float equality
+  // inside a ternary. Keep macro branches and integer counters untouched.
+  result = result.replace(/(?<![\w.])([A-Za-z_]\w*)\s*(==|!=)\s*(-?\d+)(?![\w.])(?=\s*\?)/g,
+    (whole, name: string, op: string, literal: string) =>
+      floatNames.has(name) && !integerMacroNamesForVectorConvenience.has(name)
+        ? `${name} ${op} ${literal}.0` : whole);
   // Desktop declarations may broadcast scalars across several comma-separated
   // vector declarators (`vec2 a = 0.0, b = 0.0, c = expression`). Split only
   // top-level commas so constructors and helper calls retain their arguments.
@@ -1400,6 +1427,8 @@ function rewriteDesktopVectorConveniences(source: string, injectedIntegerMacros:
           // remains authoritative for an overload-local scalar parameter.
           const width = scopedWidths.get(target) ?? vectorWidths.get(target) ?? 0;
           if (width < 2 || scalarNames.has(target) || /\bvec[234]\s*\(/.test(expression)) return whole;
+          // A comma-separated list of assignments is not a scalar RHS.
+          if (/,\s*[A-Za-z_]\w*(?:\.\w+)?\s*[-+*/]?=(?!=)/.test(expression)) return whole;
           for (const name of scopedWidths.keys()) {
             if (new RegExp(`\\b${name}\\b`).test(expression)) return whole;
           }
@@ -2018,9 +2047,9 @@ export function processWpeShader(source: string, options: ProcessWpeShaderOption
   // `sample` is legal in the legacy desktop dialect but reserved in GLSL ES
   // 3.00. Rename the bare identifier before handing the program to WebGL2.
   body = body.replace(/\bsample\b/g, "wpe_sample");
-  // "input" and double underscores are reserved in GLSL ES, but legal in Workshop's
+  // "input", "active" and double underscores are reserved in GLSL ES, but legal in Workshop's
   // desktop dialect. Rename consistently and avoid authored-name collisions.
-  const reservedNames = new Set([...body.matchAll(/\b[A-Za-z_]\w*\b/g)].map((item) => item[0]).filter((name) => (name === "input" || name.includes("__")) && !uniforms.some((uniform) => uniform.name === name)));
+  const reservedNames = new Set([...body.matchAll(/\b[A-Za-z_]\w*\b/g)].map((item) => item[0]).filter((name) => (name === "input" || name === "active" || name.includes("__")) && !uniforms.some((uniform) => uniform.name === name)));
   for (const name of reservedNames) {
     let replacement = `wpe_reserved_${name.replace(/_+/g, "_").replace(/^_|_$/g, "")}`;
     while (new RegExp(`\\b${replacement}\\b`).test(body)) replacement += "_local";

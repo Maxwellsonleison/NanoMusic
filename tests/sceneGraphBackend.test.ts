@@ -2,11 +2,38 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import * as THREE from "three";
-import { withPuppetAtlasRasterUv } from "../src/lib/scene/sceneGraphBackend.ts";
+import { perspectivePointUniform, withPuppetAtlasRasterUv, wpeEffectQuadPointToThreeUv } from "../src/lib/scene/sceneGraphBackend.ts";
 import { SceneRenderExecutor, type RenderPassAdapter } from "../src/lib/scene/sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "../src/lib/scene/sceneRenderGraph.ts";
 
+test("a top-left perspective identity quad stays upright after both UV domains are converted", () => {
+  const corners = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  const bound = Object.fromEntries(corners.map((p, n) => [perspectivePointUniform("g_Point" + n), wpeEffectQuadPointToThreeUv(p)]));
+  assert.deepEqual(corners.map((_, i) => bound["g_Point" + i]), corners);
+  assert.equal(perspectivePointUniform("g_PointerPosition"), "g_PointerPosition");
+});
+
 import { PuppetClipRenderer } from "../src/lib/scene/scenePuppetClipRenderer.ts";
+import { updateCompositeTransform } from "../src/lib/scene/sceneRuntime.ts";
+
+test("full-project effects retain parent visibility but only region captures inherit the group transform", () => {
+  const group = new THREE.Group();
+  group.position.set(960, 540, 0);
+  group.scale.setScalar(2);
+  group.visible = false;
+  for (const kind of ["region", "project"] as const) {
+    const root = new THREE.Object3D();
+    const quad = new THREE.Object3D();
+    group.add(root);
+    root.add(quad);
+    root.position.set(960, 540, 0);
+    updateCompositeTransform(root, kind);
+    group.updateMatrixWorld(true);
+    const center = new THREE.Vector3().setFromMatrixPosition(quad.matrixWorld);
+    assert.deepEqual(center.toArray(), kind === "project" ? [960, 540, 0] : [2880, 1620, 0]);
+    assert.equal(root.parent?.visible, false);
+  }
+});
 
 test("a clipped host contributes its posed coverage to its dependent limb and restores shared draw state", () => {
   const material = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending });

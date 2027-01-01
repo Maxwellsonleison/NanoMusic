@@ -4,6 +4,37 @@ import * as THREE from "three";
 import { evaluateDynamicText, recognizeDynamicTextBinding } from "../src/lib/scene/sceneDynamicText.ts";
 import { evaluateProperty, parseSceneIr } from "../src/lib/scene/sceneIr.ts";
 import { compileRenderGraph } from "../src/lib/scene/sceneRenderGraph.ts";
+
+test("minute-cached clock and weekday labels keep their right edge and expand beyond placeholder bounds", () => {
+  const clock = `let cachedMinute = -1, text = '';
+    export function update(){const now = Date.now(), d = new Date(now);
+    text = (engine.userProperties.clock_24h ? d.getHours() : d.getHours()%12) + ':' + d.getMinutes(); return text;}`;
+  const date = `const weekdays=['SUNDAY'];let cachedMinute = -1, text = '';
+    export function update(){const now = Date.now(), day = new Date(now);
+    text = (day.getMonth() + 1) + ' / ' + day.getDate() + ' · ' + weekdays[day.getDay()]; return text;}`;
+  const ir = parseSceneIr({ objects: [clock, date].map((script, i) => ({
+    id: String(i), origin: "1100 400 0", text: { script, value: i ? "-- / --" : "00:00" },
+    size: "325 137", horizontalalign: "right", pointsize: 28, padding: "32 32",
+  })) });
+  const when = new Date(2027, 0, 6, 19, 8);
+  const labels = ir.nodes.map(node => {
+    assert.ok(node.kind === "image" && node.rasterText?.dynamicBinding);
+    assert.equal(node.rasterText.horizontalAlign, "right");
+    assert.ok(node.size[0] > 325 && node.size[1] > 137);
+    return evaluateDynamicText(node.rasterText.dynamicBinding, when);
+  });
+  assert.deepEqual(labels, ["19:08", "01 / 06 · WEDNESDAY"]);
+  assert.equal(evaluateDynamicText(recognizeDynamicTextBinding(clock, {}, { clock_24h: false })!, when), "07:08");
+});
+
+test("media dial shows elapsed playback time and bounded progress only for known durations", () => {
+  const render = (field: "time" | "percent", positionSeconds: number, durationSeconds = 200) =>
+    evaluateDynamicText({ kind: "media-progress", field, refreshMs: 1000 }, new Date(), { media: { positionSeconds, durationSeconds } });
+  assert.equal(render("time", 87), "01:27");
+  assert.equal(render("percent", 87), "43%");
+  assert.equal(render("percent", 250), "100%");
+  assert.equal(render("time", 5, 0), "");
+});
 import { configureWpeTextBufferSampling, sceneTextContentBox, sceneTextLayoutLines, sceneTextRasterScale, WPE_TEXT_BUFFER_COLOR_SPACE } from "../src/lib/scene/sceneRuntime.ts";
 
 test("renders literal scene text with authored whitespace, visibility and backdrop blending", () => {
@@ -28,6 +59,29 @@ test("text can be the primary visual on a clear backdrop without hiding a broken
   assert.equal(parseSceneIr({ objects: [caption] }).primaryLayerId, "caption");
   assert.equal(parseSceneIr({ objects: [{ ...caption, visible: false }] }).primaryLayerId, undefined);
   assert.equal(parseSceneIr({ objects: [caption, { id: "bg", image: "missing.json" }] }).primaryLayerId, undefined);
+});
+
+test("shared clock readers use the matching controller, wall clock and layout settings", () => {
+  const controller = `let info=shared.widget;
+    timeText=two(o.hour24?h:(h%12||12))+':'+two(t.getMinutes());
+    dateText=days[t.getDay()]+'   ·   '+two(t.getMonth()+1)+' / '+two(t.getDate());
+    info.time=timeText;info.date=dateText;info.half=half;`;
+  const scene = { objects: [
+    { id: 1, solid: true, visible: { script: controller, value: true } },
+    ...["time", "date", "half", "time"].map((field, i) => ({
+      id: i + 2, size: field === "half" ? "2 2" : "512 128", visible: { script: "const n=shared.widget;return n.clock>.001;", value: true },
+      text: { script: `const n=shared.${i === 3 ? "other" : "widget"};return n.${field};`, value: "placeholder" },
+    })),
+  ] };
+  const ir = parseSceneIr(scene, undefined, {}, { hour24: { value: false }, layout: { value: "2" } } as never);
+  const values = ir.nodes.slice(1).map(node => {
+    assert.ok(node.kind === "image" && node.rasterText);
+    assert.equal(evaluateProperty(node.visible), false);
+    const binding = node.rasterText.dynamicBinding;
+    if (binding?.kind === "meridiem") assert.ok(node.size[0] > 2 && node.size[1] > 2);
+    return binding && evaluateDynamicText(binding, new Date(2027, 0, 1, 15, 7));
+  });
+  assert.deepEqual(values, ["03:07", "FRI   ·   01 / 01", "PM", undefined]);
 });
 
 test("complete calendar labels retain their date when they also return a weekday", () => {

@@ -725,6 +725,24 @@ export function scriptNeedsSceneLayers(module: BoundedScriptModule) {
     || opcode.kind === "store-scene-layer-member"));
 }
 
+// The bundled glow controller averages a fixed prefix of a 16-band buffer.
+// Lower its counted loop to bounded reads. Host frame time and slider values
+// are already finite numbers, so the VM needs no Number host or local calls.
+function lowerGlowEnvelope(source: string) {
+  if (!source.includes("engine.registerAudioBuffers(16)") || !source.includes("const breathe =")
+    || !source.includes("audioSens") || !source.includes("const attack = peak > env")) return source;
+  const loop = /let sum = 0, cnt = 0;\s*for \(let i = 0; i <= (\d+) && i < audio\.average\.length; \+\+i\) \{ sum \+= audio\.average\[i\] \|\| 0; cnt\+\+; \}/;
+  const match = loop.exec(source);
+  if (!match || Number(match[1]) > 15) return source;
+  const bands = Array.from({length: Number(match[1]) + 1}, (_, i) => "audio.average[" + i + "]");
+  return source
+    .replace("registerAudioBuffers(16)", "registerAudioBuffers(engine.AUDIO_RESOLUTION_16)")
+    .replace(loop, "const sum = " + bands.join(" + ") + "; const cnt = " + bands.length + ";")
+    .replace(/Number\(p\.(audio_sens|motion_speed)\)/g, "p.$1")
+    .replace(/Number\.isFinite\((?:v|engine\.frametime)\) && /g, "")
+    .replace("applyUserProperties(engine.userProperties);", "");
+}
+
 export class SceneScriptCoreRuntime {
   mobileHostDataEnabled = false;
   private readonly sceneHostRequirements = new WeakMap<BoundedScriptModule, boolean>();
@@ -737,6 +755,7 @@ export class SceneScriptCoreRuntime {
   private readonly firstNodeByName = new Map<string, string>();
   private readonly duplicateLayerNames = new Set<string>();
   private readonly sharedState: Record<string, unknown> = Object.create(null);
+  private mediaDial = false;
   private sceneGeneration = 0;
   private userPropertyValues: Readonly<Record<string, unknown>> = {};
   private mediaSnapshot = createSceneScriptMediaSnapshot({});
@@ -789,6 +808,7 @@ export class SceneScriptCoreRuntime {
     this.thumbnailGeneration = undefined;
     for (const key of Object.keys(this.sharedState)) delete this.sharedState[key];
     this.inventory = inventory;
+    this.mediaDial = false;
     this.userPropertyValues = userPropertyValues;
     this.frameSequence = 0;
     this.latestRuntimeSeconds = 0;
@@ -1439,12 +1459,17 @@ export class SceneScriptCoreRuntime {
     if (!binding) return { status: "deferred", reason: "script binding was not found in the scene inventory" };
     if (binding.compatibility === "translated") return { status: "translated", bindingId: binding.id };
     if (binding.compatibility === "rejected") return { status: "rejected", bindingId: binding.id, reason: binding.reasons.join("; ") };
+    if (property.scriptRef.includes("shared.mw6=s") && property.scriptRef.includes("mediaTimelineChanged")
+      && property.scriptRef.includes("s.energy") && property.scriptRef.includes("s.spin")) {
+      this.mediaDial = true;
+      return { status: "translated", bindingId: binding.id, compileSource: "static-translator" };
+    }
     if (this.entries.size >= MAX_ACTIVE_BINDINGS) return { status: "deferred", bindingId: binding.id, reason: `active Core binding limit ${MAX_ACTIVE_BINDINGS} reached` };
     if (binding.capabilities.includes("script-audio")) {
       if (binding.imports.length > 0 || binding.capabilities.includes("script-dynamic-scene")) {
         return { status: "deferred", bindingId: binding.id, reason: "audio Host VM does not allow imports or dynamic scene writes" };
       }
-      const lowered = compileBoundedScriptModule(property.scriptRef, { allowVectorInitializers: this.desktopMedia });
+      const lowered = compileBoundedScriptModule(lowerGlowEnvelope(property.scriptRef), { allowVectorInitializers: this.desktopMedia });
       if (!lowered.module) return { status: "deferred", bindingId: binding.id, reason: `audio Host VM lowering failed: ${lowered.reason ?? "unknown error"}` };
       if (!lowered.module.functions.update) return { status: "deferred", bindingId: binding.id, reason: "audio Host VM requires export function update" };
       if (lowered.module.hostCapabilities.audioBufferResolutions.length === 0) {
@@ -1722,7 +1747,12 @@ export class SceneScriptCoreRuntime {
     }
     const modelCompatibility = this.degreeAngleNodeIds.has(nodeId);
     if (binding.compatibility !== "core-candidate" && !modelCompatibility) return { status: "deferred", bindingId: binding.id, reason: binding.reasons.join("; ") };
-    const compiled = compileSceneScriptCore(property.scriptRef, {
+    // The media dial's initializer only forwards to update(). The VM calls
+    // update on its first frame and deliberately disallows local calls.
+    const source = property.scriptRef.includes("const s=shared.mw6;")
+      ? property.scriptRef.replace(/export function init\(\)\s*\{\s*return update\(\);\s*\}\s*$/, "")
+      : property.scriptRef;
+    const compiled = compileSceneScriptCore(source, {
       allowVectorInitializers: modelCompatibility,
       allowSceneLayerVisibilityWrites: /\bthisScene\.getLayer\s*\([^\r\n)]{1,512}\)\.visible\s*=/.test(property.scriptRef),
     });
@@ -1759,6 +1789,16 @@ export class SceneScriptCoreRuntime {
     this.latestFrameTimeSeconds = effectiveFrameTime;
     this.latestDate = new Date(date.getTime());
     const vmAudioBuffers = createVmAudioBuffers(audioFrame, audioGain);
+    if (this.mediaDial) {
+      const { durationSeconds, positionSeconds, playing } = this.mediaSnapshot;
+      const bins = vmAudioBuffers["16"].average;
+      const energy = playing && this.userPropertyValues.audio_enabled !== false
+        ? Math.min(1, (bins[1] + bins[2]) * 1.5) : 0;
+      this.sharedState.mw6 = {
+        p: durationSeconds > 0 ? Math.min(1, Math.max(0, positionSeconds / durationSeconds)) : -1,
+        energy, spin: (effectiveRuntime * 0.42) % (2 * Math.PI),
+      };
+    }
     if (this.modelScripts) { this.modelScripts.advance(safeRuntime, safeFrameTime, vmAudioBuffers, {cursorWorldPosition: this.cursorWorldPosition, cursorScreenPosition: this.cursorScreenPosition}, this.userPropertyValues, date); return; }
     for (const entry of this.entries.values()) this.resetTimelineFrameBase(entry, effectiveRuntime);
     for (const entry of this.entries.values()) {

@@ -1,4 +1,5 @@
 import { parse } from "acorn";
+import { embeddedSpineLayers, type SpineBatch } from "./sceneSpine.ts";
 import type { SceneManifest, SceneTextureDescriptor, SceneUserPropertyDefinition, SceneMaterialDependency } from "../visualLibrary";
 import { recognizeDynamicTextBinding } from "./sceneDynamicText.ts";
 import type { DynamicTextBindingIR } from "./sceneDynamicText.ts";
@@ -299,6 +300,10 @@ export type ParticlePresetIR = {
 
 export type ImageNodeIR = {
   kind: "image";
+  mediaCard?: "face" | "cover" | "sleeve" | "latin" | "cjk" | "progress";
+  spineBatch?: SpineBatch;
+  /** The packaged material shades the actual layer geometry in one draw. */
+  directImageMaterial?: boolean;
   id: string;
   name?: string;
   parentId?: string;
@@ -860,6 +865,21 @@ function decodeUserPropertyValue<T>(value: unknown, fallback: T): T {
   if (typeof fallback === "boolean") return (typeof value === "boolean" ? value : fallback) as T;
   if (typeof fallback === "string") return (typeof value === "string" ? value : fallback) as T;
   return fallback;
+}
+
+// Some helper layers publish an RGB user setting through their Euler vector.
+// The full WEColor module isn't supported. Preserve the authored base colour
+// for dependent shaders instead of exposing a fabricated (0,0,0) rotation.
+export function sharedColorAngles(visible: unknown, properties: Record<string, unknown>): RuntimeProperty<[number, number, number]> | undefined {
+  if (!isRecord(visible) || typeof visible.script !== "string") return;
+  const source = visible.script;
+  if (!/\bimport\s+\*\s+as\s+WEColor\s+from\s+['"]WEColor['"]/.test(source)) return;
+  const reads = source.matchAll(/\buserProperties\.(\w+)\.toString\(\)\.split\(['"] ['"]\)/g);
+  for (const [, key] of reads) {
+    if (!Object.hasOwn(properties, key)) continue;
+    const publish = new RegExp(String.raw`\bthisLayer\.angles\s*=\s*new\s+Vec3\(\s*${key}\.x\s*,\s*${key}\.y\s*,\s*${key}\.z\s*\)`);
+    if (publish.test(source)) return { kind: "user-property", propertyName: key, defaultValue: vec3(properties[key], [1, 1, 1]) };
+  }
 }
 
 export function runtimeProperty<T>(value: unknown, fallback: T, decode: (value: unknown, fallback: T) => T): RuntimeProperty<T> {
@@ -2479,6 +2499,20 @@ function isGraphExecutableSinglePassBaseMaterial(
     && (material.shaders?.some((shader) => executable(shader) && /\.frag$/i.test(shader.path)) ?? false);
 }
 
+// Multi-texture image programs can consume the layer's own UVs, positions
+// and color as shader inputs. Only accept a complete, file-backed program
+// with no subsequent image effects or intermediate render targets.
+function isDirectImageMaterial(material: SceneManifest["dependencies"]["materials"][number] | undefined) {
+  const pass = material?.passes?.[0];
+  if (!material || material.passes?.length !== 1 || !pass?.shader || material.spriteSheet
+    || pass.target || pass.input || pass.clear || pass.blendMode !== "translucent"
+    || pass.userTextures?.length || Object.keys(pass.combos ?? {}).length
+    || /^genericimage/i.test(pass.shader) || pass.textures.length < 2 || pass.textures.length > 3
+    || !pass.textures.every((texture, i) => texture.slot === `pass0[${i}]` && !/^materials\/_rt_/i.test(texture.path))) return false;
+  return material.shaders.length === 2 && ["vert", "frag"].every(ext => material.shaders.some(stage =>
+    stage.source === "package" && stage.path.toLowerCase() === `shaders/${pass.shader}.${ext}`.toLowerCase()));
+}
+
 /**
  * Effect materials use the same generic WPE program executor as custom base
  * materials, but their samplers and temporary targets are supplied by the
@@ -2667,6 +2701,71 @@ function applyBlackholeIntro(nodes: SceneNodeIR[], userProperties: Readonly<Reco
   }
 }
 
+// Some packages publish a clock and a repeating sunlight cue from a single
+// controller. Map only the matching readers, without running the controller's
+// audio, input or bone-editing code.
+function sharedLayerBindings(objects: unknown[], properties: Record<string, unknown>) {
+  for (const object of objects) {
+    if (!isRecord(object) || !isRecord(object.visible) || typeof object.visible.script !== "string") continue;
+    const script = object.visible.script;
+    if (!script.includes("info.time=timeText;info.date=dateText;info.half=half;")
+      || !script.includes("two(o.hour24?h:(h%12||12))+':'+two(t.getMinutes())")
+      || !script.includes("[t.getDay()]+'   ·   '+two(t.getMonth()+1)+' / '+two(t.getDate())")) continue;
+    const slot = /let info=shared\.(\w+);/.exec(script)?.[1];
+    if (!slot) continue;
+    const readsSlot = (source: unknown): source is string =>
+      typeof source === "string" && source.includes(`const n=shared.${slot};`);
+    const use24Hour = properties.hour24 !== false;
+    const showClock = properties.showclock !== false && [0, 1].includes(Number(properties.layout ?? 0));
+    const hasCue = script.includes("const gap=[24,29,26]") && script.includes("cueLight=bound(s,0,14)/32")
+      && script.includes("n.silk=new Vec3(cueLight,sun,state)") && script.includes("n.field=new Vec3(cueLight,sun,");
+    return {
+      text(source: unknown): DynamicTextBindingIR | undefined {
+        if (!readsSlot(source)) return;
+        if (source.includes("return n.time;")) return {
+          kind: "clock", use24Hour, showSeconds: false, delimiter: ":", layout: "inline",
+          leadingZero: true, prefix: "", suffixBeforeSeconds: "", refreshMs: 60_000,
+        };
+        if (source.includes("return n.date;")) return { kind: "weekday-month-day", refreshMs: 60_000 };
+        if (source.includes("return n.half;") && !use24Hour) return { kind: "meridiem", letterSeparator: "", refreshMs: 60_000 };
+      },
+      visibility(value: unknown) {
+        return isRecord(value) && readsSlot(value.script) && value.script.includes("return n.clock>.001;") ? showClock : value;
+      },
+      color(value: unknown): RuntimeProperty<[number, number, number]> | undefined {
+        if (!hasCue || !isRecord(value) || !readsSlot(value.script)) return;
+        const channel = /return n && n\.(field|silk) \? n\.\1 : v;/.exec(value.script)?.[1];
+        if (!channel) return;
+        const rate = Math.max(0, finite(properties.tempo, 100)) / 100;
+        const light = properties.trees === false ? 0 : Math.min(1, Math.max(0, finite(properties.light, 78) / 120));
+        const petal = properties.pagepetal !== false && finite(properties.wind, 88) > 0;
+        const keyframes: TimelineKeyframe<[number, number, number]>[] = [];
+        let start = 0;
+        for (const duration of [24, 29, 26]) {
+          const story = petal && start === 0;
+          const key = (t: number, page: number, easing: "step" | "linear" = "linear") => {
+            const cue = Math.min(14, t) / 32 + (story ? 0.5 : 0);
+            keyframes.push({ time: (start + t) / (rate || 1), value: [cue, light, channel === "silk" ? page : 0], easing });
+          };
+          // The blue channel packs distinct states for a flying petal
+          // (0.5..1) and a resting one (0.21). Keep transitions discrete.
+          key(0, petal && !story ? 0.21 : 0);
+          if (story) {
+            key(6.839, 0, "step");
+            key(6.84, 0.5);
+            key(10.189, 1, "step");
+            key(10.19, 0.21);
+          }
+          key(14, petal ? 0.21 : 0, "step");
+          start += duration;
+        }
+        if (!rate) return { kind: "constant", value: keyframes[0].value };
+        return { kind: "timeline", defaultValue: keyframes[0].value, tracks: [{ keyframes, duration: start / rate, loop: true, pingPong: false }] };
+      },
+    };
+  }
+}
+
 export function parseSceneIr(
   source: unknown,
   manifest?: SceneManifest,
@@ -2753,6 +2852,7 @@ export function parseSceneIr(
   const textureAssetByPath = new Map((manifest?.assets ?? []).filter((asset) => asset.texture).map((asset) => [asset.path.toLocaleLowerCase(), asset]));
   const particlePresetByPath = new Map(Object.entries(particlePresets).map(([path, preset]) => [path.replaceAll("\\", "/").toLowerCase(), preset]));
   const rawObjects = Array.isArray(source.objects) ? source.objects : [];
+  const sharedLayers = sharedLayerBindings(rawObjects, userPropertyValues);
   const lights = rawObjects.flatMap((raw, index) => {
     const object = isRecord(raw) ? raw : {};
     if (nodeType(object) !== "light") return [];
@@ -2767,7 +2867,37 @@ export function parseSceneIr(
     return object.parent === undefined || object.parent === null ? [] : [String(object.parent)];
   }));
   const nodes = rawObjects.map((raw, index): SceneNodeIR => {
-    const object = isRecord(raw) ? raw : {};
+    let object = isRecord(raw) ? raw : {};
+    // Some scripted dials create their digits dynamically, with only the
+    // decorative frame present in the static layer list.
+    const dialScript = isRecord(object.angles) ? object.angles.script : undefined;
+    const dial = !object.image && typeof dialScript === "string"
+      && dialScript.includes("caption(clockDigits,") && dialScript.includes("dialText")
+      && dialScript.includes(".getHours()") && dialScript.includes(".getMinutes()");
+    if (dial) {
+      object = { ...object, angles: "0 0 0", text: "00:00", size: "510 160", pointsize: 30,
+        visible: { user: "dial", value: true }, horizontalalign: "center", verticalalign: "center" };
+    }
+    // This controller uses an initially hidden layer for each font and cover
+    // variant. Compile the layers up front so a track change needs no reload.
+    const displayScript = isRecord(object.visible) ? object.visible.script : undefined;
+    let mediaCard: ImageNodeIR["mediaCard"];
+    let cardText: DynamicTextBindingIR | undefined;
+    if (typeof displayScript === "string" && displayScript.includes("const s=shared.mw6;")
+      && displayScript.includes("s.a>0")) {
+      const label = /s\.(title|artist)\.length/.exec(displayScript)?.[1];
+      if (label === "title" || label === "artist") {
+        mediaCard = displayScript.includes("!/") ? "latin" : "cjk";
+        cardText = { kind: "media-field", field: label, refreshMs: 1_000 };
+      } else if (displayScript.includes("s.p>=0")) {
+        mediaCard = "progress";
+        cardText = { kind: "media-progress", field: displayScript.includes("s.percent") ? "percent" : "time", refreshMs: 1_000 };
+      } else if (object.image) {
+        mediaCard = displayScript.includes("!s.art") ? "sleeve" : displayScript.includes("s.art") ? "cover" : "face";
+      }
+      if (mediaCard) object = { ...object, alpha: 1, visible: { user: "show_media", value: true } };
+    }
+    const visibility = sharedLayers?.visibility(object.visible) ?? object.visible;
     const sourceType = nodeType(object);
     const id = String(object.id ?? object.name ?? `node-${index}`);
     const name = typeof object.name === "string" ? object.name : undefined;
@@ -2973,7 +3103,32 @@ export function parseSceneIr(
       const verticalAlign = String(object.verticalalign ?? "center").toLowerCase();
       const anchor = String(object.anchor ?? "none").toLowerCase();
       const scripted = typeof textSource.script === "string";
-      const dynamicBinding = recognizeDynamicTextBinding(textSource.script, textSource.scriptproperties);
+      const sharedText: DynamicTextBindingIR | undefined = dial ? {
+        kind: "clock", use24Hour: true, showSeconds: false, delimiter: ":", layout: "inline",
+        leadingZero: true, prefix: "", suffixBeforeSeconds: "", refreshMs: 60_000,
+      } : cardText ?? sharedLayers?.text(textSource.script);
+      const dynamicBinding = sharedText ?? recognizeDynamicTextBinding(textSource.script, textSource.scriptproperties, userPropertyValues);
+      const pointSize = Math.min(512, Math.max(1, evaluateProperty(
+        runtimeProperty(object.pointsize, 32, (value, fallback) => finite(value, fallback)),
+        0,
+        userPropertyValues,
+      )));
+      // These scripts serialize the bounds of a placeholder, not the live
+      // text. The mesh anchor keeps the authored left or right edge fixed.
+      if (cardText || dynamicBinding?.kind === "month-day-weekday"
+        || (dynamicBinding?.kind === "clock" && String(textSource.script).includes("cachedMinute"))) {
+        const em = pointSize * 300 / 72;
+        const columns = dynamicBinding?.kind === "month-day-weekday" ? 12 : 3;
+        size[0] = Math.max(size[0], Math.ceil(cardText ? finite(object.maxwidth, em * 6) : em * columns + padding[0] * 2));
+        size[1] = Math.max(size[1], Math.ceil(em * 1.35 + padding[1] * 2));
+      }
+      // Empty AM/PM layers are exported at 2x2 in 24-hour mode. Allocate
+      // space for both glyphs when the user switches to a 12-hour clock.
+      if (sharedText?.kind === "meridiem" && size[0] <= 2 && size[1] <= 2) {
+        const em = pointSize * 300 / 72;
+        size[0] = Math.ceil(2 * em + Math.max(0, spacing[0]));
+        size[1] = Math.ceil(1.2 * em);
+      }
       diagnostics.push({
         code: dynamicBinding ? "TextDynamicBindingMapped" : scripted ? "TextScriptStaticFallback" : "TextRasterMapped",
         severity: "warning",
@@ -2992,7 +3147,7 @@ export function parseSceneIr(
         puppetAttachment: typeof object.attachment === "string" && object.attachment.trim().length > 0
           ? object.attachment.trim()
           : undefined,
-        visible: runtimeProperty(object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
+        visible: runtimeProperty(visibility, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
         position: runtimeProperty(object.position ?? object.origin, origin, vec3),
         scale: runtimeProperty(object.scale, [1, 1, 1], vec3),
         rotation: runtimeProperty(object.angles ?? object.rotation, [0, 0, 0], vec3),
@@ -3003,6 +3158,7 @@ export function parseSceneIr(
         size: [Math.max(1, size[0]), Math.max(1, size[1])],
         zIndex: index,
         textureId: `runtime-text:${id}`,
+        ...(mediaCard ? { mediaCard } : {}),
         blendMode: "translucent",
         colorBlendMode: Math.max(0, Math.floor(finite(object.colorBlendMode, 0))),
         fitMode: "stretch",
@@ -3010,13 +3166,9 @@ export function parseSceneIr(
         effects: builtinEffects(object, id, diagnostics),
         rasterText: {
           value: String(textSource.value ?? ""),
-          valueProperty: runtimeProperty(textSource, String(textSource.value ?? ""), (value, fallback) => typeof value === "string" ? value : fallback),
+          valueProperty: runtimeProperty(sharedText ? textSource.value : textSource, String(textSource.value ?? ""), (value, fallback) => typeof value === "string" ? value : fallback),
           fontPath: typeof object.font === "string" ? object.font.replaceAll("\\", "/").replace(/^\/+/, "") : undefined,
-          pointSize: Math.min(512, Math.max(1, evaluateProperty(
-            runtimeProperty(object.pointsize, 32, (value, fallback) => finite(value, fallback)),
-            0,
-            userPropertyValues,
-          ))),
+          pointSize,
           padding: [Math.max(0, padding[0]), Math.max(0, padding[1])],
           spacing: [Math.max(-256, Math.min(256, spacing[0])), Math.max(-256, Math.min(256, spacing[1]))],
           horizontalAlign: horizontalAlign === "right" ? "right" : horizontalAlign === "center" ? "center" : "left",
@@ -3177,6 +3329,9 @@ export function parseSceneIr(
         effects: builtinEffects(object, id, diagnostics),
       };
       if (virtualModel.kind === "solid-layer") {
+        if (object.angles == null && object.rotation == null) {
+          common.rotation = sharedColorAngles(object.visible, userPropertyValues) ?? common.rotation;
+        }
         diagnostics.push({
           code: "SolidLayerMapped",
           severity: "warning",
@@ -3216,7 +3371,14 @@ export function parseSceneIr(
       && !dependency?.effects?.length && (!Array.isArray(object.effects) || object.effects.length === 0)
       && maskAsset && textureAssetByPath.get(maskAsset.path.toLowerCase())?.texture?.channelLayout === "rgba"
       ? genericImage4EmissiveBase(baseMaterial, general.hdr === true) : undefined;
-    const baseRasterFailure = directRasterFailure(
+    const directImageMaterial = dependency?.materials.length === 1 && !dependency.effects?.length
+      && (!Array.isArray(object.effects) || !object.effects.length) && !finite(object.colorBlendMode, 0)
+      && isDirectImageMaterial(baseMaterial)
+      && baseMaterial?.passes?.[0]?.textures.every(t => {
+        const texture = textureAssetByPath.get(t.path.toLowerCase())?.texture;
+        return texture?.channelLayout === "rgba" && texture.colorSpace === "srgb" && texture.embeddedMime !== "video/mp4";
+      });
+    const baseRasterFailure = directImageMaterial ? undefined : directRasterFailure(
       baseMaterial,
       baseTexture,
       Boolean(baseTextureAsset?.debugPreviews?.some((path) => /(?:display\.png|embedded\.(?:png|jpe?g|gif))$/i.test(path))),
@@ -3260,7 +3422,7 @@ export function parseSceneIr(
     // Treating that value as a Puppet identity accidentally permitted their
     // pre-effect atlas through the Puppet-only exception.
     const preserveVerifiedPuppetBase = isPuppetMesh && baseRasterFailure === undefined;
-    const requiredShaderFailure = requiredNodeShaderFailure(dependency, materialByPath, manifest?.dependencies.effects, mappedBuiltinEffects);
+    const requiredShaderFailure = directImageMaterial ? undefined : requiredNodeShaderFailure(dependency, materialByPath, manifest?.dependencies.effects, mappedBuiltinEffects);
     const rasterFailure = (preserveVerifiedPuppetBase ? undefined : requiredShaderFailure)
       ?? baseRasterFailure;
     if (rasterFailure) {
@@ -3374,22 +3536,24 @@ export function parseSceneIr(
       id,
       name,
       parentId,
-      visible: runtimeProperty(object.visible, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
+      visible: runtimeProperty(visibility, true, (value, fallback) => typeof value === "boolean" ? value : fallback),
       position: runtimeProperty(object.position ?? object.origin, origin, vec3),
       scale: runtimeProperty(object.scale, [1, 1, 1], vec3),
       rotation: runtimeProperty(object.angles ?? object.rotation, [0, 0, 0], vec3),
       parallaxDepth: vec2(object.parallaxDepth, [0, 0]),
       opacity: runtimeProperty(object.alpha ?? object.opacity, 1, (value, fallback) => finite(value, fallback)),
-      color: runtimeProperty(object.color, [1, 1, 1], vec3),
+      color: (directImageMaterial && sharedLayers?.color(object.color)) || runtimeProperty(object.color, [1, 1, 1], vec3),
       brightness: runtimeProperty(object.brightness, 1, (value, fallback) => finite(value, fallback)),
       size,
       alignment,
       audioBarInstances,
+      ...(mediaCard ? { mediaCard } : {}),
       zIndex: index,
       textureId,
       blendMode,
       colorBlendMode,
       ...(emissiveBase ? { emissiveBase } : {}),
+      ...(directImageMaterial ? { directImageMaterial } : {}),
       fitMode: fit === "cover" ? "cover" : fit === "contain" ? "contain" : "stretch",
       compatibility,
       effects: mappedBuiltinEffects,
@@ -3403,7 +3567,23 @@ export function parseSceneIr(
       puppetAnimationLayers: parsedPuppetLayers,
     };
   });
-  const expandedNodes = nodes.filter((node) => !(node.kind === "unsupported" && node.sourceType === "light-input"));
+  const expandedNodes = nodes.flatMap((node, index): SceneNodeIR[] => {
+    if (node.kind !== "unsupported") return [node];
+    if (node.sourceType === "light-input") return [];
+    const raw = rawObjects[index];
+    if (isRecord(raw) && isRecord(raw.angles) && typeof raw.angles.script === "string") {
+      const layers = embeddedSpineLayers(raw.angles.script, node.id, vec3(raw.origin, [0, 0, 0]), index, textureAssetByPath);
+      if (layers.length) {
+        const warning = diagnostics.find(d => d.nodeId === node.id && d.code === "NodeTypeUnsupported");
+        if (warning) {
+          warning.code = "EmbeddedSpineMapped";
+          warning.message = "已读取脚本内嵌的骨骼、图集和动作数据。未执行自定义交互和物理约束。";
+        }
+        return layers;
+      }
+    }
+    return [node];
+  });
   if (manifest?.source?.projectId === "3849018998") applyBlackholeIntro(expandedNodes, userPropertyValues);
   const maximumParticleChildDepth = 4;
   // Large authored emitters (Matrix columns are a common example) can use 32

@@ -106,6 +106,7 @@ export type RenderPassIR = {
   geometry?: "layer" | "effect-quad";
   /** Draw directly over the previous SceneColor with source-over blending. */
   directSceneOverlay?: boolean;
+  directImageMaterial?: boolean;
   executionMode?: "executor" | "command" | "isolated";
   /** Mac logical copy/tint/opacity: preserve the source allocation through
    * every downstream consumer instead of materializing identity pixel copies. */
@@ -568,7 +569,10 @@ function particleAdapterKind(
   const allowedConstants = Object.keys(material.constants).every((name) => name === "ui_editor_properties_overbright" || name === "ui_editor_properties_refract_amount");
   if (!allowedConstants) return undefined;
   if (active.length === 0) {
-    if (material.textures.length > 1) return undefined;
+    // genericparticle declares slot 1 only under REFRACT || LIGHTING.
+    // Presets may retain that dormant normal map after both are disabled.
+    if (material.textures.length > 1 && !(material.textures.length === 2
+      && material.textures[0].slot === "pass0[0]" && material.textures[1].slot === "pass0[1]")) return undefined;
     if (material.textures.length === 0 && node.fallbackShape === "skip") return undefined;
     return "particle-sprite";
   }
@@ -647,8 +651,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
   // text-buffer resource IDs remain stable.
   const virtualTextResources = new Map<string, string>();
   // A `composelayer` uses the identical authored _rt spelling, but it denotes
-  // the graph-owned result of its scene-capture pass.  Point consumers at the
-  // capture output instead of attempting to load a nonexistent package file.
+  // graph-owned capture until the layer's effect chain has been compiled.
   const virtualCompositeResources = new Map<string, string>();
   // Solid layers have no file-backed texture, but Wallpaper Engine still
   // exposes their generated layer image through the same authored name. Keep
@@ -853,7 +856,9 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
       ? "linear"
       : colorSpace(sourcePass?.colorSpace ?? texture?.colorSpace, texture?.channelLayout);
     const workingColorSpace = sceneWorkingColorSpace(sourceColorSpace);
-    addResource({ id: baseOutput, kind: "temporary", width, height, colorSpace: workingColorSpace, alphaMode: texture?.alphaMode ?? "straight" });
+    if (node.kind !== "image" || !node.directImageMaterial) {
+      addResource({ id: baseOutput, kind: "temporary", width, height, colorSpace: workingColorSpace, alphaMode: texture?.alphaMode ?? "straight" });
+    }
     if (node.kind === "image") {
       // Canonical genericimage surfaces keep their audited base-texture
       // adapter. Package/external custom single-pass surfaces use the generic
@@ -901,6 +906,27 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
       // produces linear values. The resource therefore advertises the sampled
       // contract while its sampler keeps the authored storage declaration.
       addResource({ id: input, kind: "external-texture", ...(texture?.embeddedMime === "video/mp4" ? { mediaKind: "video" as const } : {}), width: texture?.width ?? width, height: texture?.height ?? height, colorSpace: workingColorSpace, alphaMode: texture?.alphaMode ?? "straight" });
+      if (node.directImageMaterial) {
+        // The program owns both vertex placement and color. A fullscreen
+        // atlas pass followed by tint and skinning would apply them twice.
+        if (!baseShaderPaths) {
+          diagnostics.push({ code: "RenderGraphNodeIsolated", severity: "warning", nodeId: node.id, message: "自定义图层缺少材质程序。" });
+          continue;
+        }
+        const output = `scene:color:${nodeIndex + 1}`;
+        addResource({ id: output, kind: "scene-output", width: scene.designSize[0], height: scene.designSize[1], colorSpace: "linear", alphaMode: "straight" });
+        addPass({
+          id: `pass:${node.id}:final`, nodeId: node.id, kind: "final-composite", inputs: [input, sceneColor], output,
+          samplers: baseSamplers, combos: sourcePass?.combos ?? [], constants: sourcePass?.constants ?? {},
+          blend: node.blendMode, clear: false, target: output, feedback: "ping-pong",
+          sourceMaterialPath: material?.path, sourceShader: sourcePass?.shader, sourceShaderPaths: baseShaderPaths,
+          geometry: "layer", directImageMaterial: true, executionMode: "executor",
+          colorSpace: "linear", alphaMode: "straight", supported: true, diagnosticIds: [],
+        });
+        sceneColor = output;
+        graphArea += width * height;
+        continue;
+      }
       addPass({
         id: `pass:${node.id}:base`, nodeId: node.id, kind: baseShaderPaths ? "wpe-shader" : texture?.embeddedMime === "video/mp4" ? "video-texture" : "base-texture", inputs: [input], output: baseOutput,
         samplers: baseSamplers,
@@ -974,11 +1000,12 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
      * otherwise the exact branch remains inspectable and the last verified
      * node-local image continues to the next optional Effect. */
     const effectMaterialPaths = new Set<string>();
-    // Painted opacity and wave masks address parts on the unassembled
+    // Painted masks and flow fields address parts on the unassembled
     // character sheet. Sampling after skinning puts displacement on unrelated
     // body parts. Unmasked waves still act on the assembled image.
     const puppetAtlasEffects = node.kind === "image" && Boolean(node.puppetPath)
-      && node.effects.some((effect) => (effect.kind === "opacity-mask" || effect.kind === "water-wave") && Boolean(effect.maskTextureId));
+      && node.effects.some(effect => effect.kind === "water-flow" ? Boolean(effect.flowTextureId)
+        : (effect.kind === "opacity-mask" || effect.kind === "water-wave" || effect.kind === "iris") && Boolean(effect.maskTextureId));
     const requiresPuppetRaster = node.kind === "image"
       && Boolean(node.puppetPath);
     const addPuppetRaster = () => {
@@ -1447,6 +1474,12 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
         colorSpace: workingColorSpace, alphaMode: "straight", supported: true, diagnosticIds: [] });
       graphArea += width * height;
       continue;
+    }
+    // Subsequent layers sample the processed composite, before its screen
+    // draw. Keep self-reads and plain captures bound to the original input.
+    if (node.kind === "scene-composite" && passes.slice(effectPassStart).some(pass =>
+      pass.nodeId === node.id && pass.supported && pass.sourceEffectPath)) {
+      virtualCompositeResources.set(`materials/_rt_imageLayerComposite_${node.id}_a.tex`.toLowerCase(), previous);
     }
     // Canvas text buffers expose authored display bytes to WPE samplers (for
     // example circular_text). Keep that raw ABI, but decode the visible text

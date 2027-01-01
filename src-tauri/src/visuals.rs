@@ -3842,6 +3842,24 @@ pub async fn prepare_scene_wallpaper(
 }
 
 const BRIDGE_SCRIPT: &str = include_str!("../../src/extensions/runtime/legacyWebBridge.js");
+// Pixi's CSP build uses ordinary uniform setters in place of new Function.
+const PIXI_CSP: &str = include_str!("../../src/extensions/runtime/vendor/pixi-unsafe-eval/unsafe-eval.min.js");
+
+fn prepare_cubism_page(html: &mut String) -> bool {
+    let lower = html.to_ascii_lowercase();
+    if !lower.contains("live2dcubismcore") {
+        return false;
+    }
+    if let Some(index) = lower.find("pixi.min.js") {
+        if let Some(end) = lower[index..].find("</script>") {
+            let script = format!(
+                "<script>if (window.PIXI?.VERSION?.startsWith('6.')) {{\n{PIXI_CSP}\n}}</script>"
+            );
+            html.insert_str(index + end + "</script>".len(), &script);
+        }
+    }
+    true
+}
 const KINETIC_LYRICS_ADAPTER: &str = include_str!("../../src/extensions/runtime/kineticLyricsAdapter.js");
 const SONIC_TOPOGRAPHY_ADAPTER: &str = include_str!("../../src/extensions/runtime/sonicTopographyAdapter.js");
 
@@ -3957,8 +3975,12 @@ pub fn serve_visual_resource(
         Err(_) => return protocol_error(http::StatusCode::NOT_FOUND, "file unreadable"),
     };
     let mime = mime_type(&file);
+    let mut wasm = "";
     if mime.starts_with("text/html") {
         if let Ok(mut html) = String::from_utf8(body.clone()) {
+            if prepare_cubism_page(&mut html) {
+                wasm = " 'wasm-unsafe-eval'";
+            }
             let lowercase = html.to_ascii_lowercase();
             if let Some(adapter) = web_visual_adapter(&project, &file) {
                 let end = lowercase.rfind("</body>").unwrap_or(html.len());
@@ -3974,7 +3996,7 @@ pub fn serve_visual_resource(
         }
     }
     let prefix = if cfg!(any(target_os="windows", target_os="android")) { format!("http://nanovisual.localhost/{token}/{id}/") } else { format!("nanovisual://localhost/{token}/{id}/") };
-    let csp = format!("default-src 'none'; script-src {prefix} 'unsafe-inline' blob:; style-src {prefix} 'unsafe-inline'; img-src {prefix} data: blob:; media-src {prefix} data: blob:; font-src {prefix} data:; connect-src {prefix}; worker-src {prefix} blob:; object-src 'none'; frame-src 'none'; base-uri {prefix}; form-action 'none'");
+    let csp = format!("default-src 'none'; script-src {prefix} 'unsafe-inline'{wasm} blob:; style-src {prefix} 'unsafe-inline'; img-src {prefix} data: blob:; media-src {prefix} data: blob:; font-src {prefix} data:; connect-src {prefix}; worker-src {prefix} blob:; object-src 'none'; frame-src 'none'; base-uri {prefix}; form-action 'none'");
     http::Response::builder().status(http::StatusCode::OK)
         .header(http::header::CONTENT_TYPE, mime)
         .header(http::header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")

@@ -3,7 +3,47 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-import { evaluateWpePreprocessorCondition, harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, rewriteWpeAudioBarShapeUv, stripGlslComments, WPE_ENGINE_HEADERS, wpeActiveCodeReferencesIdentifier, wpeDisplayAudioFragment, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
+import { evaluateWpePreprocessorCondition, harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, rewriteWpeAudioBarShapeUv, stripGlslComments, WPE_ENGINE_HEADERS, wpeActiveCodeReferencesIdentifier, wpeDisplayAudioFragment, wpeDisplayColorGradingFragment, wpeMultiStageWaveFragment, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
+
+test("multi-stage waves evaluate motion in editor UVs and sample masks in framebuffer UVs", () => {
+  const shader = `vec2 texCoordMotion = v_TexCoord.xy;
+    float mask = texSample2D(g_Texture1, v_TexCoord.xy).r;
+    vec2 texCoordOffset = calWaveData(texCoordMotion) * mask;
+    gl_FragColor = texSample2D(g_Texture0, v_TexCoord.xy + texCoordOffset);`;
+  const converted = wpeMultiStageWaveFragment(shader);
+  assert.ok(converted.includes("texCoordMotion = vec2(v_TexCoord.x, 1.0 - v_TexCoord.y)"));
+  assert.ok(converted.includes("texSample2D(g_Texture1, v_TexCoord.xy)"));
+  assert.ok(converted.includes("v_TexCoord.xy + vec2(texCoordOffset.x, -texCoordOffset.y)"));
+  const other = shader.replace("calWaveData", "otherMotion");
+  assert.equal(wpeMultiStageWaveFragment(other), other);
+});
+
+test("scalar mask comparisons in ternaries use float literals without promoting counters", () => {
+  const { source } = processWpeShader(`void main() {
+    float pixelMask = 0.5;
+    int counter = 0;
+    float value = counter == 1 ? 0.0 : 1.0;
+    gl_FragColor = pixelMask == 1 ? vec4(value) : vec4(0.0);
+  }`, { stage: "fragment" });
+  assert.match(source, /pixelMask == 1\.0\s*\?/);
+  assert.match(source, /counter == 1\s*\?/);
+});
+
+test("luminance-preserving LUTs use display RGB without converting the tiled table itself", () => {
+  const shader = `uniform float u_PreserveLuma;
+    void main(){
+      vec4 src = texSample2D(g_Texture0, v_TexCoord.xy);
+      vec3 lutColor = texSample2D(g_Texture1, src.rg).rgb;
+      vec3 finalRgb = mix(src.rgb, lutColor, u_PreserveLuma);
+      gl_FragColor = vec4(finalRgb, src.a);
+    }`;
+  const converted = wpeDisplayColorGradingFragment(shader);
+  assert.ok(converted.includes("src.rgb = wpeSceneEncodeSrgb(src.rgb);"));
+  assert.ok(converted.includes("lutColor = texSample2D(g_Texture1, src.rg).rgb;"));
+  assert.ok(converted.includes("vec4(wpeSceneDecodeSrgb(finalRgb), src.a)"));
+  const unrelated = shader.replaceAll("u_PreserveLuma", "u_Weight");
+  assert.equal(wpeDisplayColorGradingFragment(unrelated), unrelated);
+});
 
 const FIXTURES_ROOT = path.resolve(process.env.NANOMUSIC_SCENE_FIXTURES ?? "tests/.scene-fixtures");
 const HAS_FIXTURES = fs.existsSync(path.join(FIXTURES_ROOT, "index.json"));
@@ -34,6 +74,17 @@ function collectFixtureShaders(): { fixture: string; relative: string; absolute:
   }
   return results;
 }
+
+test("vector broadcasts leave independent comma-separated UV assignments intact", () => {
+  const { source } = processWpeShader(`
+    varying vec4 shift;
+    void main() {
+      vec2 uv, leftUV, rightUV;
+      uv -= shift.xy, leftUV -= shift.xy, rightUV -= shift.xy;
+      gl_FragColor = vec4(uv, leftUV.x, rightUV.y);
+    }`, { stage: "fragment" });
+  assert.match(source, /uv -= shift\.xy, leftUV -= shift\.xy, rightUV -= shift\.xy;/);
+});
 
 const GLSL_BUILTINS = new Set((
   "radians degrees sin cos tan asin acos atan atan2 pow exp log exp2 log2 sqrt inversesqrt abs sign floor trunc round roundEven ceil fract mod modf min max clamp mix step smoothstep " +
@@ -144,6 +195,12 @@ test("scalar vector components are never mistaken for same-named vector locals",
   assert.match(p, /x = vec3\(0.5\)/);
   assert.match(p, /g.x = 0.25;/);
   assert.doesNotMatch(p, /g.x = vec3/);
+});
+
+test("renames active in both the shader declaration and its uses", () => {
+  const { source } = processWpeShader("void main() { float active = 0.5; gl_FragColor = vec4(active); }", { stage: "fragment" });
+  assert.match(source, /float wpe_reserved_active = 0\.5;/);
+  assert.match(source, /vec4\(wpe_reserved_active\)/);
 });
 
 test("runtime const and reserved local identifiers lower without reserved rename collisions", () => {

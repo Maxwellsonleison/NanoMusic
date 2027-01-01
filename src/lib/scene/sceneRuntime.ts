@@ -68,6 +68,15 @@ export function preferredSceneRenderBackend(storedOverride?: string | null): Sce
   return storedOverride === "legacy-node-pipeline" ? "legacy-node-pipeline" : "resource-graph";
 }
 
+/** A full-project quad is in design space. Its parent controls visibility
+ * without moving, rotating or scaling the captured frame a second time. */
+export function updateCompositeTransform(root: THREE.Object3D, capture: SceneCompositeNodeIR["capture"]) {
+  if (capture !== "project") return;
+  root.matrixWorldAutoUpdate = false;
+  root.updateMatrix();
+  root.matrixWorld.copy(root.matrix);
+}
+
 /** Limit simulation integration work without slowing Mac's visible timeline. */
 export function sceneLiveFrameStep(intervalMs: number, continuousClock = false) {
   const elapsed = Number.isFinite(intervalMs) ? Math.max(0, intervalMs) / 1000 : 0;
@@ -2100,6 +2109,16 @@ export class SceneRuntime {
       const imageHeight = firstSequenceFrame?.height ?? (image?.height || node.size[1]) / (textureSequence?.rows ?? 1);
       const [planeWidth, planeHeight] = fittedSize(node.size[0], node.size[1], imageWidth, imageHeight, node.fitMode);
       let geometry: THREE.BufferGeometry = new THREE.PlaneGeometry(planeWidth, planeHeight);
+      if (node.spineBatch) {
+        geometry.dispose();
+        geometry = new THREE.BufferGeometry();
+        const { uv, indices, update } = node.spineBatch;
+        const positions = new Float32Array(uv.length * 3 / 2);
+        update(0, positions);
+        geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+        geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+        geometry.setIndex(indices);
+      }
       let puppet: RuntimePuppet | undefined;
       let skipPuppetNode = false;
       if (node.puppetPath && !node.sequence) {
@@ -2741,7 +2760,7 @@ export class SceneRuntime {
       // Puppet vertices can move far outside their atlas/reference-pose bounds.
       // A stale static bounding sphere would make correctly reassembled parts
       // disappear when Three.js performs frustum culling.
-      if (puppet) mesh.frustumCulled = false;
+      if (puppet || node.spineBatch) mesh.frustumCulled = false;
       mesh.renderOrder = node.zIndex;
       const root = new THREE.Object3D();
       root.name = node.name ?? node.id;
@@ -3019,7 +3038,9 @@ export class SceneRuntime {
     const graphPrimary = [...this.nodes.values()].sort((left, right) => visibleCoverage(right) - visibleCoverage(left))[0];
     const authoredPrimary = ir.primaryLayerId ? this.nodes.get(ir.primaryLayerId) : undefined;
     const primary = authoredPrimary ?? graphPrimary;
-    if (primary) primary.audioPrimary = true;
+    // Direct programs can use RGB as packed control values shared between
+    // meshes. A synthetic audio boost on just one layer breaks that encoding.
+    if (primary && !primary.source.directImageMaterial) primary.audioPrimary = true;
     // Collage/portrait scenes commonly use a solid generated background plus
     // a deliberately partial-screen primary image.  Once the authored
     // largest image has loaded into the Graph it is a valid primary even when
@@ -3250,7 +3271,8 @@ export class SceneRuntime {
   setMediaSnapshot(snapshot: Partial<SceneScriptMediaSnapshot>) {
     this.mediaSnapshot = createSceneScriptMediaSnapshot(snapshot);
     for (const runtimeNode of this.nodes.values()) {
-      if (runtimeNode.source.rasterText?.dynamicBinding?.kind === "media-field" && runtimeNode.dynamicText) {
+      const binding = runtimeNode.source.rasterText?.dynamicBinding;
+      if ((binding?.kind === "media-field" || binding?.kind === "media-progress") && runtimeNode.dynamicText) {
         runtimeNode.dynamicText.nextCheckAt = 0;
       }
     }
@@ -5313,6 +5335,7 @@ export class SceneRuntime {
       this.applyLayerParallax(runtimeNode.root.position, node, position);
       runtimeNode.root.scale.set(scale[0], scale[1], scale[2]);
       runtimeNode.root.rotation.set(...wallpaperSceneEulerRadians(rotation));
+      if (node.kind === "scene-composite" && node.parentId) updateCompositeTransform(runtimeNode.root, node.capture);
       if (runtimeNode.mesh.material instanceof THREE.MeshBasicMaterial) {
         runtimeNode.mesh.material.color.setRGB(color[0] * brightness, color[1] * brightness, color[2] * brightness);
         runtimeNode.mesh.material.opacity = opacity;
@@ -5332,6 +5355,11 @@ export class SceneRuntime {
           this.elapsedSeconds,
           this.userPropertyValues,
         );
+      }
+      if (node.spineBatch) {
+        const position = runtimeNode.mesh.geometry.getAttribute("position");
+        node.spineBatch.update(this.elapsedSeconds, position.array as Float32Array);
+        position.needsUpdate = true;
       }
       if (runtimeNode.puppet) {
         updateRuntimePuppet(
@@ -5414,6 +5442,18 @@ export class SceneRuntime {
         "visible",
         evaluateProperty(node.visible, this.elapsedSeconds, this.userPropertyValues),
       );
+      if (node.mediaCard && runtimeNode.root.visible) {
+        const media = this.mediaSnapshot;
+        const binding = node.rasterText?.dynamicBinding;
+        let show = media.playing && Boolean(media.title.trim());
+        if (node.mediaCard === "cover" || node.mediaCard === "sleeve") {
+          show &&= Boolean(this.mediaTextures?.snapshot().hasThumbnail) === (node.mediaCard === "cover");
+        } else if (binding?.kind === "media-field") {
+          const label = media[binding.field];
+          show &&= Boolean(label) && /[^\x00-\x7f]/.test(label) === (node.mediaCard === "cjk");
+        } else if (node.mediaCard === "progress") show &&= media.durationSeconds > 0;
+        runtimeNode.root.visible = show;
+      }
       const anchorPlacement = imageAnchorPlacement(node, node.size, this.macMediaCompatibility);
       const anchorOffset = anchorPlacement.rootOffset;
       runtimeNode.root.position.set(position[0] + anchorOffset[0] + offsetX, position[1] + anchorOffset[1] + offsetY, position[2]);

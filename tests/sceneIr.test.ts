@@ -35,6 +35,47 @@ test("parses Wallpaper Engine string vectors and resolves the base texture", () 
   assert.equal(node.textureId, "materials/bg.tex");
 });
 
+test("packaged image programs draw the mesh with all textures and skip incomplete materials", () => {
+  const textures = ["sheet", "light", "mask"].map((name, i) => ({ path: `materials/${name}.tex`, slot: `pass0[${i}]` }));
+  const shaders = ["vert", "frag"].map(ext => ({ path: `shaders/custom/lit.${ext}`, source: "package", role: "layer-required" }));
+  const material = {
+    path: "materials/sheet.json", textures, shaders, blendMode: "translucent",
+    passes: [{ shader: "custom/lit", textures, blendMode: "translucent", combos: {}, constants: {} }],
+  };
+  const assets = textures.map(({ path }) => ({ path, texture: { width: 16, height: 16, channelLayout: "rgba", colorSpace: "srgb" } }));
+  const fixture = { assets, dependencies: {
+    nodes: [{ id: "3", materials: [material.path], puppetPath: "models/sheet.mdl" }], materials: [material],
+  } };
+  const scene = { objects: [{ id: 3, image: "models/sheet.json", size: "16 16", color: "0 0.65 0" }] };
+  const parse = () => parseSceneIr(scene, fixture as never);
+  const graph = compileRenderGraph(parse(), fixture as never);
+  const draws = graph.passes.filter(pass => pass.nodeId === "3");
+  assert.deepEqual(draws.map(pass => pass.kind), ["final-composite"]);
+  assert.equal(draws[0].directImageMaterial, true);
+  assert.deepEqual(draws[0].samplers.map(sampler => sampler.textureId), textures.map(t => t.path));
+  assert.deepEqual(draws[0].inputs, ["node:3:albedo", "scene:color:0"]);
+  const controller = `let info=shared.widget;
+    timeText=two(o.hour24?h:(h%12||12))+':'+two(t.getMinutes());
+    dateText=days[t.getDay()]+'   ·   '+two(t.getMonth()+1)+' / '+two(t.getDate());
+    info.time=timeText;info.date=dateText;info.half=half;
+    const gap=[24,29,26],cueLight=bound(s,0,14)/32;
+    n.silk=new Vec3(cueLight,sun,state);n.field=new Vec3(cueLight,sun,0);`;
+  const animated = parseSceneIr({ objects: [
+    { ...scene.objects[0], visible: { value: true, script: controller },
+      color: { value: "0 0.65 0", script: "const n=shared.widget;return n && n.silk ? n.silk : v;" } },
+  ] }, fixture as never).nodes[0];
+  assert.ok(animated.kind === "image");
+  assert.deepEqual(evaluateProperty(animated.color, 0), [0.5, 0.65, 0]);
+  assert.ok(evaluateProperty(animated.color, 8)[2] > 0.5);
+  assert.deepEqual(evaluateProperty(animated.color, 25), [1 / 32, 0.65, 0.21]);
+  assert.deepEqual(evaluateProperty(animated.color, 79), evaluateProperty(animated.color, 0));
+  assets[2].texture.channelLayout = "rg";
+  assert.equal(parse().nodes[0].kind, "unsupported");
+  assets[2].texture.channelLayout = "rgba";
+  shaders.pop();
+  assert.equal(parse().nodes[0].kind, "unsupported");
+});
+
 test("does not report an effect fallback for a base-only image with no authored effects", () => {
   const baseOnlyManifest = {
     dependencies: {

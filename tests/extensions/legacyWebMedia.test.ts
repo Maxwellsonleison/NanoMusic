@@ -10,6 +10,26 @@ test("timed lyrics retain instrumental breaks and stay within the web channel's 
   assert.equal(legacyWebLyrics([{ time: 1, text: "星".repeat(21_000) }]), undefined);
 });
 
+test("sandbox storage remains document-local when browser storage throws", () => {
+  const bridge = readFileSync(new URL("../../src/extensions/runtime/legacyWebBridge.js", import.meta.url), "utf8");
+  function open() {
+    const window = {
+      get localStorage(): Storage { throw Error("opaque origin"); },
+      get sessionStorage(): Storage { throw Error("opaque origin"); },
+      addEventListener() {},
+    };
+    runInNewContext(bridge, { window, document: { readyState: "loading" }, __NANO_VISUAL_NONCE__: "test" });
+    return window;
+  }
+  const page = open();
+  page.localStorage.setItem("theme", "night");
+  assert.equal(page.localStorage.getItem("theme"), "night");
+  assert.equal(page.sessionStorage.getItem("theme"), null);
+  assert.equal(open().localStorage.getItem("theme"), null);
+  page.localStorage.clear();
+  assert.equal(page.localStorage.length, 0);
+});
+
 test("sandbox bridge announces lyric rendering at startup and delivers a clearable thumbnail", () => {
   const bridge = readFileSync(new URL("../../src/extensions/runtime/legacyWebBridge.js", import.meta.url), "utf8");
   const handlers = new Map<string, (event?: any) => void>();

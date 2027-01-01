@@ -3,7 +3,7 @@ import test from "node:test";
 import * as THREE from "three";
 
 import { createGraphRenderTarget, graphColorTargetType, graphTargetBytes, FINAL_COMPOSITE_DECODE_CACHE_KEY, injectFinalCompositeSrgbDecode, requiresSceneColorConversion, sceneColorConversionConstants, wpeDisplayColorToLinear } from "../src/lib/scene/sceneColorBoundary.ts";
-import { baseTextureNeedsNodeLocalRaster, configureWpeLutTexture, evaluatedLayerTintOpacity, graphResourceRenderScale, graphTargetRenderScale, GRAPH_BACKEND_PASS_KINDS, inferWpeNodeCount, normalizeWpePercentRange, normalizeWpeScalarValue, regionCaptureMatrix, regionCaptureUv, summarizeRgbaSpatialProbe, wpeEffectTextureProjectionMatrix, wpeLayerMvpAtPresent, wpeLayerProjectionTrace, unimplementedPassFallback, wpeEngineUniformFallback, wpeEngineUniformNeedsLiveHost, wpeFailureFallback, wpeFailureFallbackForPass, wpeScalarValueEncoding } from "../src/lib/scene/sceneGraphBackend.ts";
+import { baseTextureNeedsNodeLocalRaster, configureWpeLutTexture, evaluatedLayerTintOpacity, graphResourceRenderScale, graphTargetRenderScale, GRAPH_BACKEND_PASS_KINDS, wpeEffectiveCombos, normalizeWpePercentRange, normalizeWpeScalarValue, regionCaptureMatrix, regionCaptureUv, summarizeRgbaSpatialProbe, wpeEffectTextureProjectionMatrix, wpeLayerMvpAtPresent, wpeLayerProjectionTrace, unimplementedPassFallback, wpeEngineUniformFallback, wpeEngineUniformNeedsLiveHost, wpeFailureFallback, wpeFailureFallbackForPass, wpeScalarValueEncoding } from "../src/lib/scene/sceneGraphBackend.ts";
 
 test("presentation decode is injected exactly once with an explicit toggle", () => {
   const shader = {
@@ -209,9 +209,10 @@ test("procedural Worley is admitted through the generic WPE backend", () => {
   assert.equal(GRAPH_BACKEND_PASS_KINDS.has("procedural-worley"), true);
 });
 
-test("multi-stage-wave derives a missing node-count permutation from its ABI constants", () => {
-  assert.equal(inferWpeNodeCount({ center1: "0 0", size1: 0.4, angle1: 0, center6: "1 1", size6: 0.2 }), 6);
-  assert.equal(inferWpeNodeCount({ center1: "0 0" }), undefined);
+test("multi-stage-wave keeps the resolved count when inactive control points are serialized", () => {
+  const pass = { samplers: [], constants: { center1: "0 0", size1: 0.4, center6: "1 1", size6: 0.2 } } as Parameters<typeof wpeEffectiveCombos>[0];
+  assert.equal(wpeEffectiveCombos(pass, [], { NODE_COUNT: 2 }).NODE_COUNT, 2);
+  assert.equal(wpeEffectiveCombos(pass, [], { NODE_COUNT: 6 }).NODE_COUNT, 6);
   assert.equal(GRAPH_BACKEND_PASS_KINDS.has("multi-stage-wave"), true);
 });
 

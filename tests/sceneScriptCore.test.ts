@@ -341,6 +341,62 @@ test("drives an authored particle instance rate from the Audio Host VM", () => {
   assert.deepEqual(runtime.runtimeHealth.recentFaults, []);
 });
 
+test("media dial uniforms receive live progress and spectrum from the host", () => {
+  const driver = "const s={p:0}; function publish(){shared.mw6=s;} export function mediaTimelineChanged(e){} export function update(){s.energy=0;s.spin=0;publish();return 0;}";
+  const read = (key: string) => `export function update(){const s=shared.mw6;return s?(s.${key}):0.0;} export function init(){return update();}`;
+  const objects = [driver, read("p"), read("energy"), read("spin")].map((script, i) => ({
+    id: String(i), alpha: { script, value: 0 },
+  }));
+  const runtime = new SceneScriptCoreRuntime();
+  runtime.reset(scanSceneScriptInventory({ objects }), {});
+  const properties = objects.map(({ id, alpha }) => {
+    const property: RuntimeProperty<number> = { kind: "script", defaultValue: 0, scriptRef: alpha.script };
+    runtime.register(id, ["alpha"], property);
+    return property;
+  });
+  runtime.setMediaSnapshot({ playing: true, title: "Track", positionSeconds: 45, durationSeconds: 180 });
+  runtime.advance(2, new Date(), audioFrame(0.2), 1);
+  assert.equal(properties[1].defaultValue, 0.25);
+  assert.ok(Math.abs(properties[2].defaultValue - 0.6) < 1e-6);
+  assert.equal(properties[3].defaultValue, 0.84);
+  runtime.setMediaSnapshot({ playing: false, durationSeconds: 0 });
+  runtime.advance(3, new Date(), audioFrame(0.2), 1);
+  assert.equal(properties[1].defaultValue, -1);
+  assert.equal(properties[2].defaultValue, 0);
+});
+
+test("a fixed band glow follows the input spectrum and honours disabled audio", () => {
+  const source = `
+    let env = 0, audioOn = true, audioSens = 1.0;
+    const audio = engine.registerAudioBuffers(16);
+    export function applyUserProperties(p) {
+      if (p && p.hasOwnProperty('audio_enabled')) audioOn = !!p.audio_enabled;
+      if (p && p.hasOwnProperty('audio_sens')) { const v = Number(p.audio_sens); if (Number.isFinite(v) && v >= 0) audioSens = v; }
+    }
+    export function init() { applyUserProperties(engine.userProperties); return 0.2; }
+    export function update() {
+      let peak = 0;
+      if (audioOn && audio && audio.average) {
+        let sum = 0, cnt = 0;
+        for (let i = 0; i <= 4 && i < audio.average.length; ++i) { sum += audio.average[i] || 0; cnt++; }
+        peak = cnt > 0 ? (sum / cnt) * audioSens : 0;
+      }
+      const attack = peak > env ? 0.35 : 0.12;
+      env += (peak - env) * attack;
+      const breathe = 0.05 * Math.sin(engine.runtime);
+      return 0.2 + breathe + env;
+    }
+  `;
+  for (const enabled of [false, true]) {
+    const property: RuntimeProperty<number> = { kind: "script", scriptRef: source, defaultValue: 0.2 };
+    const runtime = runtimeFor("glow", "alpha", property, { audio_enabled: enabled, audio_sens: 0.5 });
+    assert.equal(runtime.register("glow", ["alpha"], property)?.profile, "audio-host-vm");
+    runtime.advance(0, new Date(), audioFrame(0.8), 1);
+    assert.ok(Math.abs(property.defaultValue - (enabled ? 0.34 : 0.2)) < 1e-5);
+    assert.deepEqual(runtime.runtimeHealth.recentFaults, []);
+  }
+});
+
 test("runs bounded custom audio scripts through the generic Audio Host VM", () => {
   const source = `
     const audioBuffer = engine.registerAudioBuffers(engine.AUDIO_RESOLUTION_16);

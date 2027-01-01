@@ -36,11 +36,14 @@ export type DynamicTextBindingIR =
   }
   | { kind: "weekday"; locale: "zh-short" | "en-short" | "en-long"; vertical: boolean; uppercase?: boolean; refreshMs: 60_000 }
   | { kind: "weekday-literals"; labels: string[]; refreshMs: 60_000 }
+  | { kind: "weekday-month-day"; refreshMs: 60_000 }
   | { kind: "meridiem"; letterSeparator: string; refreshMs: 60_000 }
   | { kind: "day-month"; digitSeparator: string; monthLetterSeparator: string; separator: string; refreshMs: 60_000 }
   | { kind: "time-period"; locale: "zh" | "en"; refreshMs: 60_000 }
   | { kind: "seconds"; suffix: string; hidden: boolean; refreshMs: 1_000 }
   | { kind: "media-field"; field: "title" | "artist"; refreshMs: 1_000 }
+  | { kind: "media-progress"; field: "time" | "percent"; refreshMs: 1_000 }
+  | { kind: "month-day-weekday"; refreshMs: 60_000 }
   | { kind: "ymd-vertical"; refreshMs: 60_000 }
   | { kind: "lunar-zh-vertical"; refreshMs: 60_000 }
   | { kind: "solar-term"; vertical: boolean; dates: Record<string, string>; refreshMs: 60_000 };
@@ -111,9 +114,20 @@ function literalWeekdayLabels(source: string, format: unknown): string[] | undef
  * Recognizes a deliberately small, declarative subset of common Wallpaper Engine
  * date/time text scripts. The source is inspected as text and is never executed.
  */
-export function recognizeDynamicTextBinding(scriptSource: unknown, scriptProperties: unknown): DynamicTextBindingIR | undefined {
+export function recognizeDynamicTextBinding(scriptSource: unknown, scriptProperties: unknown, userProperties: Readonly<Record<string, unknown>> = {}): DynamicTextBindingIR | undefined {
   if (typeof scriptSource !== "string" || scriptSource.length === 0 || scriptSource.length > 65_536) return undefined;
   if (!/\bfunction\s+update\s*\(/.test(scriptSource)) return undefined;
+  if (/\bnow\s*=\s*Date\.now\(\)/.test(scriptSource) && /\bnew Date\(now\)/.test(scriptSource)
+    && scriptSource.includes("cachedMinute") && /\breturn\s+text\b/.test(scriptSource)) {
+    if (scriptSource.includes("clock_24h") && scriptSource.includes(".getHours()") && scriptSource.includes(".getMinutes()")) {
+      return { kind: "clock", use24Hour: userProperties.clock_24h !== false, showSeconds: false,
+        delimiter: ":", layout: "inline", leadingZero: true, prefix: "", suffixBeforeSeconds: "", refreshMs: 60_000 };
+    }
+    if (scriptSource.includes("SUNDAY") && scriptSource.includes("weekdays[day.getDay()]")
+      && scriptSource.includes("day.getMonth()") && scriptSource.includes("day.getDate()") && scriptSource.includes(" · ")) {
+      return { kind: "month-day-weekday", refreshMs: 60_000 };
+    }
+  }
   if (/\bfunction\s+mediaPropertiesChanged\s*\(/.test(scriptSource)
     && /\breturn\s+mediaData\s*;?/.test(scriptSource)) {
     if (/mediaData\s*=\s*event\.(?:albumArtist|artist)\b/.test(scriptSource)) {
@@ -398,9 +412,20 @@ function approximateSolarTerm(date: Date) {
 export function evaluateDynamicText(
   binding: DynamicTextBindingIR,
   date: Date,
-  context: { media?: { title?: string; artist?: string } } = {},
+  context: { media?: { title?: string; artist?: string; positionSeconds?: number; durationSeconds?: number } } = {},
 ) {
   if (!Number.isFinite(date.getTime())) return "";
+  if (binding.kind === "month-day-weekday") {
+    const weekday = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"][date.getDay()];
+    return pad2(date.getMonth() + 1) + " / " + pad2(date.getDate()) + " · " + weekday;
+  }
+  if (binding.kind === "media-progress") {
+    const duration = context.media?.durationSeconds ?? 0;
+    if (!(duration > 0)) return "";
+    const elapsed = Math.max(0, Math.min(duration, context.media?.positionSeconds ?? 0));
+    if (binding.field === "percent") return Math.floor(elapsed / duration * 100) + "%";
+    return pad2(Math.floor(elapsed / 60)) + ":" + pad2(Math.floor(elapsed % 60));
+  }
   if (binding.kind === "media-field") return String(context.media?.[binding.field] ?? "").slice(0, 2_048);
   if (binding.kind === "seconds") return binding.hidden ? "" : `${pad2(date.getSeconds())}${binding.suffix}`;
   if (binding.kind === "time-period") {
@@ -465,6 +490,9 @@ export function evaluateDynamicText(
     return binding.vertical ? value.split("").join("\n") : value;
   }
   if (binding.kind === "weekday-literals") return binding.labels[date.getDay()];
+  if (binding.kind === "weekday-month-day") {
+    return `${SHORT_WEEKDAYS[date.getDay()].toUpperCase()}   ·   ${pad2(date.getMonth() + 1)} / ${pad2(date.getDate())}`;
+  }
   const month = binding.monthFormat === "long"
     ? LONG_MONTHS[date.getMonth()]
     : binding.monthFormat === "short"

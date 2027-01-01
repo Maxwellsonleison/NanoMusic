@@ -492,6 +492,24 @@ test("older indexed Puppets retain skinning, UVs and animated transforms across 
   }
 });
 
+test("MDLV0026 accepts single-skin MDLS0004/MDLA0007 meshes and rejects mixed profiles", () => {
+  const source = syntheticMdlv16Puppet("MDLV0019", true);
+  const bytes = Buffer.from(source);
+  bytes.write("MDLV0026");
+  bytes.write("MDLS0004", bytes.indexOf("MDLS0002"));
+  const animation = bytes.indexOf("MDLA0005");
+  assert.throws(() => parsePuppetModel(source), /版本组合/);
+  bytes.write("MDLA0007", animation);
+  const model = parsePuppetModel(source, [7]);
+  assert.equal(model.version, "MDLV0026");
+  assert.equal(model.animationVersion, "MDLA0007");
+  assert.equal(model.animations[0]?.tracks.length, 1);
+  assert.deepEqual([...model.uvs], [0.25, 0.75]);
+  assert.equal(model.bones[1].parent, 0);
+  bytes.writeUInt32LE(2, 17);
+  assert.throws(() => parsePuppetModel(source), /网格配置/);
+});
+
 test("MDLV0021 accepts its verified MDLS0003 hierarchy without accepting that tuple for newer meshes", () => {
   const source = syntheticPuppet();
   const bytes = new Uint8Array(source);

@@ -1,5 +1,21 @@
 // Injected into legacy sandbox pages by the resource server. No Tauri or host command API.
 (() => {
+  // An opaque sandbox origin throws even on "typeof localStorage". Keep
+  // preferences scoped to this document without granting same-origin access.
+  for (const name of ["localStorage", "sessionStorage"]) {
+    try {
+      if (window[name]) continue;
+    } catch { /* No browser storage in a sandboxed iframe. */ }
+    const entries = new Map();
+    Object.defineProperty(window, name, { configurable: true, value: {
+      get length() { return entries.size; },
+      key: (index) => [...entries.keys()][index] ?? null,
+      getItem: (key) => entries.get(String(key)) ?? null,
+      setItem: (key, value) => { entries.set(String(key), String(value)); },
+      removeItem: (key) => { entries.delete(String(key)); },
+      clear: () => entries.clear(),
+    } });
+  }
   const nonce = __NANO_VISUAL_NONCE__,
     version = 1,
     listeners = {},
