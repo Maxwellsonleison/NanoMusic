@@ -95,7 +95,10 @@ test("sphere random emits a bounded three-dimensional ellipsoid instead of an XY
 
 test("particle angular movement is opt-in and remains damped", () => {
   assert.equal(integrateParticleAngularVelocity(3, 0, 0, 0), 3);
-  assert.ok(integrateParticleAngularVelocity(3, 0, 2, 1) < 2);
+  assert.ok(Math.abs(integrateParticleAngularVelocity(3, 0, 2, .25) - 3 * Math.SQRT1_2) < 1e-10);
+  let velocity = 3;
+  for (let i = 0; i < 60; i++) velocity = integrateParticleAngularVelocity(velocity, 0, 1, 1 / 60);
+  assert.ok(Math.abs(velocity - 1.5) < 1e-8);
   assert.equal(particleAlphaChangeMultiplier(-1, 2), 0);
   assert.equal(particleAlphaChangeMultiplier(0.5, 2), 2);
 });
@@ -367,6 +370,41 @@ test("retiring a particle moves all GPU state and remaps EventFollow parent slot
     assert.ok(Math.abs(actual - expected) < 1e-6);
   }
   assert.equal(node.colorDirty && node.frameDirty && node.stretchDirty, true);
+});
+
+test("movement applies instance speed to gravity before damping, with independent angular drag", () => {
+  for (const speed of [0, .5, 1, 1.5]) {
+    const p = particleSimulation({
+      emitter: [{ name: "boxrandom", instantaneous: 1, rate: 0 }],
+      initializer: [{ name: "lifetimerandom", min: 5, max: 5 },
+        { name: "velocityrandom", min: "12 0 0", max: "12 0 0" },
+        { name: "angularvelocityrandom", min: "0 0 8", max: "0 0 8" }],
+      operator: [{ name: "movement", gravity: "0 12 0", drag: 1 }, { name: "angularmovement", drag: 2 }],
+    }, { speed });
+    p.advance(1);
+    assert.ok(Math.abs(p.node.velocities[0] - 6 * speed) < .001);
+    assert.ok(Math.abs(p.node.velocities[1] - 12 * speed * .5 / (60 * (2 ** (1 / 60) - 1))) < .001);
+    assert.ok(Math.abs(p.node.angularVelocities[0] - 2) < .001);
+  }
+});
+
+test("force operators after movement affect the next step and ignore attractor origin", () => {
+  const movement = { name: "movement" };
+  const attract = { name: "controlpointattract", controlpoint: 1, origin: "-500 0 0", scale: 90, threshold: 200 };
+  const vortex = { name: "vortex", offset: "100 0 0", distanceinner: 0, distanceouter: 200, speedinner: 90, speedouter: 0 };
+  for (const before of [true, false]) {
+    const p = particleSimulation({
+      emitter: [{ name: "boxrandom", instantaneous: 1, rate: 0, min: "0 0 0", max: "0 0 0" }],
+      controlpoint: [{ id: 0 }, { id: 1, offset: "100 0 0" }],
+      operator: before ? [attract, vortex, movement] : [movement, attract, vortex],
+    });
+    p.advance(1 / 60);
+    for (const axis of [0, 1]) {
+      assert.ok(Math.abs(p.node.velocities[axis] - .5) < 1e-5);
+      assert.ok(Math.abs(p.node.positions[axis] - (before ? .5 / 60 : 0)) < 1e-5);
+    }
+    assert.deepEqual(p.node.source.preset.capability.approximatedOperators, []);
+  }
 });
 
 test("velocity initializers remain stationary without Movement but still age and die", () => {

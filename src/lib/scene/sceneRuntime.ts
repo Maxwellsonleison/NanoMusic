@@ -6198,7 +6198,9 @@ export class SceneRuntime {
           ${trailOffsets.map((_, i) => `if (position.z == ${i + 1}.0) center += trailOffset${i + 1};`).join("\n")}
           float trailStretch = mix(1.0, max(0.05, particleStretch), uTrailMode);
           float cosine = cos(particleRotation);
-          float sine = sin(particleRotation);
+          // Authored sprite angles are clockwise. Trail angles are already
+          // derived from a velocity in renderer coordinates.
+          float sine = sin(particleRotation) * (uTrailMode > 0.5 ? 1.0 : -1.0);
           vec3 right = particleTangent(vec3(1.0, 0.0, 0.0), cosine, sine);
           vec3 up = particleTangent(vec3(0.0, 1.0, 0.0), cosine, sine);
           if (uTrailMode > 0.5) {
@@ -6692,12 +6694,33 @@ export class SceneRuntime {
         : node.source.instanceOverride.alpha;
       node.points.updateWorldMatrix(true, false);
       node.points.material.uniforms.uParticleModelInverse.value.copy(node.points.matrixWorld).invert();
-      const attractors = (preset.attractors ?? (preset.attractor ? [preset.attractor] : [])).map((source) => ({
-        source, target: this.particleControlPointTarget(node, source.controlPoint, source.origin),
+      const dragFactor = particleDragRetention(preset.drag, deltaSeconds);
+      const angularDrag = particleDragRetention(preset.angularMotion?.drag ?? 0, deltaSeconds);
+      const speed = node.source.instanceOverride.speed;
+      // controlpointattract reads the selected control point itself. The
+      // serialized origin is ignored, unlike the vortex offset.
+      const attractors = (preset.attractors ?? (preset.attractor ? [preset.attractor] : [])).map(source => ({
+        source, target: this.particleControlPointTarget(node, source.controlPoint),
       }));
-      const vortexTarget = preset.vortex
-        ? this.particleControlPointTarget(node, preset.vortex.controlPoint, preset.vortex.offset)
-        : undefined;
+      const vortex = preset.vortex;
+      const vortexTarget = vortex ? this.particleControlPointTarget(node, vortex.controlPoint, vortex.offset) : undefined;
+      const vortexAudio = vortex ? particleAudioEmissionMultiplier(vortex.audio, this.audioFrame) : 1;
+      const applyFields = (offset: number, after: boolean) => {
+        const position: [number, number, number] = [node.basePositions[offset], node.basePositions[offset + 1], node.basePositions[offset + 2]];
+        for (const { source, target } of attractors) {
+          if (Boolean(source.afterMovement) !== after) continue;
+          const delta = particleControlPointVelocityDelta(position, [target.x, target.y, target.z],
+            source.scale * speed, source.threshold, deltaSeconds);
+          for (let axis = 0; axis < 3; axis++) node.velocities[offset + axis] += delta[axis];
+        }
+        if (vortex && vortexTarget && Boolean(vortex.afterMovement) === after) {
+          const delta = particleVortexVelocityDelta(position, [vortexTarget.x, vortexTarget.y, vortexTarget.z],
+            vortex, deltaSeconds * speed, vortexAudio);
+          for (let axis = 0; axis < 3; axis++) node.velocities[offset + axis] += delta[axis];
+        }
+      };
+      const fieldsBefore = attractors.some(a => !a.source.afterMovement) || (vortex && !vortex.afterMovement);
+      const fieldsAfter = attractors.some(a => a.source.afterMovement) || vortex?.afterMovement;
       const eventParent = node.follow && node.source.parentId ? this.particleNodes.get(node.source.parentId) : undefined;
       if (node.source.spawnMode === "independent" || eventParent) {
         const instanceRate = node.source.instanceOverride.rateProperty
@@ -6765,31 +6788,7 @@ export class SceneRuntime {
         }
         const age = node.ages[index];
         const lifetime = node.lifetimes[index];
-        const dragFactor = Math.exp(-preset.drag * deltaSeconds);
-        for (const { source: attractor, target: attractorTarget } of attractors) {
-          const velocityDelta = particleControlPointVelocityDelta(
-            [node.basePositions[offset], node.basePositions[offset + 1], node.basePositions[offset + 2]],
-            [attractorTarget.x, attractorTarget.y, attractorTarget.z],
-            attractor.scale,
-            attractor.threshold,
-            deltaSeconds,
-          );
-          node.velocities[offset] += velocityDelta[0];
-          node.velocities[offset + 1] += velocityDelta[1];
-          node.velocities[offset + 2] += velocityDelta[2];
-        }
-        if (vortexTarget && preset.vortex) {
-          const velocityDelta = particleVortexVelocityDelta(
-            [node.basePositions[offset], node.basePositions[offset + 1], node.basePositions[offset + 2]],
-            [vortexTarget.x, vortexTarget.y, vortexTarget.z],
-            preset.vortex,
-            deltaSeconds * node.source.instanceOverride.speed,
-            particleAudioEmissionMultiplier(preset.vortex.audio, this.audioFrame),
-          );
-          node.velocities[offset] += velocityDelta[0];
-          node.velocities[offset + 1] += velocityDelta[1];
-          node.velocities[offset + 2] += velocityDelta[2];
-        }
+        if (fieldsBefore) applyFields(offset, false);
         const forcePosition: [number, number, number] = [node.basePositions[offset], node.basePositions[offset + 1], node.basePositions[offset + 2]];
         const turbulenceDelta = preset.velocityTurbulence ? particleTurbulenceVelocityVector(
           this.elapsedSeconds, node.operatorTurbulenceSpeeds[index] * node.source.instanceOverride.speed,
@@ -6799,15 +6798,17 @@ export class SceneRuntime {
         for (let axis = 0; axis < 3; axis += 1) {
           node.velocities[offset + axis] += turbulenceDelta[axis];
           if (preset.movementEnabled !== false) {
-            const acceleration = preset.gravity[axis] + environment.gravity[axis] + environment.wind[axis];
-            node.velocities[offset + axis] = (node.velocities[offset + axis] + acceleration * deltaSeconds) * dragFactor;
+            const acceleration = preset.gravity[axis] * speed + environment.gravity[axis] + environment.wind[axis];
+            node.velocities[offset + axis] += acceleration * deltaSeconds;
             node.basePositions[offset + axis] += node.velocities[offset + axis] * deltaSeconds * motionRate;
+            node.velocities[offset + axis] *= dragFactor;
           }
           const oscillation = preset.oscillation
             ? Math.sin(age * node.frequencies[index] * Math.PI * 2 + node.phases[index]) * node.oscillationScales[index] * preset.oscillation.mask[axis]
             : 0;
           node.positions[offset + axis] = node.basePositions[offset + axis] + oscillation;
         }
+        if (fieldsAfter) applyFields(offset, true);
         if (node.trail && preset.renderer.kind === "rope-trail") {
           const samples = node.trail.samples[index]!;
           appendParticleTrail(samples, age, node.positions.subarray(offset, offset + 3), preset.renderer.length);
@@ -6846,16 +6847,13 @@ export class SceneRuntime {
           if (preset.angularMotion) {
             for (let axis = 0; axis < 2; axis += 1) {
               const slot = index * 2 + axis;
-              node.tiltVelocities[slot] = integrateParticleAngularVelocity(node.tiltVelocities[slot], preset.angularMotion.force3D?.[axis] ?? 0, preset.angularMotion.drag, deltaSeconds * motionRate);
-              node.tilts[slot] += node.tiltVelocities[slot] * deltaSeconds * motionRate;
+              node.tiltVelocities[slot] += (preset.angularMotion.force3D?.[axis] ?? 0) * deltaSeconds;
+              node.tilts[slot] += node.tiltVelocities[slot] * deltaSeconds;
+              node.tiltVelocities[slot] *= angularDrag;
             }
-            node.angularVelocities[index] = integrateParticleAngularVelocity(
-              node.angularVelocities[index],
-              preset.angularMotion.force,
-              preset.angularMotion.drag,
-              deltaSeconds * motionRate,
-            );
-            node.rotations[index] += node.angularVelocities[index] * deltaSeconds * motionRate;
+            node.angularVelocities[index] += preset.angularMotion.force * deltaSeconds;
+            node.rotations[index] += node.angularVelocities[index] * deltaSeconds;
+            node.angularVelocities[index] *= angularDrag;
           }
           stretchAttribute.array[index] = 1;
         }
@@ -9452,9 +9450,11 @@ export function particleRandomTrace(id: string, count: number) {
   return values;
 }
 
-/** Exact controlpointattract velocity increment used by WPE replicas:
- * positive scale attracts, negative scale repels, and the threshold is a
- * strict local-space radius. */
+// Measured against an equal-strength gravity reference at three design
+// resolutions. This gain is empirical for the 2D force operators.
+const PARTICLE_FIELD_GAIN = 2 / 3;
+
+/** Linear falloff from the control point to the threshold radius. */
 export function particleControlPointVelocityDelta(
   position: readonly [number, number, number],
   target: readonly [number, number, number],
@@ -9470,6 +9470,7 @@ export function particleControlPointVelocityDelta(
   const distance = Math.hypot(...difference);
   if (!(distance > 1e-9) || distance >= Math.max(0, threshold)) return [0, 0, 0];
   const amount = (Number.isFinite(scale) ? scale : 0)
+    * PARTICLE_FIELD_GAIN * (1 - distance / threshold)
     * Math.max(0, Number.isFinite(deltaSeconds) ? deltaSeconds : 0) / distance;
   return difference.map((component) => component === 0 ? 0 : component * amount) as [number, number, number];
 }
@@ -9531,14 +9532,14 @@ export function particleVortexVelocityDelta(
       radialForce = radial.map((value) => value * inverseDistance * force) as [number, number, number];
     }
   } else {
-    const span = vortex.distanceOuter - vortex.distanceInner + 0.1;
-    speed = span < 0 || distance < vortex.distanceInner
+    const span = vortex.distanceOuter - vortex.distanceInner + (vortex.calibratedPlanar ? 0 : 0.1);
+    speed = span <= 0 || distance < vortex.distanceInner
       ? vortex.speedInner
       : distance > vortex.distanceOuter
         ? vortex.speedOuter
         : vortex.speedInner + (vortex.speedOuter - vortex.speedInner) * ((distance - vortex.distanceInner) / span);
   }
-  const amount = dt * audio;
+  const amount = dt * audio * (vortex.calibratedPlanar ? PARTICLE_FIELD_GAIN : 1);
   const result = tangent.map((component, axisIndex) => (component * speed + radialForce[axisIndex]!) * amount) as [number, number, number];
   if ((vortex.flags & 2) !== 0) {
     for (let axisIndex = 0; axisIndex < 3; axisIndex += 1) {
@@ -9578,12 +9579,17 @@ export function sampleSphereRandomOffset(
   ];
 }
 
+/** Drag is expressed in halvings per second for movement and angularmovement. */
+export function particleDragRetention(drag: number, seconds: number) {
+  return drag > 0 && seconds > 0 ? 2 ** (-drag * seconds) : 1;
+}
+
 /** One bounded angularmovement integration step, kept pure for conformance. */
 export function integrateParticleAngularVelocity(angularVelocity: number, force: number, drag: number, deltaSeconds: number) {
   const dt = Math.min(0.25, Math.max(0, Number.isFinite(deltaSeconds) ? deltaSeconds : 0));
   const acceleration = Number.isFinite(force) ? force : 0;
   const damping = Math.max(0, Number.isFinite(drag) ? drag : 0);
-  return (angularVelocity + acceleration * dt) * Math.exp(-damping * dt);
+  return (angularVelocity + acceleration * dt) * particleDragRetention(damping, dt);
 }
 
 type ParticleAlphaChange = { startTime: number; endTime: number; startValue: number; endValue: number };

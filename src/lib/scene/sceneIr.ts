@@ -249,6 +249,8 @@ export type ParticlePresetIR = {
   /** Vortex operator around a control point. Flags follow the serialized WE
    * contract: bit 0 infinite axis, bit 1 maintain distance, bit 2 ring. */
   vortex?: {
+    afterMovement?: boolean;
+    calibratedPlanar?: boolean;
     controlPoint: number;
     flags: number;
     axis: [number, number, number];
@@ -292,7 +294,7 @@ export type ParticlePresetIR = {
     count: number;
     limitBehavior: "repeat" | "mirror" | "clamp";
   };
-  attractor?: { controlPoint: number; origin: [number, number, number]; scale: number; threshold: number };
+  attractor?: { afterMovement?: boolean; controlPoint: number; origin: [number, number, number]; scale: number; threshold: number };
   attractors?: NonNullable<ParticlePresetIR["attractor"]>[];
   rotation: [number, number];
   rotation3D?: [[number, number, number], [number, number, number]];
@@ -2101,17 +2103,23 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
   const mapSequenceAroundControlPoint = namedRecord(source.initializer, "mapsequencearoundcontrolpoint");
   const mapSequenceBetweenControlPoints = namedRecord(source.initializer, "mapsequencebetweencontrolpoints");
   const movement = namedRecord(source.operator, "movement");
+  const operators = Array.isArray(source.operator) ? source.operator : [];
+  const movementIndex = operators.indexOf(movement);
+  const afterMovement = (op: JsonRecord) => movementIndex >= 0 && operators.indexOf(op) > movementIndex;
   const oscillation = namedRecord(source.operator, "oscillateposition");
   const alphaOscillation = namedRecord(source.operator, "oscillatealpha");
   const sizeOscillation = namedRecord(source.operator, "oscillatesize");
-  const sizeChanges = namedRecords(source.operator, "sizechange").slice(0, 32).map((change) => ({
+  const sizeOperators = namedRecords(source.operator, "sizechange");
+  const sizeChanges = sizeOperators.slice(0, 32).map((change) => ({
     startTime: Math.min(1, Math.max(0, finite(change.starttime, 0))),
     endTime: Math.min(1, Math.max(0, finite(change.endtime, 1))),
     startValue: Math.min(100, Math.max(0, finite(change.startvalue, 1))),
     endValue: Math.min(100, Math.max(0, finite(change.endvalue, 0))),
   }));
   const sizeChange = sizeChanges[0];
-  const attractors = namedRecords(source.operator, "controlpointattract").slice(0, 32).map((attractor) => ({
+  const attractionOperators = namedRecords(source.operator, "controlpointattract");
+  const attractors = attractionOperators.slice(0, 32).map((attractor) => ({
+    ...(afterMovement(attractor) ? { afterMovement: true } : {}),
     controlPoint: Math.min(7, Math.max(0, Math.floor(finite(attractor.controlpoint, 0)))),
     origin: boundedVec3(attractor.origin, [0, 0, 0], 20_000),
     scale: Math.min(20_000, Math.max(-20_000, finite(attractor.scale, 0))),
@@ -2134,7 +2142,13 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
   const alphaFade = namedRecord(source.operator, "alphafade");
   const angularMotion = namedRecord(source.operator, "angularmovement");
   const velocityTurbulence = namedRecord(source.operator, "turbulence");
-  const vortex = namedRecords(source.operator, "vortex")[0] ?? namedRecords(source.operator, "vortex_v2")[0];
+  const vortices = namedRecords(source.operator, "vortex");
+  const alternateVortices = namedRecords(source.operator, "vortex_v2");
+  const vortex = vortices[0] ?? alternateVortices[0];
+  const axis = boundedVec3(vortex?.axis, [0, 0, 1], 1);
+  const calibratedPlanar = vortices.length === 1 && !alternateVortices.length && finite(vortex.flags, 0) === 0
+    && finite(vortex.audioprocessingmode, 0) === 0 && axis[0] === 0 && axis[1] === 0 && Math.abs(axis[2]) === 1
+    && finite(vortex.distanceouter, 650) > finite(vortex.distanceinner, 500);
   const alphaChange = namedRecord(source.operator, "alphachange");
   const colorChange = namedRecord(source.operator, "colorchange");
   const names = (modules: unknown) => (Array.isArray(modules) ? modules : [])
@@ -2163,9 +2177,10 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
     // Missing alpha endpoints are calibrated defaults. An inverted fade
     // window, however, combines overlapping ramps differently in WE.
     ...(alphaFade && finite(alphaFade.fadeintime, 0.5) > finite(alphaFade.fadeouttime, 0.5) ? ["alphafade-overlap"] : []),
-    ...(sizeChanges.length > 1 ? ["sizechange-chain"] : []),
-    ...(attractors.length > 1 ? ["controlpointattract-chain"] : []),
-    ...(vortex ? ["vortex"] : []),
+    // The calibrated fixtures cover paired ramps and two opposing fields.
+    ...(sizeOperators.length > 2 ? ["sizechange-chain"] : []),
+    ...(attractionOperators.length > 2 ? ["controlpointattract-chain"] : []),
+    ...(vortex && !calibratedPlanar ? ["vortex"] : []),
   ];
   const emitterDistance = boundedPair(emitter.distancemin, emitter.distancemax, [0, 100], 0, 20_000);
   const audioMode = Math.floor(finite(emitter.audioprocessingmode, 0));
@@ -2287,9 +2302,10 @@ function particlePreset(source: unknown): ParticlePresetIR | undefined {
       phase: boundedPair(velocityTurbulence.phasemin, velocityTurbulence.phasemax, [0, 0], -Math.PI * 200, Math.PI * 200),
     } : undefined,
     vortex: vortex ? {
+      ...(calibratedPlanar ? { calibratedPlanar: true, afterMovement: afterMovement(vortex) } : {}),
       controlPoint: Math.min(7, Math.max(0, Math.floor(finite(vortex.controlpoint, 0)))),
       flags: Math.min(7, Math.max(0, Math.floor(finite(vortex.flags, 0)))),
-      axis: boundedVec3(vortex.axis, [0, 0, 1], 1),
+      axis,
       offset: boundedVec3(vortex.offset, [0, 0, 0], 20_000),
       distanceInner: Math.min(20_000, Math.max(0, finite(vortex.distanceinner, 500))),
       distanceOuter: Math.min(20_000, Math.max(0, finite(vortex.distanceouter, 650))),

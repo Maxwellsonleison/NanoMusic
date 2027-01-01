@@ -89,9 +89,11 @@ test("particle Count instance override bounds the live particle pool", () => {
   assert.equal(particleInstanceCapacity(64, Number.NaN), 0);
 });
 
-test("controlpointattract follows WPE force sign and strict threshold semantics", () => {
-  assert.deepEqual(particleControlPointVelocityDelta([0, 0, 0], [10, 0, 0], 20, 100, 0.5), [10, 0, 0]);
-  assert.deepEqual(particleControlPointVelocityDelta([0, 0, 0], [10, 0, 0], -20, 100, 0.5), [-10, 0, 0]);
+test("controlpointattract attenuates linearly to zero at the threshold", () => {
+  assert.deepEqual(particleControlPointVelocityDelta([0, 0, 0], [10, 0, 0], 20, 100, 0.5), [6, 0, 0]);
+  assert.deepEqual(particleControlPointVelocityDelta([0, 0, 0], [10, 0, 0], -20, 100, 0.5), [-6, 0, 0]);
+  assert.deepEqual(particleControlPointVelocityDelta([0, 0, 0], [0, 50, 0], 30, 100, 0.5), [0, 5, 0]);
+  assert.deepEqual(particleControlPointVelocityDelta([0, 0, 0], [0, 0, 0], 30, 100, 0.5), [0, 0, 0]);
   assert.deepEqual(particleControlPointVelocityDelta([0, 0, 0], [10, 0, 0], 20, 10, 0.5), [0, 0, 0]);
 });
 

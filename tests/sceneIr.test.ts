@@ -1818,7 +1818,7 @@ test("maps bounded advanced particle operators and a BoxRandom emitter", () => {
     { offset: [1, 2, 3], linkMouse: false, worldSpace: false },
     { offset: [4, 5, 6], linkMouse: true, worldSpace: true },
   ]);
-  assert.deepEqual(node.preset.attractor, { controlPoint: 1, origin: [0, 0, 0], scale: -2000, threshold: 1000 });
+  assert.deepEqual(node.preset.attractor, { afterMovement: true, controlPoint: 1, origin: [0, 0, 0], scale: -2000, threshold: 1000 });
   assert.deepEqual(node.preset.hsvColor, { hue: [0.4, 0.9], saturation: [0.8, 1], value: [1, 1] });
 });
 
@@ -2759,11 +2759,33 @@ test("keeps repeated authored particle operators and distinguishes absent alpha 
   if (node.kind !== "particle") throw new Error("particle missing");
   assert.deepEqual(node.preset.alpha, [0.05, 1]);
   assert.equal(node.preset.sizeChanges?.length, 2);
+  assert.deepEqual(node.preset.capability.approximatedOperators, []);
   assert.deepEqual(node.preset.attractors?.map(a => a.scale), [-600, 500]);
   assert.ok(!node.preset.capability.approximatedOperators.includes("initializer:alpharandom-default-min"));
   const opaque = parse([]);
   if (opaque.kind !== "particle") throw new Error("particle missing");
   assert.deepEqual(opaque.preset.alpha, [1, 1]);
+});
+
+test("long particle chains and uncalibrated vortex modes retain approximation diagnostics", () => {
+  const path = "particles/presets/extended-fields.json";
+  const approximations = (...operator: unknown[]) => {
+    const node = parseSceneIr({ objects: [{ id: 1, particle: path }] }, manifest, {
+      [path]: { emitter: [{ name: "sphererandom" }], renderer: [{ name: "sprite" }], operator },
+    }).nodes[0];
+    if (node.kind !== "particle") throw new Error("particle missing");
+    return node.preset.capability.approximatedOperators;
+  };
+  const vortex = { name: "vortex", distanceinner: 0, distanceouter: 100 };
+  assert.deepEqual(approximations(vortex), []);
+  for (const variant of [{ flags: 1 }, { axis: "1 0 0" }, { audioprocessingmode: 1 },
+    { name: "vortex_v2" }, { distanceouter: 0 }]) {
+    assert.ok(approximations({ ...vortex, ...variant }).includes("vortex"));
+  }
+  assert.ok(approximations(vortex, vortex).includes("vortex"));
+  for (const name of ["controlpointattract", "sizechange"]) {
+    assert.ok(approximations({ name }, { name }, { name }).includes(name + "-chain"));
+  }
 });
 
 test("an empty AlphaFade module uses a lifetime envelope while an absent module stays opaque", () => {
