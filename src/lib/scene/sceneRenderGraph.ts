@@ -43,6 +43,7 @@ export function canShareRenderTarget(a: RenderResourceIR, b: RenderResourceIR) {
 }
 
 export type RenderSamplerIR = {
+  clampUv?: boolean;
   name: string;
   textureId: string;
   systemTexture?: SceneMediaTexture;
@@ -1242,6 +1243,7 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
               colorSpace: colorSpace(materialPass?.colorSpace ?? samplerTexture?.colorSpace, samplerTexture?.channelLayout),
               alphaMode: samplerTexture?.alphaMode ?? "straight",
               uvScale: textureUvScale(samplerTexture),
+              ...(samplerTexture?.clampUv ? { clampUv: true } : {}),
             };
           });
           for (const sampler of samplers) {

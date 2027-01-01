@@ -77,6 +77,7 @@ export type SceneUserPropertyDefinition = {
 };
 
 export type SceneTextureDescriptor = {
+  clampUv?: boolean;
   containerVersion: string;
   imageVersion: string;
   blockVersion: string;

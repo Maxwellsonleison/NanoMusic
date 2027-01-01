@@ -3579,7 +3579,21 @@ fn scene_cache_header_is_current(bytes: &[u8]) -> bool {
         .ok()
         .is_some_and(|manifest| {
             let version = manifest.get("manifestVersion").and_then(Value::as_u64);
-            // Only caches that rejected a font need another preparation pass.
+            // The converted pixels are unchanged. Refresh older descriptors
+            // only when an effect needs TEXI addressing for its data map.
+            if let Some(assets) = manifest.get("assets").and_then(Value::as_array) {
+                let needs_addressing = assets.iter().any(|asset| {
+                    asset.get("path").and_then(Value::as_str).is_some_and(|path| {
+                        path.eq_ignore_ascii_case("shaders/effects/waterripple.frag")
+                            || path.eq_ignore_ascii_case("shaders/effects/foliagesway.frag")
+                    })
+                });
+                if needs_addressing && assets.iter().any(|asset| {
+                    asset.get("texture").is_some_and(|tex| tex.is_object() && !tex["clampUv"].is_boolean())
+                }) {
+                    return false;
+                }
+            }
             let unaffected = version == Some(u64::from(SCENE_MANIFEST_VERSION - 1))
                 && manifest.get("assets").and_then(Value::as_array).is_some_and(|assets|
                     assets.iter().all(|asset| asset.get("fontWebCompatible").and_then(Value::as_bool) != Some(false)));
@@ -4075,6 +4089,7 @@ mod tests {
         TextureDescriptor {
             container_version: "TEXV0005".to_string(),
             image_version: "TEXI0001".to_string(),
+            clamp_uv: false,
             block_version: "TEXB0003".to_string(),
             width,
             height,
@@ -4628,6 +4643,22 @@ mod tests {
         );
         assert!(!scene_cache_header_is_current(stale.as_bytes()));
         assert!(!scene_cache_header_is_current(b"{}"));
+    }
+
+    #[test]
+    fn displacement_cache_requires_texture_addressing_metadata() {
+        let mut manifest = serde_json::json!({
+            "manifestVersion": SCENE_MANIFEST_VERSION,
+            "decoderSchemaVersion": DECODER_SCHEMA_VERSION,
+            "conversionProfile": "raw-channels+debug-rgba-v2",
+            "assets": [{"path":"materials/background.tex","texture":{}}]
+        });
+        let current = |data: &Value| scene_cache_header_is_current(&serde_json::to_vec(data).unwrap());
+        assert!(current(&manifest));
+        manifest["assets"].as_array_mut().unwrap().push(serde_json::json!({"path":"shaders/effects/waterripple.frag"}));
+        assert!(!current(&manifest));
+        manifest["assets"][0]["texture"]["clampUv"] = false.into();
+        assert!(current(&manifest));
     }
 
     #[test]

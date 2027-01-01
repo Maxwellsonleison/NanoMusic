@@ -19,11 +19,11 @@ def texture(rgb):
     return image_texture(Image.new("RGBA", (32, 32), (*rgb, 255)))
 
 
-def image_texture(image):
+def image_texture(image, *, clamp=True):
     payload = BytesIO()
     width, height = image.size
     image.save(payload, "PNG")
-    return (b"TEXV0005\0TEXI0001\0" + u32(0, 2, width, height, width, height, 0xffffffff)
+    return (b"TEXV0005\0TEXI0001\0" + u32(0, 2 if clamp else 0, width, height, width, height, 0xffffffff)
             + b"TEXB0003\0" + u32(1, 13, 1, width, height, 0, 0, len(payload.getvalue())) + payload.getvalue())
 
 

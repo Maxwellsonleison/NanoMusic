@@ -55,6 +55,8 @@ pub struct TextureAlphaGrid {
 pub struct TextureDescriptor {
     pub container_version: String,
     pub image_version: String,
+    #[serde(default)]
+    pub clamp_uv: bool,
     pub block_version: String,
     pub width: u32,
     pub height: u32,
@@ -315,7 +317,9 @@ fn parse_tex(bytes: &[u8]) -> Result<(TextureDescriptor, usize), String> {
     }
     skip(&mut offset, 1, bytes.len(), "TEXI 分隔符")?;
     let format = texture_format(read_u32(bytes, &mut offset, "纹理格式")?);
-    skip(&mut offset, 4, bytes.len(), "纹理保留字段")?;
+    // TEXI flag 0x02 selects edge clamping. It affects normal/noise
+    // lookups beyond UV 1 without changing the decoded image bytes.
+    let clamp_uv = read_u32(bytes, &mut offset, "纹理标志")? & 0x02 != 0;
     // TEXI stores the allocated backing extent. TEXB stores the logical image
     // extent. Older TEXB0003 containers commonly use a power-of-two backing
     // image around a smaller embedded PNG, so treating TEXI as logical made
@@ -450,6 +454,7 @@ fn parse_tex(bytes: &[u8]) -> Result<(TextureDescriptor, usize), String> {
         TextureDescriptor {
             container_version,
             image_version,
+            clamp_uv,
             block_version,
             width,
             height,
@@ -1224,6 +1229,16 @@ mod tests {
     }
 
     #[test]
+    fn texi_clamp_flag_is_independent_of_other_flags() {
+        for flags in [0u32, 1, 2, 3, 4] {
+            let mut bytes = texb1_raw_rgba_bytes(1, 1, &[255; 4]);
+            bytes[22..26].copy_from_slice(&flags.to_le_bytes());
+            let tex = inspect_tex(&bytes).unwrap();
+            assert_eq!(tex.clamp_uv, matches!(flags, 2 | 3));
+        }
+    }
+
+    #[test]
     fn decodes_texb2_lz4_r8_with_its_legacy_header_layout() {
         let raw = [1_u8, 3, 5, 7, 11, 13, 17, 19];
         let bytes = texb2_lz4_r8_bytes(4, 2, 4, 2, &raw);
@@ -1366,6 +1381,7 @@ mod tests {
         let descriptor = TextureDescriptor {
             container_version: "TEXV0005".to_string(),
             image_version: "TEXI0001".to_string(),
+            clamp_uv: false,
             block_version: "TEXB0003".to_string(),
             width,
             height,
@@ -1434,6 +1450,7 @@ mod tests {
         let descriptor = TextureDescriptor {
             container_version: "TEXV0005".to_string(),
             image_version: "TEXI0001".to_string(),
+            clamp_uv: false,
             block_version: "TEXB0003".to_string(),
             width,
             height,

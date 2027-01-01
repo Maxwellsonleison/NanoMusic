@@ -15,7 +15,7 @@ import type { RuntimeProperty } from "./sceneIr";
 import type { RenderExecutionEvent, RenderPassAdapter, SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRenderGraph.ts";
 import { createGraphRenderTarget, graphColorTargetType, graphTargetBytes, readGraphTargetRgba8, supportsGraphHalfFloat, wpeDisplayColorToLinear } from "./sceneColorBoundary.ts";
-import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, wpeActiveCodeReferencesIdentifier, wpeDirectSceneOverlayFragment, wpeDisplayAudioFragment, wpeDisplayColorGradingFragment, wpeMultiStageWaveFragment, wpeWaterWaveFragment, wpeSwingFragment, WPE_SCENE_COLOR_TRANSFER, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
+import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, wpeActiveCodeReferencesIdentifier, wpeDirectSceneOverlayFragment, wpeDisplayAudioFragment, wpeDisplayColorGradingFragment, wpeMultiStageWaveFragment, wpeWaterWaveFragment, wpeSwingFragment, wpeDisplacementSources, WPE_SCENE_COLOR_TRANSFER, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
 import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
 import { evaluateWpeAudioConstant, silentSceneAudioFrame, wpeAudioSpectrum, wpeAudioConstantKind } from "./sceneAudioBridge.ts";
 import type { SceneAudioFrame, WpeAudioConstantState } from "./sceneAudioBridge.ts";
@@ -1861,7 +1861,10 @@ export class ResourceGraphBackend {
         const existing = paths.get(sampler.textureId);
         const lutTable = pass.kind === "lut-color-grade" || (wpeSamplerIndex(sampler.name) === 1
           && /(?:^|[/_])lut_grade$/i.test(pass.sourceShader ?? ""));
-        const repeat = wpeAuxiliarySamplerRepeats(pass.kind, sampler.name, sampler.textureId);
+        const displacementData = wpeSamplerIndex(sampler.name) === 2
+          && /(?:^|\/)effects\/(?:foliagesway|waterripple)\.frag$/i.test(pass.sourceShaderPaths?.fragment.replaceAll("\\", "/") ?? "");
+        const repeat = displacementData && sampler.clampUv !== undefined
+          ? !sampler.clampUv : wpeAuxiliarySamplerRepeats(pass.kind, sampler.name, sampler.textureId);
         // One converted TEX can be referenced by more than one pass. LUT
         // semantics win for the shared upload: its atlas is an encoded colour
         // lookup table, not an auxiliary normal/flow map.
@@ -2148,16 +2151,23 @@ export class ResourceGraphBackend {
       if (this.disposed || this.preparationCancelled) return;
       if ((!WPE_PROGRAM_KINDS.has(pass.kind) && !pass.directImageMaterial) || !pass.sourceShaderPaths) continue;
       const { vertex, fragment } = pass.sourceShaderPaths;
-      const [vertexSource, authoredFragment] = await Promise.all([load(vertex), load(fragment)]);
+      const [authoredVertex, authoredFragment] = await Promise.all([load(vertex), load(fragment)]);
       if (this.disposed || this.preparationCancelled) return;
-      if (!vertexSource || !authoredFragment) {
-        this.wpeProgramErrors.set(pass.id, `shader-source-missing:${!vertexSource ? vertex : fragment}`);
+      if (!authoredVertex || !authoredFragment) {
+        this.wpeProgramErrors.set(pass.id, `shader-source-missing:${!authoredVertex ? vertex : fragment}`);
         continue;
       }
       const displayColorGrading = pass.geometry === "effect-quad" && pass.colorSpace === "linear"
         && /(?:^|\/)effects\/(?:color_grading|(?:\w+_)?lut_grade)$/i.test(pass.sourceShader ?? "");
       const swing = pass.geometry === "effect-quad" && /(?:^|\/)effects\/swing\.frag$/i.test(fragment.replaceAll("\\", "/"));
-      let fragmentSource = authoredFragment;
+      const configuredCombos = Array.isArray(pass.combos) ? {} : pass.combos;
+      const displacement = pass.geometry === "effect-quad" && pass.inputDomain !== "puppet-atlas"
+        && /(?:^|\/)effects\/(?:foliagesway|waterripple)\.frag$/i.test(fragment.replaceAll("\\", "/"))
+        && !Number(configuredCombos.PERSPECTIVE ?? configuredCombos.perspective ?? 0);
+      const { vertex: vertexSource, fragment: layerFragment } = displacement
+        ? wpeDisplacementSources(authoredVertex, authoredFragment)
+        : { vertex: authoredVertex, fragment: authoredFragment };
+      let fragmentSource = layerFragment;
       if (pass.directImageMaterial) {
         fragmentSource = authoredFragment.replace(/\bvoid\s+main\s*\(/, "void wpeShadeImage(") + `
           ${WPE_SCENE_COLOR_TRANSFER}
@@ -2170,9 +2180,8 @@ export class ResourceGraphBackend {
       else if (pass.kind === "uv-displacement" && pass.inputDomain !== "puppet-atlas") fragmentSource = wpeWaterWaveFragment(authoredFragment);
       else if (pass.kind === "multi-stage-wave" && pass.inputDomain !== "puppet-atlas") fragmentSource = wpeMultiStageWaveFragment(authoredFragment);
       else if (displayColorGrading) fragmentSource = wpeDisplayColorGradingFragment(authoredFragment);
-      else if (pass.geometry === "effect-quad" && pass.colorSpace === "linear") fragmentSource = wpeDisplayAudioFragment(authoredFragment);
+      else if (pass.geometry === "effect-quad" && pass.colorSpace === "linear") fragmentSource = wpeDisplayAudioFragment(layerFragment);
       const resolveInclude = (name: string) => sourceCache.get(name.replaceAll("\\", "/").toLowerCase()) ?? null;
-      const configuredCombos = Array.isArray(pass.combos) ? {} : pass.combos;
       // Compile-time combos must be identical across stages. In-file [COMBO]
       // defaults can disagree between .vert and .frag (circular_text defaults
       // AUTO_SCALE=0 in the vertex but 1 in the fragment); the fragment's

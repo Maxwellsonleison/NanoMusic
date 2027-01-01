@@ -3,7 +3,22 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-import { evaluateWpePreprocessorCondition, harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, rewriteWpeAudioBarShapeUv, stripGlslComments, WPE_ENGINE_HEADERS, wpeActiveCodeReferencesIdentifier, wpeDisplayAudioFragment, wpeDisplayColorGradingFragment, wpeMultiStageWaveFragment, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
+import { evaluateWpePreprocessorCondition, harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, rewriteWpeAudioBarShapeUv, stripGlslComments, WPE_ENGINE_HEADERS, wpeActiveCodeReferencesIdentifier, wpeDisplayAudioFragment, wpeDisplayColorGradingFragment, wpeMultiStageWaveFragment, wpeDisplacementSources, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
+
+test("editor motion conversion preserves mask UVs and requires a matching shader pair", () => {
+  const vertex = `v_TexCoordNoise.xy = a_TexCoord.xy * g_NoiseScale;
+    v_Params.xy = rotateVec2(a_TexCoord.xy, g_Direction);
+    v_TexCoord.zw = a_TexCoord.xy;`;
+  const fragment = `vec2 noise = v_TexCoordNoise.xy;
+    vec2 lookup = texCoordOffset + v_TexCoord.xy;`;
+  const result = wpeDisplacementSources(vertex, fragment);
+  assert.match(result.vertex, /1.0 - a_TexCoord.y/);
+  assert.ok(result.vertex.includes("v_TexCoord.zw = a_TexCoord.xy;"));
+  assert.ok(result.fragment.includes("-texCoordOffset.y"));
+  assert.deepEqual(wpeDisplacementSources(result.vertex, result.fragment), result);
+  assert.deepEqual(wpeDisplacementSources(vertex, "custom"), { vertex, fragment: "custom" });
+  assert.deepEqual(wpeDisplacementSources("other", fragment), { vertex: "other", fragment });
+});
 
 test("multi-stage waves evaluate motion in editor UVs and sample masks in framebuffer UVs", () => {
   const shader = `vec2 texCoordMotion = v_TexCoord.xy;

@@ -795,6 +795,25 @@ test("lowers the real WEMath hover scale compiler profile to the Opcode VM", () 
   assert.deepEqual(property.defaultValue, [1.045, 2.09, 3.135]);
 });
 
+test("hover scale respects an optional property guard through enter and leave", () => {
+  const scriptRef = HOVER_SCALE_SOURCE
+    .replace("let initScale", "let first = true; let initScale")
+    .replace("newScale = new Vec3", "if (scriptProperties.hoScale != undefined && first) newScale = new Vec3")
+    .replace("speed / 100;", "speed / 100; first = false;");
+  const property: RuntimeProperty<[number, number, number]> = {
+    kind: "script", defaultValue: [1, 2, 1], scriptRef, scriptProperties: { hoScale: .9, speed: 100 },
+  };
+  const runtime = runtimeFor("hover", "scale", property);
+  assert.equal(runtime.register("hover", ["scale"], property)?.profile, "hover-scale");
+  runtime.pointerHover("hover");
+  runtime.advance(1 / 60);
+  assert.deepEqual(property.defaultValue, [.9, 1.8, .9]);
+  runtime.pointerHover(undefined);
+  runtime.advance(2 / 60);
+  assert.deepEqual(property.defaultValue, [1, 2, 1]);
+  assert.deepEqual(runtime.runtimeHealth.recentFaults, []);
+});
+
 test("keeps Hover Scale VM equivalent to the removed legacy interpolation over repeated events", () => {
   const property: RuntimeProperty<[number, number, number]> = {
     kind: "script",

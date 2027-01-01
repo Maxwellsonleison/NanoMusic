@@ -84,9 +84,9 @@ export type BuiltinEffectIR = (
     globalRotation: boolean;
     maskTextureId?: string;
   }
-  | { kind: "foliage-sway"; speed: number; strength: number; phase: number; power: number; noiseScale: number; ratio: number; direction: number; maskTextureId: string }
+  | { kind: "foliage-sway"; speed: number; strength: number; phase: number; power: number; noiseScale: number; ratio: number; direction: number; maskTextureId?: string; noiseTextureId?: string }
   | { kind: "swing"; speed: number; amount: number; phase: number; center: number; feather: number; point0: [number, number]; point1: [number, number]; size: number; maskTextureId?: string; doubleSided?: boolean; noise?: boolean }
-  | { kind: "water-ripple"; animationSpeed: number; scale: number; scrollSpeed: number; direction: number; ratio: number; strength: number; maskTextureId: string; normalTextureId: string }
+  | { kind: "water-ripple"; animationSpeed: number; scale: number; scrollSpeed: number; direction: number; ratio: number; strength: number; maskTextureId?: string; normalTextureId: string }
   | { kind: "water-flow"; speed: number; feather: number; phaseScale: number; strength: number; flowTextureId: string; phaseTextureId: string }
   | { kind: "perspective"; points: PerspectivePoints }
   | { kind: "refraction"; scale: [number, number]; strength: number; normalTextureId: string }
@@ -1437,15 +1437,17 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
         diagnostics.push({ code: "FoliageSwayModeUnsupported", severity: "warning", nodeId, message: `节点 ${nodeId} 的 FoliageSway 使用顶点模式，已隔离该效果。` });
         continue;
       }
-      const maskTextureId = effectTextureId(Array.isArray(firstPass.textures) ? firstPass.textures[1] : undefined);
-      if (!maskTextureId) {
-        diagnostics.push({ code: "FoliageSwayMaskMissing", severity: "warning", nodeId, message: `节点 ${nodeId} 的 FoliageSway 缺少 R8 遮罩，已隔离该效果。` });
+      const textures = Array.isArray(firstPass.textures) ? firstPass.textures : [];
+      const maskTextureId = effectTextureId(textures[1]);
+      const noiseTextureId = effectTextureId(textures[2]);
+      if (!maskTextureId && Number(combos.MASK ?? combos.mask)) {
+        diagnostics.push({ code: "FoliageSwayMaskMissing", severity: "warning", nodeId, message: `节点 ${nodeId} 的 FoliageSway 启用遮罩但未提供纹理，已隔离该效果。` });
         continue;
       }
       const rawDirection = finite(constants.scrolldirection, 0);
       result.push({
         kind: "foliage-sway",
-        speed: Math.min(20, Math.max(0.01, finite(constants.speeduv, 5))),
+        speed: Math.min(20, Math.max(0, finite(constants.speeduv, 5))),
         strength: Math.min(1, Math.max(0, finite(constants.strength, 0.4))),
         phase: Math.min(2, Math.max(0, finite(constants.phase, 0.5))),
         power: Math.min(2, Math.max(0.01, finite(constants.power, 1))),
@@ -1454,7 +1456,8 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
         direction: rawDirection >= -Math.PI && rawDirection <= Math.PI
           ? rawDirection
           : Math.atan2(Math.sin(rawDirection), Math.cos(rawDirection)),
-        maskTextureId,
+        ...(maskTextureId ? { maskTextureId } : {}),
+        ...(noiseTextureId ? { noiseTextureId } : {}),
       });
     } else if (waterRipple) {
       const combos = isRecord(firstPass.combos) ? firstPass.combos : {};
@@ -1467,7 +1470,7 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
       const textures = Array.isArray(firstPass.textures) ? firstPass.textures : [];
       const maskTextureId = effectTextureId(textures[1]);
       const normalTextureId = effectTextureId(textures[2]);
-      if (!maskTextureId || !normalTextureId) {
+      if ((!maskTextureId && Number(combos.MASK ?? combos.mask)) || !normalTextureId) {
         diagnostics.push({ code: "WaterRippleTextureMissing", severity: "warning", nodeId, message: `节点 ${nodeId} 的 WaterRipple 缺少遮罩或法线纹理，已隔离该效果。` });
         continue;
       }
@@ -1480,7 +1483,7 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
         direction: Math.atan2(Math.sin(rawDirection), Math.cos(rawDirection)),
         ratio: Math.min(10, Math.max(0, finite(constants.ratio, 1))),
         strength: Math.min(1, Math.max(0, finite(constants.ripplestrength, 0.1))),
-        maskTextureId,
+        ...(maskTextureId ? { maskTextureId } : {}),
         normalTextureId,
       });
     } else if (waterFlow) {

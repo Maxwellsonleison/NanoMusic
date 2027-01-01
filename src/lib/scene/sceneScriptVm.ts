@@ -319,6 +319,13 @@ function compileFunction(
     visit(depth);
     const item = ast(value);
     if (item.type === "Literal") { emit({ kind: "push", value: cloneValue(item.value) }); return; }
+    // An explicit undefined is a common guard for optional script properties.
+    // A declared variable with this name still wins over the built-in value.
+    if (item.type === "Identifier" && item.name === "undefined" && !localNames.has(item.name)
+      && !moduleNames.has(item.name) && !hostNames.has(item.name) && !helpers.has(item.name)) {
+      emit({ kind: "push", value: undefined });
+      return;
+    }
     if (item.type === "Identifier") { emit({ kind: "load", scope: scopeFor(String(item.name)), name: String(item.name) }); return; }
     if (item.type === "ArrayExpression") {
       if (item.elements.length > MAX_ARRAY_LENGTH) throw new VmFault("array literal limit exceeded");

@@ -1366,11 +1366,18 @@ export class SceneRuntime {
     // familiar; unrecognised shader profiles remain isolated in the graph.
     const graphPassKindsByNode = new Map<string, Set<RenderPassIR["kind"]>>();
     const graphUnsupportedPassNodeIds = new Set<string>();
+    const foliagePassNodes = new Set<string>();
+    const clampedEffectMaps = new Set<string>();
     for (const pass of renderGraph?.passes ?? []) {
       if (!pass.nodeId) continue;
       if (!pass.supported) {
         graphUnsupportedPassNodeIds.add(pass.nodeId);
         continue;
+      }
+      const fragment = pass.sourceShaderPaths?.fragment.replaceAll("\\", "/") ?? "";
+      if (/(?:^|\/)effects\/foliagesway\.frag$/i.test(fragment)) foliagePassNodes.add(pass.nodeId);
+      for (const sampler of pass.samplers) {
+        if (sampler.clampUv) clampedEffectMaps.add(sampler.textureId.toLowerCase());
       }
       const kinds = graphPassKindsByNode.get(pass.nodeId) ?? new Set<RenderPassIR["kind"]>();
       kinds.add(pass.kind);
@@ -2323,8 +2330,14 @@ export class SceneRuntime {
       const sourceFoliageEffects = node.effects.filter((effect): effect is FoliageSwayEffectIR => effect.kind === "foliage-sway");
       if (sourceFoliageEffects.length > 1) diagnostics.push({ code: "FoliageSwayEffectLimit", severity: "warning", nodeId: node.id, message: "每图层仅启用首个 FoliageSway UV 效果。" });
       const foliageEffect = sourceFoliageEffects[0];
-      const foliageMask = foliageEffect ? await loadMaskTexture(foliageEffect.maskTextureId, node.id, "FoliageSway", puppet ? "puppet-atlas" : "layer") : undefined;
-      const foliageBinding = foliageEffect && foliageMask ? { effect: foliageEffect, mask: foliageMask } : undefined;
+      const foliageMask = foliageEffect?.maskTextureId ? await loadMaskTexture(foliageEffect.maskTextureId, node.id, "FoliageSway", puppet ? "puppet-atlas" : "layer") : undefined;
+      const noiseId = foliageEffect?.noiseTextureId ?? "materials/util/noise.tex";
+      const foliageNoise = foliageEffect && (foliageEffect.noiseTextureId || artifacts.has(noiseId))
+        ? await loadEffectTexture(noiseId, node.id, "FoliageNoise", !clampedEffectMaps.has(noiseId.toLowerCase())) : undefined;
+      const foliageBinding = foliageEffect && (!foliageEffect.maskTextureId || foliageMask)
+        ? { effect: foliageEffect, mask: foliageMask, noise: foliageNoise,
+          maskUvScale: foliageEffect.maskTextureId ? samplerUvScale(foliageEffect.maskTextureId) : undefined }
+        : undefined;
       const sourceSwingEffects = node.effects.filter((effect): effect is SwingEffectIR => effect.kind === "swing");
       const swingBindings: SwingBinding[] = [];
       // Leave texture units for the base, iris, wave atlases and ripple samplers.
@@ -2340,10 +2353,10 @@ export class SceneRuntime {
       const sourceRippleEffects = node.effects.filter((effect): effect is WaterRippleEffectIR => effect.kind === "water-ripple");
       if (sourceRippleEffects.length > 1) diagnostics.push({ code: "WaterRippleEffectLimit", severity: "warning", nodeId: node.id, message: "每图层仅启用首个 WaterRipple 效果。" });
       const rippleEffect = sourceRippleEffects[0];
-      const rippleMask = rippleEffect ? await loadMaskTexture(rippleEffect.maskTextureId, node.id, "WaterRipple", puppet ? "puppet-atlas" : "layer") : undefined;
-      const rippleNormal = rippleEffect ? await loadEffectTexture(rippleEffect.normalTextureId, node.id, "WaterRippleNormal") : undefined;
-      const rippleBinding = rippleEffect && rippleMask && rippleNormal
-        ? { effect: rippleEffect, mask: rippleMask, normal: rippleNormal, maskUvScale: samplerUvScale(rippleEffect.normalTextureId) }
+      const rippleMask = rippleEffect?.maskTextureId ? await loadMaskTexture(rippleEffect.maskTextureId, node.id, "WaterRipple", puppet ? "puppet-atlas" : "layer") : undefined;
+      const rippleNormal = rippleEffect ? await loadEffectTexture(rippleEffect.normalTextureId, node.id, "WaterRippleNormal", !clampedEffectMaps.has(rippleEffect.normalTextureId.toLowerCase())) : undefined;
+      const rippleBinding = rippleEffect && (!rippleEffect.maskTextureId || rippleMask) && rippleNormal
+        ? { effect: rippleEffect, mask: rippleMask, normal: rippleNormal, maskUvScale: rippleEffect.maskTextureId ? samplerUvScale(rippleEffect.maskTextureId) : undefined }
         : undefined;
       const sourceGlitterEntries = node.effects.flatMap((effect, effectIndex) => effect.kind === "glitter" ? [{ effect, effectIndex }] : []);
       if (sourceGlitterEntries.length > 4) diagnostics.push({ code: "GlitterEffectLimit", severity: "warning", nodeId: node.id, message: "每图层最多启用 4 组 Glitter，超出部分已隔离。" });
@@ -2591,6 +2604,7 @@ export class SceneRuntime {
           && ((graphPassKinds.has("uv-displacement") && segment.order.every((effect) => effect.kind === "water-wave"))
             || (graphPassKinds.has("swing") && segment.order.every((effect) => effect.kind === "swing"))
             || (graphPassKinds.has("iris") && segment.order.every((effect) => effect.kind === "iris"))
+            || (foliagePassNodes.has(node.id) && segment.order.every((effect) => effect.kind === "foliage-sway"))
             || (graphPassKinds.has("water-ripple") && segment.order.every((effect) => effect.kind === "water-ripple")));
       });
       const isolatedEffectSegments = pipelineSegments.filter((segment) => !graphAdapterSegments.includes(segment));
@@ -8289,9 +8303,9 @@ function createLayerAnimationMaterial(
   waterWaves: WaterWaveBinding[],
   waterWaveAtlases: THREE.Texture[],
   packWaves: boolean,
-  foliage: { effect: FoliageSwayEffectIR; mask: THREE.Texture } | undefined,
+  foliage: { effect: FoliageSwayEffectIR; mask?: THREE.Texture; noise?: THREE.Texture; maskUvScale?: [number, number] } | undefined,
   swings: SwingBinding[],
-  ripple: { effect: WaterRippleEffectIR; mask: THREE.Texture; normal: THREE.Texture; maskUvScale: [number, number] } | undefined,
+  ripple: { effect: WaterRippleEffectIR; mask?: THREE.Texture; normal: THREE.Texture; maskUvScale?: [number, number] } | undefined,
   baseAspect: number,
   effectOrder: LayerDisplacementOrder[],
   tint: THREE.Color,
@@ -8368,13 +8382,13 @@ function createLayerAnimationMaterial(
       uWaveCount: { value: waterWaves.length },
       ...displacementUniforms,
       uFoliageMask: { value: foliage?.mask ?? fallbackMask },
-      uFoliageEnabled: { value: foliage ? 1 : 0 },
+      uFoliageNoise: { value: foliage?.noise ?? fallbackMask },
+      uFoliageMaskUvScale: { value: new THREE.Vector2(...(foliage?.maskUvScale ?? [1, 1])) },
       uFoliageMotion: { value: new THREE.Vector4(foliage?.effect.speed ?? 0, foliage?.effect.strength ?? 0, foliage?.effect.phase ?? 0, foliage?.effect.power ?? 1) },
       uFoliageSpace: { value: new THREE.Vector4(foliage?.effect.noiseScale ?? 0, foliage?.effect.ratio ?? 1, foliage?.effect.direction ?? 0, 0) },
       uRippleMask: { value: ripple?.mask ?? fallbackMask },
       uRippleNormal: { value: ripple?.normal ?? fallbackMask },
       uRippleMaskUvScale: { value: new THREE.Vector2(...(ripple?.maskUvScale ?? [1, 1])) },
-      uRippleEnabled: { value: ripple ? 1 : 0 },
       uRippleMotion: { value: new THREE.Vector4(ripple?.effect.animationSpeed ?? 0, ripple?.effect.scale ?? 1, ripple?.effect.scrollSpeed ?? 0, ripple?.effect.direction ?? 0) },
       uRippleShape: { value: new THREE.Vector2(ripple?.effect.ratio ?? 1, ripple?.effect.strength ?? 0) },
       uBaseAspect: { value: Number.isFinite(baseAspect) && baseAspect > 0 ? baseAspect : 1 },
@@ -8402,13 +8416,13 @@ function createLayerAnimationMaterial(
       uniform float uIrisCount;
       ${displacementDeclarations.join("\n      ")}
       uniform sampler2D uFoliageMask;
-      uniform float uFoliageEnabled;
+      uniform sampler2D uFoliageNoise;
+      uniform vec2 uFoliageMaskUvScale;
       uniform vec4 uFoliageMotion;
       uniform vec4 uFoliageSpace;
       uniform sampler2D uRippleMask;
       uniform sampler2D uRippleNormal;
       uniform vec2 uRippleMaskUvScale;
-      uniform float uRippleEnabled;
       uniform vec4 uRippleMotion;
       uniform vec2 uRippleShape;
       uniform float uBaseAspect;
@@ -8445,10 +8459,12 @@ function createLayerAnimationMaterial(
         return mix(mix(a, b, local.x), mix(c, d, local.x), local.y);
       }
       vec2 applyFoliageSway(vec2 sourceUv) {
-        float maskValue = texture2D(uFoliageMask, sourceUv).r;
+        vec2 editorUv = vec2(sourceUv.x, 1.0 - sourceUv.y);
+        float maskValue = ${foliage?.mask ? "texture2D(uFoliageMask, sourceUv * uFoliageMaskUvScale).r" : "1.0"};
         float amplitude = uFoliageMotion.y * uFoliageMotion.y * 0.005 * maskValue;
-        float noiseValue = smoothNoise(sourceUv * max(0.001, uFoliageSpace.x) * 16.0);
-        vec2 rotatedUv = rotateVector(sourceUv, uFoliageSpace.z);
+        vec2 noiseUv = editorUv * uFoliageSpace.x;
+        float noiseValue = ${foliage?.noise ? "texture2D(uFoliageNoise, vec2(noiseUv.x, 1.0 - noiseUv.y)).g" : "smoothNoise(noiseUv * 16.0)"};
+        vec2 rotatedUv = rotateVector(editorUv, uFoliageSpace.z);
         float phaseValue = (noiseValue * 6.28318530718 + rotatedUv.x * 10.0 + rotatedUv.y * 5.0) * uFoliageMotion.z;
         float timeValue = uFoliageMotion.x * uTime;
         float sineSum = signedPower(sin(phaseValue + timeValue), uFoliageMotion.w)
@@ -8461,7 +8477,7 @@ function createLayerAnimationMaterial(
           + signedPower(sin(0.4 + phaseValue + timeValue * 0.000024801587), uFoliageMotion.w);
         float aspect = max(0.001, uBaseAspect * uFoliageSpace.y);
         vec2 directionScale = rotateVector(vec2(1.0 / aspect, aspect), uFoliageSpace.z);
-        return clamp(sourceUv + vec2(directionScale.x * sineSum, directionScale.y * cosineSum) * amplitude, vec2(0.0), vec2(1.0));
+        return clamp(sourceUv + vec2(directionScale.x * sineSum, -directionScale.y * cosineSum) * amplitude, vec2(0.0), vec2(1.0));
       }
       vec2 applySwing(vec2 sourceUv, vec4 motion, vec4 points, vec3 shape, float weight) {
         // Work in top-origin, aspect-corrected space. Phase is in cycles.
@@ -8487,17 +8503,20 @@ function createLayerAnimationMaterial(
         return clamp(sourceUv + vec2(delta.x / aspect.x, -delta.y) * coverage * weight, 0.0, 1.0);
       }
       vec2 applyWaterRipple(vec2 sourceUv) {
-        float maskValue = texture2D(uRippleMask, sourceUv * uRippleMaskUvScale).r;
+        vec2 editorUv = vec2(sourceUv.x, 1.0 - sourceUv.y);
+        float maskValue = ${ripple?.mask ? "texture2D(uRippleMask, sourceUv * uRippleMaskUvScale).r" : "1.0"};
         float animation = uTime * uRippleMotion.x * uRippleMotion.x;
         vec2 scroll = rotateVector(vec2(0.0, 1.0), uRippleMotion.w) * uRippleMotion.z * uRippleMotion.z * uTime;
-        vec2 rippleUv0 = (sourceUv + vec2(animation) + scroll) * uRippleMotion.y;
-        vec2 rippleUv1 = (sourceUv * 1.333 - vec2(animation) + scroll) * uRippleMotion.y;
+        vec2 rippleUv0 = (editorUv + vec2(animation) + scroll) * uRippleMotion.y;
+        vec2 rippleUv1 = (editorUv * 1.333 - vec2(animation) + scroll) * uRippleMotion.y;
         rippleUv0 *= vec2(uBaseAspect, uRippleShape.x);
         rippleUv1 *= vec2(uBaseAspect, uRippleShape.x);
+        rippleUv0.y = 1.0 - rippleUv0.y;
+        rippleUv1.y = 1.0 - rippleUv1.y;
         vec3 normal0 = texture2D(uRippleNormal, rippleUv0).xyz * 2.0 - 1.0;
         vec3 normal1 = texture2D(uRippleNormal, rippleUv1).xyz * 2.0 - 1.0;
         vec3 rippleNormal = normalize(vec3(normal0.xy + normal1.xy, normal0.z));
-        return clamp(sourceUv + rippleNormal.xy * uRippleShape.y * uRippleShape.y * maskValue, vec2(0.0), vec2(1.0));
+        return clamp(sourceUv + vec2(rippleNormal.x, -rippleNormal.y) * uRippleShape.y * uRippleShape.y * maskValue, vec2(0.0), vec2(1.0));
       }
       void main() {
         vec2 displacedUv = vUv;

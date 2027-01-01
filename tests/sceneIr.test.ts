@@ -806,6 +806,27 @@ test("segments mapped UV effects in their original Wallpaper Engine order", () =
   ]);
 });
 
+test("unmasked UV effects retain motion and explicit masks still require their texture", () => {
+  const ir = parseSceneIr({ objects: [{ id: 16, image: "models/bg.json", effects: [
+    { file: "effects/foliagesway/effect.json", passes: [{ constantshadervalues: { speeduv: 0 }, textures: [null, null, "customnoise"] }] },
+    { file: "effects/waterripple/effect.json", passes: [{ textures: [null, null, "normal"] }] },
+    { file: "effects/foliagesway/effect.json", passes: [{ combos: { MASK: 1 } }] },
+    { file: "effects/waterripple/effect.json", passes: [{ combos: { MASK: 1 }, textures: [null, null, "normal"] }] },
+    { file: "effects/waterripple/effect.json", passes: [{ textures: [null, "mask"] }] },
+  ] }] }, manifest);
+  const node = ir.nodes[0];
+  assert.equal(node.kind, "image");
+  if (node.kind !== "image") return;
+  assert.deepEqual(node.effects.map(e => e.kind), ["foliage-sway", "water-ripple"]);
+  const [sway, ripple] = node.effects;
+  assert.ok(sway.kind === "foliage-sway" && !sway.maskTextureId && sway.speed === 0);
+  assert.equal(sway.noiseTextureId, "materials/customnoise.tex");
+  assert.ok(ripple.kind === "water-ripple" && !ripple.maskTextureId);
+  assert.equal(ripple.normalTextureId, "materials/normal.tex");
+  assert.equal(ir.diagnostics.filter(d => d.code === "FoliageSwayMaskMissing").length, 1);
+  assert.equal(ir.diagnostics.filter(d => d.code === "WaterRippleTextureMissing").length, 2);
+});
+
 test("maps masked foliage, Glitter, and GodRays fallback while honoring effect visibility", () => {
   const ir = parseSceneIr({
     objects: [{

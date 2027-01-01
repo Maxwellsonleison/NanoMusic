@@ -302,6 +302,38 @@ export function wpeSwingFragment(source: string) {
   return source.replace(normal, "vec2 axisOrtho = vec2(axis.y, -axis.x);");
 }
 
+/** Foliage and ripple sample the layer and its mask in framebuffer UV.
+ * Compute motion in top-origin editor coordinates, then reflect the data
+ * texture reads and the resulting displacement back to framebuffer UV.
+ * Match both stages together so a custom shader never gets half a fix. */
+export function wpeDisplacementSources(vertex: string, fragment: string) {
+  const noise = /\bv_TexCoordNoise\.xy\s*=\s*a_TexCoord\.xy\s*\*\s*g_NoiseScale\s*;/;
+  const phase = /\bv_Params\.xy\s*=\s*rotateVec2\(\s*a_TexCoord\.xy\s*,\s*g_Direction\s*\)\s*;/;
+  const sample = /\btexCoordOffset\s*\+\s*v_TexCoord\.xy\b/;
+  if (noise.test(vertex) && phase.test(vertex) && sample.test(fragment) && fragment.includes("v_TexCoordNoise.xy")) {
+    return {
+      vertex: vertex
+        .replace(noise, "v_TexCoordNoise.xy = vec2(a_TexCoord.x, 1.0 - a_TexCoord.y) * g_NoiseScale; v_TexCoordNoise.y = 1.0 - v_TexCoordNoise.y;")
+        .replace(phase, "v_Params.xy = rotateVec2(vec2(a_TexCoord.x, 1.0 - a_TexCoord.y), g_Direction);"),
+      fragment: fragment.replace(sample, "vec2(texCoordOffset.x, -texCoordOffset.y) + v_TexCoord.xy"),
+    };
+  }
+  const first = /\bvec2\s+coordsRotated\s*=\s*v_TexCoord\.xy\s*;/;
+  const second = /\bvec2\s+coordsRotated2\s*=\s*v_TexCoord\.xy\s*\*\s*1\.333\s*;/;
+  const scale = /\bv_TexCoordRipple\.yw\s*\*=\s*g_Ratio\s*;/;
+  const offset = /\btexCoord\.xy\s*\+=\s*normal\.xy\s*\*\s*g_Strength\b/;
+  if (first.test(vertex) && second.test(vertex) && scale.test(vertex) && offset.test(fragment) && fragment.includes("v_TexCoordRipple")) {
+    return {
+      vertex: vertex
+        .replace(first, "vec2 coordsRotated = vec2(v_TexCoord.x, 1.0 - v_TexCoord.y);")
+        .replace(second, "vec2 coordsRotated2 = coordsRotated * 1.333;")
+        .replace(scale, "$& v_TexCoordRipple.yw = vec2(1.0) - v_TexCoordRipple.yw;"),
+      fragment: fragment.replace(offset, "texCoord.xy += vec2(normal.x, -normal.y) * g_Strength"),
+    };
+  }
+  return { vertex, fragment };
+}
+
 /** The WaterWaves phase uses the editor's top-origin UV. The perspective
  * branch already supplies that phase via the converted control points.
  * Leave texture and mask reads in framebuffer UV and reflect the offset. */
