@@ -30,6 +30,7 @@
     }
   },
   "bundle": {
+    "licenseFile": "../legal/NanoMusic.zh-CN.txt",
     "active": true,
     "targets": [
       "app"
