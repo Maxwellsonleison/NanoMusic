@@ -1,0 +1,41 @@
+{
+  "payloadSha256": "205AD13601549A9B2CAC00C435CDCF59C711E8AAFA65FB15131FCDA720878092",
+  "startUtc": "2027-01-01T14:05:21.743Z",
+  "endUtc": "2027-01-01T15:06:22.753Z",
+  "elapsedMs": 3660796,
+  "playedMs": 3660800,
+  "wallMs": 3661010,
+  "samples": 122,
+  "maxGapMs": 31028,
+  "rate": 48000,
+  "processes": 4,
+  "handles": {
+    "first": 1186,
+    "peak": 1186,
+    "last": 1105
+  },
+  "privateMiB": {
+    "first": 28.98,
+    "peak": 28.98,
+    "last": 27.79
+  },
+  "cpuSec": 83.43,
+  "minQueued": 3328,
+  "maxDriftMs": 44,
+  "blocks": 171666,
+  "buckets": [
+    72172,
+    79621,
+    19053,
+    791,
+    23,
+    6
+  ],
+  "meanUs": 314.53,
+  "worstUs": 14194,
+  "underruns": 0,
+  "late": 0,
+  "rejected": 0,
+  "bypasses": 0,
+  "faults": []
+}

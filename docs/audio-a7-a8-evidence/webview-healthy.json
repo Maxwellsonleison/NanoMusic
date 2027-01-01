@@ -1,0 +1,192 @@
+{
+  "run": "367ccdf7-d8e0-4f1e-9a20-6fbdeff24c61",
+  "guestVersion": "Microsoft Windows NT 10.0.26100.0",
+  "session": 1,
+  "privateDesktop": true,
+  "installationPassed": true,
+  "workerPassed": true,
+  "desktopPassed": true,
+  "passed": true,
+  "steps": [
+    {
+      "step": "sandbox-webview",
+      "verifiedFiles": 2,
+      "after": "159.0.4402.78",
+      "before": "159.0.4402.72.deleting",
+      "location": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78",
+      "priorLocation": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.72.deleting"
+    },
+    {
+      "exitCode": 4,
+      "step": "blocked-clean"
+    },
+    {
+      "exitCode": 0,
+      "step": "clean-install"
+    },
+    {
+      "step": "verify",
+      "sha256": "72179ECACC112086CB7D27EA986361A8A05A3E5B1940A87BBF4F9F405783B7D8",
+      "version": "0.3.2",
+      "product": "NanoMusic"
+    },
+    {
+      "exitCode": 0,
+      "step": "probe-clean"
+    },
+    {
+      "step": "process-start",
+      "rendererWaitMs": 3008,
+      "settingsWaitMs": 354,
+      "exited": false,
+      "title": "NanoMusic",
+      "workers": 0,
+      "runtime": "159.0.4402.78",
+      "renderers": 1,
+      "webView": true,
+      "scenario": "clean",
+      "product": "NanoMusic",
+      "settings": true,
+      "navigation": true,
+      "buttons": 19
+    },
+    {
+      "exitCode": 0,
+      "step": "uninstall"
+    },
+    {
+      "exitCode": 0,
+      "step": "previous-install"
+    },
+    {
+      "step": "verify",
+      "sha256": "6C01B76B40E3C22034EDABE3657DF15C4DCC61435AFAABD5F055059650B5EDBD",
+      "version": "0.3.1",
+      "product": "NanoMusic"
+    },
+    {
+      "step": "process-start",
+      "rendererWaitMs": 2842,
+      "settingsWaitMs": 363,
+      "exited": false,
+      "title": "NanoMusic",
+      "workers": 0,
+      "runtime": "159.0.4402.78",
+      "renderers": 1,
+      "webView": true,
+      "scenario": "previous",
+      "product": "NanoMusic",
+      "settings": true,
+      "navigation": true,
+      "buttons": 19
+    },
+    {
+      "exitCode": 4,
+      "step": "blocked-upgrade"
+    },
+    {
+      "step": "verify",
+      "sha256": "6C01B76B40E3C22034EDABE3657DF15C4DCC61435AFAABD5F055059650B5EDBD",
+      "version": "0.3.1",
+      "product": "NanoMusic"
+    },
+    {
+      "exitCode": 0,
+      "step": "upgrade"
+    },
+    {
+      "step": "verify",
+      "sha256": "72179ECACC112086CB7D27EA986361A8A05A3E5B1940A87BBF4F9F405783B7D8",
+      "version": "0.3.2",
+      "product": "NanoMusic"
+    },
+    {
+      "roots": 2,
+      "step": "data-preserved"
+    },
+    {
+      "exitCode": 0,
+      "step": "probe-upgrade"
+    },
+    {
+      "step": "process-start",
+      "rendererWaitMs": 3538,
+      "settingsWaitMs": 396,
+      "exited": false,
+      "title": "NanoMusic",
+      "workers": 0,
+      "runtime": "159.0.4402.78",
+      "renderers": 1,
+      "webView": true,
+      "scenario": "upgrade",
+      "product": "NanoMusic",
+      "settings": true,
+      "navigation": true,
+      "buttons": 19
+    },
+    {
+      "roots": 2,
+      "step": "data-after-start"
+    },
+    {
+      "exitCode": 0,
+      "step": "uninstall"
+    },
+    {
+      "exitCode": 0,
+      "step": "lab-install"
+    },
+    {
+      "step": "verify",
+      "sha256": "D7A315957936F265F23D340327A630E25228F0FC97CCBA93FA88AB085C9016D8",
+      "version": "0.3.2",
+      "product": "NanoMusic Audio QA"
+    },
+    {
+      "exitCode": 0,
+      "step": "probe-lab"
+    },
+    {
+      "step": "process-start",
+      "rendererWaitMs": 2250,
+      "settingsWaitMs": 369,
+      "exited": false,
+      "title": "NanoMusic Audio QA",
+      "workers": 0,
+      "runtime": "159.0.4402.78",
+      "renderers": 1,
+      "webView": true,
+      "scenario": "lab",
+      "product": "NanoMusic Audio QA",
+      "settings": true,
+      "navigation": true,
+      "buttons": 19
+    },
+    {
+      "passed": 7,
+      "step": "contract"
+    },
+    {
+      "passed": 1,
+      "step": "policies"
+    },
+    {
+      "workers": 3,
+      "step": "owner-exit",
+      "remaining": 0
+    },
+    {
+      "exitCode": 0,
+      "step": "uninstall"
+    }
+  ],
+  "webviewVersions": [
+    "159.0.4402.78"
+  ],
+  "webviewRegistry": [
+    "159.0.4402.72.deleting"
+  ],
+  "usesDefaultDiscovery": true,
+  "defaultWebView": true,
+  "invalidPathBlocked": true
+}

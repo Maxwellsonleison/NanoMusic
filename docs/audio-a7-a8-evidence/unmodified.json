@@ -1,0 +1,165 @@
+{
+  "run": "85f776f5-67c2-4961-8f38-4e5e41e41ed9",
+  "guestVersion": "Microsoft Windows NT 10.0.26100.0",
+  "session": 1,
+  "privateDesktop": true,
+  "installationPassed": true,
+  "workerPassed": true,
+  "desktopPassed": false,
+  "passed": false,
+  "steps": [
+    {
+      "exitCode": 0,
+      "step": "clean-install"
+    },
+    {
+      "step": "verify",
+      "sha256": "863CE472A9BE97AC1C7D4243E35340AB4C050FD6B5A9F7B9752F13572E48E62B",
+      "version": "0.3.2",
+      "product": "NanoMusic"
+    },
+    {
+      "step": "process-start",
+      "children": [],
+      "modules": [],
+      "title": "Error",
+      "workers": 0,
+      "exited": false,
+      "webView": false,
+      "renderers": 0,
+      "error": [],
+      "scenario": "clean",
+      "product": "NanoMusic",
+      "message": [
+        "MainInstructionIcon",
+        "Could not find the WebView2 Runtime.\n\nMake sure it is installed or download it from https://developer.microsoft.com/en-us/microsoft-edge/webview2\n\nYou may have it installed on another user account, but it is not available for this one.\n",
+        "确定"
+      ]
+    },
+    {
+      "exitCode": 0,
+      "step": "uninstall"
+    },
+    {
+      "exitCode": 0,
+      "step": "previous-install"
+    },
+    {
+      "step": "verify",
+      "sha256": "6C01B76B40E3C22034EDABE3657DF15C4DCC61435AFAABD5F055059650B5EDBD",
+      "version": "0.3.1",
+      "product": "NanoMusic"
+    },
+    {
+      "step": "process-start",
+      "children": [],
+      "modules": [],
+      "title": "Error",
+      "workers": 0,
+      "exited": false,
+      "webView": false,
+      "renderers": 0,
+      "error": [],
+      "scenario": "previous",
+      "product": "NanoMusic",
+      "message": [
+        "MainInstructionIcon",
+        "Could not find the WebView2 Runtime.\n\nMake sure it is installed or download it from https://developer.microsoft.com/en-us/microsoft-edge/webview2\n\nYou may have it installed on another user account, but it is not available for this one.\n",
+        "确定"
+      ]
+    },
+    {
+      "exitCode": 0,
+      "step": "upgrade"
+    },
+    {
+      "step": "verify",
+      "sha256": "863CE472A9BE97AC1C7D4243E35340AB4C050FD6B5A9F7B9752F13572E48E62B",
+      "version": "0.3.2",
+      "product": "NanoMusic"
+    },
+    {
+      "roots": 2,
+      "step": "data-preserved"
+    },
+    {
+      "step": "process-start",
+      "children": [],
+      "modules": [],
+      "title": "Error",
+      "workers": 0,
+      "exited": false,
+      "webView": false,
+      "renderers": 0,
+      "error": [],
+      "scenario": "upgrade",
+      "product": "NanoMusic",
+      "message": [
+        "MainInstructionIcon",
+        "Could not find the WebView2 Runtime.\n\nMake sure it is installed or download it from https://developer.microsoft.com/en-us/microsoft-edge/webview2\n\nYou may have it installed on another user account, but it is not available for this one.\n",
+        "确定"
+      ]
+    },
+    {
+      "roots": 2,
+      "step": "data-after-start"
+    },
+    {
+      "exitCode": 0,
+      "step": "uninstall"
+    },
+    {
+      "exitCode": 0,
+      "step": "lab-install"
+    },
+    {
+      "step": "verify",
+      "sha256": "205AD13601549A9B2CAC00C435CDCF59C711E8AAFA65FB15131FCDA720878092",
+      "version": "0.3.2",
+      "product": "NanoMusic Audio QA"
+    },
+    {
+      "step": "process-start",
+      "children": [],
+      "modules": [],
+      "title": "Error",
+      "workers": 0,
+      "exited": false,
+      "webView": false,
+      "renderers": 0,
+      "error": [],
+      "scenario": "lab",
+      "product": "NanoMusic Audio QA",
+      "message": [
+        "MainInstructionIcon",
+        "Could not find the WebView2 Runtime.\n\nMake sure it is installed or download it from https://developer.microsoft.com/en-us/microsoft-edge/webview2\n\nYou may have it installed on another user account, but it is not available for this one.\n",
+        "确定"
+      ]
+    },
+    {
+      "passed": 7,
+      "step": "contract"
+    },
+    {
+      "passed": 1,
+      "step": "policies"
+    },
+    {
+      "workers": 3,
+      "step": "owner-exit",
+      "remaining": 0
+    },
+    {
+      "exitCode": 0,
+      "step": "uninstall"
+    }
+  ],
+  "webviewVersions": [
+    "159.0.4402.78"
+  ],
+  "webviewRegistry": [
+    "159.0.4402.72.deleting"
+  ],
+  "usesDefaultDiscovery": true,
+  "defaultWebView": false
+}

@@ -1,0 +1,30 @@
+Verified desktop NanoMusicQA-f82e29b4-253a-4e06-b5bf-c2069c2aced2
+QA SHA256 205ad13601549a9b2cac00c435cdcf59c711e8aafa65fb15131fcda720878092
+builtin 1310 48000 10 undefined
+guest 1310 48000 10 {
+  buckets: [ 0, 0, 0, 0, 0, 0 ],
+  blocks: 0,
+  totalUs: 0,
+  worstUs: 0,
+  late: 0,
+  rejected: 0,
+  bypasses: 0,
+  lookahead: 0,
+  faults: []
+}
+combined 1310 48000 10 {
+  buckets: [ 31, 23, 10, 2, 0, 0 ],
+  blocks: 66,
+  totalUs: 21073,
+  worstUs: 1055,
+  late: 0,
+  rejected: 0,
+  bypasses: 0,
+  lookahead: 1,
+  faults: []
+}
+Recovered playing 8870 9330
+Recovered paused 8200 8660
+Released 1 741 23228416
+Released 5 741 23228416
+Built-in, external and combined playback passed.

@@ -1,0 +1,39 @@
+{
+  "run": "55e77266-d383-405f-b496-b1595c304f42",
+  "interactive": true,
+  "privateDesktop": true,
+  "contractHash": "CD7EA1AEA7F82037657D3221711599E0F45C07A1AE99DB32A759188F75510605",
+  "stable": {
+    "file": "stable.exe",
+    "version": "0.3.2",
+    "sha256": "FCAC4EA43D96658DE860D5F08B503025B15F03E287472C07E2B9D5E7D7DC6CB7",
+    "signature": "NotSigned",
+    "buildSha256": "22BF733C0DAF6BEE825667A6EC01FECD61ECB5CD71DB18AC1274FC1140898E88",
+    "audioWorker": false,
+    "payload": "863CE472A9BE97AC1C7D4243E35340AB4C050FD6B5A9F7B9752F13572E48E62B",
+    "payloadSignature": "NotSigned"
+  },
+  "previous": {
+    "file": "previous.exe",
+    "version": "0.3.1",
+    "sha256": "94D8CDD1241EBBEABD0FFC4AB96B2AF77CBB0425DEE2D88CAA6CB059AA634B65",
+    "signature": "NotSigned"
+  },
+  "lab": {
+    "file": "lab.exe",
+    "version": "0.3.2",
+    "sha256": "7A366CDF42A7AE0A32D448448578362E5F7F1E5C095331B3405F4E822073BD8A",
+    "signature": "NotSigned",
+    "buildSha256": "194B9896FDB461427C3E6C95CA60DE55DAAC4BAB40CB58EF7C0B06DE49F0DDB7",
+    "audioWorker": true,
+    "payload": "205AD13601549A9B2CAC00C435CDCF59C711E8AAFA65FB15131FCDA720878092",
+    "payloadSignature": "NotSigned"
+  },
+  "runtimeReference": {
+    "version": "159.0.4402.78",
+    "files": {
+      "msedgewebview2.exe": "480DB2225ED98D5969E3A26F90DFB06C5954BFBDA980FE789BBDB4B99B428EE5",
+      "EBWebView\\x64\\EmbeddedBrowserWebView.dll": "B98EAF4CFCC86CD2D4AE4D93735C9257BAF010A403DF77BDDF523DFC682F4580"
+    }
+  }
+}

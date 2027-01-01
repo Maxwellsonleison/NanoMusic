@@ -38,6 +38,10 @@ bun run dev
 bun run build
 ```
 
+### Windows 安装依赖
+
+Windows 发行包内嵌 WebView2 Evergreen 引导程序。首次打包时 Tauri 需要取得该文件，目标电脑缺少运行库时可能仍需联网。检测、修复和离线行为见 [WebView2 安装与首启检查](Windows_WebView2_Installer.md)。可在 PowerShell 7 中运行 `./scripts/test-webview2-installer.ps1` 验证 NSIS 处理探测结果和修复返回值的逻辑。
+
 ### 本地协议（可选）
 
 默认构建不读取本地协议。如需在本机打包时同时启用安装协议和设置页阅读入口，将 UTF-8 文本放在 `legal/NanoMusic.zh-CN.txt`，并在平台配置后追加 `--config src-tauri/tauri.local-terms.conf.json`。该文件已由 Git 忽略，但启用后生成的安装包和应用会包含原文。
@@ -87,6 +91,14 @@ macOS 适配验证记录和后续设计方案见 [Mac 适配与设计优化方�
 普通开发服务器和调试应用也按只读归档处理旧播放包。播放器和界面主题使用[宿主播放验收](Plugin_Playback_Adapter_Exit.md#第十步实施记录)，外部背景与歌词交接见[第十一步](Plugin_Playback_Adapter_Exit.md#第十一步实施记录)。格式 2 预览和共存测试使用[专用验收入口](Plugin_Playback_Adapter_Exit.md#第九步实施记录)。新插件的检查与打包使用 `npm run plugin:check`、`npm run plugin:pack` 或独立 `plugin_sdk`。
 
 [作者契约](Plugin_API2_Development_Contract.md) · [示例与打包命令](../examples/plugins/README.md) · [验收与实施计划](Plugin_Implementation_Plan.md) · [插件系统收敛评审](Plugin_Convergence_Review.md) · [上线前复审与实施记录](Plugin_Prelaunch_Review.md) · [旧播放适配器退出方案](Plugin_Playback_Adapter_Exit.md)
+
+## 音频播放架构设计提案
+
+优先抽取播放会话与业务控制器，保留桌面 Web 播放和 Android 原生服务，再分阶段验证 EQ、可替换播放引擎和独立音效插件。设计与验收见[音频播放架构和插件契约](../architecture/ADR-0004-playback-engine-and-audio-effects.md)及[音频实施计划](Audio_Playback_Implementation_Plan.md)。当前插件 SDK 的能力范围保持不变。
+
+Windows x64 的可执行音频扩展由独立实验开关 `audio-extensions` 控制。参见[音频扩展打包和 ABI](Audio_Extension_Authoring.md)及[原生播放对照测试](Audio_Playback_A7_A8_Validation.md)。常规开发和发行构建无需开启。
+
+安装、升级、进程隔离、长播和设备中断复测见 [A7–A8 Windows 发布验收](Audio_Playback_A7_A8_Release_Acceptance.md)。实机脚本仅用于独立的 Audio QA 身份。
 
 ## Android 开发与设备验证
 
