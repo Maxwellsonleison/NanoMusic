@@ -2,6 +2,17 @@
 
 All notable changes to NanoMusic are recorded here.
 
+## [0.3.0] - 2027-01-01
+
+### Added
+- 新增年度听歌报告、历史归档和音乐元数据补全。
+- 新增浅色界面、内置 Daylight 主题和插件下载管理功能。
+
+### Fixed
+- 修复 Windows 上部分 Wallpaper Engine 场景的频谱错位、专辑封面缺失和环形文字方向错误。
+- 修正粒子尺寸、透视投影和数量滑块，改善雨雪、云层及调色效果。
+- 修复 Windows 上版本更新和校验命令未执行的问题。
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

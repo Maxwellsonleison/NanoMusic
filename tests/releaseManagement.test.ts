@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -11,6 +12,14 @@ import {
   deriveAndroidVersionCode,
   readProjectVersions,
 } from "../scripts/release.mjs";
+
+test("version check CLI runs on the host platform and returns its result", async () => {
+  const { packageJson } = await readProjectVersions();
+  const output = execFileSync(process.execPath, ["scripts/release.mjs", "check", "--tag", `v${packageJson}`], { encoding: "utf8" });
+  const result = JSON.parse(output);
+  assert.equal(result.ok, true);
+  assert.equal(result.version, packageJson);
+});
 
 test("repository version metadata stays synchronized across all manifests", async () => {
   const versions = await readProjectVersions();

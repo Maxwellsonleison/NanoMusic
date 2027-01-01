@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (for example v0.2.0)"
+        description: "Release tag (for example v0.3.0)"
         required: true
         type: string
 
@@ -27,8 +27,9 @@ jobs:
           node-version: 24
       - id: meta
         shell: bash
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          TAG="${{ inputs.tag || github.ref_name }}"
           node scripts/release.mjs check --tag "$TAG"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
@@ -39,7 +40,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-14
+          - runner: macos-15
             target: aarch64-apple-darwin
             arch_label: aarch64
           - runner: macos-15-intel
@@ -51,16 +52,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.11'
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
-      - run: npm ci
+      - run: bun install --frozen-lockfile
       - name: Build macOS release bundle
         env:
           VITE_NANOMUSIC_SCENE_DIAGNOSTICS: ""
         run: |
-          npx tauri build \
+          bun run tauri build \
             --target "${{ matrix.target }}" \
             --config src-tauri/tauri.macos.conf.json \
             --bundles app,dmg \
@@ -76,9 +79,8 @@ jobs:
           node scripts/verify-macos-bundle.mjs "$APP"
           tar -C "$(dirname "$APP")" -czf "$OUT/NanoMusic_${VER}_${ARCH}.app.tar.gz" "NanoMusic.app"
           DMG="$(find "src-tauri/target/${{ matrix.target }}/release/bundle/dmg" -maxdepth 1 -name '*.dmg' | head -n 1)"
-          if [ -n "$DMG" ]; then
-            cp "$DMG" "$OUT/NanoMusic_${VER}_${ARCH}.dmg"
-          fi
+          test -n "$DMG"
+          cp "$DMG" "$OUT/NanoMusic_${VER}_${ARCH}.dmg"
           ls -la "$OUT"
       - uses: actions/upload-artifact@v4
         with:
@@ -93,14 +95,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.11'
       - uses: dtolnay/rust-toolchain@stable
-      - run: npm ci
+      - run: bun install --frozen-lockfile
       - name: Build Windows NSIS installer
         env:
           VITE_NANOMUSIC_SCENE_DIAGNOSTICS: ""
         run: |
-          npx tauri build `
+          bun run tauri build `
             --config src-tauri/tauri.windows.release.conf.json `
             -- --locked --no-default-features
       - name: Collect Windows installer
@@ -131,12 +135,17 @@ jobs:
           merge-multiple: true
       - name: Generate latest.json and SHA256SUMS.txt
         shell: bash
+        env:
+          VERSION: ${{ needs.verify-version.outputs.version }}
         run: |
+          awk -v header="[$VERSION]" '/^## / { if (found) exit; found = ($2 == header); next } found' CHANGELOG.md > release-notes.md
+          test -s release-notes.md
           node scripts/release.mjs manifest \
             --dir release-artifacts \
-            --version "${{ needs.verify-version.outputs.version }}" \
+            --version "$VERSION" \
             --repo "${{ github.repository }}" \
-            --notes-file CHANGELOG.md
+            --notes-file release-notes.md
+          (cd release-artifacts && sha256sum --check SHA256SUMS.txt)
           cat release-artifacts/latest.json
           cat release-artifacts/SHA256SUMS.txt
       - name: Publish GitHub Release
@@ -149,5 +158,8 @@ jobs:
           else
             gh release create "$TAG" release-artifacts/* \
               --title "NanoMusic $TAG" \
-              --generate-notes
+              --verify-tag --notes-file release-notes.md
           fi
+          gh release view "$TAG" --json url,isDraft,isPrerelease,assets --jq '{url,isDraft,isPrerelease,assets:[.assets[].name]}'
+          gh release download "$TAG" --dir published
+          diff -qr release-artifacts published

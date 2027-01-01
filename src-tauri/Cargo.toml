@@ -1,6 +1,6 @@
 [package]
 name = "nanomusic"
-version = "0.2.0"
+version = "0.3.0"
 description = "Immersive local music player"
 authors = ["NanoMusic"]
 edition = "2021"

@@ -421,7 +421,7 @@ export default {
   "settings.language": "界面语言",
   "settings.languageHint": "语言包将逐步扩展",
   "settings.about": "关于 NanoMusic",
-  "settings.version": "v0.2.0",
+  "settings.version": "v0.3.0",
   "updates.autoCheck": "启动时自动检查更新",
   "updates.autoCheckDesc": "联网启动时静默嗅探 GitHub Releases 新版本（每 6 小时最多一次）",
   "updates.softwareUpdate": "版本与在线更新",
