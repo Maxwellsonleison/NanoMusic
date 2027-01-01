@@ -48,6 +48,8 @@ export type TimelineKeyframe<T> = { time: number; value: T; easing: "linear" | "
 export type TimelineTrack<T> = { keyframes: TimelineKeyframe<T>[]; duration: number; loop: boolean; pingPong: boolean };
 export type EffectGateIR = { propertyName: string; defaultValue: boolean };
 export type EffectScriptBindingIR = { bindingPath: string; targetProperty: string; value: RuntimeProperty<number> };
+export type WaveMotion = { speed: number; scale: number; exponent: number; direction: number };
+export type PerspectivePoints = [[number, number], [number, number], [number, number], [number, number]];
 export type BuiltinEffectIR = (
   | { kind: "shake"; speed: number; strength: number }
   | { kind: "shake-local"; speed: number; strength: number; friction: [number, number]; bounds: [number, number]; direction: 0 | 1 | 2; flowTextureId: string; opacityTextureId?: string }
@@ -55,7 +57,14 @@ export type BuiltinEffectIR = (
   | { kind: "sway"; speed: number; amount: number }
   | { kind: "luminance"; speed: number; amount: number }
   | { kind: "iris"; profile: "standard" | "movement-noise"; speed: number; roughness: number; noiseAmount: number; scale: [number, number]; phase: number; maskTextureId: string }
-  | { kind: "water-wave"; speed: number; scale: number; exponent: number; strength: number; direction: number; maskTextureId: string }
+  | (WaveMotion & {
+    kind: "water-wave";
+    strength: number;
+    maskTextureId?: string;
+    timeOffsetTextureId?: string;
+    secondWave?: WaveMotion & { offset: number };
+    points?: PerspectivePoints;
+  })
   | {
     /**
      * The two-node multi-stage wave contract. A missing optional mask means
@@ -79,7 +88,7 @@ export type BuiltinEffectIR = (
   | { kind: "swing"; speed: number; amount: number; phase: number; center: number; feather: number; point0: [number, number]; point1: [number, number]; size: number; maskTextureId: string }
   | { kind: "water-ripple"; animationSpeed: number; scale: number; scrollSpeed: number; direction: number; ratio: number; strength: number; maskTextureId: string; normalTextureId: string }
   | { kind: "water-flow"; speed: number; feather: number; phaseScale: number; strength: number; flowTextureId: string; phaseTextureId: string }
-  | { kind: "perspective"; points: [[number, number], [number, number], [number, number], [number, number]] }
+  | { kind: "perspective"; points: PerspectivePoints }
   | { kind: "refraction"; scale: [number, number]; strength: number; normalTextureId: string }
   | { kind: "glitter"; speed: number; density: number; scale: number; opacity: number; color: [number, number, number]; maskTextureId?: string }
   | { kind: "god-rays"; threshold: number; noiseAmount: number; noiseScale: number; noiseSmoothness: number; noiseSpeed: number; center: [number, number]; rayLength: number; intensity: number; color: [number, number, number]; samples: 30 | 50; maskTextureId?: string }
@@ -783,14 +792,67 @@ function vec2(value: unknown, fallback: [number, number]): [number, number] {
   return vector(value, 2, fallback) as [number, number];
 }
 
-function initialPuppetFrameFraction(source: string, properties: Record<string, unknown>) {
-  if (!source.includes("setFrame")) return;
+// Some SceneScript libraries export play + seek through a named shared
+// function. Verify the definition and export once, without running any code.
+function sharedPuppetSeeks(objects: unknown[]) {
+  const helpers = new Set<string>();
+  const ambiguous = new Set<string>();
+  for (const object of objects) {
+    if (!isRecord(object) || !isRecord(object.visible)) continue;
+    const source = object.visible.script;
+    if (typeof source !== "string" || source.length > 131072 || !source.includes("shared.") || !source.includes("setFrame")) continue;
+    try {
+      const { body } = parse(source, { ecmaVersion: "latest", sourceType: "module" });
+      const compact = (node: { start: number; end: number }) => source.slice(node.start, node.end).replace(/\s+/g, "");
+      const definitions = new Set<string>();
+      for (const stmt of body) {
+        if (stmt.type !== "FunctionDeclaration" || !stmt.id || stmt.params.length !== 2 || stmt.body.body.length !== 2 || stmt.async || stmt.generator) continue;
+        const [animation, fraction] = stmt.params;
+        const parameter = fraction.type === "AssignmentPattern" ? fraction.left : fraction;
+        const [play, seek] = stmt.body.body;
+        if (animation.type !== "Identifier" || parameter.type !== "Identifier" || play.type !== "ExpressionStatement" || seek.type !== "ExpressionStatement") continue;
+        const a = animation.name;
+        if (compact(play.expression) === `${a}.play()` && compact(seek.expression) === `${a}.setFrame(${a}.frameCount*${parameter.name})`) {
+          definitions.add(stmt.id.name);
+        }
+      }
+      for (const stmt of body) {
+        if (stmt.type !== "ExpressionStatement" || stmt.expression.type !== "AssignmentExpression") continue;
+        const { left, right, operator } = stmt.expression;
+        if (left.type !== "MemberExpression" || left.computed || left.object.type !== "Identifier" || left.object.name !== "shared" || left.property.type !== "Identifier") continue;
+        const key = left.property.name;
+        if (helpers.has(key) || operator !== "=" || right.type !== "Identifier" || !definitions.has(right.name)) ambiguous.add(key);
+        else helpers.add(key);
+      }
+    } catch { /* Unsupported script libraries do not grant a seek binding. */ }
+  }
+  for (const name of ambiguous) helpers.delete(name);
+  return helpers;
+}
+
+function initialPuppetFrameFraction(source: string, properties: Record<string, unknown>, helpers: ReadonlySet<string>) {
+  if (!source.includes("setFrame") && !helpers.size) return;
   try {
     const program = parse(source, { ecmaVersion: "latest", sourceType: "module" });
     for (const entry of program.body) {
       if (entry.type !== "ExportNamedDeclaration" || entry.declaration?.type !== "FunctionDeclaration") continue;
       const init = entry.declaration;
-      if (init.id?.name !== "init" || init.params.length !== 1 || init.params[0]?.type !== "Identifier" || init.body.body.length !== 4) continue;
+      if (init.id?.name !== "init" || init.params.length !== 1 || init.params[0]?.type !== "Identifier") continue;
+      if (init.body.body.length === 2) {
+        const [statement, done] = init.body.body;
+        if (statement.type !== "ExpressionStatement" || statement.expression.type !== "CallExpression" || statement.expression.arguments.length !== 2
+          || done.type !== "ReturnStatement" || done.argument?.type !== "Identifier" || done.argument.name !== init.params[0].name) continue;
+        const { callee, arguments: [target, amount] } = statement.expression;
+        const name = /^shared\.([\w$]+)$/.exec(source.slice(callee.start, callee.end))?.[1];
+        if (!name || !helpers.has(name)) continue;
+        const receiver = source.slice(target.start, target.end);
+        if (!/^(?:(["'])addEndedCallback\1\s+in\s+thisObject\s*\?\s*thisObject\s*:\s*)?thisObject\s*\.\s*getAnimation\s*\(\s*\)$/.test(receiver)) continue;
+        const key = /^scriptProperties\.([\w$]+)$/.exec(source.slice(amount.start, amount.end))?.[1];
+        const fraction = key && properties[key];
+        if (typeof fraction === "number" && fraction >= 0 && fraction <= 1) return fraction;
+        continue;
+      }
+      if (init.body.body.length !== 4) continue;
       const [alias, play, seek, done] = init.body.body;
       if (alias?.type !== "VariableDeclaration" || alias.declarations.length !== 1 || play?.type !== "ExpressionStatement" || seek?.type !== "ExpressionStatement") continue;
       const variable = alias.declarations[0];
@@ -813,7 +875,7 @@ function initialPuppetFrameFraction(source: string, properties: Record<string, u
   } catch { /* Invalid or truncated SceneScript does not change the clock. */ }
 }
 
-function puppetAnimationLayers(value: unknown): PuppetAnimationLayerIR[] {
+function puppetAnimationLayers(value: unknown, helpers: ReadonlySet<string>): PuppetAnimationLayerIR[] {
   const records = Array.isArray(value) ? value.filter(isRecord) : isRecord(value) ? [value] : [];
   const boundedRecords = records.slice(0, 32);
   const initialStops = new Set<string>();
@@ -827,7 +889,7 @@ function puppetAnimationLayers(value: unknown): PuppetAnimationLayerIR[] {
     // name; later event-driven play directives remain a Script capability.
     if (!/export\s+function\s+init\s*\(/.test(source)) continue;
     const metadata = safeScriptProperties(visibility?.scriptproperties);
-    const initialFrame = initialPuppetFrameFraction(source, metadata.values);
+    const initialFrame = initialPuppetFrameFraction(source, metadata.values, helpers);
     if (initialFrame !== undefined) initialFrames.set(record, initialFrame);
     const callPattern = /thisLayer\s*\.\s*getAnimationLayer\s*\(\s*(?:scriptProperties\s*\.\s*([A-Za-z_$][\w$]*)|["']([^"']+)["'])\s*\)\s*\.\s*stop\s*\(\s*\)/g;
     for (const match of source.matchAll(callPattern)) {
@@ -1320,25 +1382,44 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
       const combos = isRecord(firstPass.combos) ? firstPass.combos : {};
       const perspective = Math.floor(finite(combos.PERSPECTIVE ?? combos.perspective, 0));
       const dualWaves = Math.floor(finite(combos.DUALWAVES ?? combos.dualwaves, 0));
-      const timeOffset = Math.floor(finite(combos.TIMEOFFSET ?? combos.timeoffset, 0));
-      if (perspective !== 0 || dualWaves !== 0 || timeOffset !== 0) {
-        diagnostics.push({ code: "WaterWaveModeUnsupported", severity: "warning", nodeId, message: `节点 ${nodeId} 的 WaterWaves 使用透视、双波或时间偏移，已隔离该效果。` });
+      const textures = Array.isArray(firstPass.textures) ? firstPass.textures : [];
+      const masked = finite(combos.MASK ?? combos.mask, textures[1] ? 1 : 0);
+      const timed = finite(combos.TIMEOFFSET ?? combos.timeoffset, textures[2] ? 1 : 0);
+      if ([perspective, dualWaves, masked, timed].some(mode => mode !== 0 && mode !== 1)) {
+        diagnostics.push({ code: "WaterWaveModeUnsupported", severity: "warning", nodeId, message: `节点 ${nodeId} 的 WaterWaves 组合模式无效，已隔离该效果。` });
         continue;
       }
-      const maskTextureId = effectTextureId(Array.isArray(firstPass.textures) ? firstPass.textures[1] : undefined);
-      if (!maskTextureId) {
-        diagnostics.push({ code: "WaterWaveMaskMissing", severity: "warning", nodeId, message: `节点 ${nodeId} 的 WaterWaves 缺少 R8 遮罩，已隔离该效果。` });
+      const maskTextureId = masked ? effectTextureId(textures[1]) : undefined;
+      if (masked && !maskTextureId) {
+        diagnostics.push({ code: "WaterWaveMaskMissing", severity: "warning", nodeId, message: `节点 ${nodeId} 的 WaterWaves 启用了遮罩但未提供纹理，已隔离该效果。` });
         continue;
       }
+      const timeOffsetTextureId = timed && textures[2] !== "util/black" ? effectTextureId(textures[2]) : undefined;
+      const waveValue = (field: string, fallback: number, min: number, max: number) => {
+        const raw = constants[field];
+        return Math.min(max, Math.max(min, finite(isRecord(raw) ? raw.value : raw, fallback)));
+      };
       const rawDirection = finite(isRecord(constants.direction) ? constants.direction.value : constants.direction, 0);
       const directionBinding = numericEffectScriptBinding(constants.direction, `effects[${effectIndex}].passes[0].constantshadervalues.direction`, "direction", rawDirection);
       const rawStrength = finite(isRecord(constants.strength) ? constants.strength.value : constants.strength, 0.1);
       const strengthBinding = numericEffectScriptBinding(constants.strength, `effects[${effectIndex}].passes[0].constantshadervalues.strength`, "strength", rawStrength);
       result.push({
         kind: "water-wave",
-        speed: Math.min(50, Math.max(0.01, finite(constants.speed, 5))),
-        scale: Math.min(1_000, Math.max(0, finite(constants.scale, 200))),
-        exponent: Math.min(4, Math.max(0.51, finite(constants.exponent, 1))),
+        speed: waveValue("speed", 5, 0, 50),
+        scale: waveValue("scale", 200, 0, 1000),
+        exponent: waveValue("exponent", 1, 0.51, 4),
+        ...(dualWaves ? { secondWave: {
+          direction: waveValue("direction2", 0, -1000, 1000),
+          speed: waveValue("speed2", 3, 0, 50),
+          scale: waveValue("scale2", 66, 0, 1000),
+          exponent: waveValue("exponent2", 1, 0.51, 4),
+          offset: waveValue("offset2", 0, -5, 5),
+        } } : {}),
+        ...(perspective ? { points: [
+          vec2(constants.point0, [0, 0]), vec2(constants.point1, [1, 0]),
+          vec2(constants.point2, [1, 1]), vec2(constants.point3, [0, 1]),
+        ] as PerspectivePoints } : {}),
+        ...(timeOffsetTextureId ? { timeOffsetTextureId } : {}),
         strength: Math.min(1, Math.max(0, rawStrength)),
         // Preserve an already-normalized authored value verbatim.  Running it
         // through sin/cos/atan2 introduces tiny drift that is visible in the
@@ -1346,7 +1427,7 @@ function builtinEffects(object: JsonRecord, nodeId: string, diagnostics: SceneDi
         direction: rawDirection >= -Math.PI && rawDirection <= Math.PI
           ? rawDirection
           : Math.atan2(Math.sin(rawDirection), Math.cos(rawDirection)),
-        maskTextureId,
+        ...(maskTextureId ? { maskTextureId } : {}),
         scriptBindings: [directionBinding, strengthBinding].filter((binding): binding is EffectScriptBindingIR => binding !== undefined),
       });
     } else if (foliageSway) {
@@ -2884,6 +2965,7 @@ export function parseSceneIr(
   const particlePresetByPath = new Map(Object.entries(particlePresets).map(([path, preset]) => [path.replaceAll("\\", "/").toLowerCase(), preset]));
   const rawObjects = Array.isArray(source.objects) ? source.objects : [];
   const sharedLayers = sharedLayerBindings(rawObjects, userPropertyValues);
+  const puppetSeeks = sharedPuppetSeeks(rawObjects);
   const lights = rawObjects.flatMap((raw, index) => {
     const object = isRecord(raw) ? raw : {};
     if (nodeType(object) !== "light") return [];
@@ -3523,7 +3605,7 @@ export function parseSceneIr(
         return { kind: "unsupported", id, name, sourceType, reason: "SpriteSheet grid could not be inferred safely." };
       }
     }
-    const parsedPuppetLayers = puppetAnimationLayers(object.animationlayers);
+    const parsedPuppetLayers = puppetAnimationLayers(object.animationlayers, puppetSeeks);
     if (dependency?.compatibility === "unsupported") {
       diagnostics.push({ code: "NodeCompositionBaseFallback", severity: "warning", nodeId: id, message: `节点 ${name ?? id} 的 Composition/全屏 Shader 已隔离，改为渲染高清基础纹理。` });
     }

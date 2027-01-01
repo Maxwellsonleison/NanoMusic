@@ -114,3 +114,5 @@ tests/.android-memory-v19/
 tests/.android-memory-v20/
 
 tests/.android-memory-v21/
+
+scripts/__pycache__/

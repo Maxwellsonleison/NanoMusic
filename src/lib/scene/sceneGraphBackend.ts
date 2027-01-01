@@ -15,7 +15,7 @@ import type { RuntimeProperty } from "./sceneIr";
 import type { RenderExecutionEvent, RenderPassAdapter, SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRenderGraph.ts";
 import { createGraphRenderTarget, graphColorTargetType, graphTargetBytes, readGraphTargetRgba8, supportsGraphHalfFloat, wpeDisplayColorToLinear } from "./sceneColorBoundary.ts";
-import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, wpeActiveCodeReferencesIdentifier, wpeDirectSceneOverlayFragment, wpeDisplayAudioFragment, wpeDisplayColorGradingFragment, wpeMultiStageWaveFragment, WPE_SCENE_COLOR_TRANSFER, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
+import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, wpeActiveCodeReferencesIdentifier, wpeDirectSceneOverlayFragment, wpeDisplayAudioFragment, wpeDisplayColorGradingFragment, wpeMultiStageWaveFragment, wpeWaterWaveFragment, WPE_SCENE_COLOR_TRANSFER, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
 import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
 import { evaluateWpeAudioConstant, silentSceneAudioFrame, wpeAudioSpectrum, wpeAudioConstantKind } from "./sceneAudioBridge.ts";
 import type { SceneAudioFrame, WpeAudioConstantState } from "./sceneAudioBridge.ts";
@@ -2165,6 +2165,7 @@ export class ResourceGraphBackend {
             gl_FragColor.rgb = wpeSceneDecodeSrgb(gl_FragColor.rgb);
           }`;
       } else if (pass.directSceneOverlay) fragmentSource = wpeDirectSceneOverlayFragment(authoredFragment);
+      else if (pass.kind === "uv-displacement" && pass.inputDomain !== "puppet-atlas") fragmentSource = wpeWaterWaveFragment(authoredFragment);
       else if (pass.kind === "multi-stage-wave" && pass.inputDomain !== "puppet-atlas") fragmentSource = wpeMultiStageWaveFragment(authoredFragment);
       else if (displayColorGrading) fragmentSource = wpeDisplayColorGradingFragment(authoredFragment);
       else if (pass.geometry === "effect-quad" && pass.colorSpace === "linear") fragmentSource = wpeDisplayAudioFragment(authoredFragment);
@@ -2306,7 +2307,7 @@ export class ResourceGraphBackend {
         this.debugStates.push({ passId: pass.id, varyingAbi: varyingAbi.mismatches });
       }
       const key = `${vertex}\u0000${fragment}\u0000${JSON.stringify(effectiveCombos)}`;
-      const fragmentDomain = pass.directImageMaterial ? "direct-image" : pass.directSceneOverlay ? "direct-overlay" : displayColorGrading ? "display-grading" : pass.kind === "multi-stage-wave" && fragmentSource !== authoredFragment ? "wave-motion" : fragmentSource !== authoredFragment ? "display-audio" : "authored";
+      const fragmentDomain = pass.directImageMaterial ? "direct-image" : pass.directSceneOverlay ? "direct-overlay" : displayColorGrading ? "display-grading" : (pass.kind === "multi-stage-wave" || pass.kind === "uv-displacement") && fragmentSource !== authoredFragment ? "wave-motion" : fragmentSource !== authoredFragment ? "display-audio" : "authored";
       const programKey = `${key}\u0000${fragmentDomain}`;
       // Audio bars blend against the authored solid fill. Deferring the
       // tint to the final composite would feed white into ApplyBlending.

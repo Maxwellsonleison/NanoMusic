@@ -256,6 +256,13 @@ export function legacyColorPassTargetSize(
 type IrisEffectIR = Extract<BuiltinEffectIR, { kind: "iris" }>;
 type WaterWaveEffectIR = Extract<BuiltinEffectIR, { kind: "water-wave" }>;
 
+type WaterWaveBinding = {
+  effect: WaterWaveEffectIR;
+  projection?: THREE.Matrix3;
+  maskSlot?: number;
+  timeSlot?: number;
+};
+
 export const layerWaterWaveCapacity = 12;
 const waterWaveChannels = ["r", "g", "b", "a"] as const;
 
@@ -2230,10 +2237,33 @@ export class SceneRuntime {
       if (sourceWaterWaveEffects.length > layerWaterWaveCapacity) {
         diagnostics.push({ code: "WaterWaveEffectChainLimit", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 包含 ${sourceWaterWaveEffects.length} 组 WaterWaves；当前兼容上限为 ${layerWaterWaveCapacity} 组。` });
       }
-      const waterWaveBindings: { effect: WaterWaveEffectIR; mask: THREE.Texture }[] = [];
-      for (const waveEffect of sourceWaterWaveEffects.slice(0, layerWaterWaveCapacity)) {
-        const mask = await loadMaskTexture(waveEffect.maskTextureId, node.id, "WaterWave", puppet ? "puppet-atlas" : "layer");
-        if (mask) waterWaveBindings.push({ effect: waveEffect, mask });
+      const waterWaveBindings: WaterWaveBinding[] = [];
+      const waveMasks: THREE.Texture[] = [];
+      const waveSpace = puppet ? "puppet-atlas" : "layer";
+      const waveSlot = (texture: THREE.Texture) => {
+        const index = waveMasks.indexOf(texture);
+        return index < 0 ? waveMasks.push(texture) - 1 : index;
+      };
+      for (const effect of sourceWaterWaveEffects.slice(0, layerWaterWaveCapacity)) {
+        const mask = effect.maskTextureId && await loadMaskTexture(effect.maskTextureId, node.id, "WaterWave", waveSpace);
+        const time = effect.timeOffsetTextureId && await loadMaskTexture(effect.timeOffsetTextureId, node.id, "WaterWave", waveSpace);
+        if ((effect.maskTextureId && !mask) || (effect.timeOffsetTextureId && !time)) continue;
+        let projection: THREE.Matrix3 | undefined;
+        try {
+          if (effect.points) projection = computeQuadToSquareHomography(effect.points);
+        } catch {
+          diagnostics.push({ code: "WaterWaveProjectionInvalid", severity: "warning", nodeId: node.id, message: "WaterWaves 透视四边形退化，已隔离该效果。" });
+          continue;
+        }
+        const previousCount = waveMasks.length;
+        const maskSlot = mask ? waveSlot(mask) : undefined;
+        const timeSlot = time ? waveSlot(time) : undefined;
+        if (waveMasks.length > layerWaterWaveCapacity) {
+          waveMasks.length = previousCount;
+          diagnostics.push({ code: "WaterWaveMaskLimit", severity: "warning", nodeId: node.id, message: "WaterWaves 遮罩和时间贴图超出图集通道上限。" });
+          continue;
+        }
+        waterWaveBindings.push({ effect, maskSlot, timeSlot, projection });
       }
       const sourceMultiStageWaveEntries = node.effects.flatMap((effect, effectIndex) => effect.kind === "multi-stage-wave" ? [{ effect, effectIndex }] : []);
       if (sourceMultiStageWaveEntries.length > 8) {
@@ -2253,10 +2283,13 @@ export class SceneRuntime {
         multiStageWaveBindings.length = 0;
       }
       const waterWaveTargets: THREE.WebGLRenderTarget[] = [];
-      if (waterWaveBindings.length > 0) {
+      // Three sampler slots are already reserved. Bind small sets directly
+      // without allocating or resampling a fullscreen RGBA render target.
+      const packWaves = waveMasks.length > layerWaterWaveCapacity / waterWaveChannels.length;
+      if (packWaves) {
         try {
-          for (let offset = 0; offset < waterWaveBindings.length; offset += 4) {
-            waterWaveTargets.push(this.createMaskAtlas(waterWaveBindings.slice(offset, offset + 4).map(({ mask }) => mask)));
+          for (let offset = 0; offset < waveMasks.length; offset += 4) {
+            waterWaveTargets.push(this.createMaskAtlas(waveMasks.slice(offset, offset + 4)));
           }
         } catch (error) {
           assertLoadActive();
@@ -2270,6 +2303,7 @@ export class SceneRuntime {
           diagnostics.push({ code: "WaterWaveAtlasFailed", severity: "warning", nodeId: node.id, message: `WaterWaves 遮罩打包失败，已隔离该节点的波动效果：${String(error)}` });
         }
       }
+      const waterWaveTextures = packWaves ? waterWaveTargets.map(target => target.texture) : waveMasks;
       if (waterWaveTargets.length > 0) {
         diagnostics.push({ code: "WaterWaveAtlasPacked", severity: "warning", nodeId: node.id, message: `已将 ${waterWaveBindings.length} 组 WaterWaves 遮罩打包为 ${waterWaveTargets.length} 张 RGBA 图集。` });
       }
@@ -2551,7 +2585,12 @@ export class SceneRuntime {
           message: `节点 ${node.name ?? node.id} 的 ${isolatedEffectSegments.map((segment) => segment.kind).join(", ")} 效果尚无逐 Pass Graph adapter；已隔离效果并保留基础材质${puppet ? "和 Puppet 最终网格" : ""}。`,
         });
       }
-      const requiresPipeline = !puppet && graphAdapterSegments.length > 0;
+      // A pure wave chain already computes all offsets in layer UV and
+      // applies the source window once at the final read. Avoid allocating
+      // two full-size colour targets per layer for this direct draw.
+      const directWaves = pipelineSegments.length === 1 && graphAdapterSegments[0]?.kind === "displacement"
+        && graphAdapterSegments[0].order.every(effect => effect.kind === "water-wave");
+      const requiresPipeline = !puppet && graphAdapterSegments.length > 0 && !directWaves;
       const effectSurface = legacyEffectPipelineSurface(
         node.size,
         [imageWidth, imageHeight],
@@ -2608,7 +2647,7 @@ export class SceneRuntime {
               shakeMaterials.push(shakeMaterial);
               appendPass(shakeMaterial);
             } else if (segment.kind === "displacement") {
-              const animationMaterial = createLayerAnimationMaterial(layerInputTexture, irisBindings.map(({ mask, uvScale }) => ({ texture: mask, uvScale })), waterWaveBindings.map(({ effect }) => effect), waterWaveTargets.map(({ texture: atlas }) => atlas), foliageBinding, swingBinding, rippleBinding, layerPassWidth / layerPassHeight, segment.order, new THREE.Color(1, 1, 1), 1, true);
+              const animationMaterial = createLayerAnimationMaterial(layerInputTexture, irisBindings.map(({ mask, uvScale }) => ({ texture: mask, uvScale })), waterWaveBindings, waterWaveTextures, packWaves, foliageBinding, swingBinding, rippleBinding, layerPassWidth / layerPassHeight, segment.order, new THREE.Color(1, 1, 1), 1, true);
               animationMaterials.push(animationMaterial);
               appendPass(animationMaterial);
             } else if (segment.kind === "multi-stage-wave") {
@@ -2744,7 +2783,7 @@ export class SceneRuntime {
         const hasGraphUvDisplacement = graphAdapterSegments.some((segment) => segment.kind === "displacement");
         const hasGraphMultiStageWave = graphAdapterSegments.some((segment) => segment.kind === "multi-stage-wave");
         material = hasDisplacementEffects && hasGraphUvDisplacement && isolatedEffectSegments.length === 0
-          ? createLayerAnimationMaterial(nodeTexture, irisBindings.map(({ mask, uvScale }) => ({ texture: mask, uvScale })), waterWaveBindings.map(({ effect }) => effect), waterWaveTargets.map(({ texture: atlas }) => atlas), foliageBinding, swingBinding, rippleBinding, layerPassWidth / layerPassHeight, allDisplacementOrder, tint, opacity, false)
+          ? createLayerAnimationMaterial(nodeTexture, irisBindings.map(({ mask, uvScale }) => ({ texture: mask, uvScale })), waterWaveBindings, waterWaveTextures, packWaves, foliageBinding, swingBinding, rippleBinding, layerPassWidth / layerPassHeight, allDisplacementOrder, tint, opacity, false)
           // A verified multi-stage wave is safe to retain on a Puppet even if
           // neighbouring optional effects are isolated.  The adapter samples
           // only the declared source texture and validated R8 masks; it does
@@ -7221,6 +7260,23 @@ async function createRasterTextTexture(
   return texture;
 }
 
+// Canvas font bounds omit the font's line gap. Measure CSS normal once
+// per text canvas (including that gap), outside subsequent clock updates.
+const textLineRatios = new WeakMap<HTMLCanvasElement, number>();
+function textLineRatio(canvas: HTMLCanvasElement, family: string) {
+  const cached = textLineRatios.get(canvas);
+  if (cached !== undefined) return cached;
+  const sample = document.createElement("span");
+  sample.style.cssText = "position:fixed;visibility:hidden;white-space:pre;line-height:normal;font-size:512px";
+  sample.style.fontFamily = `"${family}", "Microsoft YaHei", "PingFang SC", sans-serif`;
+  sample.textContent = "M";
+  document.body.appendChild(sample);
+  const ratio = sample.offsetHeight / 512;
+  sample.remove();
+  textLineRatios.set(canvas, ratio);
+  return ratio;
+}
+
 function drawRasterTextCanvas(
   node: ImageNodeIR,
   canvas: HTMLCanvasElement,
@@ -7261,7 +7317,15 @@ function drawRasterTextCanvas(
   // Direct multiline labels must fit their authored canvas. Effect text
   // buffers retain the full point-size ABI used by their shader layout.
   if (!layout.textBuffer && lines.length > 1) {
-    const fit = Math.min(1, (contentBox.bottom - contentBox.top) / (lines.length * lineHeight));
+    const metrics = context.measureText("M");
+    const fontHeight = metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent;
+    if (Number.isFinite(fontHeight) && fontHeight > 0) {
+      const advance = textLineRatio(canvas, family) * fontSize;
+      lineHeight = Math.max(1, (advance || fontHeight) + rasterText.spacing[1] * rasterScale);
+    }
+    // Spacing separates baselines. There is no trailing gap below the last row.
+    const rowsHeight = (lines.length - 1) * lineHeight + (fontHeight > 0 ? fontHeight : fontSize * 1.2);
+    const fit = Math.min(1, (contentBox.bottom - contentBox.top) / rowsHeight);
     fontSize *= fit;
     lineHeight *= fit;
     context.font = `${fontSize}px "${family}", "Microsoft YaHei", "PingFang SC", sans-serif`;
@@ -7295,16 +7359,17 @@ function drawRasterTextCanvas(
       x += context.measureText(glyph).width + letterSpacing;
     }
   };
-  if (!layout.textBuffer && lines.length === 1) {
+  if (!layout.textBuffer) {
     context.textBaseline = "alphabetic";
-    // Native positions a line using its font's ascent/descent, even for
+    // Native positions lines using the font ascent/descent, even for
     // strings whose ink has no descenders or uses a fallback CJK glyph.
     const metrics = context.measureText("M");
     if (Number.isFinite(metrics.fontBoundingBoxAscent) && Number.isFinite(metrics.fontBoundingBoxDescent)) {
+      const span = (lines.length - 1) * lineHeight;
       const baseline = rasterText.verticalAlign === "top" ? contentBox.top + metrics.fontBoundingBoxAscent
-        : rasterText.verticalAlign === "bottom" ? contentBox.bottom - metrics.fontBoundingBoxDescent
-        : (contentBox.top + contentBox.bottom + metrics.fontBoundingBoxAscent) / 2;
-      drawLine(lines[0], baseline);
+        : rasterText.verticalAlign === "bottom" ? contentBox.bottom - metrics.fontBoundingBoxDescent - span
+        : (contentBox.top + contentBox.bottom + metrics.fontBoundingBoxAscent - span) / 2;
+      lines.forEach((line, index) => drawLine(line, baseline + index * lineHeight));
       return;
     }
     context.textBaseline = "middle";
@@ -8166,8 +8231,9 @@ function createMultiStageWaveMaterial(
 function createLayerAnimationMaterial(
   map: THREE.Texture,
   irisMaskMaps: { texture: THREE.Texture; uvScale: [number, number] }[],
-  waterWaves: WaterWaveEffectIR[],
+  waterWaves: WaterWaveBinding[],
   waterWaveAtlases: THREE.Texture[],
+  packWaves: boolean,
   foliage: { effect: FoliageSwayEffectIR; mask: THREE.Texture } | undefined,
   swing: { effect: SwingEffectIR; mask: THREE.Texture } | undefined,
   ripple: { effect: WaterRippleEffectIR; mask: THREE.Texture; normal: THREE.Texture; maskUvScale: [number, number] } | undefined,
@@ -8180,12 +8246,20 @@ function createLayerAnimationMaterial(
   const fallbackMask = irisMaskMaps[0]?.texture ?? waterWaveAtlases[0] ?? foliage?.mask ?? ripple?.mask;
   const firstMask = irisMaskMaps[0]?.texture ?? fallbackMask;
   const secondMask = irisMaskMaps[1]?.texture ?? firstMask;
-  const waveAt = (index: number) => waterWaves[index] ?? waterWaves[0];
-  const waveMotion = (effect?: WaterWaveEffectIR) => {
-    const direction = effect?.direction ?? 0;
-    return new THREE.Vector4(-Math.sin(direction), Math.cos(direction), effect?.speed ?? 0, effect?.scale ?? 0);
-  };
-  const waveShape = (effect?: WaterWaveEffectIR) => new THREE.Vector2(effect?.exponent ?? 1, effect?.strength ?? 0);
+  const waveMotion = ({ direction, speed, scale }: Pick<WaterWaveEffectIR, "direction" | "speed" | "scale">) =>
+    new THREE.Vector4(-Math.sin(direction), Math.cos(direction), speed, scale);
+  const waveUniforms: Record<string, THREE.IUniform> = {};
+  const waveDeclarations: string[] = [];
+  function waveUniform(type: string, name: string, value: unknown) {
+    waveDeclarations.push(`uniform ${type} ${name};`);
+    waveUniforms[name] = { value };
+    return name;
+  }
+  waterWaveAtlases.forEach((texture, index) => waveUniform("sampler2D", `uWaveAtlas${index}`, texture));
+  function waveSample(slot: number) {
+    const { atlas, channel } = packWaves ? waterWaveShaderSlot(slot) : { atlas: slot, channel: "r" };
+    return `texture2D(uWaveAtlas${atlas}, displacedUv).${channel}`;
+  }
   const orderedUvOperations = [...effectOrder].reverse().map((effect, operationIndex) => {
     if (effect.kind === "iris") {
       const index = Math.min(1, Math.max(0, effect.index));
@@ -8193,33 +8267,31 @@ function createLayerAnimationMaterial(
     }
     if (effect.kind === "water-wave") {
       const index = Math.min(layerWaterWaveCapacity - 1, Math.max(0, effect.index));
-      const { atlas, channel } = waterWaveShaderSlot(index);
-      return `displacedUv = applyWaterWave(displacedUv, texture2D(uWaveAtlas${atlas}, displacedUv).${channel}, uWaveMotion${index}, uWaveShape${index});`;
+      const { effect: wave, projection, maskSlot, timeSlot } = waterWaves[index];
+      const { secondWave } = wave;
+      const mask = maskSlot === undefined ? "1.0" : waveSample(maskSlot);
+      // WE common.h defines M_PI_2 as a full turn.
+      const phase = timeSlot === undefined ? "0.0" : `(${waveSample(timeSlot)} * 6.28318530718)`;
+      const matrix = projection ? waveUniform("mat3", `uWaveProjection${index}`, projection) : "mat3(1.0)";
+      waveUniform("vec4", `uWaveMotion${index}`, waveMotion(wave));
+      waveUniform("vec2", `uWaveShape${index}`, new THREE.Vector2(wave.exponent, wave.strength));
+      if (secondWave) {
+        waveUniform("vec4", `uSecondMotion${index}`, waveMotion(secondWave));
+        waveUniform("vec2", `uSecondShape${index}`, new THREE.Vector2(secondWave.exponent, secondWave.offset));
+      }
+      return `{
+        vec3 projected = ${matrix} * vec3(displacedUv.x, 1.0 - displacedUv.y, 1.0);
+        float phase = ${phase};
+        float amount = waveValue(projected, uWaveMotion${index}, uWaveShape${index}.x, uTime, phase);
+        ${secondWave ? `amount *= waveValue(projected, uSecondMotion${index}, uSecondShape${index}.x, uTime + uSecondShape${index}.y, phase);` : ""}
+        float strength = uWaveShape${index}.y;
+        displacedUv = clamp(displacedUv + amount * uWaveMotion${index}.yx * strength * strength * ${mask}, 0.0, 1.0);
+      }`;
     }
     if (effect.kind === "foliage-sway") return "displacedUv = applyFoliageSway(displacedUv);";
     if (effect.kind === "swing") return "displacedUv = applySwing(displacedUv);";
     return "displacedUv = applyWaterRipple(displacedUv);";
   }).join("\n        ");
-  const waveAtlasUniforms = Object.fromEntries(Array.from(
-    { length: Math.ceil(layerWaterWaveCapacity / waterWaveChannels.length) },
-    (_, index) => [`uWaveAtlas${index}`, { value: waterWaveAtlases[index] ?? waterWaveAtlases[0] ?? fallbackMask }],
-  )) as Record<string, THREE.IUniform>;
-  const waveMotionUniforms = Object.fromEntries(Array.from(
-    { length: layerWaterWaveCapacity },
-    (_, index) => [`uWaveMotion${index}`, { value: waveMotion(waveAt(index)) }],
-  )) as Record<string, THREE.IUniform>;
-  const waveShapeUniforms = Object.fromEntries(Array.from(
-    { length: layerWaterWaveCapacity },
-    (_, index) => [`uWaveShape${index}`, { value: waveShape(waveAt(index)) }],
-  )) as Record<string, THREE.IUniform>;
-  const waveUniformDeclarations = [
-    ...Array.from(
-      { length: Math.ceil(layerWaterWaveCapacity / waterWaveChannels.length) },
-      (_, index) => `uniform sampler2D uWaveAtlas${index};`,
-    ),
-    ...Array.from({ length: layerWaterWaveCapacity }, (_, index) => `uniform vec4 uWaveMotion${index};`),
-    ...Array.from({ length: layerWaterWaveCapacity }, (_, index) => `uniform vec2 uWaveShape${index};`),
-  ].join("\n      ");
   return new THREE.ShaderMaterial({
     uniforms: {
       uMap: { value: map },
@@ -8230,10 +8302,8 @@ function createLayerAnimationMaterial(
       uIrisOffset0: { value: new THREE.Vector2() },
       uIrisOffset1: { value: new THREE.Vector2() },
       uIrisCount: { value: irisMaskMaps.length },
-      ...waveAtlasUniforms,
-      ...waveMotionUniforms,
-      ...waveShapeUniforms,
       uWaveCount: { value: waterWaves.length },
+      ...waveUniforms,
       uFoliageMask: { value: foliage?.mask ?? fallbackMask },
       uFoliageEnabled: { value: foliage ? 1 : 0 },
       uFoliageMotion: { value: new THREE.Vector4(foliage?.effect.speed ?? 0, foliage?.effect.strength ?? 0, foliage?.effect.phase ?? 0, foliage?.effect.power ?? 1) },
@@ -8272,8 +8342,7 @@ function createLayerAnimationMaterial(
       uniform vec2 uIrisOffset0;
       uniform vec2 uIrisOffset1;
       uniform float uIrisCount;
-      ${waveUniformDeclarations}
-      uniform float uWaveCount;
+      ${waveDeclarations.join("\n      ")}
       uniform sampler2D uFoliageMask;
       uniform float uFoliageEnabled;
       uniform vec4 uFoliageMotion;
@@ -8296,12 +8365,10 @@ function createLayerAnimationMaterial(
       uniform vec2 uUvRepeat;
       uniform vec2 uUvOffset;
       varying vec2 vUv;
-      vec2 applyWaterWave(vec2 sourceUv, float maskValue, vec4 motion, vec2 shape) {
-        float distanceValue = uTime * motion.z + dot(sourceUv, motion.xy) * motion.w;
-        float wave = sin(distanceValue);
-        float signedWave = sign(wave) * pow(abs(wave), shape.x);
-        vec2 perpendicular = vec2(motion.y, -motion.x);
-        return clamp(sourceUv + signedWave * perpendicular * shape.y * shape.y * maskValue, vec2(0.0), vec2(1.0));
+      float waveValue(vec3 projected, vec4 motion, float exponent, float time, float phase) {
+        float distanceValue = projected.z > 0.0 ? time * motion.z + dot(projected.xy / projected.z, motion.xy) * motion.w : 0.0;
+        float wave = sin(distanceValue + phase);
+        return sign(wave) * pow(abs(wave), exponent);
       }
       vec2 rotateVector(vec2 value, float angle) {
         float sine = sin(angle);

@@ -680,6 +680,25 @@ test("maps only an unconditional self-animation startup seek and retains additiv
     nodes: [{ id: "36", materials: ["materials/body.json"], puppetPath: "models/body_puppet.mdl", visualKind: "puppet-mesh", compatibility: "fully-supported" }],
     materials: [{ path: "materials/body.json", blendMode: "translucent", textures: [{ path: "materials/body.tex", slot: "pass0[0]" }], shaders: [], referencedByNodes: ["36"] }],
   } } as never;
+  const helper = `function seek(a, progress=1) { a.play(); a.setFrame(a.frameCount * progress); }
+    shared.startAt = seek;`;
+  const caller = `export function init(value) {
+    shared.startAt('addEndedCallback' in thisObject ? thisObject : thisObject.getAnimation(), scriptProperties.progress);
+    return value;
+  }`;
+  function initialFraction(definition: string, script: string) {
+    const node = parseSceneIr({ objects: [{ id: 36, image: "models/body.json", size: "64 64",
+      animationlayers: [{ animation: 1, visible: { value: true, scriptproperties: { progress: 0.15 }, script } }],
+    }, { id: 37, visible: { script: definition } }] }, manifest).nodes[0];
+    assert.ok(node.kind === "image");
+    return node.puppetAnimationLayers![0].initialFrameFraction;
+  }
+  assert.equal(initialFraction(helper, caller), 0.15);
+  assert.equal(initialFraction("", caller), undefined);
+  assert.equal(initialFraction(helper.replace("* progress", "+ progress"), caller), undefined);
+  assert.equal(initialFraction(helper, caller.replace("shared.", "if (value) shared.")), undefined);
+  assert.equal(initialFraction(helper, caller.replace("thisObject.getAnimation()", "other.getAnimation()")), undefined);
+  assert.equal(initialFraction(helper + " shared.startAt = other;", caller), undefined);
   const seek = "a.setFrame(a.frameCount * scriptProperties.offset)";
   const script = `export function init(value) { const a = 'addEndedCallback' in thisObject ? thisObject : thisObject.getAnimation(); a.play(); ${seek}; return value; }`;
   const scripts = [script, script.replace("init(value)", "update(value)"), script.replace(seek, `if (value) ${seek}`), script.replace(seek, seek.replace("a.frameCount", "b.frameCount"))];
@@ -815,6 +834,7 @@ test("maps masked foliage, Glitter, and GodRays fallback while honoring effect v
     { kind: "foliage-sway", speed: 6.49, strength: 0.35, phase: 0.69, power: 1.42, noiseScale: 0.14, ratio: 0.3, direction: -0.90296964, maskTextureId: "materials/masks/foliage.tex" },
     { kind: "glitter", speed: 0.69, density: 0.19, scale: 2.88, opacity: 0.71, color: [1, 0.5, 0.25], maskTextureId: "materials/masks/glitter.tex" },
     { kind: "god-rays", threshold: 0.06, noiseAmount: 0.5, noiseScale: 4.47, noiseSmoothness: 0.205, noiseSpeed: 0.53, center: [0.5, 0.5], rayLength: 0.01, intensity: 0.55, color: [1, 1, 1], samples: 30, maskTextureId: "materials/masks/godrays.tex" },
+    { kind: "water-wave", speed: 50, scale: 200, exponent: 1, strength: 0.1, direction: 0, scriptBindings: [] },
   ]);
   const gatedEffect = node.effects.find((effect) => effect.gate?.propertyName === "disabled");
   assert.equal(gatedEffect?.kind, "glitter");
@@ -1492,7 +1512,7 @@ test("maps noise-only Iris Movement+ while cursor mode remains on the exact Grap
   assert.equal(ir.diagnostics.some((item) => item.code === "IrisMovementModeUnsupported"), false);
 });
 
-test("maps bounded single-wave WaterWaves and rejects advanced combo modes", () => {
+test("maps bounded single and dual WaterWaves and preserves authored masks", () => {
   const ir = parseSceneIr({
     objects: [{
       id: 16,
@@ -1521,7 +1541,33 @@ test("maps bounded single-wave WaterWaves and rejects advanced combo modes", () 
   assert.equal(wave.strength, 0.1);
   assert.ok(Math.abs(wave.direction - -2.4754357) < 1e-6);
   assert.equal(wave.maskTextureId, "materials/masks/waterwaves_mask_70660db8.tex");
-  assert.ok(ir.diagnostics.some((item) => item.code === "WaterWaveModeUnsupported"));
+  const dual = node.effects[1];
+  assert.equal(dual.kind, "water-wave");
+  if (dual.kind !== "water-wave") return;
+  assert.deepEqual(dual.secondWave, { speed: 3, scale: 66, direction: 0, exponent: 1, offset: 0 });
+  assert.equal(dual.maskTextureId, "materials/masks/dual.tex");
+  assert.ok(!ir.diagnostics.some(item => item.code === "WaterWaveModeUnsupported"));
+});
+
+test("WaterWaves distinguishes disabled mask from a missing required texture and preserves phase inputs", () => {
+  const passes = [
+    { combos: { MASK: 0, PERSPECTIVE: 1, TIMEOFFSET: 1, DUALWAVES: 1 }, textures: [null, "stale", "masks/phase"],
+      constantshadervalues: { speed: 0, speed2: 0, offset2: 3, point0: "0 .2", scale2: 24 } },
+    { combos: { MASK: 1 } }, { combos: { DUALWAVES: 2 } },
+  ];
+  const ir = parseSceneIr({ objects: [{ id: 16, image: "models/bg.json",
+    effects: passes.map(pass => ({ file: "effects/waterwaves/effect.json", passes: [pass] })) }] }, manifest);
+  const node = ir.nodes[0];
+  assert.ok(node.kind === "image" && node.effects.length === 1);
+  const wave = node.effects[0];
+  assert.ok(wave.kind === "water-wave");
+  assert.equal(wave.speed, 0);
+  assert.equal(wave.maskTextureId, undefined);
+  assert.equal(wave.timeOffsetTextureId, "materials/masks/phase.tex");
+  assert.deepEqual(wave.points, [[0, 0.2], [1, 0], [1, 1], [0, 1]]);
+  assert.deepEqual(wave.secondWave, { speed: 0, scale: 24, direction: 0, exponent: 1, offset: 3 });
+  assert.ok(ir.diagnostics.some(item => item.code === "WaterWaveMaskMissing"));
+  assert.ok(ir.diagnostics.some(item => item.code === "WaterWaveModeUnsupported"));
 });
 
 test("maps the strict two-node multi-stage-wave contract without consulting its file path", () => {

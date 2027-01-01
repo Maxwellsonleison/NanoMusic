@@ -294,6 +294,18 @@ export function wpeDisplayColorGradingFragment(source: string) {
     .replace(write, "gl_FragColor = vec4(wpeSceneDecodeSrgb(albedo.rgb), albedo.a);");
 }
 
+/** The WaterWaves phase uses the editor's top-origin UV. The perspective
+ * branch already supplies that phase via the converted control points.
+ * Leave texture and mask reads in framebuffer UV and reflect the offset. */
+export function wpeWaterWaveFragment(source: string) {
+  const motion = /\bvec2\s+texCoordMotion\s*=\s*texCoord\s*;/;
+  const offset = /\bvec2\s+offset\s*=\s*vec2\(\s*v_Direction\.y\s*,\s*-\s*v_Direction\.x\s*\)\s*;/;
+  if (!motion.test(source) || !offset.test(source)) return source;
+  return source
+    .replace(motion, "vec2 texCoordMotion = vec2(texCoord.x, 1.0 - texCoord.y);")
+    .replace(offset, "vec2 offset = v_Direction.yx;");
+}
+
 /** Wave control points and directions are in editor UVs (downward Y).
  * The source and painted mask samplers already use the framebuffer UVs.
  * Convert only the motion calculation and its resulting displacement. */
