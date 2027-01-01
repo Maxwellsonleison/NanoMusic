@@ -499,6 +499,9 @@ type RuntimeParticleNode = {
   followParentPositions: Float32Array<ArrayBuffer>;
   activeCount: number;
   spawnAccumulator: number;
+  // EventFollow owns one emitter clock per *parent* slot. A negative
+  // clock marks a fresh slot that has not emitted its initial burst.
+  follow?: { clocks: Float64Array; counts: Uint32Array; limit: number };
   /** Monotonic birth sequence used by spawn initializers. Unlike the live
    * array index, this continues when a dead slot is recycled. */
   spawnSequence: number;
@@ -1446,10 +1449,19 @@ export class SceneRuntime {
       ? allParticleNodes.filter((node) => !renderGraph || graphParticleNodeIds.has(node.id))
       : [];
     const particleNodes: ParticleNodeIR[] = [];
-    const authoredParticleCapacities = sourceParticleNodes.map((node) => particleInstanceCapacity(node.preset.maxCount, node.instanceOverride.count));
+    // Particle children are expanded after their parents. maxcount applies
+    // to each follower instance, subject to the same scene-wide GPU budget.
+    const perEmitter = sourceParticleNodes.map(node => particleInstanceCapacity(node.preset.maxCount, node.instanceOverride.count));
+    const capacities = new Map<string, number>();
+    const instances = sourceParticleNodes.map((node, index) => {
+      const count = node.spawnMode === "event-follow" ? capacities.get(node.parentId!) ?? 0 : 1;
+      capacities.set(node.id, Math.min(SCENE_PARTICLE_BUDGET, perEmitter[index] * count));
+      return count;
+    });
+    const authoredParticleCapacities = perEmitter.map((capacity, index) => capacity * instances[index]);
     const overBudget = authoredParticleCapacities.reduce((sum, count) => sum + count, 0) > SCENE_PARTICLE_BUDGET;
     const requestedCapacities = overBudget
-      ? sourceParticleNodes.map((node, index) => particleEmitterDemand(node, authoredParticleCapacities[index]!))
+      ? sourceParticleNodes.map((node, index) => particleEmitterDemand(node, perEmitter[index]) * instances[index])
       : authoredParticleCapacities;
     const allocatedParticleCapacities = allocateParticleInstanceCapacities(requestedCapacities, SCENE_PARTICLE_BUDGET);
     for (const [index, node] of sourceParticleNodes.entries()) {
@@ -3060,6 +3072,14 @@ export class SceneRuntime {
       (parent ?? this.scene).add(runtimeNode.points);
     }
     // World-space prewarm needs the complete emitter hierarchy at birth.
+    for (const [index, source] of sourceParticleNodes.entries()) {
+      if (source.spawnMode !== "event-follow") continue;
+      const node = this.particleNodes.get(source.id);
+      const parent = this.particleNodes.get(source.parentId!);
+      if (!node || !parent) continue;
+      const slots = parent.source.preset.maxCount;
+      node.follow = { clocks: new Float64Array(slots), counts: new Uint32Array(slots), limit: perEmitter[index] };
+    }
     for (const node of this.particleNodes.values()) this.resetParticleNode(node);
     this.rebuildParticleEventSpawnChildren();
     // The graph backend clones material metadata during prepare. Record the
@@ -4761,7 +4781,21 @@ export class SceneRuntime {
             this.renderer.setClearColor(0x000000, 0);
             this.renderer.clear(true, false, false);
           }
-          this.renderer.render(this.scene, this.camera);
+          // A hidden parent prevents Three from traversing into the child.
+          // Keep its transform traversable without drawing its sprites twice.
+          const ancestors: [THREE.Object3D, number][] = [];
+          for (let parent = particle.points.parent; parent && particleVisibility.has(parent as typeof particle.points); parent = parent.parent) {
+            if (!particleVisibility.get(parent as typeof particle.points)) break;
+            ancestors.push([parent, parent.layers.mask]);
+            parent.visible = true;
+            parent.layers.disableAll();
+          }
+          try { this.renderer.render(this.scene, this.camera); } finally {
+            for (const [ancestor, mask] of ancestors) {
+              ancestor.layers.mask = mask;
+              ancestor.visible = false;
+            }
+          }
           if (particleBlend) composeLayer(0, particleBlend);
           continue;
         }
@@ -4816,7 +4850,14 @@ export class SceneRuntime {
         const drawLayer = (target: THREE.WebGLRenderTarget) => {
           this.renderer.setRenderTarget(target);
           const draw = () => this.renderer.render(this.scene, this.camera);
-          if ("puppet" in node && node.puppet?.model.clipping && authoredVisible && node.root.visible) {
+          // Graph converts the authored solid tint on its proxy. Legacy
+          // draws the original mesh directly into a linear target.
+          const solid = generated?.mesh.material;
+          if (solid instanceof THREE.MeshBasicMaterial) {
+            const authored = solid.color.clone();
+            solid.color.convertSRGBToLinear();
+            try { draw(); } finally { solid.color.copy(authored); }
+          } else if ("puppet" in node && node.puppet?.model.clipping && authoredVisible && node.root.visible) {
             this.legacyPuppetClipping ??= new PuppetClipRenderer();
             this.legacyPuppetClipping.draw(this.renderer, node.mesh, this.camera, target, node.texture,
               path => this.puppetClipTextures.get(path), draw);
@@ -5728,7 +5769,7 @@ export class SceneRuntime {
           runtimeParticle.points.material.uniforms[name]!.value.set(...value);
         }
       }
-      if (runtimeParticle.initialBurstPending && runtimeParticle.source.spawnMode === "independent"
+      if (runtimeParticle.initialBurstPending && (runtimeParticle.source.spawnMode === "independent" || runtimeParticle.follow)
         && runtimeParticle.source.preset.instantaneous > 0) {
         // Every independent instantaneous burst exists on the first draw.
         // Use zero elapsed time so the first fixed step still ages it once.
@@ -6348,6 +6389,7 @@ export class SceneRuntime {
     node.randomState = particleSeed(node.source.id);
     node.activeCount = 0;
     node.spawnAccumulator = 0;
+    node.follow?.clocks.fill(-1);
     node.spawnSequence = 0;
     node.initialBurstPending = true;
     node.colorDirty = true;
@@ -6468,7 +6510,7 @@ export class SceneRuntime {
     return target.add(new THREE.Vector3(...operatorOffset));
   }
 
-  private spawnParticle(node: RuntimeParticleNode, index: number, initialAge = 0, eventOrigin?: readonly [number, number, number]) {
+  private spawnParticle(node: RuntimeParticleNode, index: number, initialAge = 0, eventOrigin?: readonly [number, number, number], followParentIndex = -1) {
     const { preset } = node.source;
     const random = () => nextParticleRandom(node);
     const offset = index * 3;
@@ -6504,11 +6546,9 @@ export class SceneRuntime {
     let emitterX = (eventOrigin?.[0] ?? 0) + emitterControlPoint.x + preset.emitterOrigin[0] + shapeOffset[0];
     let emitterY = (eventOrigin?.[1] ?? 0) + emitterControlPoint.y + preset.emitterOrigin[1] + shapeOffset[1];
     let emitterZ = (eventOrigin?.[2] ?? 0) + emitterControlPoint.z + preset.emitterOrigin[2] + shapeOffset[2];
-    let followParentIndex = -1;
-    if (node.source.spawnMode === "event-follow" && node.source.parentId) {
+    if (followParentIndex >= 0 && node.source.parentId) {
       const parent = this.particleNodes.get(node.source.parentId);
       if (parent && parent.activeCount > 0) {
-        followParentIndex = Math.min(parent.activeCount - 1, Math.floor(random() * parent.activeCount));
         const displacement = this.parentParticleOffset(parent, followParentIndex, node);
         emitterX += displacement[0];
         emitterY += displacement[1];
@@ -6644,39 +6684,41 @@ export class SceneRuntime {
       const vortexTarget = preset.vortex
         ? this.particleControlPointTarget(node, preset.vortex.controlPoint, preset.vortex.offset)
         : undefined;
-      if (node.source.spawnMode !== "event-spawn" && node.source.spawnMode !== "event-death") {
+      const eventParent = node.follow && node.source.parentId ? this.particleNodes.get(node.source.parentId) : undefined;
+      if (node.source.spawnMode === "independent" || eventParent) {
         const instanceRate = node.source.instanceOverride.rateProperty
           ? evaluateProperty(node.source.instanceOverride.rateProperty, this.elapsedSeconds, this.userPropertyValues)
           : node.source.instanceOverride.rate;
         const audioRate = particleAudioEmissionMultiplier(preset.audioEmission, this.audioFrame);
-        node.spawnAccumulator += preset.rate * node.source.instanceOverride.count * instanceRate * audioRate * deltaSeconds
+        const births = preset.rate * node.source.instanceOverride.count * instanceRate * audioRate * deltaSeconds
           / (1 + node.trailOffsets.length);
-      }
-      const eventParent = node.source.spawnMode === "event-follow" && node.source.parentId
-        ? this.particleNodes.get(node.source.parentId)
-        : undefined;
-      const canSpawn = node.source.spawnMode === "independent"
-        || (node.source.spawnMode === "event-follow" && eventParent !== undefined && eventParent.activeCount > 0);
-      if (!canSpawn) node.spawnAccumulator = Math.min(1, node.spawnAccumulator);
-      if (canSpawn && node.initialBurstPending) {
-        for (let burstIndex = 0; burstIndex < preset.instantaneous && node.activeCount < preset.maxCount; burstIndex += 1) {
-          this.spawnParticle(node, node.activeCount);
-          node.activeCount += 1;
-          this.spawnParticleEventChildren(node, node.activeCount - 1, "spawn");
+        const follow = node.follow;
+        if (follow) {
+          follow.counts.fill(0, 0, eventParent!.activeCount);
+          for (let i = 0; i < node.activeCount; i++) {
+            const parent = node.followParentIndices[i];
+            if (parent >= 0) follow.counts[parent]++;
+          }
+        }
+        const emitters = eventParent?.activeCount ?? 1;
+        for (let i = 0; i < emitters; i++) {
+          const clock = follow ? follow.clocks[i] : node.initialBurstPending ? -1 : node.spawnAccumulator;
+          const accumulated = Math.max(0, clock) + births;
+          const burst = clock < 0 ? preset.instantaneous : 0;
+          const available = follow ? follow.limit - follow.counts[i] : preset.maxCount;
+          const count = Math.min(available, preset.maxCount - node.activeCount, burst + Math.floor(accumulated));
+          for (let j = 0; j < count; j++) {
+            this.spawnParticle(node, node.activeCount, 0, undefined, follow ? i : -1);
+            node.activeCount++;
+            this.spawnParticleEventChildren(node, node.activeCount - 1, "spawn");
+          }
+          // A full emitter drops missed births instead of banking them.
+          if (follow) follow.clocks[i] = accumulated % 1;
+          else node.spawnAccumulator = accumulated % 1;
         }
         node.initialBurstPending = false;
         node.points.geometry.instanceCount = node.activeCount;
       }
-      while (canSpawn && node.spawnAccumulator >= 1 && node.activeCount < preset.maxCount) {
-        this.spawnParticle(node, node.activeCount);
-        node.activeCount += 1;
-        this.spawnParticleEventChildren(node, node.activeCount - 1, "spawn");
-        node.spawnAccumulator -= 1;
-        node.points.geometry.instanceCount = node.activeCount;
-      }
-      // A full emitter drops this frame's births. It must not bank an
-      // unbounded backlog and burst when a lifetime frees a slot.
-      if (node.spawnAccumulator >= 1) node.spawnAccumulator %= 1;
       const alphaAttribute = node.points.geometry.getAttribute("particleAlpha") as THREE.BufferAttribute;
       const sizeAttribute = node.points.geometry.getAttribute("particleSize") as THREE.BufferAttribute;
       const rotationAttribute = node.points.geometry.getAttribute("particleRotation") as THREE.BufferAttribute;
@@ -6863,6 +6905,10 @@ export class SceneRuntime {
     }
     for (const child of this.particleNodes.values()) {
       if (child.source.parentId !== node.source.id || child.source.spawnMode !== "event-follow") continue;
+      if (child.follow) {
+        child.follow.clocks[index] = child.follow.clocks[last];
+        child.follow.clocks[last] = -1;
+      }
       for (let slot = 0; slot < child.activeCount; slot++) {
         const parent = child.followParentIndices[slot];
         if (parent === index) child.followParentIndices[slot] = -1;

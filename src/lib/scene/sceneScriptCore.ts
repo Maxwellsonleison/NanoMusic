@@ -1502,10 +1502,10 @@ export class SceneScriptCoreRuntime {
     }
     if (this.entries.size >= MAX_ACTIVE_BINDINGS) return { status: "deferred", bindingId: binding.id, reason: `active Core binding limit ${MAX_ACTIVE_BINDINGS} reached` };
     if (binding.capabilities.includes("script-audio")) {
-      if (binding.imports.length > 0 || binding.capabilities.includes("script-dynamic-scene")) {
-        return { status: "deferred", bindingId: binding.id, reason: "audio Host VM does not allow imports or dynamic scene writes" };
+      if (binding.imports.some(name => name !== "WEMath") || binding.capabilities.includes("script-dynamic-scene")) {
+        return { status: "deferred", bindingId: binding.id, reason: "audio Host VM does not allow external imports or dynamic scene writes" };
       }
-      const lowered = compileBoundedScriptModule(lowerGlowEnvelope(property.scriptRef), { allowVectorInitializers: this.desktopMedia });
+      const lowered = compileBoundedScriptModule(lowerGlowEnvelope(property.scriptRef), { allowAudioTiming: true, allowVectorInitializers: this.desktopMedia });
       if (!lowered.module) return { status: "deferred", bindingId: binding.id, reason: `audio Host VM lowering failed: ${lowered.reason ?? "unknown error"}` };
       if (!lowered.module.functions.update) return { status: "deferred", bindingId: binding.id, reason: "audio Host VM requires export function update" };
       if (lowered.module.hostCapabilities.audioBufferResolutions.length === 0) {

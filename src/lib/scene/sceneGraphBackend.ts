@@ -4397,7 +4397,22 @@ export class ResourceGraphBackend {
         const sceneChain = this.chainForInput(pass, inputs, pass.inputs[1]);
         const sceneTexture = sceneChain?.texture;
         const sourceMesh = pass.nodeId ? this.host.nodeMesh(pass.nodeId) : undefined;
+        // scene-output has its own lifetime and may be presented immediately.
+        // Aliasing the previous chain alone leaves this target stale when
+        // the last blend is disabled (e.g. time-of-day overlays).
+        const preserveScene = () => {
+          if (!pass.output || !sceneTexture) return;
+          if (sceneTexture !== target.texture) {
+            this.blitMaterial.uniforms.uMap.value = sceneTexture;
+            (this.blitMaterial.uniforms.uUvScale.value as THREE.Vector2).set(1, 1);
+            (this.blitMaterial.uniforms.uUvOffset.value as THREE.Vector2).set(0, 0);
+            this.drawFullscreen(this.blitMaterial, target, false);
+          }
+          this.chainByResource.set(pass.output, { texture: target.texture, color: [1, 1, 1], alpha: 1 });
+          this.drawnResources.add(pass.output);
+        };
         if (!layerChain || !sceneTexture || !sourceMesh || !pass.output) {
+          preserveScene();
           record({
             error: !layerChain ? "layer-chain-missing" : !sceneTexture ? "scene-chain-missing" : "mesh-missing",
             meshFound: Boolean(sourceMesh),
@@ -4413,8 +4428,8 @@ export class ResourceGraphBackend {
         let visible = sourceMesh.visible;
         for (let parent = sourceMesh.parent; visible && parent; parent = parent.parent) visible = parent.visible;
         if (!visible) {
+          preserveScene();
           record({ skipped: "layer-hidden", meshFound: true });
-          if (pass.output && sceneChain) this.chainByResource.set(pass.output, sceneChain);
           return;
         }
         const layerTarget = this.acquireTarget({

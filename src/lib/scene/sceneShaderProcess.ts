@@ -379,10 +379,14 @@ export const WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER = `
       gl_FragColor = vec4(wpeSceneDecodeSrgb(rgb), min(1.0, source.a + keep * backdrop.a));
       return;
     }
+    // NormalBlending onto the transparent isolation target premultiplies
+    // linear RGB. ApplyBlending expects straight display RGB and applies
+    // coverage once. Leave the already-composited particle path above alone.
+    if (source.a <= 0.0) { gl_FragColor = backdrop; return; }
     vec3 encoded = ApplyBlending(
       uBlendMode,
       wpeSceneEncodeSrgb(backdrop.rgb),
-      wpeSceneEncodeSrgb(source.rgb),
+      wpeSceneEncodeSrgb(source.rgb / source.a),
       source.a
     );
     // Exact effectpassthrough alpha ABI: the SceneColor alpha survives and

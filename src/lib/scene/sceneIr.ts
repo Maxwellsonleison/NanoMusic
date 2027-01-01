@@ -3878,16 +3878,13 @@ export function parseSceneIr(
       particleChildSystems += 1;
       expandedNodes.push(child);
       const childMapping = child.spawnMode === "event-follow"
-        ? "EventFollow 近似"
+        ? "EventFollow 逐父粒子发射"
         : child.spawnMode === "event-spawn"
           ? "EventSpawn 出生事件"
           : child.spawnMode === "event-death"
             ? "EventDeath 死亡事件"
             : "静态继承";
       diagnostics.push({ code: "ParticleChildSystemMapped", severity: "warning", nodeId: child.id, message: `粒子子系统 ${childPath} 已按 ${childMapping} 映射。` });
-      if (child.spawnMode === "event-follow") {
-        diagnostics.push({ code: "ParticleEventFollowApproximated", severity: "warning", nodeId: child.id, message: `粒子子系统 ${childPath} 按预设 rate 在父粒子当前位置附近发射，不执行原生事件脚本。` });
-      }
       if (child.spawnMode === "event-spawn") {
         diagnostics.push({ code: "ParticleEventSpawnMapped", severity: "warning", nodeId: child.id, message: `粒子子系统 ${childPath} 将在父粒子出生时按概率 ${child.eventSpawn?.probability ?? 1} 触发；Sprite 尺寸缩放为 ${child.eventSpawn?.sizeScale ?? 1}。` });
       }

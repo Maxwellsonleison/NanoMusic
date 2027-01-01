@@ -356,11 +356,13 @@ test("retiring a particle moves all GPU state and remaps EventFollow parent slot
   const colors = node.points.geometry.getAttribute("particleColor");
   colors.array.set([0.1, 0.2, 0.3], 6);
   const child = { source: { id: "child", parentId: "probe", spawnMode: "event-follow" },
+    follow: { clocks: new Float64Array([.25, .5, .75]) },
     activeCount: 3, followParentIndices: new Int32Array([0, 1, 2]) };
   runtime.particleNodes.set("child", child);
   runtime.retireParticle(node, 0);
   assert.equal(node.activeCount, 2);
   assert.deepEqual([...child.followParentIndices], [-1, 1, 0]);
+  assert.deepEqual([...child.follow.clocks], [.75, .5, -1]);
   for (const [actual, expected] of [[node.positions[0], 1], [node.tilts[0], 0.7], [colors.array[0], 0.1]]) {
     assert.ok(Math.abs(actual - expected) < 1e-6);
   }
@@ -379,6 +381,24 @@ test("velocity initializers remain stationary without Movement but still age and
   assert.ok(moving.node.positions[0] > 49);
   still.advance(1);
   assert.equal(still.node.activeCount, 0);
+});
+
+test("EventFollow births are capped independently and reset with the parent", () => {
+  const parent = particleSimulation({ emitter: [{ name: "boxrandom", rate: 0, instantaneous: 2 }] });
+  const child = particleSimulation({ emitter: [{ name: "boxrandom", rate: 20, instantaneous: 2 }] }).node;
+  Object.assign(child.source, { id: "child", parentId: "probe", spawnMode: "event-follow" });
+  child.follow = { clocks: new Float64Array(30), counts: new Uint32Array(30), limit: 3 };
+  parent.runtime.particleNodes.set("child", child);
+  for (let replay = 0; replay < 2; replay++) {
+    parent.runtime.resetParticleNode(parent.node);
+    parent.runtime.resetParticleNode(child);
+    parent.runtime.updateParticles(0);
+    assert.equal(child.activeCount, 4);
+    assert.deepEqual([...child.followParentIndices.slice(0, 4)], [0, 0, 1, 1]);
+    parent.advance(.2);
+    assert.equal(child.activeCount, 6);
+    assert.deepEqual([...child.followParentIndices.slice(4, 6)], [0, 1]);
+  }
 });
 
 test("EventDeath creates one finite child burst instead of an autonomous repeating source", () => {

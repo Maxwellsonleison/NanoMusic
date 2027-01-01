@@ -450,6 +450,47 @@ test("a fixed band glow follows the input spectrum and honours disabled audio", 
   }
 });
 
+test("audio fades use the full channel sum, WEMath and replay time across silence", () => {
+  const source = `
+    import * as WEMath from 'WEMath';
+    const buffer = engine.registerAudioBuffers(engine.AUDIO_RESOLUTION_16);
+    let changed, previous = false;
+    export function init() { changed = Date.now(); return 0; }
+    export function update(value) {
+      let active = !!buffer.average.reduce((a, b) => a + b);
+      if (active != previous) changed = Date.now();
+      previous = active;
+      if (active) return WEMath.mix(value, scriptProperties.maximum, 0.5);
+      if (Date.now() - changed > 1000) return WEMath.mix(value, 0, 0.5);
+      return value;
+    }`;
+  const property: RuntimeProperty<number> = { kind: "script", defaultValue: 1, scriptRef: source, scriptProperties: { maximum: .8 } };
+  const runtime = runtimeFor("fade", "alpha", property);
+  assert.equal(runtime.register("fade", ["alpha"], property)?.profile, "audio-host-vm");
+  const silent = audioFrame(0), signal = audioFrame(0);
+  signal.right[63] = 1;
+  const date = new Date(2027, 0, 1);
+  for (const [t, frame, expected] of [[0, silent, 0], [1, signal, .4], [2, silent, .4], [3, silent, .4],
+    [3.1, silent, .2], [2000, silent, .1], [2001, signal, .45]] as const) {
+    runtime.advance(t, date, frame);
+    assert.ok(Math.abs(property.defaultValue - expected) < 1e-6, `t=${t}: ${property.defaultValue}`);
+  }
+  assert.deepEqual(runtime.runtimeHealth.recentFaults, []);
+});
+
+test("audio sums reject callbacks with other operations and external modules", () => {
+  for (const [module, body] of [["WEMath", "a * b"], ["WEMath", "a + value"], ["custom", "a + b"]]) {
+    const scriptRef = `import * as WEMath from '${module}';
+      const buffer = engine.registerAudioBuffers(engine.AUDIO_RESOLUTION_16);
+      export function update(value) { return buffer.average.reduce((a,b) => ${body}); }`;
+    const property: RuntimeProperty<number> = { kind: "script", defaultValue: .25, scriptRef };
+    const runtime = runtimeFor("fade", "alpha", property);
+    assert.notEqual(runtime.register("fade", ["alpha"], property)?.status, "mapped");
+    runtime.advance(0, new Date(), audioFrame(1));
+    assert.equal(property.defaultValue, .25);
+  }
+});
+
 test("runs bounded custom audio scripts through the generic Audio Host VM", () => {
   const source = `
     const audioBuffer = engine.registerAudioBuffers(engine.AUDIO_RESOLUTION_16);

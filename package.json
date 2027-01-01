@@ -25,6 +25,7 @@
     "test:scene:p0": "python scripts/scene-particle-p0.py",
     "test:scene:p1": "python scripts/scene-render-p1.py",
     "test:scene:p2": "python scripts/scene-render-p2.py",
+    "test:scene:p3": "python scripts/scene-render-p3.py",
     "test:scene:conformance": "node --experimental-strip-types scripts/scene-conformance.ts",
     "scene:native:sync": "node --experimental-strip-types scripts/scene-native-baselines.ts sync",
     "scene:native:check": "node --experimental-strip-types scripts/scene-native-baselines.ts check",

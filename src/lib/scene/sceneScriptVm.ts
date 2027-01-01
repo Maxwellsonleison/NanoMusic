@@ -20,6 +20,7 @@ export type ScriptOpcode =
   | { kind: "call-member"; name: string; arguments: number }
   | { kind: "has-own-property" }
   | { kind: "new-date" }
+  | { kind: "audio-time" | "audio-sum" }
   | { kind: "jump"; target: number }
   | { kind: "jump-if-false"; target: number }
   | { kind: "return" };
@@ -92,6 +93,7 @@ export type CompileBoundedScriptOptions = {
   writableThisLayerMembers?: readonly ("origin" | "position")[];
   writableScriptProperties?: readonly string[];
   allowSceneAudioActions?: boolean;
+  allowAudioTiming?: boolean;
   allowSceneLayerVisibilityWrites?: boolean;
   /** Mac accepts literal vectors and aliases of earlier bounded module state; no host initializers. */
   allowVectorInitializers?: boolean;
@@ -281,6 +283,7 @@ function compileFunction(
   writableThisLayerMembers: ReadonlySet<string>,
   writableScriptProperties: ReadonlySet<string>,
   allowSceneLayerVisibilityWrites: boolean,
+  allowAudioTiming: boolean,
   budget: { nodes: number },
 ): BoundedScriptFunction {
   const declaration = ast(nodeValue);
@@ -383,6 +386,26 @@ function compileFunction(
       if (callee.type !== "MemberExpression") throw new VmFault("call target is not allowed");
       const name = staticMemberName(callee);
       if (!name || FORBIDDEN_MEMBERS.has(name)) throw new VmFault("dynamic method calls are not allowed");
+      if (allowAudioTiming && name === "now" && callee.object.type === "Identifier" && callee.object.name === "Date"
+        && !localNames.has("Date") && !moduleNames.has("Date") && !helpers.has("Date") && !hostNames.has("Date")
+        && item.arguments.length === 0) {
+        emit({ kind: "audio-time" });
+        return;
+      }
+      if (allowAudioTiming && name === "reduce") {
+        // Recognize only the pure sum. Never call, store or interpret user callbacks.
+        const fn = item.arguments[0];
+        const [a, b] = fn?.params ?? [];
+        const body = fn?.body;
+        if (item.arguments.length !== 1 || fn?.type !== "ArrowFunctionExpression" || fn.async || fn.params.length !== 2
+          || a.type !== "Identifier" || b.type !== "Identifier" || a.name === b.name
+          || body.type !== "BinaryExpression" || body.operator !== "+"
+          || body.left.type !== "Identifier" || body.left.name !== a.name
+          || body.right.type !== "Identifier" || body.right.name !== b.name) throw new VmFault("unsupported audio reduction");
+        expression(callee.object, depth + 1);
+        emit({ kind: "audio-sum" });
+        return;
+      }
       if (name === "hasOwnProperty") {
         if (item.arguments.length !== 1) throw new VmFault("hasOwnProperty requires exactly one key");
         expression(callee.object, depth + 1);
@@ -557,6 +580,7 @@ export function compileBoundedScriptModule(source: string, options: CompileBound
         writableThisLayerMembers,
         writableScriptProperties,
         options.allowSceneLayerVisibilityWrites === true,
+        options.allowAudioTiming === true,
         budget,
       );
       functions[compiled.name] = compiled;
@@ -590,6 +614,12 @@ function combine(operator: string, left: unknown, right: unknown) {
   if (operator === "=") return cloneValue(right);
   if ((operator === "+" || operator === "+=") && (typeof left === "string" || typeof right === "string")) return cloneValue(String(left ?? "") + String(right ?? ""));
   if (operator === "+" || operator === "+=") return finite(finite(left) + finite(right));
+  // Audio timers only need elapsed milliseconds. Keep absolute timestamps
+  // opaque and use replay time so init, seeks and captures share one clock.
+  if (operator === "-" && (left as any)?.__vmKind === "audio-time" && (right as any)?.__vmKind === "audio-time") {
+    const elapsed = Math.round(finite((left as any).seconds) * 1000) - Math.round(finite((right as any).seconds) * 1000);
+    return Math.max(-MAX_ABSOLUTE_NUMBER, Math.min(MAX_ABSOLUTE_NUMBER, elapsed));
+  }
   if (operator === "-" || operator === "-=") return finite(finite(left) - finite(right));
   if (operator === "*" || operator === "*=") return finite(finite(left) * finite(right));
   if (operator === "/" || operator === "/=") return finite(finite(left) / finite(right));
@@ -882,6 +912,15 @@ export function invokeBoundedScript(module: BoundedScriptModule, exportName: str
       const key = String(pop());
       const object = pop();
       stack.push(object !== null && typeof object === "object" && Object.prototype.hasOwnProperty.call(object, key));
+    } else if (opcode.kind === "audio-time") {
+      stack.push({ __vmKind: "audio-time", seconds: finite(context.runtimeSeconds) });
+    } else if (opcode.kind === "audio-sum") {
+      const channel = pop() as { __vmKind?: string };
+      if (channel?.__vmKind !== "audio-channel") throw new VmFault("sum requires an audio channel");
+      const length = finite(readMember(channel, "length"));
+      let sum = 0;
+      for (let i = 0; i < length; i++) sum += finite(readMember(channel, String(i), undefined, context.audioBuffers));
+      stack.push(finite(sum));
     } else if (opcode.kind === "new-date") stack.push({ __vmKind: "date", value: new Date(context.date.getTime()) });
     else if (opcode.kind === "jump") {
       if (++trace.transitions > MAX_TRANSITIONS) throw new VmFault("transition budget exceeded");

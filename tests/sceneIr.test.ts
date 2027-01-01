@@ -2422,7 +2422,7 @@ test("maps a bounded SpriteTrail and approximates an explicit velocity remap", (
   assert.ok(ir.diagnostics.some((item) => item.code === "ParticleSpriteTrailMapped"));
   assert.ok(ir.diagnostics.some((item) => item.code === "ParticleVelocityRemapApproximated"));
   assert.ok(ir.diagnostics.some((item) => item.code === "ParticleChildSystemMapped"));
-  assert.ok(ir.diagnostics.some((item) => item.code === "ParticleEventFollowApproximated"));
+  assert.ok(ir.diagnostics.some((item) => item.code === "ParticleChildSystemMapped" && item.nodeId === event.id && item.message.includes("EventFollow")));
 });
 
 test("maps eventspawn particle children to a bounded birth event", () => {
