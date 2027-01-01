@@ -100,9 +100,9 @@ export async function subscribeUpdateProgress(
 export async function readAutoCheckUpdates(): Promise<boolean> {
   try {
     const saved = await readPreference<boolean>(AUTO_CHECK_KEY);
-    return saved ?? true;
+    return saved === true;
   } catch {
-    return true;
+    return false;
   }
 }
 

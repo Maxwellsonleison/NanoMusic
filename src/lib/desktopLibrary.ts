@@ -137,8 +137,8 @@ export function completeTrackMetadata(path: string, online: boolean) {
 }
 
 // Playback and home cards share the local checks and cached MusicBrainz fallback.
-export async function enrichDesktopTrackMetadata(path: string) {
-  return invoke<DesktopLibraryTrack | null>("enrich_track_metadata", { path });
+export async function enrichDesktopTrackMetadata(path: string, allowOnline: boolean) {
+  return invoke<DesktopLibraryTrack | null>("enrich_track_metadata", { path, allowOnline });
 }
 
 export async function enrichDesktopArtistImage(artist: string, lastFmApiKey?: string, fanartApiKey?: string) {

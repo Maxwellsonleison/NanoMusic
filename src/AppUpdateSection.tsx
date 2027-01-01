@@ -25,7 +25,7 @@ export default function AppUpdateSection({ language, fallbackVersion }: Props) {
   const { t } = useTranslation(language);
   const tauri = isTauriRuntime();
   const [info, setInfo] = useState<AppReleaseInfo>();
-  const [autoCheck, setAutoCheck] = useState(true);
+  const [autoCheck, setAutoCheck] = useState(false);
   const [lastCheckAt, setLastCheckAt] = useState<number>();
   const [checking, setChecking] = useState(false);
   const [installing, setInstalling] = useState(false);

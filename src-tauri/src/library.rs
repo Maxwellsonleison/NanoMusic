@@ -2274,8 +2274,10 @@ pub async fn complete_track_metadata(
 pub async fn enrich_track_metadata(
     app: AppHandle,
     path: String,
+    allow_online: bool,
 ) -> Result<Option<LibraryTrack>, String> {
-    let result = metadata::complete(&app, &path, metadata::Mode::Passive).await?;
+    let mode = if allow_online { metadata::Mode::Passive } else { metadata::Mode::Local };
+    let result = metadata::complete(&app, &path, mode).await?;
     if !result.cover && !result.metadata {
         return Ok(None);
     }
