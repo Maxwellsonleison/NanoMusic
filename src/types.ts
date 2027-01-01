@@ -15,7 +15,7 @@ export type LyricLine = {
 };
 
 export type AnalysisFrame = {
-  backend?: "web-audio" | "media3";
+  backend?: "web-audio" | "media3" | "native";
   sampleRate?: number;
   fftSize?: number;
   presentationMs?: number;

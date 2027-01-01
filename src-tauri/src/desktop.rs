@@ -3,6 +3,8 @@ use serde::Serialize;
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DesktopPlatform {
+    #[cfg(nm_audio_extensions)]
+    audio_extensions: bool,
     platform: String,
     version: String,
     major: u32,
@@ -30,6 +32,8 @@ pub fn desktop_platform() -> DesktopPlatform {
         };
         return DesktopPlatform {
             platform: "windows".into(),
+            #[cfg(nm_audio_extensions)]
+            audio_extensions: true,
             version: format!(
                 "{product} {}.{}.{}.{}",
                 version.major, version.minor, version.build, revision

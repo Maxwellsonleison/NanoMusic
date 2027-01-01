@@ -8,17 +8,32 @@ export type NativePlaybackState = {
   playing: boolean; playWhenReady: boolean; positionMs: number; durationMs: number;
   bufferedMs: number; playbackState: number; repeatMode: number; shuffle: boolean;
   volume: number; error: string | null; sampledAtMs: number; sleepRemainingMs: number;
-  queueRevision?: number;
+  queueRevision?: number; serviceEpoch?: string; snapshotSequence?: number;
   analysis?: NativePcmFrame;
   bridgeTiming?: Record<string, number>;
   analysisStats?: Record<string, number | boolean>;
 };
-export type NativeQueueTrack = { path: string; title: string; artist: string; album?: string; coverPath?: string };
+type SnapshotResponse = Omit<NativePlaybackState, "queue"> & { queue?: string[] };
 
 /** One outstanding request, with transport time included in the 10 Hz budget. */
 export function nativePlaybackPollDelay(analysis: boolean, playing: boolean, hasMedia: boolean, elapsedMs: number) {
   const period = analysis && playing ? 100 : hasMedia ? 250 : 1000;
   return Math.max(16, period - Math.max(0, Number.isFinite(elapsedMs) ? elapsedMs : 0));
+}
+
+// A sparse response refers to the queue known when its request left the bridge.
+// Never pair a late sparse response with a different queue or a restarted service.
+export function mergeNativeSnapshot(previous: NativePlaybackState | undefined, incoming: SnapshotResponse, sentQueue?: NativePlaybackState): NativePlaybackState | undefined {
+  if (previous) {
+    if (incoming.sampledAtMs < previous.sampledAtMs) return previous;
+    if (previous.serviceEpoch === incoming.serviceEpoch && incoming.snapshotSequence !== undefined &&
+        incoming.snapshotSequence <= (previous.snapshotSequence ?? -1)) return previous;
+    if (previous.serviceEpoch && incoming.serviceEpoch && BigInt(incoming.serviceEpoch) < BigInt(previous.serviceEpoch)) return previous;
+  }
+  if (incoming.queue) return { ...incoming, queue: incoming.queue };
+  const base = [sentQueue, previous].find(state => state && state.serviceEpoch === incoming.serviceEpoch &&
+    state.queueRevision === incoming.queueRevision);
+  return base ? { ...incoming, queue: base.queue } : undefined;
 }
 
 /** Native playback is authoritative. No HTMLAudioElement is started by this adapter. */
@@ -39,22 +54,27 @@ class AndroidPlayback {
   setAnalysisEnabled(enabled: boolean) { this.analysisEnabled = enabled; }
 
   private publish(state: NativePlaybackState) {
-    if (this.state && state.sampledAtMs < this.state.sampledAtMs) return this.state;
+    if (state === this.state) return state;
     const started = state.playing && (!this.state?.playing || this.state.mediaId !== state.mediaId);
-    state.queue ??= this.state?.queue ?? [];
     this.state = state;
     this.lastError = undefined;
     for (const listener of this.listeners) listener(state);
     if (started) window.dispatchEvent(new Event("nanomusic:native-playback-started"));
     return state;
   }
-  async command(action: string, args: Record<string, unknown> = {}) {
+  private pollPending?: Promise<NativePlaybackState>;
+  command(action: string, args: Record<string, unknown> = {}) {
+    if (action !== "state") return this.send(action, args);
+    return this.pollPending ??= this.send(action, args).finally(() => { this.pollPending = undefined; });
+  }
+  private async send(action: string, args: Record<string, unknown>, full = false): Promise<NativePlaybackState> {
+    const known = full ? undefined : this.state;
     const sent = performance.now();
     const requestId = this.requests.begin(action, sent);
-    let state: NativePlaybackState;
+    let state: SnapshotResponse;
     try {
-      state = await invoke<NativePlaybackState>("android_media", { request: { op: "playback", action,
-        includeAnalysis: this.analysisEnabled && !document.hidden, knownQueueRevision: this.state?.queueRevision ?? -1, ...args } });
+      state = await invoke<SnapshotResponse>("android_media", { request: { op: "playback", action,
+        includeAnalysis: this.analysisEnabled && !document.hidden, knownQueueRevision: known?.queueRevision ?? -1, ...args } });
     } catch (error) {
       this.requests.settle(requestId, "rejected", performance.now(), error);
       throw error;
@@ -71,11 +91,11 @@ class AndroidPlayback {
       peakBin: state.analysis?.frequency.length ? state.analysis.frequency.indexOf(Math.max(...state.analysis.frequency)) : -1,
       bridgeTiming: state.bridgeTiming, analysisStats: state.analysisStats });
     if (this.recentCommands.length > 240) this.recentCommands.shift();
-    return this.publish(state);
+    const next = mergeNativeSnapshot(this.state, state, known);
+    if (next) return this.publish(next);
+    if (full) throw new Error("Missing native playback queue");
+    return this.send("state", {}, true);
   }
-  load(tracks: NativeQueueTrack[], index: number) { return this.command("load", { tracks, index }); }
-  toggle() { return this.command(this.state?.playWhenReady ? "pause" : "play"); }
-  seek(positionMs: number) { return this.command("seek", { positionMs: Math.round(Math.max(0, positionMs)) }); }
 
   subscribe(listener: (state: NativePlaybackState) => void, error: (error: unknown) => void) {
     this.listeners.add(listener); this.errors.add(error);

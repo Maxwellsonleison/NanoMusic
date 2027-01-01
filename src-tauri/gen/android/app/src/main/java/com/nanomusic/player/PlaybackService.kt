@@ -49,7 +49,10 @@ class PlaybackService : MediaSessionService() {
   }
   private var fading = false
   private val analysis = PcmAnalysis { SystemClock.elapsedRealtime() }
-  private var queueRevision = 0L
+  // A controller can reconnect with a revision from a previous service.
+  private val serviceEpoch = SystemClock.elapsedRealtimeNanos().toString()
+  private var queueRevision = SystemClock.elapsedRealtime() * 1000L
+  private var snapshotSequence = 0L
   private var queueIds = emptyList<String>()
   private var lastTimeline: androidx.media3.common.Timeline? = null
   private val handler = Handler(Looper.getMainLooper())
@@ -185,6 +188,7 @@ class PlaybackService : MediaSessionService() {
       lastTimeline = player.currentTimeline
     }
     val state = JSONObject().put("backend", "media3").put("mediaId", player.currentMediaItem?.mediaId ?: JSONObject.NULL)
+      .put("serviceEpoch", serviceEpoch).put("snapshotSequence", ++snapshotSequence)
       .put("queueRevision", queueRevision).put("index", player.currentMediaItemIndex).put("playing", player.isPlaying).put("playWhenReady", player.playWhenReady)
       .put("positionMs", player.currentPosition.coerceAtLeast(0)).put("durationMs", player.duration.coerceAtLeast(0))
       .put("bufferedMs", player.bufferedPosition.coerceAtLeast(0)).put("playbackState", player.playbackState)

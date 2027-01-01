@@ -2,6 +2,8 @@ pub mod extensions;
 #[cfg(target_os = "android")]
 mod android;
 mod playback_stats;
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+mod native_audio;
 mod listening_history;
 #[cfg(any(target_os = "android", test))]
 mod native_listening;
@@ -89,6 +91,10 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            #[cfg(any(target_os = "windows", target_os = "macos"))]
+            native_audio::native_audio,
+            #[cfg(nm_audio_extensions)]
+            native_audio::extensions::audio_extensions,
             #[cfg(target_os = "android")]
             android::android_media,
             extensions::commands::theme_repository,
@@ -184,6 +190,8 @@ pub fn run() {
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
                 library::close_listening_session(app);
+                #[cfg(any(target_os = "windows", target_os = "macos"))]
+                native_audio::shutdown();
                 extensions::commands::shutdown();
             }
             #[cfg(target_os = "macos")]

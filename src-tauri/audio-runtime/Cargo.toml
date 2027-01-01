@@ -1,0 +1,31 @@
+[package]
+name = "nano-audio-runtime"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[features]
+sdk = ["dep:wat"]
+
+[dependencies]
+base64 = "0.22"
+blake3 = "1"
+ring = "0.17.14"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wasmi = { version = "=2.0.6", default-features = false, features = ["stable", "std", "validate", "portable-dispatch"] }
+wat = { version = "1", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = [
+  "Win32_Foundation", "Win32_Security", "Win32_System_JobObjects",
+  "Win32_System_Threading", "Win32_System_SystemServices"
+] }
+
+[[bin]]
+name = "audio-sdk"
+path = "src/sdk.rs"
+required-features = ["sdk"]
+
+[profile.dev.package.wasmi]
+opt-level = 2

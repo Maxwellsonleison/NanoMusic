@@ -613,6 +613,9 @@ export function Settings({ macLayout, macAppVersion, macSystemSettings, macPerfo
                 <option value="60">{t("settings.sleepTimer60")}</option>
               </select>
             </label>
+            {runtimePlatform() === "android" && <div className="setting-row">
+              <span><strong>{text("均衡器", "Equalizer")}</strong><small>{text("Android 原生播放暂不支持内置 EQ，频谱沿用系统分析。", "Built-in EQ is unavailable on Android. Visualization uses native analysis.")}</small></span>
+            </div>}
             <label className="setting-row">
               <span><strong>{t("settings.reduceMotion")}</strong><small>{macLayout ? t("settings.macReduceMotionDesc") : t("settings.reduceMotionDesc")}</small></span>
               <Toggle checked={reduceMotion} onChange={onReduceMotion} />

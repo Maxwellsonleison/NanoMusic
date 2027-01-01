@@ -1,0 +1,166 @@
+{
+  "format": "nanomusic.audio-preset",
+  "schema": 1,
+  "id": "org.example.studio",
+  "revision": 1,
+  "name": "Studio pair",
+  "author": "NanoMusic",
+  "presets": [
+    {
+      "version": 1,
+      "id": "reference",
+      "name": "Reference",
+      "preamp": 0,
+      "bands": [
+        {
+          "frequency": 31,
+          "gain": 0,
+          "q": 1.4,
+          "enabled": true,
+          "type": "lowshelf"
+        },
+        {
+          "frequency": 63,
+          "gain": 0,
+          "q": 1.4,
+          "enabled": true,
+          "type": "peaking"
+        },
+        {
+          "frequency": 125,
+          "gain": 0,
+          "q": 1.4,
+          "enabled": true,
+          "type": "peaking"
+        },
+        {
+          "frequency": 250,
+          "gain": 0,
+          "q": 1.4,
+          "enabled": true,
+          "type": "peaking"
+        },
+        {
+          "frequency": 500,
+          "gain": 0,
+          "q": 1.4,
+          "enabled": true,
+          "type": "peaking"
+        },
+        {
+          "frequency": 1000,
+          "gain": 0,
+          "q": 1.4,
+          "enabled": true,
+          "type": "peaking"
+        },
+        {
+          "frequency": 2000,
+          "gain": 0,
+          "q": 1.4,
+          "enabled": true,
+          "type": "peaking"
+        },
+        {
+          "frequency": 4000,
+          "gain": 0,
+          "q": 1.4,
+          "enabled": true,
+          "type": "peaking"
+        },
+        {
+          "frequency": 8000,
+          "gain": 0,
+          "q": 1.4,
+          "enabled": true,
+          "type": "peaking"
+        },
+        {
+          "frequency": 16000,
+          "gain": 0,
+          "q": 1.4,
+          "enabled": true,
+          "type": "highshelf"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "id": "soft",
+      "name": "Soft focus",
+      "preamp": -5,
+      "bands": [
+        {
+          "frequency": 31,
+          "gain": 1,
+          "q": 1.4,
+          "enabled": true,
+          "type": "lowshelf"
+        },
+        {
+          "frequency": 63,
+          "gain": 1.5,
+          "q": 1.4,
+          "enabled": true,
+          "type": "peaking"
+        },
+        {
+          "frequency": 125,
+          "gain": 2,
+          "q": 1.4,
+          "enabled": true,
+          "type": "peaking"
+        },
+        {
+          "frequency": 250,
+          "gain": 1.5,
+          "q": 1.4,
+          "enabled": true,
+          "type": "peaking"
+        },
+        {
+          "frequency": 500,
+          "gain": 0.5,
+          "q": 1.4,
+          "enabled": true,
+          "type": "peaking"
+        },
+        {
+          "frequency": 1000,
+          "gain": 0,
+          "q": 1.4,
+          "enabled": true,
+          "type": "peaking"
+        },
+        {
+          "frequency": 2000,
+          "gain": -0.5,
+          "q": 1.4,
+          "enabled": true,
+          "type": "peaking"
+        },
+        {
+          "frequency": 4000,
+          "gain": -1,
+          "q": 1.4,
+          "enabled": true,
+          "type": "peaking"
+        },
+        {
+          "frequency": 8000,
+          "gain": -1.5,
+          "q": 1.4,
+          "enabled": true,
+          "type": "peaking"
+        },
+        {
+          "frequency": 16000,
+          "gain": -2,
+          "q": 1.4,
+          "enabled": true,
+          "type": "highshelf"
+        }
+      ]
+    }
+  ]
+}

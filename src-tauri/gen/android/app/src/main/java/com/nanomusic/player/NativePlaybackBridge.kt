@@ -74,7 +74,17 @@ class NativePlaybackBridge(private val activity: Activity) {
         if (closed) return@controllerReady
         val mainEntered = if (BuildConfig.DEBUG) SystemClock.elapsedRealtimeNanos() / 1e6 else 0.0
         try {
-          val controller = pending.get()
+          val controller = try {
+            pending.get().also { check(it.isConnected) { "Playback service disconnected" } }
+          } catch (error: Exception) {
+            // Drop only this attachment. The next state poll may bind again, but
+            // never replay a user command whose outcome is no longer known.
+            if (future === pending) {
+              future = null
+              MediaController.releaseFuture(pending)
+            }
+            throw error
+          }
           when (args.action) {
             "state" -> Unit
             "load", "preview", "restorePlaying", "restorePaused" -> {

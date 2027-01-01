@@ -1,0 +1,16 @@
+{
+  "abi": 1,
+  "id": "example.wave",
+  "name": "PCM16 Wave",
+  "role": "audio.backend",
+  "revision": 1,
+  "author": "Studio B",
+  "platform": "windows-x86_64",
+  "configVersion": 1,
+  "rates": [
+    44100,
+    48000,
+    96000
+  ],
+  "lookahead": 0
+}

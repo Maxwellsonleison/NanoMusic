@@ -1,5 +1,12 @@
 include!("app_commands.rs");
 fn main() {
+    println!("cargo:rustc-check-cfg=cfg(nm_audio_extensions)");
+    if std::env::var_os("CARGO_FEATURE_AUDIO_EXTENSIONS").is_some()
+        && std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows")
+        && std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64")
+    {
+        println!("cargo:rustc-cfg=nm_audio_extensions");
+    }
     println!("cargo:rerun-if-env-changed=VITE_NANOMUSIC_SCENE_DIAGNOSTICS");
     let scene_diagnostics = std::env::var("VITE_NANOMUSIC_SCENE_DIAGNOSTICS").as_deref() == Ok("1");
     println!(
