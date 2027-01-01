@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import StudioInfo from "./StudioInfo";
 import { useTranslation } from "./i18n";
 import {
   checkAppUpdate,
@@ -138,6 +139,8 @@ export default function AppUpdateSection({ language, fallbackVersion }: Props) {
         </span>
         <span className="app-version-pill">{displayVersion}</span>
       </div>
+
+      <StudioInfo language={language} />
 
       {tauri && (
         <>
