@@ -14,6 +14,9 @@ src-tauri/target/
 src-tauri/gen/*
 !src-tauri/gen/android/
 
+# Private desktop notice (opt-in local builds only)
+/legal/NanoMusic.zh-CN.txt
+
 # Local runtime data and databases
 *.sqlite
 *.sqlite3

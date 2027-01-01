@@ -38,6 +38,14 @@ bun run dev
 bun run build
 ```
 
+### 本地协议（可选）
+
+默认构建不读取本地协议。如需在本机打包时同时启用安装协议和设置页阅读入口，将 UTF-8 文本放在 `legal/NanoMusic.zh-CN.txt`，并在平台配置后追加 `--config src-tauri/tauri.local-terms.conf.json`。该文件已由 Git 忽略，但启用后生成的安装包和应用会包含原文。
+
+```bash
+bun run tauri build --config src-tauri/tauri.windows.release.conf.json --config src-tauri/tauri.local-terms.conf.json -- --locked --no-default-features
+```
+
 ## macOS 开发与构建
 
 安装 Xcode Command Line Tools（`xcode-select --install`）、Rust stable、Node.js 24 和 Bun。安装完整 Xcode 时，确认开发者工具路径指向已安装的 Xcode。

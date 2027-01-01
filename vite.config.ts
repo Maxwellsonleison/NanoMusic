@@ -1,9 +1,14 @@
+import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command, mode }) => ({
   plugins: [react()],
   define: {
+    // Never embed a private notice merely because it is present on the build machine.
+    __NANOMUSIC_LOCAL_TERMS__: JSON.stringify(
+      mode === "local-terms" ? readFileSync(new URL("./legal/NanoMusic.zh-CN.txt", import.meta.url), "utf8") : "",
+    ),
     // Cargo reads the inherited environment too. Vite's .env files and
     // NODE_ENV must not turn on diagnostics in a packaged frontend.
     __NANOMUSIC_SCENE_DIAGNOSTICS__: JSON.stringify(
