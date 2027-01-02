@@ -358,6 +358,18 @@ export function wpeMultiStageWaveFragment(source: string) {
     .replace(sample, "v_TexCoord.xy + vec2(texCoordOffset.x, -texCoordOffset.y)");
 }
 
+/** Pulse mixes both tint endpoints and the original masked pixel in
+ * display RGB. Keep coverage, noise and the mask in their original domains. */
+export function wpeDisplayPulseFragment(source: string) {
+  const read = /\bvec4\s+sample\s*=\s*texSample2D\(\s*g_Texture0\s*,\s*v_TexCoord\.xy\s*\)\s*;/;
+  const write = /\bgl_FragColor\s*=\s*vec4\(\s*max\(\s*CAST3\(0\)\s*,\s*albedo\.rgb\s*\)\s*,\s*albedo\.a\s*\)\s*;/;
+  if (!read.test(source) || !write.test(source) || !source.includes("g_TintColor1")
+    || !source.includes("g_TintColor2") || !source.includes("ApplyBlending")) return source;
+  return WPE_SCENE_COLOR_TRANSFER + source
+    .replace(read, "$&\n  sample.rgb = wpeSceneEncodeSrgb(sample.rgb);")
+    .replace(write, "$&\n  gl_FragColor.rgb = wpeSceneDecodeSrgb(clamp(gl_FragColor.rgb, 0.0, 1.0));");
+}
+
 /** These effects blend authored display colors with the previous scene pixel.
  * Only convert the sampled RGB and final RGB, keeping the effect's alpha mode. */
 export function wpeDisplayAudioFragment(source: string) {
@@ -421,6 +433,12 @@ export const WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER = `
       wpeSceneEncodeSrgb(source.rgb / source.a),
       source.a
     );
+    // Mode zero is ordinary source-over for an alpha-modulating filter.
+    // The isolated image is already premultiplied by the layer draw.
+    if (uBlendMode == 0) {
+      gl_FragColor = vec4(wpeSceneDecodeSrgb(encoded), source.a + backdrop.a * (1.0 - source.a));
+      return;
+    }
     // Exact effectpassthrough alpha ABI: the SceneColor alpha survives and
     // source alpha is ApplyBlending's opacity rather than source-over alpha.
     gl_FragColor = vec4(wpeSceneDecodeSrgb(encoded), backdrop.a);

@@ -907,6 +907,36 @@ test("retains every isolated material pass for inspection without executing an a
   assert.ok(graph.diagnostics.some((item) => item.code === "RenderGraphNodeIsolated"));
 });
 
+test("only supported flat alpha effects request display-space source-over", () => {
+  function compile(name: string, combos: Record<string, number>, options: { mode?: number; visible?: boolean; additive?: boolean } = {}) {
+    const data = structuredClone(manifest) as any;
+    const file = `effects/${name}/effect.json`;
+    const shader = `effects/${name}`;
+    const material = `materials/${shader}.json`;
+    data.dependencies.materials.push({
+      path: material, textures: [], referencedByNodes: ["base"],
+      shaders: ["vert", "frag"].map(ext => ({ path: `shaders/${shader}.${ext}`, source: "package", role: "effect" })),
+      passes: [{ index: 0, shader, textures: [], combos, constants: { alpha: 0.5 } }],
+    });
+    data.dependencies.nodes[0].effects = [{ index: 0, file, visible: options.visible ?? true, passes: [] }];
+    data.dependencies.effects = [{ path: file, framebuffers: [], dependencies: [],
+      passes: [{ index: 0, material, compose: false, binds: [] }] }];
+    const scene = parseSceneIr({ objects: [{ id: "base", image: "models/base.json", size: "320 180",
+      colorBlendMode: options.mode, effects: [{ file, passes: [{ combos }] }] }] }, data);
+    const node = scene.nodes[0];
+    assert.ok(node.kind === "image");
+    if (options.additive) node.blendMode = "additive";
+    const graph = compileRenderGraph(scene, data);
+    return graph.passes.find(p => p.kind === "color-blend");
+  }
+  assert.equal(compile("opacity", {})?.colorBlendMode, 0);
+  assert.equal(compile("pulse", { PULSEALPHA: 1, PULSECOLOR: 0 })?.colorBlendMode, 0);
+  assert.equal(compile("pulse", { PULSEALPHA: 0 }), undefined);
+  assert.equal(compile("opacity", {}, { visible: false }), undefined);
+  assert.equal(compile("opacity", {}, { additive: true }), undefined);
+  assert.equal(compile("pulse", { PULSEALPHA: 1 }, { mode: 2 })?.colorBlendMode, 2);
+});
+
 test("models image colorBlendMode as an explicit framebuffer pass instead of source-over", () => {
   const scene = parseSceneIr({
     general: { orthogonalprojection: { width: 320, height: 180 } },

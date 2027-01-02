@@ -512,6 +512,18 @@ function passAdapterSupportsCombos(kind: RenderPassKind | undefined, combos: Rec
   return true;
 }
 
+/** A normal image whose shader writes coverage must blend the filtered
+ * layer with the backdrop in display RGB. Limit this to known flat materials.
+ * Puppet atlases and explicit layer blend modes have separate compositors. */
+function usesDisplayAlpha(pass: RenderPassIR) {
+  if (!pass.supported || pass.executionMode !== "executor" || pass.geometry !== "effect-quad"
+    || pass.colorSpace !== "linear" || !pass.sourceShaderPaths) return false;
+  const shader = pass.sourceShader?.toLowerCase();
+  if (pass.kind === "opacity-effect" && shader === "effects/opacity") return true;
+  if (pass.kind !== "pulse" || shader !== "effects/pulse" || Array.isArray(pass.combos)) return false;
+  return Number(pass.combos.PULSEALPHA ?? pass.combos.pulsealpha ?? 0) === 1;
+}
+
 function passAdapterSupportsInterface(kind: RenderPassKind | undefined, combos: Record<string, unknown>, constants: Record<string, unknown>, samplers: RenderSamplerIR[]) {
   if (!kind) return false;
   if (kind === "iris") {
@@ -1527,20 +1539,24 @@ export function compileRenderGraph(scene: SceneIR, manifest?: SceneManifest, opt
     const final = `scene:color:${nodeIndex + 1}`;
     addResource({ id: final, kind: "scene-output", width: scene.designSize[0], height: scene.designSize[1], colorSpace: "linear", alphaMode: "straight" });
     let advancesSceneColor = true;
-    if (node.colorBlendMode && node.colorBlendMode > 0) {
+    const displayAlpha = node.kind === "image" && !node.puppetPath && !node.rasterText && !node.colorBlendMode
+      && (node.blendMode === "normal" || node.blendMode === "translucent")
+      && passes.slice(effectPassStart).some(usesDisplayAlpha);
+    if (displayAlpha || (node.colorBlendMode && node.colorBlendMode > 0)) {
       // Wallpaper Engine represents this as a synthetic `effectpassthrough`
       // / genericimage2 pass.  It reads the completed frame and therefore
       // cannot be expressed by a normal source-over draw.  Preserve the
       // dependency explicitly and hold the entire node until the executor has
       // a scene-target ping-pong adapter.
-      const supported = isSupportedSceneImageBlendMode(node.colorBlendMode);
+      const mode = node.colorBlendMode ?? 0;
+      const supported = displayAlpha || isSupportedSceneImageBlendMode(mode);
       addPass({
         id: `pass:${node.id}:color-blend`, nodeId: node.id, kind: "color-blend", inputs: [previous, sceneColor], output: final,
         samplers: [], combos: ["blendmode"], constants: {}, blend: "disabled", clear: false, target: final, feedback: "ping-pong",
-        sourceShader: "genericimage2/effectpassthrough", colorBlendMode: node.colorBlendMode, colorSpace: "linear", alphaMode: "straight",
+        sourceShader: "genericimage2/effectpassthrough", colorBlendMode: mode, colorSpace: "linear", alphaMode: "straight",
         supported, blocksNode: !supported, diagnosticIds: supported ? [] : ["RenderGraphColorBlendModeUnsupported"],
       });
-      diagnostics.push(supported
+      if (!displayAlpha) diagnostics.push(supported
         ? { code: "RenderGraphColorBlendMapped", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 的 colorBlendMode=${node.colorBlendMode} 已映射到显式 SceneColor ping-pong 合成。` }
         : { code: "RenderGraphColorBlendModeUnsupported", severity: "warning", nodeId: node.id, message: `节点 ${node.name ?? node.id} 声明 colorBlendMode=${node.colorBlendMode}；SceneColor 依赖已完整保留，但该 common_blending 模式的方程尚未验证，节点继续隔离。` });
       // Dropping an unsupported image layer must preserve the completed

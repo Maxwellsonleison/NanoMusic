@@ -15,7 +15,7 @@ import type { RuntimeProperty } from "./sceneIr";
 import type { RenderExecutionEvent, RenderPassAdapter, SceneRenderExecutor } from "./sceneRenderExecutor.ts";
 import type { RenderGraphIR, RenderPassIR, RenderResourceIR } from "./sceneRenderGraph.ts";
 import { createGraphRenderTarget, graphColorTargetType, graphTargetBytes, readGraphTargetRgba8, supportsGraphHalfFloat, wpeDisplayColorToLinear } from "./sceneColorBoundary.ts";
-import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, wpeActiveCodeReferencesIdentifier, wpeDirectSceneOverlayFragment, wpeDisplayAudioFragment, wpeDisplayColorGradingFragment, wpeMultiStageWaveFragment, wpeWaterWaveFragment, wpeSwingFragment, wpeDisplacementSources, WPE_SCENE_COLOR_TRANSFER, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
+import { harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, wpeActiveCodeReferencesIdentifier, wpeDirectSceneOverlayFragment, wpeDisplayAudioFragment, wpeDisplayPulseFragment, wpeDisplayColorGradingFragment, wpeMultiStageWaveFragment, wpeWaterWaveFragment, wpeSwingFragment, wpeDisplacementSources, WPE_SCENE_COLOR_TRANSFER, WPE_SCENE_IMAGE_BLEND_FRAGMENT_SHADER } from "./sceneShaderProcess.ts";
 import type { WpeUniformBinding } from "./sceneShaderProcess.ts";
 import { evaluateWpeAudioConstant, silentSceneAudioFrame, wpeAudioSpectrum, wpeAudioConstantKind } from "./sceneAudioBridge.ts";
 import type { SceneAudioFrame, WpeAudioConstantState } from "./sceneAudioBridge.ts";
@@ -2179,6 +2179,8 @@ export class ResourceGraphBackend {
       else if (swing) fragmentSource = wpeSwingFragment(authoredFragment);
       else if (pass.kind === "uv-displacement" && pass.inputDomain !== "puppet-atlas") fragmentSource = wpeWaterWaveFragment(authoredFragment);
       else if (pass.kind === "multi-stage-wave" && pass.inputDomain !== "puppet-atlas") fragmentSource = wpeMultiStageWaveFragment(authoredFragment);
+      else if (pass.kind === "pulse" && pass.geometry === "effect-quad" && pass.colorSpace === "linear"
+        && /^effects\/pulse$/i.test(pass.sourceShader ?? "")) fragmentSource = wpeDisplayPulseFragment(authoredFragment);
       else if (displayColorGrading) fragmentSource = wpeDisplayColorGradingFragment(authoredFragment);
       else if (pass.geometry === "effect-quad" && pass.colorSpace === "linear") fragmentSource = wpeDisplayAudioFragment(layerFragment);
       const resolveInclude = (name: string) => sourceCache.get(name.replaceAll("\\", "/").toLowerCase()) ?? null;

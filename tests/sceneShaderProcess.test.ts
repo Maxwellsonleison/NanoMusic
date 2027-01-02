@@ -3,7 +3,23 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-import { evaluateWpePreprocessorCondition, harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, rewriteWpeAudioBarShapeUv, stripGlslComments, WPE_ENGINE_HEADERS, wpeActiveCodeReferencesIdentifier, wpeDisplayAudioFragment, wpeDisplayColorGradingFragment, wpeMultiStageWaveFragment, wpeDisplacementSources, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
+import { evaluateWpePreprocessorCondition, harvestWpeCombos, processWpeShader, reconcileWpeVaryingAbi, resolveWpeComboRequirements, rewriteWpeAudioBarShapeUv, stripGlslComments, WPE_ENGINE_HEADERS, wpeActiveCodeReferencesIdentifier, wpeDisplayAudioFragment, wpeDisplayPulseFragment, wpeDisplayColorGradingFragment, wpeMultiStageWaveFragment, wpeDisplacementSources, wpeSamplerBindings } from "../src/lib/scene/sceneShaderProcess.ts";
+
+test("pulse tints and masks share the display RGB domain without changing alpha", () => {
+  const source = `vec4 sample = texSample2D(g_Texture0, v_TexCoord.xy);
+    vec4 albedo = sample;
+    albedo.rgb = ApplyBlending(0, g_TintColor1, g_TintColor2, pulse);
+    albedo.a *= pulse;
+    albedo = mix(sample, albedo, mask);
+    gl_FragColor = vec4(max(CAST3(0), albedo.rgb), albedo.a);`;
+  const adapted = wpeDisplayPulseFragment(source);
+  assert.match(adapted, /sample\.rgb = wpeSceneEncodeSrgb\(sample\.rgb\);\s+vec4 albedo = sample/);
+  assert.match(adapted, /albedo\.a \*= pulse;[\s\S]*mix\(sample, albedo, mask\);[\s\S]*gl_FragColor\.rgb = wpeSceneDecodeSrgb/);
+  for (const token of ["g_Texture0", "g_TintColor2", "ApplyBlending", "gl_FragColor"]) {
+    const different = source.replace(token, "custom");
+    assert.equal(wpeDisplayPulseFragment(different), different);
+  }
+});
 
 test("editor motion conversion preserves mask UVs and requires a matching shader pair", () => {
   const vertex = `v_TexCoordNoise.xy = a_TexCoord.xy * g_NoiseScale;
