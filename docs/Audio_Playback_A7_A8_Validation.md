@@ -1,6 +1,6 @@
 # A7–A8 音频扩展实现与验收
 
-2027-01-01 · 基于 `b15110c` 工作树 · [实施计划](Audio_Playback_Implementation_Plan.md) · [创作与 ABI 指南](Audio_Extension_Authoring.md)
+2027-01-01 · 基于 `b15110c` 工作树 · [音频验收待办](DEVELOPMENT.md#音频验收待办) · [创作与 ABI 指南](Audio_Extension_Authoring.md)
 
 **后续更新**　下文记录首轮测试。[稳定性强化与发布前验收](Audio_Playback_A7_A8_Hardening.md)补充了进程资源限制、内置解码器暂停恢复、实时与加速长播、Release 故障注入和反复释放。当前限制与恢复行为以该记录为准。
 

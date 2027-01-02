@@ -1,6 +1,6 @@
 # 音频 A0–A2 行为基线与验证记录
 
-[实施计划](Audio_Playback_Implementation_Plan.md) · [播放架构](../architecture/ADR-0004-playback-engine-and-audio-effects.md)
+[音频验收待办](DEVELOPMENT.md#音频验收待办) · [播放架构](../architecture/ADR-0004-playback-engine-and-audio-effects.md)
 
 ## A0 改造前
 

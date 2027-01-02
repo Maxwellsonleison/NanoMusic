@@ -2,7 +2,7 @@
 
 记录日期：2026 年 10 月 15 日。本文保留 P0/P1 当时的实现事实；后续权限与格式变化见 [P2 开发规范](Plugin_P2_Theme_Development.md) 和 [P2 验证记录](Plugin_P2_Validation.md)。
 
-本轮落地统一主题目录、选择解析与视觉宿主，保留原主题组件、播放服务、外部资源索引和旧偏好存储。第三方主题包安装、公开 SDK、权限代理和新主题格式尚未开放。目标架构见 [架构设计](Plugin_Architecture_Design.md)，后续门槛见 [实施计划](Plugin_Implementation_Plan.md)。
+本轮落地统一主题目录、选择解析与视觉宿主，保留原主题组件、播放服务、外部资源索引和旧偏好存储。第三方主题包安装、公开 SDK、权限代理和新主题格式尚未开放。目标架构见 [架构设计](Plugin_Architecture_Design.md)，后续门槛见 [P4 验收](Plugin_P4_Acceptance.md)。
 
 ## 基线来源与复现输入
 

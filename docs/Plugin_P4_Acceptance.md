@@ -37,7 +37,7 @@ QA报告图内独占69238／121314B、B多52076B；代码块B少525480B、2D背�
 
 后续[完整 macOS 发布包复核](Plugin_P4_Packaged_MacOS_Validation.md)补齐构建、启动扫描和独立 full 分配栈，匹配四块来源定位到 WebContent 初始化的 HIServices 注册。最新[解锁后的缓存与 JS 活堆复核](Plugin_P4_Packaged_Cache_Heap_Validation.md)在两包各完成 48 次图片激活、保存 24 份跟踪快照和独立同进程对照：缓存样本由 MemoryCache 持有，有界负载内存在释放／复用，回核心会话为零；可清除区约 513 MiB 已分配仅约 512 KiB 驻留，不能当作同量活堆泄漏。17 次原生扫描仍均为 4 个／1,664 字节。剩余 RSS、更多唯一资源的缓存上界和正式性能验收未完成；Windows 继续待验证。本轮 737 项测试通过，含扩展 108 项，未改冻结阈值或产品逻辑。
 
-本记录延续 [架构设计](Plugin_Architecture_Design.md)、[实施计划](Plugin_Implementation_Plan.md)、[P3 本地管理](Plugin_P3_Local_Themes.md)。不能把开发阶段通过、浏览器通过或 CI 已接入写成两平台均已通过。机器可读的结果和源码摘要见 [验收汇总](plugin-p04-evidence/validation-summary.json)，平台逐项状态见 [验证矩阵](plugin-p04-evidence/platform-matrix.json)。
+本记录延续 [架构设计](Plugin_Architecture_Design.md)、[P3 本地管理](Plugin_P3_Local_Themes.md)。不能把开发阶段通过、浏览器通过或 CI 已接入写成两平台均已通过。机器可读的结果和源码摘要见 [验收汇总](plugin-p04-evidence/validation-summary.json)，平台逐项状态见 [验证矩阵](plugin-p04-evidence/platform-matrix.json)。
 
 ## 本轮实施
 

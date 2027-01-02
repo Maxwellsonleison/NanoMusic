@@ -59,7 +59,7 @@
 
 ## 实施与验收
 
-接口、白名单、例子和迁移流程见 [主题包规范](Plugin_P2_Theme_Development.md)。实施依赖见 [计划](Plugin_Implementation_Plan.md)。共存操作矩阵和历史证据隔离见 [修订记录](Plugin_Coexistence_Revision.md) 与 [P4 验收](Plugin_P4_Acceptance.md)。Windows 未实测项继续待验证，完整外部素材和原生 UI 未测项不写成通过。冻结性能 policy 不变。
+接口、白名单、例子和迁移流程见 [主题包规范](Plugin_P2_Theme_Development.md)。现行插件的适用范围见 [API 2.0 验收表](Plugin_API2_Review_and_Acceptance.md)。共存操作矩阵和历史证据隔离见 [修订记录](Plugin_Coexistence_Revision.md) 与 [P4 验收](Plugin_P4_Acceptance.md)。Windows 未实测项继续待验证，完整外部素材和原生 UI 未测项不写成通过。冻结性能 policy 不变。
 
 ## 当前实现与后续演进
 

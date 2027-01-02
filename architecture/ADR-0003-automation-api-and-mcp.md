@@ -2,7 +2,7 @@
 
 提案日期 2027-01-01 · 修订 0.3 · 基线提交 `7a88761` · 适用 Windows、macOS 桌面端
 
-**2027-01-02 更新 · Windows x64 本机发布候选。** 运行说明以 [Windows MCP 使用指南](../docs/MCP_Windows.md) 和 [工具目录](../src-tauri/src/automation/catalog.rs) 为准。下文保留跨平台设计目标。本文定义宿主边界和候选契约，交付顺序、测试与发布条件见[分阶段实施计划](../docs/Automation_MCP_Implementation_Plan.md)。[ADR-0002](ADR-0002-bounded-plugin-platform.md) 继续约束所有用户扩展包。
+**2027-01-02 更新 · Windows x64 本机发布候选。** 运行说明以 [Windows MCP 使用指南](../docs/MCP_Windows.md) 和 [工具目录](../src-tauri/src/automation/catalog.rs) 为准。下文保留跨平台设计目标。本文定义宿主边界和候选契约，本期范围、实测结果和限制见 [Windows P5 验收报告](../docs/MCP_Windows_P5_Acceptance.md)。[ADR-0002](ADR-0002-bounded-plugin-platform.md) 继续约束所有用户扩展包。
 
 ### Windows 本机构建的实现决策
 
@@ -23,7 +23,7 @@
 
 ## 1. 决策与目标
 
-**实施优先级。** 先按 [ADR-0004](ADR-0004-playback-engine-and-audio-effects.md) 和[音频实施计划](../docs/Audio_Playback_Implementation_Plan.md)完成播放业务抽象与适配。音频 A3 提供桌面播放和队列契约的交接证据。MCP 继续使用下文 31 个工具和 P0–P6 计划，对接时直接调用已验证的宿主控制器。音频主线不依赖 MCP，基础 MCP 接入也不等待 EQ、原生后端或第三方音频运行时。
+**与播放架构的关系。** Windows 本机 MCP 的 31 个工具复用宿主业务接口，播放与队列操作遵循 [ADR-0004](ADR-0004-playback-engine-and-audio-effects.md) 和 [A3 契约验证记录](../docs/Audio_Playback_A3_A4_Validation.md)。基础播放控制不依赖 EQ、原生后端或第三方音频运行时。
 
 由 NanoMusic 宿主提供版本化的 Automation API。Windows 通过 `nanomusic.exe --nanomusic-mcp` 启动独立进程，把该 API 映射为 MCP 工具。用户在桌面设置中启用本地控制，选择授权范围，再让支持本地 stdio 的助手启动该程序。助手可以组合多个工具，NanoMusic 无需内置模型、接收对话全文或保管模型密钥。
 
@@ -276,4 +276,4 @@ stdio 的标准输出只写协议消息，诊断走脱敏标准错误。首版�
 
 Automation API、MCP 协议和用户插件 SDK 独立演进。新增可选字段与工具通过能力发现开放，改变已有字段含义、权限要求或删除工具需明确兼容策略。接口冻结前，须用真实客户端证明发现、授权、重试、撤销和结构化结果在支持版本上均可用。远程 MCP、跨重启授权和独立组件更新分别评审，不能默认继承本机信任。
 
-进入实现前按[实施计划 P0](../docs/Automation_MCP_Implementation_Plan.md)确认本机对端身份验证的可行性、构建分发方式、协议版本矩阵、限额和测试基线。若无法建立可信对端或可信主窗口回执，相关能力保持关闭。
+扩展支持范围前须重新验证本机对端身份、构建分发方式、协议版本、限额和性能基线。尚需验证的场景见[本机接入待办](../docs/DEVELOPMENT.md#本机接入待办)。若无法建立可信对端或可信主窗口回执，相关能力保持关闭。

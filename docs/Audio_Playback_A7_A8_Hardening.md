@@ -1,6 +1,6 @@
 # A7–A8 稳定性强化与发布前验收
 
-2027-01-01 · Windows x86_64 · 工作树基线 `38ee8b7` · [阶段计划](Audio_Playback_Implementation_Plan.md) · [首轮结果](Audio_Playback_A7_A8_Validation.md) · [作者指南](Audio_Extension_Authoring.md)
+2027-01-01 · Windows x86_64 · 工作树基线 `38ee8b7` · [音频验收待办](DEVELOPMENT.md#音频验收待办) · [首轮结果](Audio_Playback_A7_A8_Validation.md) · [作者指南](Audio_Extension_Authoring.md)
 
 **结论**　保留开发实验开关，暂不开放公开分发。常规桌面构建没有引入 Wasm 运行时，未开启 `audio-extensions` 时不接受插件专用命令。Web、内置 EQ、A6 预设包和 Android 服务保持原路径。本次没有增加 MCP 或更改现有主题插件权限。
 

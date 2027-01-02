@@ -4,7 +4,7 @@
 - 状态：首发 SDK 契约已冻结。API 2.x 已通过 macOS、Windows 原生窗口及独立作者验收。桌面发布包按平台流程签名和交付。
 - 本文替代本 ADR 的 1.0 设计；2026-11-06 生成的 Word 报告 1.0 为历史快照。
 - 适用范围：用户安装的扩展包，以及迁移为包的内置外接功能。
-- 优先级：本文定义新平台契约；[API 2.0 开发契约](../docs/Plugin_API2_Development_Contract.md)细化调用与数据；[实施计划](../docs/Plugin_Implementation_Plan.md)页首定义新阶段。历史格式 2 文档只描述原协议，不能用于扩大新包能力。
+- 优先级：本文定义新平台契约；[API 2.0 开发契约](../docs/Plugin_API2_Development_Contract.md)细化调用与数据；[API 2.0 验收表](../docs/Plugin_API2_Review_and_Acceptance.md)记录检查条件与结果。历史格式 2 文档只描述原协议，不能用于扩大新包能力。
 - “必须”“禁止”“仅允许”为实现与验收要求。未列出的能力默认拒绝。
 
 ## 1. 结论与固定所有权
@@ -246,4 +246,4 @@ JS 堆不是 RSS/GPU 总量。原生缓冲、内容句柄、解码资源、磁�
 
 [审查落实与验收表](../docs/Plugin_API2_Review_and_Acceptance.md)列明采纳与收口决策。必须用公开文档和真实样例完成一次独立作者任务，不能依赖口头隐藏规则或私有接口。
 
-实现和验收进度见[实施计划](../docs/Plugin_Implementation_Plan.md)页首。
+实现和验收进度见[上线前复审](../docs/Plugin_Prelaunch_Review.md)与[插件发布待办](../docs/DEVELOPMENT.md#插件发布待办)。

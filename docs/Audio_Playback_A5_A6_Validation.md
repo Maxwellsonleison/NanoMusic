@@ -1,6 +1,6 @@
 # A5 原生引擎与 A6 声明式预设包实施记录
 
-[实施计划](Audio_Playback_Implementation_Plan.md) · [ADR-0004](../architecture/ADR-0004-playback-engine-and-audio-effects.md) · [预设包作者指南](Audio_Preset_Authoring.md)
+[音频验收待办](DEVELOPMENT.md#音频验收待办) · [ADR-0004](../architecture/ADR-0004-playback-engine-and-audio-effects.md) · [预设包作者指南](Audio_Preset_Authoring.md)
 
 ## 使用入口与约束
 

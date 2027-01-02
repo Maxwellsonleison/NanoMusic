@@ -90,19 +90,36 @@ macOS 适配验证记录和后续设计方案见 [Mac 适配与设计优化方�
 
 普通开发服务器和调试应用也按只读归档处理旧播放包。播放器和界面主题使用[宿主播放验收](Plugin_Playback_Adapter_Exit.md#第十步实施记录)，外部背景与歌词交接见[第十一步](Plugin_Playback_Adapter_Exit.md#第十一步实施记录)。格式 2 预览和共存测试使用[专用验收入口](Plugin_Playback_Adapter_Exit.md#第九步实施记录)。新插件的检查与打包使用 `npm run plugin:check`、`npm run plugin:pack` 或独立 `plugin_sdk`。
 
-[作者契约](Plugin_API2_Development_Contract.md) · [示例与打包命令](../examples/plugins/README.md) · [验收与实施计划](Plugin_Implementation_Plan.md) · [插件系统收敛评审](Plugin_Convergence_Review.md) · [上线前复审与实施记录](Plugin_Prelaunch_Review.md) · [旧播放适配器退出方案](Plugin_Playback_Adapter_Exit.md)
+[作者契约](Plugin_API2_Development_Contract.md) · [示例与打包命令](../examples/plugins/README.md) · [API 2.0 验收表](Plugin_API2_Review_and_Acceptance.md) · [插件系统收敛评审](Plugin_Convergence_Review.md) · [上线前复审与实施记录](Plugin_Prelaunch_Review.md) · [旧播放适配器退出方案](Plugin_Playback_Adapter_Exit.md)
 
-## 音频播放架构设计提案
+### 插件发布待办
 
-优先抽取播放会话与业务控制器，保留桌面 Web 播放和 Android 原生服务，再分阶段验证 EQ、可替换播放引擎和独立音效插件。设计与验收见[音频播放架构和插件契约](../architecture/ADR-0004-playback-engine-and-audio-effects.md)及[音频实施计划](Audio_Playback_Implementation_Plan.md)。当前插件 SDK 的能力范围保持不变。
+- 正式版若要默认开启插件升级或音频来源，先按[验收表](Plugin_API2_Review_and_Acceptance.md)复核对应构建。重点检查原生窗口中播放与背景的连续性、来源撤权、任务恢复、升级失败回滚及分发包差异。
+- 旧格式的性能、资源回收、键盘与 VoiceOver 缺口保留在 [P4 历史验收](Plugin_P4_Acceptance.md)中。只在复查旧基线时使用，现行格式 1、2 存量包继续按[只读归档规则](Plugin_Playback_Adapter_Exit.md)处理。
+
+## 音频播放
+
+[播放控制器](../architecture/ADR-0004-playback-engine-and-audio-effects.md)已用于桌面播放与本机自动化。桌面默认使用 Web 播放，Android 沿用原生服务。分项结果见 [A0–A2 平台适配](Audio_Playback_A0_A2_Validation.md)、[A3–A4 播放契约与 EQ](Audio_Playback_A3_A4_Validation.md)、[A5–A6 原生引擎与预设](Audio_Playback_A5_A6_Validation.md)。
 
 Windows x64 的可执行音频扩展由独立实验开关 `audio-extensions` 控制。参见[音频扩展打包和 ABI](Audio_Extension_Authoring.md)及[原生播放对照测试](Audio_Playback_A7_A8_Validation.md)。常规开发和发行构建无需开启。
 
 安装、升级、进程隔离、长播和设备中断复测见 [A7–A8 Windows 发布验收](Audio_Playback_A7_A8_Release_Acceptance.md)。实机脚本仅用于独立的 Audio QA 身份。
 
+### 音频验收待办
+
+- 补齐 macOS 与 Android 真机回归，核对媒体键、后台恢复、打断、进度和统计。对比桌面 Web 与原生引擎的切换、定位误差、EQ 旁路、歌词与频谱同步、输出峰值和延迟。
+- 在播放与暂停状态下分别验证整机睡眠、休眠唤醒和 USB、蓝牙设备断连重连。记录设备事件、恢复位置、静音及工作进程回收，现场步骤见 [Windows 验收记录](Audio_Playback_A7_A8_Release_Acceptance.md)。另在缺少运行时的联网环境复测 [WebView2 首装与修复](Windows_WebView2_Installer.md)，检查存量歌单及设置迁移。
+- 开放第三方执行前完成隔离、身份与撤权评审。由独立作者验证预设、DSP 与播放引擎从制作到卸载的流程，交叉测试不同采样率、块长、效果链延迟补偿、故障旁路和内置引擎回退。A9 专业插件格式尚未立项。
+
 ## 自动化控制与 MCP
 
-Windows x64 本机版本通过同一可执行文件的 `--nanomusic-mcp` 模式提供 stdio 服务，默认关闭。本机版本最多 31 个工具。MCP 不提供插件查询或管理，外观选择仅限当前可用项。连接方法、权限和回归命令见 [Windows MCP 使用指南](MCP_Windows.md) 和 [P5 验收记录](MCP_Windows_P5_Acceptance.md)。macOS 尚未接入。权限和工具定义见[自动化控制 API 与 MCP 架构设计](../architecture/ADR-0003-automation-api-and-mcp.md)，交付顺序与验收条件见[分阶段实施计划](Automation_MCP_Implementation_Plan.md)。
+Windows x64 本机版本通过同一可执行文件的 `--nanomusic-mcp` 模式提供 stdio 服务，默认关闭。本机版本最多 31 个工具。MCP 不提供插件查询或管理，外观选择仅限当前可用项。连接方法、权限和回归命令见 [Windows MCP 使用指南](MCP_Windows.md) 和 [P5 验收记录](MCP_Windows_P5_Acceptance.md)。macOS 尚未接入。权限和工具定义见[自动化控制 API 与 MCP 架构设计](../architecture/ADR-0003-automation-api-and-mcp.md)。
+
+### 本机接入待办
+
+- Windows 补测全局媒体键、年度报告试听、上一首的 3 秒边界以及大曲库重扫与歌单并发编辑。验证后端切换后旧请求失效，用户手动操作、播放进度和统计保持一致。
+- 对视频、外部特效资源失效和皮肤停用做实景回归，核对回执与画面。按设备建立 CPU、内存和延迟预算，补充可听输出检查。若签名或重新打包，须复验最终安装包。
+- 本期仅支持 Windows 本机。macOS、远程接入和其他播放后端的 MCP 验收另行评估。插件管理已取消，不列为待办。
 
 ## Android 开发与设备验证
 

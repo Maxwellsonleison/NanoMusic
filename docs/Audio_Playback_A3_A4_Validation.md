@@ -1,6 +1,6 @@
 # 音频 A3–A4 交接与验证记录
 
-2027-01-01 · Windows · 对照基线 `b15110c` · [实施计划](Audio_Playback_Implementation_Plan.md) · [ADR-0004](../architecture/ADR-0004-playback-engine-and-audio-effects.md) · [A0–A2](Audio_Playback_A0_A2_Validation.md)
+2027-01-01 · Windows · 对照基线 `b15110c` · [音频验收待办](DEVELOPMENT.md#音频验收待办) · [ADR-0004](../architecture/ADR-0004-playback-engine-and-audio-effects.md) · [A0–A2](Audio_Playback_A0_A2_Validation.md)
 
 ## A3 内部调用契约
 

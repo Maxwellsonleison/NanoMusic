@@ -114,4 +114,4 @@ node scripts/mcp-smoke.mjs "C:\Apps\NanoMusic\nanomusic.exe"
 - 测试桌面使用两首 35 秒静音 WAV。验证播放进度推进、跳转和切歌、静音后调音量、收藏、队列、歌单、视觉模式、界面主题和本地示例主题装卸。复用操作键改参数返回 `KEY_CONFLICT`，过期歌单版本返回 `REVISION_CONFLICT`，拒绝删除返回 `USER_DECLINED`。测试完成后移出测试数据，再次执行未连接状态的 stdio 冒烟测试。
 - 测试覆盖默认 Web 播放路径。未验证第三方助手各自的配置 UI、原生引擎下的 MCP 全流程、macOS 或整机休眠和硬件热插拔。
 
-[工具契约](../architecture/ADR-0003-automation-api-and-mcp.md) · [阶段和验收记录](Automation_MCP_Implementation_Plan.md)
+[工具契约](../architecture/ADR-0003-automation-api-and-mcp.md) · [Windows P5 验收](MCP_Windows_P5_Acceptance.md) · [本机接入待办](DEVELOPMENT.md#本机接入待办)

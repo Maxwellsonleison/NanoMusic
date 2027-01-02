@@ -5,7 +5,7 @@
 > 2026-10-16 范围说明：本页保留旧格式／插件替换背景模型的历史实现与证据。当前插件采用控件皮肤、附加效果和宿主歌词共存；以[格式 2 规范](Plugin_P2_Theme_Development.md)、[架构](Plugin_Architecture_Design.md)和[共存验证](Plugin_P4_Coexistence_Validation.md)为准，不以本页证明新架构已验收。
 
 
-日期：2026 年 10 月 15 日。本文保留 P2 阶段结束时的范围和证据；后续本地安装与恢复的当前状态见 [P3 验证记录](Plugin_P3_Validation.md)。P2 的开发格式、受限渲染与校验工具已落地；产品不开放第三方主题包安装。当前作者说明见 [开发规范](Plugin_P2_Theme_Development.md)，后续发布门槛见 [实施计划](Plugin_Implementation_Plan.md)。
+日期：2026 年 10 月 15 日。本文保留 P2 阶段结束时的范围和证据；后续本地安装与恢复的当前状态见 [P3 验证记录](Plugin_P3_Validation.md)。P2 的开发格式、受限渲染与校验工具已落地；产品不开放第三方主题包安装。当前作者说明见 [开发规范](Plugin_P2_Theme_Development.md)，后续发布门槛见 [P4 验收](Plugin_P4_Acceptance.md)。
 
 ## 已落地范围
 

@@ -1,6 +1,6 @@
 # A7–A8 Windows x64 发布验收
 
-2027-01-01 · NanoMusic 0.3.2 · Windows 11 x64 26200 · 基于 `38ee8b7` 的工作树 · [实施计划](Audio_Playback_Implementation_Plan.md) · [上轮稳定性记录](Audio_Playback_A7_A8_Hardening.md)
+2027-01-01 · NanoMusic 0.3.2 · Windows 11 x64 26200 · 基于 `38ee8b7` 的工作树 · [音频验收待办](DEVELOPMENT.md#音频验收待办) · [上轮稳定性记录](Audio_Playback_A7_A8_Hardening.md)
 
 **结论　继续内部验证，暂不公开分发可执行音频扩展。** 正式渠道沿用现有发行配置，保持内置播放、EQ 和 A6 预设。Windows 安装包和应用均为 **未签名（NotSigned）**。本轮没有修改正式播放行为、启用实验开关、更新用户安装或开发 MCP。
 
@@ -141,7 +141,7 @@ node scripts/check-audio-soak.mjs docs/audio-a7-a8-evidence/installed-61min.txt 
 
 - `node scripts/release.mjs check` 通过。上轮原生模块常规构建 2 项、打开实验开关 3 项通过，真实设备用例另行显式执行。本轮通过 124 项 Node 用例、1 项 Rust 版本解析测试及 8 项 NSIS 替身测试。
 - 上轮全量 Node 1045 项中 1044 项通过。已有 [Scene 素材断言](../tests/sceneShaderProcess.test.ts)期望 178 个 shader，当前目录发现 1308 个。该断言保持原样，本轮只重跑聚焦测试。
-- 公开开放 A7、A8 前，还需按[实施计划](Audio_Playback_Implementation_Plan.md)完成独立隔离评审、外部作者闭环、身份与撤销演练、多设备和采样率的物理听感与延迟、下列桌面及整机验收。当前未签名产物没有经过受信发布者或 SmartScreen 信誉验收。签名或重打包后应对最终字节重新执行安装和启动验证。
+- 公开开放 A7、A8 前，还需完成独立隔离评审、外部作者闭环、身份与撤销演练、多设备和采样率的物理听感与延迟、下列桌面及整机验收。当前未签名产物没有经过受信发布者或 SmartScreen 信誉验收。签名或重打包后应对最终字节重新执行安装和启动验证。
 
 ## 6. 复现
 
