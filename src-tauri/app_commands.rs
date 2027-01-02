@@ -13,6 +13,8 @@ pub const APP_COMMANDS: &[&str] = &[
     "cancel_macos_video_compatibility",
     "prepare_macos_ogg_playback",
     "native_audio",
+    "automation",
+    "automation_playlist",
     "audio_extensions",
     "import_macos_media_paths",
     "take_macos_media_opens",

@@ -25,7 +25,7 @@ export type DesktopLibraryTrack = {
 };
 
 export type DesktopLibraryFolder = { path: string; available: boolean };
-export type DesktopPlaylist = { id: number; title: string; description: string; coverPath?: string; trackCount: number };
+export type DesktopPlaylist = { revision: number; id: number; title: string; description: string; coverPath?: string; trackCount: number };
 export type DesktopArtistProfile = { artist: string; imagePath?: string; source?: "lastfm" | "fanart" | "deezer" };
 export type OnlineLyricCandidate = { id: string; coverId: string; coverUrl?: string; source: "netease" | "qq"; title: string; artist: string; album: string; durationMs?: number };
 export type OnlineLyricSearchResult = { source: "netease" | "qq"; candidates: OnlineLyricCandidate[] };
@@ -62,16 +62,16 @@ export async function createDesktopPlaylist(title: string, description: string, 
   return invoke<DesktopPlaylist[]>("create_playlist", { title, description, coverSourcePath, trackPaths });
 }
 
-export async function updateDesktopPlaylist(playlistId: number, title: string, description: string, coverSourcePath?: string) {
-  return invoke<DesktopPlaylist[]>("update_playlist", { playlistId, title, description, coverSourcePath });
+export async function updateDesktopPlaylist(playlistId: number, revision: number, title: string, description: string, coverSourcePath?: string) {
+  return invoke<DesktopPlaylist[]>("update_playlist", { playlistId, revision, title, description, coverSourcePath });
 }
 
-export async function replaceDesktopPlaylistTracks(playlistId: number, trackPaths: string[]) {
-  return invoke<DesktopPlaylist[]>("replace_playlist_tracks", { playlistId, trackPaths });
+export async function replaceDesktopPlaylistTracks(playlistId: number, revision: number, trackPaths: string[]) {
+  return invoke<DesktopPlaylist[]>("replace_playlist_tracks", { playlistId, revision, trackPaths });
 }
 
-export async function deleteDesktopPlaylist(playlistId: number) {
-  return invoke<DesktopPlaylist[]>("delete_playlist", { playlistId });
+export async function deleteDesktopPlaylist(playlistId: number, revision: number) {
+  return invoke<DesktopPlaylist[]>("delete_playlist", { playlistId, revision });
 }
 
 export async function getDesktopPlaylistTracks(playlistId: number) {

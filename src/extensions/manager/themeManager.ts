@@ -252,18 +252,18 @@ export class ThemeManager {
   install(ticket: string) {
     return this.mutate("install", { ticket });
   }
-  private editSelection(edit: (current: PluginSelectionV2) => PluginSelectionV2) {
+  private editSelection(edit: (current: PluginSelectionV2) => PluginSelectionV2, revision?: number) {
     return this.run(async () => {
       checkSavedSelection(this.snapshot.state.desired);
       const desired = edit(this.selection);
       if (!isPluginSelection(desired)) throw new Error("Invalid plugin selection");
-      await this.sendMutation("select", { desired });
+      await this.sendMutation("select", { desired, ...(revision === undefined ? {} : { revision }) });
     });
   }
-  chooseInterfaceTheme(skin: ThemeRef | null) {
+  chooseInterfaceTheme(skin: ThemeRef | null, revision?: number) {
     return this.editSelection(current => ({
       ...current, skin, enabled: { ...current.enabled, skin: true }, preset: null,
-    }));
+    }), revision);
   }
 
   clearRetiredChoice(kind: "effect" | "lyrics", expected: ThemeRef) {

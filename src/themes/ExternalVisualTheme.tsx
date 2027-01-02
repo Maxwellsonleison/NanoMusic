@@ -246,7 +246,7 @@ export default function ExternalVisualTheme({ resource, macVideoPlayback = false
   const limitation = missingModels.length > loadedModels ? `此场景含 ${missingModels.length} 个尚未支持的 3D 模型，当前仅显示可用图层` : undefined;
   const ready = resource.kind === "scene" ? sceneRuntimeNodes > 0 : resource.kind === "video" ? videoLoaded : Boolean(webSession);
   const showSceneCanvas = sceneRuntimeNodes > 0;
-  return <div className="external-visual-theme" data-resource-id={resource.id} data-visual-state={failure ? "failed" : ready ? limitation ? "limited" : "ready" : "loading"} data-visual-error={failure} data-visual-limitation={limitation}>
+  return <div className="external-visual-theme" data-resource-id={resource.id} data-visual-state={failure || (resource.kind === "web" && webError) ? "failed" : ready ? limitation ? "limited" : "ready" : "loading"} data-visual-error={failure} data-visual-limitation={limitation}>
     {resource.kind === "video"
       ? <video key={`${resource.id}:${retryEpoch}`} ref={videoRef} className="external-visual-media" src={mediaUrl} muted loop playsInline preload="auto" aria-hidden="true"
           poster={independentWallpaperPlayback ? (visualFileUrl(resource.previewPath) || "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=") : undefined}

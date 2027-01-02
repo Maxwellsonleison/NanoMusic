@@ -6,6 +6,8 @@ pub mod macos_external;
 mod android_duration;
 pub mod metadata;
 mod m4a_duration;
+#[cfg(windows)]
+pub mod automation;
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use crate::extensions::{
@@ -65,6 +67,7 @@ pub struct LibraryFolder {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryPlaylist {
+    pub revision: i64,
     pub id: i64,
     pub title: String,
     pub description: String,
@@ -315,6 +318,7 @@ pub(crate) fn database(app: &AppHandle) -> Result<Connection, String> {
             [],
         )
         .map_err(|error| error.to_string())?;
+    connection.execute_batch(include_str!("library/playlist_versions.sql")).map_err(|e|e.to_string())?;
     connection.execute("UPDATE library_tracks SET favorite_at_ms=rowid WHERE favorite=1 AND favorite_at_ms IS NULL", []).map_err(|error| error.to_string())?;
     connection
         .execute(
@@ -2288,7 +2292,7 @@ pub async fn enrich_track_metadata(
 
 #[tauri::command]
 pub fn set_favorite(app: AppHandle, path: String, favorite: bool) -> Result<(), String> {
-    database(&app)?
+    let changed = database(&app)?
         .execute(
             "UPDATE library_tracks
          SET favorite=?2,
@@ -2301,6 +2305,9 @@ pub fn set_favorite(app: AppHandle, path: String, favorite: bool) -> Result<(), 
             params![path, favorite as i64, now_ms()],
         )
         .map_err(|error| error.to_string())?;
+    if changed == 0 {
+        return Err("NOT_FOUND".into());
+    }
     Ok(())
 }
 
@@ -2368,7 +2375,8 @@ pub async fn get_listening_year(app: AppHandle, start_ms: i64, end_ms: i64) -> R
 
 fn query_playlists(connection: &Connection) -> Result<Vec<LibraryPlaylist>, String> {
     let mut statement = connection.prepare(
-        "SELECT playlist.id, playlist.title, playlist.description, playlist.cover_path, COUNT(playlist_track.track_path)
+        "SELECT playlist.id, playlist.title, playlist.description, playlist.cover_path, COUNT(playlist_track.track_path),
+                COALESCE((SELECT revision FROM playlist_versions WHERE id=playlist.id),0)
          FROM library_playlists AS playlist
          LEFT JOIN library_playlist_tracks AS playlist_track ON playlist_track.playlist_id = playlist.id
          GROUP BY playlist.id
@@ -2377,6 +2385,7 @@ fn query_playlists(connection: &Connection) -> Result<Vec<LibraryPlaylist>, Stri
     let rows = statement
         .query_map([], |row| {
             Ok(LibraryPlaylist {
+                revision: row.get(5)?,
                 id: row.get(0)?,
                 title: row.get(1)?,
                 description: row.get(2)?,
@@ -2461,15 +2470,44 @@ pub fn create_playlist(
         .map_err(|error| error.to_string())?;
     transaction.execute("INSERT INTO library_playlists (title, description, cover_path, created_at_ms) VALUES (?1, ?2, ?3, ?4)", params![title, description.trim(), cover_path, now_ms()]).map_err(|error| error.to_string())?;
     let playlist_id = transaction.last_insert_rowid();
-    for (position, path) in track_paths.into_iter().enumerate() {
-        transaction.execute("INSERT OR IGNORE INTO library_playlist_tracks (playlist_id, track_path, position) SELECT ?1, path, ?2 FROM library_tracks WHERE path=?3", params![playlist_id, position as i64, path]).map_err(|error| error.to_string())?;
-    }
+    insert_playlist_members(&transaction, playlist_id, track_paths)?;
     transaction.commit().map_err(|error| error.to_string())?;
     query_playlists(&connection)
 }
 
+fn insert_playlist_members(
+    tx: &rusqlite::Transaction<'_>, playlist_id: i64, paths: Vec<String>,
+) -> Result<(), String> {
+    let mut seen = HashSet::new();
+    for path in paths {
+        if !seen.insert(path.clone()) {
+            continue;
+        }
+        let inserted = tx.execute(
+            "INSERT INTO library_playlist_tracks (playlist_id, track_path, position) SELECT ?1, path, ?2 FROM library_tracks WHERE path=?3",
+            params![playlist_id, seen.len() as i64 - 1, path],
+        ).map_err(|error| error.to_string())?;
+        if inserted != 1 {
+            return Err("REVISION_CONFLICT".into());
+        }
+    }
+    Ok(())
+}
+
+fn check_playlist_revision(connection: &Connection, id: i64, revision: i64) -> Result<(), String> {
+    let current: Option<i64> = connection.query_row(
+        "SELECT COALESCE((SELECT revision FROM playlist_versions WHERE id=?1),0) FROM library_playlists WHERE id=?1",
+        [id], |row| row.get(0)
+    ).optional().map_err(|e| e.to_string())?;
+    if current != Some(revision) {
+        return Err("REVISION_CONFLICT".into());
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub fn update_playlist(
+    revision: i64,
     app: AppHandle,
     playlist_id: i64,
     title: String,
@@ -2486,20 +2524,25 @@ pub fn update_playlist(
     if description.chars().count() > 240 {
         return Err("歌单描述不能超过 240 个字符".to_string());
     }
+    let mut connection = database(&app)?;
+    let transaction = connection.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(|e| e.to_string())?;
+    check_playlist_revision(&transaction, playlist_id, revision)?;
     let new_cover_path = copy_playlist_cover(&app, cover_source_path)?;
-    let connection = database(&app)?;
-    let changed = connection.execute(
+    let changed = transaction.execute(
         "UPDATE library_playlists SET title=?2, description=?3, cover_path=COALESCE(?4, cover_path) WHERE id=?1",
         params![playlist_id, title, description.trim(), new_cover_path],
     ).map_err(|error| error.to_string())?;
     if changed == 0 {
         return Err("未找到要编辑的歌单".to_string());
     }
+    transaction.commit().map_err(|e|e.to_string())?;
     query_playlists(&connection)
 }
 
 #[tauri::command]
 pub fn replace_playlist_tracks(
+    revision: i64,
     app: AppHandle,
     playlist_id: i64,
     track_paths: Vec<String>,
@@ -2508,6 +2551,7 @@ pub fn replace_playlist_tracks(
     let transaction = connection
         .transaction()
         .map_err(|error| error.to_string())?;
+    check_playlist_revision(&transaction, playlist_id, revision)?;
     let exists: bool = transaction
         .query_row(
             "SELECT EXISTS(SELECT 1 FROM library_playlists WHERE id=?1)",
@@ -2524,26 +2568,18 @@ pub fn replace_playlist_tracks(
             params![playlist_id],
         )
         .map_err(|error| error.to_string())?;
-    let mut seen = HashSet::new();
-    for (position, path) in track_paths.into_iter().enumerate() {
-        if !seen.insert(path.clone()) {
-            continue;
-        }
-        transaction.execute(
-            "INSERT OR IGNORE INTO library_playlist_tracks (playlist_id, track_path, position) SELECT ?1, path, ?2 FROM library_tracks WHERE path=?3",
-            params![playlist_id, position as i64, path],
-        ).map_err(|error| error.to_string())?;
-    }
+    insert_playlist_members(&transaction, playlist_id, track_paths)?;
     transaction.commit().map_err(|error| error.to_string())?;
     query_playlists(&connection)
 }
 
 #[tauri::command]
-pub fn delete_playlist(app: AppHandle, playlist_id: i64) -> Result<Vec<LibraryPlaylist>, String> {
+pub fn delete_playlist(app: AppHandle, playlist_id: i64, revision: i64) -> Result<Vec<LibraryPlaylist>, String> {
     let mut connection = database(&app)?;
     let transaction = connection
         .transaction()
         .map_err(|error| error.to_string())?;
+    check_playlist_revision(&transaction, playlist_id, revision)?;
     transaction
         .execute(
             "DELETE FROM library_playlist_tracks WHERE playlist_id=?1",

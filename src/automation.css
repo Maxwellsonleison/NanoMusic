@@ -1,0 +1,73 @@
+.nm-mcp {
+  padding: 18px 0;
+  border-top: 1px solid #8883;
+  font-size: 14px;
+}
+.nm-mcp-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+}
+.nm-mcp p {
+  opacity: 0.78;
+  line-height: 1.55;
+}
+.nm-mcp details {
+  margin-top: 14px;
+}
+.nm-mcp summary {
+  cursor: pointer;
+}
+.nm-mcp textarea,
+.nm-mcp pre {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  margin: 10px 0;
+  overflow: auto;
+  max-height: 200px;
+  color: inherit;
+  background: #8881;
+  border: 1px solid #8884;
+  border-radius: 10px;
+  user-select: text;
+}
+.nm-mcp fieldset {
+  border: 1px solid #8884;
+  padding: 14px;
+  border-radius: 14px;
+  margin-top: 16px;
+}
+.nm-mcp-scopes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  padding: 8px 0;
+}
+.nm-mcp-scopes label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  cursor: pointer;
+}
+.nm-mcp-review {
+  padding: 24px;
+  border: 1px solid #8884;
+  border-radius: 18px;
+  width: min(88vw, 560px);
+  max-height: 85vh;
+  color: CanvasText;
+  background: Canvas;
+  color-scheme: light dark;
+}
+.nm-mcp-review::backdrop {
+  background: #0008;
+}
+.nm-mcp-review p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 20px 0;
+  line-height: 1.6;
+}

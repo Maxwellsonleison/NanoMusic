@@ -100,6 +100,10 @@ Windows x64 的可执行音频扩展由独立实验开关 `audio-extensions` 控
 
 安装、升级、进程隔离、长播和设备中断复测见 [A7–A8 Windows 发布验收](Audio_Playback_A7_A8_Release_Acceptance.md)。实机脚本仅用于独立的 Audio QA 身份。
 
+## 自动化控制与 MCP
+
+Windows x64 本机版本通过同一可执行文件的 `--nanomusic-mcp` 模式提供 stdio 服务，默认关闭。本机版本最多 31 个工具。MCP 不提供插件查询或管理，外观选择仅限当前可用项。连接方法、权限和回归命令见 [Windows MCP 使用指南](MCP_Windows.md) 和 [P5 验收记录](MCP_Windows_P5_Acceptance.md)。macOS 尚未接入。权限和工具定义见[自动化控制 API 与 MCP 架构设计](../architecture/ADR-0003-automation-api-and-mcp.md)，交付顺序与验收条件见[分阶段实施计划](Automation_MCP_Implementation_Plan.md)。
+
 ## Android 开发与设备验证
 
 Android bootstrap、工具链审查、真机证据与复用命令见 [Android M0](android/M0.md)。

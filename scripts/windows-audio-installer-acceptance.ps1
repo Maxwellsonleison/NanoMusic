@@ -5,7 +5,8 @@ param(
     [string]$StableDir = 'src-tauri/target/audio-accept/release',
     [string]$LabDir = 'src-tauri/target/audio-lab-accept/release',
     [Parameter(Mandatory)][string]$PreviousInstaller,
-    [Parameter(Mandatory)][string]$ContractTest,
+    [string]$ContractTest,
+    [switch]$McpOnly,
     [switch]$MatchSandboxWebView,
     [switch]$ExpectStaleWebView,
     [switch]$Interactive,
@@ -13,6 +14,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Get-Command wsb.exe -ErrorAction Stop | Out-Null
+if ($McpOnly -and !$PrivateDesktop) { throw 'MCP checks require a private desktop' }
+if (!$McpOnly -and !$ContractTest) { throw 'Provide the audio contract test' }
 if ($ExpectStaleWebView -and (!$PrivateDesktop -or $MatchSandboxWebView)) {
     throw 'Stale runtime checks require an unmodified private desktop Sandbox'
 }
@@ -91,12 +94,22 @@ $plan = [ordered]@{
     interactive = $Interactive -or $PrivateDesktop
     privateDesktop = [bool]$PrivateDesktop
     expectStale = [bool]$ExpectStaleWebView
-    contractHash = (Get-FileHash -LiteralPath $ContractTest -Algorithm SHA256).Hash
+    mcpOnly = [bool]$McpOnly
     stable = Get-PackageRecord 'stable' 'NanoMusic' (Join-Path $StableDir "bundle/nsis/NanoMusic_$($version)_x64-setup.exe") $StableDir
     previous = Get-PackageRecord 'previous' 'NanoMusic' $PreviousInstaller ''
-    lab = Get-PackageRecord 'lab' 'NanoMusic Audio QA' (Join-Path $LabDir "bundle/nsis/NanoMusic Audio QA_$($version)_x64-setup.exe") $LabDir
 }
-if ($plan.stable.payload -eq $plan.lab.payload) { throw 'Lab and shipping binaries must be distinct' }
+if ($McpOnly) {
+    $parseErrors = $null
+    $guestHelper = Join-Path $PSScriptRoot 'windows-mcp-installed.ps1'
+    $null = [Management.Automation.Language.Parser]::ParseFile($guestHelper, [ref]$null, [ref]$parseErrors)
+    if ($parseErrors) { throw $parseErrors }
+    Get-Content -LiteralPath (Join-Path $PSScriptRoot 'windows-mcp-installed.ps1') -Raw |
+        Set-Content -LiteralPath (Join-Path $inputDir 'mcp.ps1') -Encoding utf8BOM
+} else {
+    $plan.contractHash = (Get-FileHash -LiteralPath $ContractTest -Algorithm SHA256).Hash
+    $plan.lab = Get-PackageRecord 'lab' 'NanoMusic Audio QA' (Join-Path $LabDir "bundle/nsis/NanoMusic Audio QA_$($version)_x64-setup.exe") $LabDir
+}
+if (!$McpOnly -and $plan.stable.payload -eq $plan.lab.payload) { throw 'Lab and shipping binaries must be distinct' }
 if ($MatchSandboxWebView) {
     # Host is read-only. The VM receives only version and file hashes.
     $runtimeKey = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
@@ -121,7 +134,7 @@ $plan | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $inputDir 
 Set-Content -LiteralPath (Join-Path $inputDir 'run.id') -Value $id
 Get-Content -LiteralPath (Join-Path $PSScriptRoot 'windows-audio-installer-guest.ps1') -Raw |
     Set-Content -LiteralPath (Join-Path $inputDir 'test.ps1') -Encoding utf8BOM
-Copy-Item -LiteralPath $ContractTest -Destination (Join-Path $inputDir 'contract.exe')
+if (!$McpOnly) { Copy-Item -LiteralPath $ContractTest -Destination (Join-Path $inputDir 'contract.exe') }
 $escapedIn = [Security.SecurityElement]::Escape($inputDir.FullName)
 $escapedOut = [Security.SecurityElement]::Escape($reports.FullName)
 $config = @"
@@ -178,20 +191,23 @@ if ($PrivateDesktop) {
 if (!(Test-Path -LiteralPath $file)) { throw "Sandbox returned no report. See $root" }
 $report = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
 $report | ConvertTo-Json -Depth 6
-if ($report.run -ne $id -or !$report.installationPassed -or !$report.workerPassed) {
+if ($report.run -ne $id -or !$report.installationPassed -or (!$McpOnly -and !$report.workerPassed) -or ($McpOnly -and !$report.mcpPassed)) {
     throw "Sandbox package acceptance failed. See $file"
 }
 foreach ($package in @($plan.stable,$plan.lab)) {
+    if ($McpOnly -and !$package) { continue }
     $verified = @($report.steps | Where-Object { $_.step -eq 'verify' -and $_.sha256 -eq $package.payload })
     $expected = if ($package.file -eq 'stable.exe') { 2 } else { 1 }
     if ($verified.Count -ne $expected) { throw "Missing payload check for $($package.file)" }
 }
-Write-Host "Stable Authenticode $($plan.stable.signature), lab Authenticode $($plan.lab.signature)"
+Write-Host "Stable Authenticode $($plan.stable.signature)"
+if (!$McpOnly) { Write-Host "Lab Authenticode $($plan.lab.signature)" }
 if (!$report.desktopPassed) {
     if ($plan.interactive) { throw 'WebView2 startup in the sandbox desktop failed' }
     Write-Warning 'Session 0 only. Use -PrivateDesktop for desktop startup checks.'
 } elseif ($plan.interactive) {
     foreach ($scenario in @('clean','previous','upgrade','lab')) {
+        if ($McpOnly -and $scenario -eq 'lab') { continue }
         if ($scenario -eq 'previous' -and $ExpectStaleWebView) {
             $baseline = @($report.steps | Where-Object {
                 $_.step -eq 'process-start' -and $_.scenario -eq 'previous' -and !$_.webView -and

@@ -15,6 +15,7 @@ if ($spec.interactive) {
 } elseif ($session -ne 0 -or [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -ne 'S-1-5-18') {
     throw 'Expected Sandbox system session'
 }
+if ($spec.mcpOnly) { . 'C:\Input\mcp.ps1' }
 $events = [Collections.Generic.List[object]]::new()
 $report = [ordered]@{
     run = $RunId.ToString()
@@ -128,6 +129,7 @@ function Confirm-MainView([Diagnostics.Process]$Process, $Event) {
         if ($labels -match '^(通用与播放|General & Playback)$') {
             $Event.settings = $true
             $Event.settingsWaitMs = $click.ElapsedMilliseconds
+            if ($spec.mcpOnly -and $Event.scenario -in @('clean','upgrade')) { Confirm-InstalledMcp $root $Event }
             return
         }
     }
@@ -333,6 +335,7 @@ try {
         }
     }
     foreach ($package in @($spec.stable,$spec.previous,$spec.lab)) {
+        if ($spec.mcpOnly -and !$package) { continue }
         $file = Join-Path 'C:\Input' $package.file
         if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $package.sha256) {
             throw 'Installer copy mismatch'
@@ -387,17 +390,34 @@ try {
     }
     $events.Add(@{ step='data-after-start'; roots=$markers.Count })
     Confirm-Uninstall 'NanoMusic'
-    Invoke-Setup 'lab-install' 'C:\Input\lab.exe' $argsFresh
-    Confirm-Installation 'NanoMusic Audio QA' $spec.lab.version $spec.lab.payload
-    Confirm-Startup 'NanoMusic Audio QA' 'lab'
-    try { Confirm-InstalledWorkers } finally { Confirm-Uninstall 'NanoMusic Audio QA' }
+    if ($spec.mcpOnly) {
+        if (@($events | Where-Object { $_.step -eq 'process-start' -and $_.mcp }).Count -ne 2) {
+            throw 'MCP missing during clean startup or upgrade'
+        }
+        Invoke-Setup 'rollback-install' 'C:\Input\previous.exe' $argsFresh
+        Confirm-Installation 'NanoMusic' $spec.previous.version ''
+        foreach ($marker in $markers) {
+            if ((Get-Content -LiteralPath $marker -Raw).Trim() -ne $RunId.ToString()) { throw 'Lost data on rollback' }
+        }
+        if (!$spec.expectStale) {
+            Confirm-Startup 'NanoMusic' 'previous'
+            $events[$events.Count-1].scenario = 'rollback'
+        }
+        Confirm-Uninstall 'NanoMusic'
+        $report.mcpPassed = $true
+    } else {
+        Invoke-Setup 'lab-install' 'C:\Input\lab.exe' $argsFresh
+        Confirm-Installation 'NanoMusic Audio QA' $spec.lab.version $spec.lab.payload
+        Confirm-Startup 'NanoMusic Audio QA' 'lab'
+        try { Confirm-InstalledWorkers } finally { Confirm-Uninstall 'NanoMusic Audio QA' }
+    }
     if ($spec.expectStale) {
         $report.registryAfter = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}').pv
         if ($report.webviewRegistry -notcontains $report.registryAfter) { throw 'Runtime registration changed' }
     }
     $report.installationPassed = $true
     $report.desktopPassed = $spec.interactive -and $report.defaultWebView
-    $report.passed = $report.desktopPassed -and $report.installationPassed -and $report.workerPassed
+    $report.passed = $report.desktopPassed -and $report.installationPassed -and ($report.workerPassed -or $report.mcpPassed)
 } catch {
     $report.error = $_.Exception.Message
     $report.line = $_.InvocationInfo.ScriptLineNumber
@@ -405,4 +425,4 @@ try {
     $report | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath 'C:\Reports\result.json' -Encoding UTF8
     Set-Content -LiteralPath 'C:\Reports\finished' -Value $RunId.ToString()
 }
-if (!$report.installationPassed -or !$report.workerPassed -or ($spec.interactive -and !$report.desktopPassed)) { exit 1 }
+if (!$report.installationPassed -or !($report.workerPassed -or $report.mcpPassed) -or ($spec.interactive -and !$report.desktopPassed)) { exit 1 }

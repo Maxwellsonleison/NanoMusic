@@ -1,4 +1,6 @@
 pub mod extensions;
+#[cfg(windows)]
+pub mod automation;
 #[cfg(target_os = "android")]
 mod android;
 mod playback_stats;
@@ -39,6 +41,12 @@ use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 pub fn run() {
     // persisted-scope reads fs scope during plugin setup; keep fs registered first.
     let builder = tauri::Builder::default().plugin(tauri_plugin_fs::init());
+    #[cfg(windows)]
+    let builder = builder.manage(automation::Hub::default()).on_page_load(|view, payload| {
+        if view.label() == "main" && matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
+            automation::reset(view.app_handle());
+        }
+    });
     #[cfg(target_os = "android")]
     let builder = builder.plugin(android::init());
     #[cfg(desktop)]
@@ -93,6 +101,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             #[cfg(any(target_os = "windows", target_os = "macos"))]
             native_audio::native_audio,
+            #[cfg(windows)]
+            automation::automation,
+            #[cfg(windows)]
+            library::automation::automation_playlist,
             #[cfg(nm_audio_extensions)]
             native_audio::extensions::audio_extensions,
             #[cfg(target_os = "android")]
@@ -189,6 +201,8 @@ pub fn run() {
         .expect("error while building NanoMusic")
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
+                #[cfg(windows)]
+                automation::reset(app);
                 library::close_listening_session(app);
                 #[cfg(any(target_os = "windows", target_os = "macos"))]
                 native_audio::shutdown();

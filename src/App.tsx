@@ -27,14 +27,19 @@ import { startVisualAnimation, type MacRenderMode } from "./lib/macVisualPolicy"
 import { PlaybackController, recoveryCandidate } from "./lib/playback/controller";
 import { DesktopBackend } from "./lib/playback/desktopBackend";
 import { validSettings } from "./lib/playback/equalizer";
-import type { LoopMode } from "./lib/playback/backend";
+import { flushSync } from "react-dom";
+import { PlaylistRecovery } from "./lib/automation/recovery";
+import { observeVisual } from "./lib/automation/visual";
+import { AutomationReview } from "./Automation";
+import { bindHost, isEnabled as automationEnabled, subscribe as subscribeAutomation } from "./lib/automation/bridge";
+import type { LoopMode, Outcome } from "./lib/playback/backend";
 import { Media3Backend, serviceSnapshot } from "./lib/playback/media3Backend";
 import { WebMediaBackend } from "./lib/playback/webBackend";
 import { normalizeMacLyrics } from "./lib/macLyrics";
 import { MacPerformanceSettings, MacSceneRenderSettings, MacVideoCompatibilitySettings } from "./MacSystemSettings";
 import { open as openNativeDialog } from "@tauri-apps/plugin-dialog";
 import { importMacMediaPaths, syncMacMediaLibrary } from "./lib/macosLibrary";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ChangeEvent, MouseEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, emitTo, listen } from "@tauri-apps/api/event";
@@ -740,7 +745,9 @@ export default function App() {
     };
   }, []);
 
+  const automationEpoch = useRef(0);
   const applyDesktopLibrary = (records: Awaited<ReturnType<typeof listDesktopLibrary>>) => {
+    automationEpoch.current++;
     const items: LocalTrack[] = records.map(toLocalTrack);
     const activeTrack = activeMediaTrackRef.current;
     // A file can be deleted after the media element has buffered it. Keep that
@@ -1278,7 +1285,11 @@ export default function App() {
   const createPlaylist = async (title: string, description: string, coverSourcePath: string | undefined, trackIds: string[]) => {
     if (!isTauriRuntime()) { setNotice(t("playlist.desktopOnly")); return; }
     try {
-      const trackPaths = trackIds.map((id) => library.find((track) => track.id === id)?.nativePath).filter((path): path is string => Boolean(path));
+      const trackPaths = trackIds.map(id => {
+        const path = tracksById.get(id)?.nativePath;
+        if (!path) throw new Error(t("playlist.tracksUpdateFailed"));
+        return path;
+      });
       const saved = await createDesktopPlaylist(title, description, coverSourcePath, trackPaths);
       setPlaylists(saved);
       setNotice(t("playlist.created", { title: title.trim() }));
@@ -1288,10 +1299,10 @@ export default function App() {
     }
   };
 
-  const updatePlaylist = async (playlistId: number, title: string, description: string, coverSourcePath?: string) => {
+  const updatePlaylist = async (playlistId: number, revision: number, title: string, description: string, coverSourcePath?: string) => {
     if (!isTauriRuntime()) return;
     try {
-      const saved = await updateDesktopPlaylist(playlistId, title, description, coverSourcePath);
+      const saved = await updateDesktopPlaylist(playlistId, revision, title, description, coverSourcePath);
       const updated = saved.find((item) => item.id === playlistId);
       setPlaylists(saved);
       if (updated) setActivePlaylist(updated);
@@ -1303,11 +1314,15 @@ export default function App() {
     }
   };
 
-  const updatePlaylistTracks = async (playlistId: number, trackIds: string[]) => {
+  const updatePlaylistTracks = async (playlistId: number, revision: number, trackIds: string[]) => {
     if (!isTauriRuntime()) return;
     try {
-      const trackPaths = trackIds.map((id) => library.find((track) => track.id === id)?.nativePath).filter((path): path is string => Boolean(path));
-      const saved = await replaceDesktopPlaylistTracks(playlistId, trackPaths);
+      const trackPaths = trackIds.map(id => {
+        const path = tracksById.get(id)?.nativePath;
+        if (!path) throw new Error(t("playlist.tracksUpdateFailed"));
+        return path;
+      });
+      const saved = await replaceDesktopPlaylistTracks(playlistId, revision, trackPaths);
       const records = await getDesktopPlaylistTracks(playlistId);
       setPlaylists(saved);
       setActivePlaylist(saved.find((item) => item.id === playlistId));
@@ -1320,10 +1335,10 @@ export default function App() {
     }
   };
 
-  const removePlaylist = async (playlistId: number) => {
+  const removePlaylist = async (playlistId: number, revision: number) => {
     if (!isTauriRuntime()) return;
     try {
-      const saved = await deleteDesktopPlaylist(playlistId);
+      const saved = await deleteDesktopPlaylist(playlistId, revision);
       setPlaylists(saved);
       setActivePlaylist(undefined);
       setActivePlaylistTrackIds([]);
@@ -1398,7 +1413,7 @@ export default function App() {
   };
 
   const startTrack = async (selected: LocalTrack, recoverOnUnavailable = false, sourceQueue = queueTracks,
-    report?: { preview: boolean; state: PlaybackSnapshot; valid: () => boolean }, source = "queue") => {
+    report?: { preview: boolean; state: PlaybackSnapshot; valid: () => boolean }, source = "queue", reportOutcome?: (value: Outcome) => void) => {
     if (!report) annualPlayback.discard();
     const isVideo = selected.mediaKind === "video";
     const onSelected = (current: () => boolean) => {
@@ -1438,6 +1453,7 @@ export default function App() {
         positionMs: (report?.state.position ?? 0) * 1000, autoplay: report?.state.playing ?? true,
         context: report ? report.preview ? "preview" : "restore" : "ordinary", valid: report?.valid,
       });
+      reportOutcome?.(outcome);
       if (outcome === "superseded" || report && !report.valid()) return false;
       if (outcome === "unavailable" && !report && !platformPlayback) {
         removeUnavailableTrack(selected, recoverOnUnavailable, recoverOnUnavailable || Boolean(selected.externalOpenedAtMs));
@@ -1708,9 +1724,10 @@ export default function App() {
 
   mediaErrorHandlerRef.current = handleUnavailableMedia;
 
-  const moveTrack = (direction: -1 | 1, naturalEnd = false) => {
+  const advanceTrack = async (direction: -1 | 1, naturalEnd = false, revision?: number) => {
+    let selection: Outcome | undefined;
     const resolve = (ids: readonly string[]) => ids.flatMap(id => tracksById.get(id) ?? []);
-    void playback.advance(direction, naturalEnd, {
+    const result = await playback.advance(direction, naturalEnd, {
       preview: annualPlayback.active,
       cuePreview: async ids => { if (annualPlayback.canAdvance) await annualPlayback.cue(resolve(ids)); },
       ended: () => listeningTrackerRef.current?.end("ended"),
@@ -1725,9 +1742,14 @@ export default function App() {
       },
       select: async (id, ids, source) => {
         const target = tracksById.get(id);
-        return target ? startTrack(target, true, resolve(ids), undefined, source) : false;
+        return target ? startTrack(target, true, resolve(ids), undefined, source, value => { selection = value; }) : false;
       },
-    }).catch(error => setOperationFailure(String(error)));
+    }, revision);
+    return selection ?? result;
+  };
+
+  const moveTrack = (direction: -1 | 1, naturalEnd = false) => {
+    void advanceTrack(direction, naturalEnd).catch(error => setOperationFailure(String(error)));
   };
 
   useEffect(() => { moveTrackRef.current = moveTrack; });
@@ -1877,22 +1899,22 @@ export default function App() {
   const pluginLyricsAllowed = !visualSelection.staticLyrics && visualSelection.visual.lyricMode !== "integrated";
   const playerVisible = page === "player" || playerTransition === "minimizing";
   const installedLyrics = usePlaybackLyrics(playerVisible && pluginLyricsAllowed, lyrics, lyricIndex, themeReducedMotion);
-  const switchTheme = (nextTheme: ThemeId) => {
+  const switchTheme = (nextTheme: ThemeId, preserveMotion = false) => {
     const item = findVisual(visualRegistry, nextTheme);
     setActiveExternalVisualId(undefined);
     setTheme(nextTheme);
     setVisualMode(nextTheme);
-    setReduceMotion(false);
+    if (!preserveMotion) setReduceMotion(false);
     setNotice(t("notice.switchedEffect", { name: item?.source === "builtin" ? t(item.labelKey) : t("theme.spatial") }));
   };
 
-  const switchVisualChoice = (nextVisual: string) => {
+  const switchVisualChoice = (nextVisual: string, preserveMotion = false) => {
     const visual = findVisual(visualRegistry, nextVisual);
     if (!visual) return;
-    if (visual.source === "builtin") { switchTheme(visual.builtinId); return; }
+    if (visual.source === "builtin") { switchTheme(visual.builtinId, preserveMotion); return; }
     setActiveExternalVisualId(visual.resource.id);
     setVisualMode(visual.legacyId);
-    setReduceMotion(false);
+    if (!preserveMotion) setReduceMotion(false);
     setNotice(t("notice.switchedEffect", { name: visual.resource.title }));
   };
 
@@ -1904,6 +1926,85 @@ export default function App() {
     }
     switchVisualChoice(nextMode);
   };
+
+  const automationActive = useSyncExternalStore(subscribeAutomation, automationEnabled);
+  const openedPlaylist = useRef<number | undefined>(undefined);
+  const playlistRecovery = useMemo(() => new PlaylistRecovery({
+    lists: listDesktopPlaylists,
+    members: async id => (await getDesktopPlaylistTracks(id)).map(item => item.path),
+    current: () => openedPlaylist.current,
+    publish: ({ lists, detail }) => {
+      setPlaylists(lists);
+      if (detail && detail.id === openedPlaylist.current) {
+        setActivePlaylist(lists.find(item => item.id === detail.id));
+        setActivePlaylistTrackIds(detail.members);
+      }
+    },
+  }), []);
+  useLayoutEffect(() => {
+    if (!desktopPlatform?.isWindows) return;
+    playlistRecovery.start();
+    const wake = () => { if (!document.hidden) playlistRecovery.wake(); };
+    window.addEventListener("focus", wake);
+    document.addEventListener("visibilitychange", wake);
+    return () => {
+      playlistRecovery.stop();
+      window.removeEventListener("focus", wake);
+      document.removeEventListener("visibilitychange", wake);
+    };
+  }, [playlistRecovery, desktopPlatform?.isWindows]);
+  useLayoutEffect(() => { playlistRecovery.invalidate(); }, [playlistRecovery, playlists, library]);
+  useEffect(() => { playlistRecovery.wake(); }, [playlistRecovery, page, activePlaylist?.id]);
+  useLayoutEffect(() => {
+    openedPlaylist.current = activePlaylist?.id;
+    if (!automationActive || !desktopPlatform?.isWindows || !preferencesReady || !desktopLibraryReady) return;
+    bindHost({
+      language, playback, library, tracks: tracksById, epoch: automationEpoch.current,
+      busy: () => desktop.getSnapshot().switching,
+      preview: () => annualPlayback.active,
+      start: async (track, queue) => {
+        let outcome: Outcome = "failed";
+        await startTrack(track, false, queue, undefined, "queue", value => { outcome = value; });
+        return outcome;
+      },
+      move: (direction, revision) => advanceTrack(direction, false, revision),
+      favorite: async (track, favorite) => {
+        await persistDesktopFavorite(track.nativePath!, favorite);
+        setLibrary(items => items.map(item => item.id === track.id ? { ...item, favorite,
+          favoriteAtMs: favorite ? item.favoriteAtMs ?? Date.now() : undefined } : item));
+      },
+      playlists: listDesktopPlaylists,
+      members: async id => (await getDesktopPlaylistTracks(id)).map(t => t.path),
+      edit: edit => invoke("automation_playlist", { edit }),
+      refresh: id => playlistRecovery.refresh(id),
+      effects: () => visualChoices.flatMap(item => {
+        const visual = findVisual(visualRegistry, item.id);
+        if (!visual || visual.source === "external" && !(externalDisclaimerAccepted && wallpaperEngineEnabled)) return [];
+        return [{ id: item.id, name: item.label, kind: visual.source, selected: item.id === activeVisualChoiceId }];
+      }),
+      automatic: visualMode === "auto",
+      observeEffect: async () => {
+        const minimized = await getCurrentWindow().isMinimized().catch(() => false);
+        const layer = document.querySelector<HTMLElement>(".player-page-layer .visual-layer");
+        const actual = visualSelection.visual;
+        const external = actual.source === "external";
+        const externalLayer = layer?.querySelector<HTMLElement>(".external-visual-theme");
+        return observeVisual({
+          minimized, hidden: document.hidden, player: playerVisible, video: !!activeIsVideo,
+          transition: playerTransition !== "idle", reduced: themeReducedMotion,
+          mounted: !!layer?.isConnected && layer.getClientRects().length > 0,
+          id: actual.id, external, available: !external || (externalDisclaimerAccepted && wallpaperEngineEnabled),
+          externalState: external && externalLayer?.dataset.resourceId === actual.resource.id
+            ? externalLayer.dataset.visualState : undefined,
+        });
+      },
+      selectEffect: async id => {
+        // Only MCP needs the committed visual layer before returning a receipt.
+        flushSync(() => id === null ? switchVisualMode("auto") : switchVisualChoice(id, true));
+      },
+    });
+    return () => bindHost();
+  });
 
   const applyExternalVisualKinds = (kinds: readonly ExternalVisualKind[]) => {
     const normalized = normalizeExternalVisualKinds(kinds);
@@ -2159,7 +2260,11 @@ export default function App() {
     onAddToPlaylist: async (playlistId: number, tracks: LocalTrack[]) => {
       const existing = await getDesktopPlaylistTracks(playlistId);
       const paths = [...new Set([...existing.map(track => track.path), ...tracks.flatMap(track => track.nativePath ? [track.nativePath] : [])])];
-      setPlaylists(await replaceDesktopPlaylistTracks(playlistId, paths));
+      const target = playlists.find(item => item.id === playlistId);
+      if (!target) return;
+      const saved = await replaceDesktopPlaylistTracks(playlistId, target.revision, paths);
+      setPlaylists(saved);
+      if (activePlaylist?.id === playlistId) setActivePlaylist(saved.find(item => item.id === playlistId));
       if (activePlaylist?.id === playlistId) setActivePlaylistTrackIds(paths);
       setNotice(language === "en" ? "Added to playlist" : "已添加到歌单");
     },
@@ -2209,6 +2314,7 @@ export default function App() {
 
   return (
     <main className={shellClassName} style={interfaceThemeStyle(themeAccent, interfaceTheme, interfaceBackground)} data-interface-font={interfaceTheme?.font} data-interface-text={interfaceTheme?.textSize} data-interface-radius={interfaceTheme?.radius} data-interface-spacing={interfaceTheme?.spacing} data-interface-appearance={interfaceAppearance} data-interface-theme={themeAccent ? true : undefined} data-plugin-controls-active={controlSkin ? true : undefined} data-platform={desktopPlatform?.platform} data-windows-version={desktopPlatform?.version} onContextMenu={(event) => event.preventDefault()} onMouseDown={handleWindowDragStart} onPointerMove={revealPointerActivity} onPointerDown={revealPointerActivity}>
+      {desktopPlatform?.isWindows && <AutomationReview language={language} />}
       {desktopPlatform?.isWindows && <WindowControls platform={desktopPlatform} language={language} />}
       <video ref={videoRef} className={playerVisible && activeIsVideo ? `video-player ${playerTransition === "idle" ? "" : `is-${playerTransition}`}` : "video-player is-hidden"} preload="metadata" playsInline />
       {playerVisible && <section className={`player-page-layer ${playerTransition === "idle" ? "" : `is-${playerTransition}`}`}>

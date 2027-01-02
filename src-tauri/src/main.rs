@@ -13,6 +13,8 @@ fn main() {
         std::process::exit(status);
     }
     #[cfg(windows)]
+    nanomusic_lib::automation::run_stdio();
+    #[cfg(windows)]
     webview_runtime::prepare();
     nanomusic_lib::run();
 }

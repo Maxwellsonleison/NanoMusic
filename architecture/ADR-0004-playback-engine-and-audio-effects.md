@@ -4,7 +4,7 @@
 
 **优先级高于 MCP，A0–A8 已有首轮实现。** 安装零个插件、关闭自动化也能完整播放。参见[控制器迁移](../docs/Audio_Playback_A0_A2_Validation.md)、[内置 EQ](../docs/Audio_Playback_A3_A4_Validation.md)、[实验性原生引擎与预设包](../docs/Audio_Playback_A5_A6_Validation.md)及 [Windows x64 音频扩展实验](../docs/Audio_Playback_A7_A8_Validation.md)。可执行扩展默认关闭，现行插件 SDK 不增加权限。
 
-[音频实施计划](../docs/Audio_Playback_Implementation_Plan.md) · [ADR-0002 有界插件平台](ADR-0002-bounded-plugin-platform.md) · [产品约束](../PRODUCT.md)
+[音频实施计划](../docs/Audio_Playback_Implementation_Plan.md) · [ADR-0002 有界插件平台](ADR-0002-bounded-plugin-platform.md) · [ADR-0003 自动化接口](ADR-0003-automation-api-and-mcp.md) · [产品约束](../PRODUCT.md)
 
 ## 1. 决策与范围
 

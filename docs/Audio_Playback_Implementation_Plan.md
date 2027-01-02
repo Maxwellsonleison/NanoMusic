@@ -4,11 +4,11 @@
 
 **A0–A8 已有首轮实现，跨平台验收未结束。** [A0–A2 验证记录](Audio_Playback_A0_A2_Validation.md)涵盖播放控制器和平台迁移。[A3–A4 交接与验证记录](Audio_Playback_A3_A4_Validation.md)涵盖内部调用契约、桌面 EQ 和频响。[A5–A6 实施记录](Audio_Playback_A5_A6_Validation.md)涵盖原生输出与声明式预设包。[A7–A8 实验记录](Audio_Playback_A7_A8_Validation.md)涵盖独立运行时和 WAV 示例后端，默认关闭。A9 未启动。
 
-[ADR-0004 播放架构与契约](../architecture/ADR-0004-playback-engine-and-audio-effects.md) · [插件平台](../architecture/ADR-0002-bounded-plugin-platform.md) · [发布流程](RELEASE.md)
+[ADR-0004 播放架构与契约](../architecture/ADR-0004-playback-engine-and-audio-effects.md) · [MCP 实施计划](Automation_MCP_Implementation_Plan.md) · [插件平台](../architecture/ADR-0002-bounded-plugin-platform.md) · [发布流程](RELEASE.md)
 
 ## 1. 优先级与交付路径
 
-**当前优先验证原生引擎的设备兼容性和预设包作者流程。** 桌面默认 Web、EQ 旁路。保留现有视频和 Android 原生播放路径。MCP 的独立开发按产品排期启动，音频主线无需等待 MCP 进程、配对和授权。
+**当前优先验证原生引擎的设备兼容性和预设包作者流程。** 桌面默认 Web、EQ 旁路。保留现有视频和 Android 原生播放路径。[Windows 本机 MCP 预览](MCP_Windows.md) 已复用播放控制器，音频主线无需等待 MCP 进程、配对和授权。2027-01-02 用户确认本地播放和特效交互正常，不同 EQ 设置能听出差异。
 
 | 音频阶段 | 直接依赖 | 可独立演示的结果 |
 | --- | --- | --- |
@@ -80,13 +80,13 @@
 
 ## 5. A3 · 向自动化接口交接
 
-使用宿主内部测试调用方验证下表，不启动 MCP、端口、管道或授权服务。交付业务动作说明、权限之外的业务前置条件、状态和错误映射样本，供 MCP 实施计划 直接引用。
+使用宿主内部测试调用方验证下表，不启动 MCP、端口、管道或授权服务。交付业务动作说明、权限之外的业务前置条件、状态和错误映射样本，供 [MCP 实施计划](Automation_MCP_Implementation_Plan.md) 直接引用。
 
 | 后续阶段 | 音频侧提供 | 自动化侧仍需承担 |
 | --- | --- | --- |
 | MCP P1 | 查询、播放、暂停、切歌、定位、音量、静音、模式、真实状态与命令结果 | 配对、授权、单位转换、请求去重、IPC 与脱敏 |
 | MCP P2 | 从曲目或歌单快照点歌、读写队列、当前项和版本冲突 | 曲库检索、外部 ID 映射、歌单持久化事务、删除确认 |
-| MCP P3–P4 | 外观与插件变化期间的播放连续性、默认引擎恢复验证 | 视觉资源选择和 Schema 3 包审核，不能借此执行音频扩展 |
+| MCP P3 | 外观变化期间的播放连续性、默认引擎恢复验证 | 仅选择视觉资源和已启用的皮肤，不管理插件 |
 
 **交接用例**　相同意图从 UI、媒体键与内部调用方进入，执行同一规则。先读版本后手动切歌，旧版本请求被拒。切换会话后返回的旧回执不改变新媒体。试听时查询、暂停允许，改写队列被拒。断开调用方不会终止正常播放。
 
